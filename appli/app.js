@@ -822,6 +822,13 @@ function parseName(base){
   return {titre:String(m[1]||base).replace(/[_-]+/g,' ').trim(),version:m[2]||'',date:m[3]||''};
 }
 
+/* Le bouton lui-même confirme : coche dessinée (et « Copié » s'il a du texte) pendant 2 s ; annonce discrète pour les lecteurs d'écran */
+function copiedOn(b,ok){ if(!b) return; if(!ok){ toast('Copie impossible'); return; }
+  if(!b.dataset.cpOld) b.dataset.cpOld=b.innerHTML; const icon=b.classList.contains('iconbtn');
+  b.classList.add('copied'); b.innerHTML=CK_SVG+(icon?'':'<span>Copié</span>');
+  let sr=document.getElementById('sr-live'); if(!sr){ sr=document.createElement('div'); sr.id='sr-live'; sr.className='sr'; sr.setAttribute('aria-live','polite'); document.body.appendChild(sr); }
+  sr.textContent=''; setTimeout(()=>sr.textContent='Copié',30);
+  clearTimeout(b._cpT); b._cpT=setTimeout(()=>{ b.classList.remove('copied'); b.innerHTML=b.dataset.cpOld; delete b.dataset.cpOld; },2000); }
 function copyText(t){
   if(navigator.clipboard&&navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(()=>true,()=>fallbackCopy(t));
   return Promise.resolve(fallbackCopy(t));
@@ -993,10 +1000,10 @@ function setTab(t){
   if(SECOURS&&['semaine','admin'].includes(t)) t='forms'; // mode secours : rien qui lit ou écrit dans le dossier
   if(t==='admin'&&!isAdmin) t='docs';
   if(t!=='admin'&&tab==='admin'&&asub==='reg'&&isAdmin&&regDirty()){ regAsk(()=>setTab(t)); return; }
-  tab=t;
+  const prevTab=tab; tab=t;
   navCurrent(t);
   if(t==='forms'||t==='admin'||FORM_TABS.includes(t)) pdfReady().catch(()=>{});   // formulaires, administration : bibliothèques PDF
-  document.querySelectorAll('main>section.panel').forEach(sec=>{ sec.hidden=sec.id!=='p-'+t; });
+  document.querySelectorAll('main>section.panel').forEach(sec=>{ sec.hidden=sec.id!=='p-'+t; if(!sec.hidden&&prevTab!==t){ sec.classList.remove('pfade'); void sec.offsetWidth; sec.classList.add('pfade'); } });
   history.replaceState(null,'',{docs:'#documents',forms:'#formulaires',deliv:'#delivrance',admin:'#admin',annu:'#annuaire',semaine:'#semaine',relais:'#relais',cmi:'#certificat',att:'#attestation',mt:'#courrier',cl:'#certificat-libre',urg:'#urgences',cp:'#courrier-partenaire',el:'#en-tete-libre',ccas:'#orientation-ccas'}[t]);
   const pt=$('#pagetitle'); if(pt){ pt.textContent={docs:'Documents',forms:'Formulaires',semaine:'Impression rapide',annu:'Annuaire',admin:'Administration'}[t]||'Formulaires'; pt.hidden=t==='docs'&&filter==='recent'&&!query; }
   drawFormAdmin(t);
@@ -1200,6 +1207,7 @@ function renderDocs(){
       </div></td></tr>`; };
   const rows=list.map(rowOf).join(''), home=!ts.length&&filter==='recent';
   const pt=$('#pagetitle'); if(pt&&tab==='docs'){ pt.hidden=home; pt.textContent='Documents'; }
+  if(home) setTimeout(neige,600);
   p.innerHTML=`${home?homeHead():''}
     <div class="bigsearch">${ICON.search}<input class="in" id="q" type="search" placeholder="Rechercher un document ou un formulaire… (touche /)" value="${esc(query)}" autocomplete="off" aria-label="Rechercher un document"></div>
     ${isAdmin?`<div class="adminbar">
@@ -1233,7 +1241,15 @@ function renderDocs(){
           :illu('shelf','Votre bibliothèque est encore vide',isAdmin?'Commencez par « Ajouter un document ».':'Un admin peut ajouter les premiers documents (bouton « Accès admin »).'))}</div>`}
     </div>`;
   renderSide();
+  srchReveal(p,ts.length);
 }
+/* Résultats d'une recherche : cascade rapide et mots trouvés surlignés d'un trait qui se dessine.
+   Seulement si la liste n'a pas été redessinée dans les 0,6 s : pendant la frappe, rien ne bouge. */
+let SR_LAST=0, SR_Q='', SR_T=0;
+function srchReveal(p,on){ if(query===SR_Q) return; SR_Q=query; const now=Date.now(), calm=now-SR_LAST>600; SR_LAST=now;
+  if(!on||!calm) return; clearTimeout(SR_T); p.classList.remove('cascade');
+  p.querySelectorAll('[data-row],.gcard').forEach((r,i)=>{ if(i<14) r.style.setProperty('--i',i); }); void p.offsetWidth; p.classList.add('cascade');
+  SR_T=setTimeout(()=>p.classList.remove('cascade'),1100); }
 /* Menu latéral : catégories */
 const FOLDER='<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>';
 function renderSide(){
@@ -3131,7 +3147,7 @@ function gdAdd(iso,o){ const [y,m,d]=iso.split('-').map(Number); let t;
   return t.toISOString().slice(0,10); }
 const gdDur=o=>o.h?o.h+' heures':o.s?o.s+' semaine'+(o.s>1?'s':''):o.m?o.m+' mois':o.d+' jour'+(o.d>1?'s':'');
 const GD={}; /* dates de référence saisies dans le panneau ouvert, jamais enregistrées */
-function gdList(G,i){ const v=GD[i]; return G.dates[i].items.map(([l,o])=>`<li><span>${esc(l)} <small>(${esc(gdDur(o))})</small></span><b>${v?esc(frDate(gdAdd(v,o))):'—'}</b></li>`).join(''); }
+function gdList(G,i){ const v=GD[i]; return G.dates[i].items.map(([l,o],j)=>`<li${v?` class="gd-in" style="--i:${j}"`:''}><span>${esc(l)} <small>(${esc(gdDur(o))})</small></span><b>${v?CK_SVG+esc(frDate(gdAdd(v,o))):'—'}</b></li>`).join(''); }
 function gdContacts(G){ const kw=(G.contacts||[]).map(norm); if(!kw.length) return null;
   return ANNU.partenaires.filter(p=>{ const h=norm(p.nom+' '+(p.type||'')); return kw.some(k=>h.includes(k)); }).slice(0,8); }
 function guideTools(k,G){ let h='';
@@ -4961,7 +4977,7 @@ function renderAnnu(){
   $('#an-mail').onchange=e=>{ aOnlyMail=e.target.checked; renderAnnu(); };
   p.onclick=async e=>{
     const w=e.target.closest('[data-write]'); if(w){ mailCompose({to:[w.dataset.write],subject:'',body:'Bonjour,\n\n\n\nCordialement,\n'+structure.signataire,files:[]}); return; }
-    const c=e.target.closest('[data-copy]'); if(c){ toast(await copyText(c.dataset.copy)?'Adresse copiée':'Copie impossible'); return; }
+    const c=e.target.closest('[data-copy]'); if(c){ copiedOn(c,await copyText(c.dataset.copy)); return; }
     const ed=e.target.closest('[data-pedit]'); if(ed){ editPartner(ANNU.partenaires.find(x=>x.id===ed.dataset.pedit)); return; }
     const ex=e.target.closest('[data-ex]'); if(ex){ e.target.closest('details').open=false; exportAnnu(ex.dataset.ex,list); return; }
     const a=e.target.closest('[data-an]'); if(!a) return;
@@ -4969,7 +4985,7 @@ function renderAnnu(){
     if(a.dataset.an==='import'){ if(!isAdmin){ toast('Importer des contacts se fait en mode admin : entrez le mot de passe.'); $('#adminbtn').click(); return; } return importAnnu(); }
     if(a.dataset.an==='dups') return showDups();
     if(a.dataset.an==='mailall') return mailCompose({to:mails,subject:'',body:'Bonjour,\n\n\n\nCordialement,\n'+structure.signataire,files:[]});
-    if(a.dataset.an==='copyall'){ toast(await copyText(mails.join('; '))?`${mails.length} adresses copiées`:'Copie impossible'); return; }
+    if(a.dataset.an==='copyall'){ const ok=await copyText(mails.join('; ')); copiedOn(a,ok); if(ok) toast(`${mails.length} adresses copiées`); return; }
     if(a.dataset.an==='renametype') askText('Renommer le type','Nouveau nom',atype,async nom=>{ const old=atype; ANNU.partenaires.forEach(x=>{ if(x.type===old) x.type=nom; }); ANNU.types=ANNU.types.filter(t=>t!==old);
       if(await run(saveAnnu,'Type renommé')) atype=nom; else ANNU.partenaires.forEach(x=>{ if(x.type===nom) x.type=old; }); renderAnnu(); });
   };
@@ -6708,6 +6724,14 @@ const ILLU={
   star:`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="12" width="34" height="42" rx="5" fill="#e4efed"/><rect x="14" y="22" width="20" height="4" rx="2" fill="#cfe1de"/><rect x="14" y="31" width="16" height="4" rx="2" fill="#cfe1de"/><path d="M45 20l4.6 9.4 10.4 1.5-7.5 7.3 1.8 10.3L45 43.6l-9.3 4.9 1.8-10.3-7.5-7.3 10.4-1.5z" fill="#f2cf93" stroke="#e0a64a" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
   pin:`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="14" width="40" height="40" rx="5" fill="#e4efed"/><rect x="17" y="30" width="24" height="4" rx="2" fill="#cfe1de"/><rect x="17" y="39" width="18" height="4" rx="2" fill="#cfe1de"/><circle cx="44" cy="16" r="8" fill="#f2cf93" stroke="#e0a64a" stroke-width="2.5"/><path d="M44 24v12" stroke="#e0a64a" stroke-width="3" stroke-linecap="round"/></svg>`};
 const illu=(k,t,s)=>`<div class="empty illu">${ILLU[k]}<b>${t}</b>${s?`<span>${s}</span>`:''}</div>`;
+/* Clin d'œil de décembre : quelques flocons tombent une fois sur le haut de l'accueil, à la première ouverture de la journée sur ce poste */
+function neige(){ const d=new Date(); if(d.getMonth()!==11||matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const k='librejo-neige', j=today(); try{ if(localStorage.getItem(k)===j) return; localStorage.setItem(k,j); }catch(_){ return; }
+  const c=$('.content'); if(!c) return; const z=document.createElement('div'); z.className='neige'; z.setAttribute('aria-hidden','true');
+  const r=c.getBoundingClientRect(); z.style.left=r.left+'px'; z.style.width=r.width+'px';
+  for(let i=0;i<18;i++){ const f=document.createElement('i'); f.textContent='❄'; f.style.left=(3+Math.random()*94)+'%'; f.style.fontSize=(9+Math.random()*9)+'px';
+    f.style.animationDelay=(Math.random()*1.6)+'s'; f.style.animationDuration=(3.2+Math.random()*2)+'s'; f.style.setProperty('--dx',(Math.random()*40-20)+'px'); z.appendChild(f); }
+  document.body.appendChild(z); setTimeout(()=>z.remove(),7500); }
 function homeHead(){
   const [,emo]=saison(), f=fete(), hr=new Date().getHours();
   const hello=hr>=5&&hr<12?'Bonjour':hr>=12&&hr<18?'Bon après-midi':'Bonsoir';
@@ -8671,6 +8695,8 @@ function delivMissing(errs,go,keys){
 
 /* Aucune case n'est bloquante (tous les formulaires) : ce qui manque est listé, on revient compléter
    ou on continue. Les cases texte vides passent en pointillés le temps de fabriquer le PDF, puis sont rendues vides. */
+/* Champ oublié : il tremble un instant et se souligne en ambre, pour qu'on le voie tout de suite */
+function shakeField(el){ const w=el.closest('.field,label,.fieldrow')||el; w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); setTimeout(()=>w.classList.remove('shake'),1600); }
 function missingStop(errs,sel,render,again,state){
   if(!errs.length) return false;
   if(MISS_OK) return false;
@@ -8682,7 +8708,7 @@ function missingStop(errs,sel,render,again,state){
     <div class="btns"><button class="primary" id="ms-back" data-autofocus>Revenir compléter</button><button class="secondary" id="ms-go">Continuer quand même</button></div>`);
   const focusK=k=>{ const panel=$(sel); const el=panel&&(k?panel.querySelector(`[data-errk="${CSS.escape(k)}"]:not(li)`):panel.querySelector('.bad')); if(!el) return;
     const f=(el.matches('input,select,textarea')?el:el.querySelector('input:not([type=hidden]),select,textarea,button:not(:disabled)'))||el;
-    f.scrollIntoView({block:'center'}); f.focus({preventScroll:true}); };
+    f.scrollIntoView({block:'center'}); f.focus({preventScroll:true}); shakeField(f); };
   $('#ms-back').onclick=()=>{ closeModal(); focusK(L[0]&&L[0].k); };
   $('#modal-box').querySelectorAll('[data-msgo]').forEach(b=>b.onclick=()=>{ const k=b.dataset.msgo; closeModal(); focusK(k); });
   $('#ms-go').onclick=async()=>{ closeModal();
@@ -9021,7 +9047,7 @@ function checksText(L){ const d=new Date(), B=ckBrowser(), sym={ok:'[OK]',info:'
 async function checksInto(box,opt={}){ if(!box) return null; box.innerHTML=`<p class="hint">Vérification en cours…</p>`;
   const L=await ljChecks(opt); if(!box.isConnected) return L;
   box.innerHTML=checksHTML(L)+`<div class="row ck-acts"><button type="button" class="secondary sm" data-ckcopy>${ICON.copy}Copier pour l’informatique</button><button type="button" class="secondary sm" data-ckreport>${ICON.mail}Signaler un problème</button><button type="button" class="ghost sm" data-cknas>Lecteur réseau…</button><button type="button" class="ghost sm" data-ckagain>Relancer</button></div>`;
-  box.querySelector('[data-ckcopy]').onclick=async()=>{ const ok=await copyText(checksText(L)); toast(ok?'Copié : collez-le dans un mail à l’informatique':'Copie impossible : faites une capture d’écran'); };
+  box.querySelector('[data-ckcopy]').onclick=async e=>{ const btn=e.currentTarget, ok=await copyText(checksText(L)); copiedOn(btn,ok); toast(ok?'Copié : collez-le dans un mail à l’informatique':'Copie impossible : faites une capture d’écran'); };
   box.querySelector('[data-ckagain]').onclick=()=>checksInto(box,opt);
   box.querySelector('[data-ckreport]').onclick=()=>reportProblem(L);
   box.querySelector('[data-cknas]').onclick=()=>openNas();

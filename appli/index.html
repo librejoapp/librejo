@@ -508,6 +508,29 @@ input[type=radio]:disabled{opacity:.45;cursor:not-allowed}
 @keyframes starBurst{
   0%{opacity:1;box-shadow:0 0 0 0 var(--accent),0 0 0 0 var(--accent),0 0 0 0 var(--accent-line),0 0 0 0 var(--accent),0 0 0 0 var(--accent-line),0 0 0 0 var(--accent)}
   100%{opacity:0;box-shadow:0 -15px 0 -1px var(--accent),13px -7px 0 -1px var(--accent),13px 8px 0 -1px var(--accent-line),0 15px 0 -1px var(--accent),-13px 8px 0 -1px var(--accent-line),-13px -7px 0 -1px var(--accent)}}
+/* 1. champ oublié */
+.shake{animation:ljShake .45s cubic-bezier(.36,.07,.19,.97)}
+.shake input,.shake select,.shake textarea,input.shake,textarea.shake,select.shake{box-shadow:0 3px 0 -1px var(--accent)!important;border-color:var(--accent-line)!important;transition:box-shadow .3s ease}
+@keyframes ljShake{15%,85%{transform:translateX(-2px)}30%,70%{transform:translateX(4px)}45%,55%{transform:translateX(-5px)}}
+/* 2. bouton « Copié » */
+button.copied{color:var(--ok-text)!important;border-color:color-mix(in srgb,var(--ok) 45%,transparent)!important}
+button.copied{display:inline-flex;align-items:center;gap:6px}
+button.copied svg.ckdraw{width:16px;height:16px;color:var(--ok)}
+/* 3. changement de page */
+main>section.panel.pfade{animation:pFade .18s ease-out}
+@keyframes pFade{from{opacity:0;transform:translateY(4px)}}
+/* 4. résultats de recherche */
+.cascade [data-row],.cascade .gcard{animation:lj-in .28s ease-out both;animation-delay:calc(var(--i,14) * 28ms)}
+.cascade mark{background:linear-gradient(var(--highlight),var(--highlight)) no-repeat 0 100%/0% 100%;animation:markSweep .45s .2s ease-out forwards}
+@keyframes markSweep{to{background-size:100% 100%}}
+/* 5. dates qui comptent */
+#guidepan .gd-out li.gd-in{animation:lj-in .25s ease-out both;animation-delay:calc(var(--i) * 60ms)}
+#guidepan .gd-out b{display:inline-flex;align-items:center;gap:5px}
+#guidepan .gd-out svg.ckdraw{width:15px;height:15px;color:var(--ok)}
+/* 6. neige de décembre */
+.neige{position:fixed;top:0;height:300px;pointer-events:none;overflow:hidden;z-index:4}
+.neige i{position:absolute;top:-24px;font-style:normal;color:#8fbdb7;opacity:0;animation:flocon linear forwards;text-shadow:0 0 2px #fff}
+@keyframes flocon{0%{opacity:0;transform:translate(0,0) rotate(0)}12%{opacity:.85}80%{opacity:.7}100%{opacity:0;transform:translate(var(--dx),300px) rotate(160deg)}}
 /* ---------- Petites animations (même famille : coche verte dessinée, ambre, canard ; tout s'arrête avec « réduire les animations ») */
 /* coche dessinée : cercle puis trait */
 svg.ckdraw{flex:none;width:18px;height:18px}
