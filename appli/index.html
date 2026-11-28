@@ -475,6 +475,15 @@ input[type=checkbox]:indeterminate::after{width:10px;height:0;margin:0;border-wi
 input[type=checkbox]:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
 @keyframes ckPop{40%{transform:scale(1.15)}}
+/* Boutons ronds (un seul choix) : assortis aux cases, point canard qui grossit */
+input[type=radio]{-webkit-appearance:none;appearance:none;flex:none;display:inline-grid;place-items:center;width:20px;height:20px;margin:0;vertical-align:-4px;border:2px solid var(--line-strong);border-radius:50%;background:var(--surface);cursor:pointer;transition:border-color .15s ease}
+input[type=radio]:hover{border-color:var(--accent-line)}
+input[type=radio]::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--navy);transform:scale(0);transition:transform .2s cubic-bezier(.3,1.5,.5,1)}
+input[type=radio]:checked{border-color:var(--navy)}
+input[type=radio]:checked::after{transform:scale(1)}
+input[type=radio]:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+input[type=radio]:disabled{opacity:.45;cursor:not-allowed}
+.db-card.bk-opt{cursor:pointer;transition:border-color .15s ease}.db-card.bk-opt:has(input:checked){border-color:var(--navy);background:var(--surface)}
 /* ---------- Petites animations (même famille : coche verte dessinée, ambre, canard ; tout s'arrête avec « réduire les animations ») */
 /* coche dessinée : cercle puis trait */
 svg.ckdraw{flex:none;width:18px;height:18px}
