@@ -8279,13 +8279,15 @@ document.addEventListener('click',async e=>{ if(!e.target.closest||!e.target.clo
 const FAV_KEY='librejo-favoris';
 function favRead(){ try{ const a=JSON.parse(localStorage.getItem(FAV_KEY)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
 const isFav=k=>favRead().includes(k);
-function favBtn(k){ const on=isFav(k); return `<button type="button" class="favbtn${on?' on':''}" data-fav="${esc(k)}" aria-pressed="${on}" aria-label="${on?'Retirer de mes favoris':'Ajouter à mes favoris'}" title="${on?'Retirer de mes favoris':'Ajouter à mes favoris'}">${on?'★':'☆'}</button>`; }
+function favBtn(k){ const on=isFav(k); return `<button type="button" class="favbtn${on?' on':''}" data-fav="${esc(k)}" aria-pressed="${on}" aria-label="${on?'Retirer de mes favoris':'Ajouter à mes favoris'}" title="${on?'Retirer de mes favoris':'Ajouter à mes favoris'}"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93z"/></svg></button>`; }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-fav]'); if(!b) return; e.preventDefault(); e.stopPropagation();
   const k=b.dataset.fav, a=favRead(), i=a.indexOf(k); if(i>=0) a.splice(i,1); else a.unshift(k);
   try{ localStorage.setItem(FAV_KEY,JSON.stringify(a.slice(0,60))); }catch(_){ }
   const re=()=>{ if(tab==='forms'&&!formView) renderForms(); else renderDocs(); };
   if(i>=0) toast('Retiré de vos favoris','ok',{annuler:()=>{ const b2=favRead(); if(!b2.includes(k)) b2.splice(Math.min(i,b2.length),0,k); try{ localStorage.setItem(FAV_KEY,JSON.stringify(b2.slice(0,60))); }catch(_){ } re(); }});
-  else toast('Ajouté à vos favoris (sur ce poste)'); re(); },true);
+  else toast('Ajouté à vos favoris (sur ce poste)'); re();
+  /* la liste vient d'être redessinée : on anime la nouvelle étoile (remplissage + éclats, ou simple vidage) */
+  document.querySelectorAll(`[data-fav="${CSS.escape(k)}"]`).forEach(x=>x.classList.add(i>=0?'unpop':'pop')); },true);
 /* « Quoi de neuf » : documents ajoutés ou mis à jour depuis 3 semaines, tant que ce poste n'a pas cliqué « J'ai vu » */
 const NEWS_KEY='librejo-nouveautes-vues', NEWS_DAYS=21;
 const newsSeen=()=>{ try{ return new Set(JSON.parse(localStorage.getItem(NEWS_KEY)||'[]')); }catch(e){ return new Set(); } };

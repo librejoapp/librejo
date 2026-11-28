@@ -495,6 +495,19 @@ input[type=radio]:disabled{opacity:.45;cursor:not-allowed}
 .catbtn:hover .cfold .cf-fp,.catbtn[aria-pressed="true"] .cfold .cf-fp,.catbtn.droptarget .cfold .cf-fp{transform:translateY(-3px) rotate(-4deg)}
 .catbtn:hover .cfold .cf-fp.cf-f2,.catbtn[aria-pressed="true"] .cfold .cf-fp.cf-f2,.catbtn.droptarget .cfold .cf-fp.cf-f2{transform:translateY(-2px) rotate(5deg)}
 .catbtn.droptarget .cfold{animation:ljDrop 1s ease-in-out infinite}
+/* Étoile des favoris : se remplit d'ambre avec un rebond et quelques éclats ; se vide sans éclats */
+.favbtn{position:relative;display:inline-grid;place-items:center}
+.favbtn svg.star{width:1em;height:1em;display:block;overflow:visible}
+.favbtn svg.star path{fill:transparent;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;transition:fill .2s ease,stroke .2s ease}
+.favbtn.on svg.star path{fill:var(--accent);stroke:var(--accent-line)}
+.favbtn.pop svg.star{animation:starPop .45s cubic-bezier(.3,1.6,.5,1)}
+.favbtn.unpop svg.star{animation:starOut .3s ease}
+@keyframes starPop{0%{transform:scale(.6) rotate(-15deg)}60%{transform:scale(1.25) rotate(6deg)}100%{transform:none}}
+@keyframes starOut{40%{transform:scale(.8)}}
+.favbtn.pop::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;pointer-events:none;animation:starBurst .55s ease-out forwards}
+@keyframes starBurst{
+  0%{opacity:1;box-shadow:0 0 0 0 var(--accent),0 0 0 0 var(--accent),0 0 0 0 var(--accent-line),0 0 0 0 var(--accent),0 0 0 0 var(--accent-line),0 0 0 0 var(--accent)}
+  100%{opacity:0;box-shadow:0 -15px 0 -1px var(--accent),13px -7px 0 -1px var(--accent),13px 8px 0 -1px var(--accent-line),0 15px 0 -1px var(--accent),-13px 8px 0 -1px var(--accent-line),-13px -7px 0 -1px var(--accent)}}
 /* ---------- Petites animations (même famille : coche verte dessinée, ambre, canard ; tout s'arrête avec « réduire les animations ») */
 /* coche dessinée : cercle puis trait */
 svg.ckdraw{flex:none;width:18px;height:18px}
