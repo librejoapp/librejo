@@ -1544,8 +1544,11 @@ function addDocs(initFiles,initDest){
     if(!picked.length){ toast('Choisissez au moins un fichier.'); return; }
     if(picked.some(p=>!p.titre.trim())){ toast('Chaque document doit avoir un titre.'); return; }
     const b=$('#ad-ok'); b.disabled=true; b.textContent='Copie dans le dossier…';
+    const N=picked.length, pg=progOpen({titre:'Ajout des documents',total:N,delai:250});
+    let k=0;
     const ok=await run(async()=>{
       for(const p of picked){
+        pg.set(k/N,p.titre.trim(),N>1?`Copie ${k+1} sur ${N}`:'Copie dans le dossier…');
         const ext=extFor(p), [cat,sous]=splitDest(p.dest);
         const rel=await uniqueRel(`Documents/${p.dest}`,fileCode(p.titre,1,null,p.dest),ext);
         const tp=p.det&&p.tp||null, f=tp?await stampFile(p.file,tp,{fichier:rel.split('/').pop(),version:1,date:today(),det:p.det}):p.file;
@@ -1555,9 +1558,11 @@ function addDocs(initFiles,initDest){
         if(p.statut) nd.statut=p.statut;
         if(+p.relireMois){ nd.relireMois=+p.relireMois; nd.relu=today(); nd.relire=addMonths(today(),nd.relireMois); }
         await detectModel(nd,f); await saveThumb(nd,f); DATA.documents.push(nd);
+        k++; pg.set(k/N);
       }
       await saveData();
     },`C’est rangé ! ${picked.length} document${picked.length>1?'s':''} ajouté${picked.length>1?'s':''}`);
+    if(ok) await pg.done(N>1?`${N} documents rangés`:'Document rangé'); else pg.close();
     if(ok){ picked.forEach(p=>jlog('Ajout',p.titre.trim(),destName(p.dest)+(p.tp&&p.det&&tpSum(p.tp)!=='rien'?' · marqué : '+tpSum(p.tp):''))); { const N=DATA.documents.slice(-picked.length); picked.forEach((p,i)=>{ if(p.ocrTxt&&N[i]) OCR_TXT.set(N[i].id,p.ocrTxt); }); txRefresh(N); }
       closeModal(); const ds=[...new Set(picked.map(p=>p.dest))]; filter=ds.length===1?ds[0]:splitDest(ds[0])[0]; renderDocs(); } else { draw(); }
   };
@@ -2072,9 +2077,12 @@ async function makeFormPdf(){
   const f=DATA.formulaires.find(x=>x.id===formView); if(!f) return;
   if(guideAvant(f,makeFormPdf)) return;
   fShowErr=true; if(missingStop(validateFill(f),'#p-forms',renderFill,makeFormPdf,()=>FV)) return; fShowErr=false;
+  const pg=progOpen({titre:'Création du PDF',nom:f.titre,texte:'Création du PDF…',delai:350});
   let tp=null; try{ tp=await loadTampon(); }catch(e){}
-  try{ await pdfReady(); }catch(e){ return; }
-  const blob=formBlob(f,tp);
+  try{ await pdfReady(); }catch(e){ pg.close(); return; }
+  await new Promise(r=>setTimeout(r,30)); /* laisse l'anneau s'afficher avant le calcul */
+  let blob; try{ blob=formBlob(f,tp); }catch(e){ pg.close(); throw e; }
+  await pg.done('PDF prêt');
   const file=new File([blob],`${fileSafe(f.titre)}_${isoOr(FV._date)}.pdf`,{type:'application/pdf'});
   const to=String(FV._to||'').split(/[\s,;]+/).filter(Boolean);
   showSendGeneric({files:[file],to,subject:(f.objet||f.titre)+' – '+frDate(FV._date||today()),body:`Bonjour,\n\nVeuillez trouver ci-joint : ${f.titre}.\n\nCordialement,\n${f.signataire||structure.signataire}`,sensitive:!!f.confidentiel,
@@ -2113,6 +2121,36 @@ function makeLetter({titre,confidentiel,date,paras,signataire,tp}){
     pdfMarge(doc,pg,fy); pdfFilet(doc,PL,R,fy,ORANGE); doc.setFontSize(8); doc.setTextColor(...GREY);
     pdfPied(doc,pied,fy,PL); }
   return doc.output('blob');
+}
+
+/* ---------- Indicateur de progression (anneau)
+   D'après le composant « Upload Progress » apporté par Julien, aux couleurs et à la police de Librejo.
+   progOpen({titre, nom, total, delai}) : total connu → anneau qui se remplit avec le pourcentage ;
+   sinon anneau qui tourne. N'apparaît qu'après « delai » ms : une action rapide ne fait rien clignoter.
+   .set(p, nom, texte) avance (p de 0 à 1) ; .done(texte) dessine la coche verte puis ferme ; .close() ferme. */
+function progOpen(o={}){
+  const det=!!o.total; let shown=false, closed=false;
+  const el=document.createElement('div'); el.className='lj-prog'; el.hidden=true;
+  el.innerHTML=`<div class="lp-card"><div class="lp-dial${det?'':' ind'}" role="progressbar" aria-label="${esc(o.titre||'Progression')}" aria-valuemin="0" aria-valuemax="100"${det?' aria-valuenow="0"':''}>
+    <svg class="lp-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="lp-track" cx="60" cy="60" r="53"/><circle class="lp-fill" cx="60" cy="60" r="53" pathLength="100"/></svg>
+    <span class="lp-headrot" aria-hidden="true"><span class="lp-head"></span></span>
+    <div class="lp-core" aria-hidden="true"><div class="lp-glyph"><svg class="lp-file" viewBox="0 0 24 30" fill="none"><path d="M3 2h11l7 7v19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" stroke-width="1.6"/><path d="M14 2v7h7" stroke-width="1.6" stroke-linejoin="round"/><path class="lp-lines" d="M6.5 15h11M6.5 19h11M6.5 23h7" stroke-width="1.6" stroke-linecap="round"/></svg>${det?'<div class="lp-pct"><b>0</b><span>%</span></div>':''}</div>
+    <svg class="lp-tick" viewBox="0 0 32 32"><path d="M7 17l6 6 12-13"/></svg></div></div>
+    <div class="lp-meta"><div class="lp-name"></div><div class="lp-status" role="status" aria-live="polite"><span class="lp-dot"></span><span class="lp-stxt"></span></div></div></div>`;
+  document.body.appendChild(el);
+  const q=x=>el.querySelector(x), dial=q('.lp-dial');
+  const txt=(nom,t)=>{ if(nom!=null) q('.lp-name').textContent=nom; if(t!=null) q('.lp-stxt').textContent=t; };
+  txt(o.nom||'',o.texte||o.titre||'En cours…');
+  const T=setTimeout(()=>{ if(closed) return; shown=true; el.hidden=false; },o.delai||0);
+  const api={
+    set(p,nom,t){ if(!det) return api; p=Math.max(0,Math.min(1,p)); const v=Math.round(p*100);
+      q('.lp-fill').style.strokeDashoffset=100-v; q('.lp-headrot').style.transform=`rotate(${p*360}deg)`; q('.lp-pct b').textContent=v; dial.setAttribute('aria-valuenow',v); txt(nom,t); return api; },
+    done(t){ clearTimeout(T); if(!shown||closed){ api.close(); return Promise.resolve(); }
+      if(det) api.set(1); dial.classList.add('done'); q('.lp-status').classList.add('done'); txt(null,t||'Terminé');
+      return new Promise(r=>setTimeout(()=>{ api.close(); r(); },matchMedia('(prefers-reduced-motion:reduce)').matches?500:950)); },
+    close(){ closed=true; clearTimeout(T); el.remove(); }
+  };
+  return api;
 }
 
 /* Fenêtre d'envoi commune (délivrance et formulaires) */
@@ -3656,7 +3694,9 @@ async function znBuild(d){
 let ZN_URL='';
 async function znDo(d,a){
   if(a==='clear'){ askConfirm('Tout effacer ?','Les champs seront vidés.','Effacer',()=>{ ZF=null; renderPdfFill(); }); return; }
-  let f; try{ f=await znBuild(d); }catch(e){ if(e instanceof Cancel) return; console.error(e); toast('Création du PDF impossible : '+(fsErr(e)||e.message||e)); return; } if(!f) return;
+  const pg=progOpen({titre:'Création du PDF',nom:d.titre,texte:'Création du PDF…',delai:350});
+  let f; try{ f=await znBuild(d); }catch(e){ pg.close(); if(e instanceof Cancel) return; console.error(e); toast('Création du PDF impossible : '+(fsErr(e)||e.message||e)); return; } if(!f){ pg.close(); return; }
+  await pg.done('PDF prêt');
   stBump('f:pdf:'+d.id,'g');
   if(a==='pdf'){ if(ZN_URL) URL.revokeObjectURL(ZN_URL); ZN_URL=URL.createObjectURL(f); previewUrl(ZN_URL,d.titre); }
   if(a==='print') printBlob(f,true);
