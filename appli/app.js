@@ -4,7 +4,8 @@
 'use strict';
 /* Miniatures : orientation et image absente. Écouteurs posés ici plutôt que dans des attributs onload/onerror
    (la politique de sécurité de la page interdit le code écrit dans le HTML). */
-document.addEventListener('load',e=>{ const t=e.target; if(t.tagName==='IMG'&&t.hasAttribute('data-land')&&t.naturalWidth>t.naturalHeight) t.classList.add('land'); },true);
+document.addEventListener('load',e=>{ const t=e.target; if(t.tagName==='IMG'&&t.hasAttribute('data-land')){ t.classList.add('loaded'); if(t.naturalWidth>t.naturalHeight) t.classList.add('land'); } },true);
+document.addEventListener('error',e=>{ const t=e.target; if(t.tagName==='IMG') t.classList.add('loaded'); },true);
 document.addEventListener('error',e=>{ const t=e.target; if(t.tagName!=='IMG'||!t.dataset.err) return;
   if(t.dataset.err==='ico'){ const sp=document.createElement('span'); sp.className='ico '+(t.dataset.k||''); sp.setAttribute('role','img'); sp.setAttribute('aria-label','Fichier '+(t.dataset.lab||'')); sp.textContent=t.dataset.lab||''; t.replaceWith(sp); }
   else if(t.dataset.err==='noimg'){ t.parentNode&&t.parentNode.classList.add('noimg'); t.remove(); }
@@ -45,7 +46,14 @@ const ICON={
 
 const TOAST_ERR=/impossible|introuvable|erreur|incorrect|manquant|trop lourd|refus|échec|aucun|n'a pas|pas d.adresse|choisissez|donnez/i;
 const TOAST_OK=/enregistr|ajouté|créé|copié|supprimé|connecté|prêt|effacé|activé|quitté|retiré|mis à jour|actualisée|téléchargé|imprim/i;
-function toast(msg,kind){ const t=$('#toast'); kind=kind||(TOAST_ERR.test(msg)?'err':TOAST_OK.test(msg)?'ok':''); t.className='toast'+(kind?' '+kind:''); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true,3000); }
+/* Coche verte dessinée : la même partout (notifications, « c'est fait », fin de l'anneau de progression) */
+const CK_SVG='<svg class="ckdraw" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.2 3.2L17 9"/></svg>';
+/* toast(message, genre, {annuler: fonction}) : avec « annuler », un bouton Annuler et une barre qui se vide en 5 s */
+function toast(msg,kind,o){ const t=$('#toast'); o=o||{}; kind=kind||(TOAST_ERR.test(msg)?'err':TOAST_OK.test(msg)?'ok':'');
+  t.className='toast'+(kind?' '+kind:'')+(kind==='ok'?' ck-on':'')+(o.annuler?' undo':'');
+  t.innerHTML=(kind==='ok'?CK_SVG:'')+`<span class="tmsg">${esc(msg)}</span>`+(o.annuler?'<button type="button" class="tundo">Annuler</button><i class="tbar" aria-hidden="true"></i>':'');
+  t.hidden=false; clearTimeout(toast._t); const ms=o.annuler?5000:3000; toast._t=setTimeout(()=>t.hidden=true,ms);
+  if(o.annuler){ t.querySelector('.tbar').style.animationDuration=ms+'ms'; t.querySelector('.tundo').onclick=()=>{ clearTimeout(toast._t); t.hidden=true; o.annuler(); toast('Annulé : tout est revenu','ok'); }; } }
 const pad=n=>String(n).padStart(2,'0');
 const BLANK='………………'; // case laissée vide sur le PDF, à compléter à la main
 let MISS_OK=false;  // « Continuer quand même » en cours (voir missingStop)
@@ -2047,7 +2055,8 @@ $('#p-forms').addEventListener('click',e=>{
   const ch=e.target.closest('[data-choice]'); if(ch){ FV[ch.dataset.choice]=FV[ch.dataset.choice]===ch.dataset.v?'':ch.dataset.v; renderFill(); return; }
   const eq=e.target.closest('[data-eqc]'); if(eq){ const f=DATA.formulaires.find(x=>x.id===formView), c=f&&f.champs.find(x=>x.id===eq.dataset.eqc); if(!c) return; const st=FV['_eq'+c.id];
     const id=eq.dataset.id; st.ids=st.ids.includes(id)?st.ids.filter(x=>x!==id):(c.multi?[...st.ids,id]:[id]); FV[c.id]=eqText(st); renderFill(); return; }
-  if(e.target.closest('[data-fclear]')){ askConfirm('Tout effacer ?','Le formulaire sera vidé.','Tout effacer',()=>{ const f=DATA.formulaires.find(x=>x.id===formView); FV={_date:today(),_to:(f&&f.destinataires)||''}; renderFill(); }); return; }
+  if(e.target.closest('[data-fclear]')){ const f=DATA.formulaires.find(x=>x.id===formView), old=FV, id=formView; FV={_date:today(),_to:(f&&f.destinataires)||''}; renderFill();
+    toast('Formulaire effacé','ok',{annuler:()=>{ if(formView!==id) return; FV=old; renderFill(); }}); return; } /* l'ancien contenu reste 5 s en mémoire, jamais enregistré */
   if(e.target.closest('[data-mkpdf]')) makeFormPdf();
 });
 /* Blocs conditionnels du modèle : « [[si Champ]] … [[sinon]] … [[fin]] » ne s'imprime que si le champ est rempli
@@ -2239,7 +2248,7 @@ function deliver({files,title,steps,mail,sensitive,onDone,sante}){
       <span>Supprimez-le de <b>Téléchargements</b> dès qu’il est envoyé ou imprimé${created.length>1?' (les '+created.length+' fichiers)':''} :</span>
       <ul>${created.map(n=>`<li><code>${esc(n)}</code></li>`).join('')}</ul>`;
     perso.hidden=false; perso.scrollIntoView({block:'nearest'}); };
-  const mark=id=>box.querySelector(id).classList.add('done');
+  const mark=id=>{ const b=box.querySelector(id); b.classList.add('done'); if(!b.querySelector('.ckdraw')) b.insertAdjacentHTML('beforeend',CK_SVG); };
   const grouped=()=>N>1&&box.querySelector('input[name=dv-mode]:checked').value==='grp';
   let merged=null;
   const mergedFile=async()=>{ if(merged) return merged;
@@ -3209,7 +3218,7 @@ function tilesSec(key,title,list,empty,max){
   if(!list.length&&!empty) return '';
   const all=TILE_ALL.has(key), shown=all?list:list.slice(0,max);
   return `<section class="tsec"><div class="tsec-h"><h2 class="lab">${title}</h2>${list.length>max?`<button type="button" class="linkbtn" data-tall="${key}" aria-expanded="${all}">${all?'Réduire':`Voir les ${list.length}`}</button>`:''}</div>
-    ${list.length?`<div class="cards t3grid">${shown.map(([t,x,p])=>tileOf(t,x,p)).join('')}</div>`:`<p class="tempty">${empty}</p>`}</section>`;
+    ${list.length?`<div class="cards t3grid">${shown.map(([t,x,p])=>tileOf(t,x,p)).join('')}</div>`:`<p class="tempty">${ILLU[key==='pin'?'pin':'star']}<span>${empty}</span></p>`}</section>`;
 }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-tall]'); if(!b) return; const k=b.dataset.tall; if(TILE_ALL.has(k)) TILE_ALL.delete(k); else TILE_ALL.add(k); if(tab==='forms') renderForms(); else renderDocs(); });
 function favItems(ty){ const all=ty==='f'?formItems():docs(); return favRead().filter(k=>k.startsWith(ty+':')).map(k=>all.find(x=>x.id===k.slice(2))).filter(Boolean).map(x=>[ty,x,false]); }
@@ -3693,7 +3702,7 @@ async function znBuild(d){
   return new File([await pd.save()],`${fileSafe(d.titre)}_${today()}.pdf`,{type:'application/pdf'}); }
 let ZN_URL='';
 async function znDo(d,a){
-  if(a==='clear'){ askConfirm('Tout effacer ?','Les champs seront vidés.','Effacer',()=>{ ZF=null; renderPdfFill(); }); return; }
+  if(a==='clear'){ const old=ZF; ZF=null; renderPdfFill(); toast('Champs effacés','ok',{annuler:()=>{ ZF=old; renderPdfFill(); }}); return; }
   const pg=progOpen({titre:'Création du PDF',nom:d.titre,texte:'Création du PDF…',delai:350});
   let f; try{ f=await znBuild(d); }catch(e){ pg.close(); if(e instanceof Cancel) return; console.error(e); toast('Création du PDF impossible : '+(fsErr(e)||e.message||e)); return; } if(!f){ pg.close(); return; }
   await pg.done('PDF prêt');
@@ -4946,7 +4955,7 @@ function renderAnnu(){
         <td class="tel">${esc(x.tel||'')}${anPers(x).filter(c=>c.tel&&c.tel!==x.tel).map(c=>`<div><small>${esc(c.nom)} :</small> ${esc(c.tel)}</div>`).join('')}</td><td>${esc(partAddr(x))}</td>
         ${isAdmin?`<td><button class="iconbtn" data-pedit="${esc(x.id)}" title="Modifier" aria-label="Modifier ${esc(x.nom)}">${ICON.pen}</button></td>`:''}</tr>`).join('')}
       </tbody></table>${list.length>shown.length?`<p class="hint pad">${list.length-shown.length} autres : précisez la recherche.</p>`:''}`
-      :`<div class="empty">${ANNU.partenaires.length?'Aucune fiche ne correspond.':isAdmin?'L’annuaire est vide : ajoutez une fiche, ou importez vos contacts depuis Outlook, Gmail ou un tableau Excel.':'L’annuaire est vide pour l’instant.'}</div>`}</div>`;
+      :ANNU.partenaires.length?illu('search','Aucune fiche ne correspond','Essayez un autre mot, ou choisissez « Tous les types ».'):illu('people','L’annuaire est vide pour l’instant',isAdmin?'Ajoutez une fiche, ou importez vos contacts depuis Outlook, Gmail ou un tableau Excel.':'Le coordinateur peut y ajouter les partenaires de la structure.')}</div>`;
   const qi=$('#an-q'); qi.oninput=()=>{ aq=qi.value; const pos=qi.selectionStart; renderAnnu(); const n=$('#an-q'); n.focus(); try{ n.setSelectionRange(pos,pos); }catch(_){} };
   $('#an-type').onchange=e=>{ atype=e.target.value; renderAnnu(); };
   $('#an-mail').onchange=e=>{ aOnlyMail=e.target.checked; renderAnnu(); };
@@ -6689,7 +6698,12 @@ function applySaison(){ const [s]=saison(); ['hiver','printemps','ete','automne'
 applySaison();
 const ILLU={
   shelf:`<svg viewBox="0 0 160 110" aria-hidden="true"><rect x="14" y="94" width="132" height="8" rx="4" fill="#d8cfbd"/><rect x="34" y="34" width="20" height="58" rx="5" fill="#cfe1de"/><rect x="58" y="46" width="20" height="46" rx="5" fill="#bcd6d2"/><rect x="82" y="40" width="20" height="52" rx="5" fill="#cfe1de"/><rect x="112" y="34" width="20" height="58" rx="5" fill="#f2cf93" transform="rotate(-10 112 92)"/></svg>`,
-  search:`<svg viewBox="0 0 160 110" aria-hidden="true"><path d="M20 30q30-10 58 4v62q-28-14-58-4z" fill="#cfe1de"/><path d="M140 30q-30-10-58 4v62q28-14 58-4z" fill="#e4efed"/><circle cx="112" cy="62" r="17" fill="none" stroke="#e0a64a" stroke-width="6"/><path d="M124 74l14 14" stroke="#e0a64a" stroke-width="7" stroke-linecap="round"/></svg>`};
+  search:`<svg viewBox="0 0 160 110" aria-hidden="true"><path d="M20 30q30-10 58 4v62q-28-14-58-4z" fill="#cfe1de"/><path d="M140 30q-30-10-58 4v62q28-14 58-4z" fill="#e4efed"/><circle cx="112" cy="62" r="17" fill="none" stroke="#e0a64a" stroke-width="6"/><path d="M124 74l14 14" stroke="#e0a64a" stroke-width="7" stroke-linecap="round"/></svg>`,
+  /* même famille : aplats canard clair, crème, une touche d'ambre */
+  people:`<svg viewBox="0 0 160 110" aria-hidden="true"><rect x="14" y="94" width="132" height="8" rx="4" fill="#d8cfbd"/><circle cx="58" cy="44" r="15" fill="#bcd6d2"/><path d="M30 92q2-30 28-30t28 30z" fill="#cfe1de"/><circle cx="104" cy="50" r="13" fill="#f2cf93"/><path d="M80 92q2-26 24-26t24 26z" fill="#e4efed"/><circle cx="128" cy="26" r="9" fill="none" stroke="#e0a64a" stroke-width="4"/><path d="M128 21v10M123 26h10" stroke="#e0a64a" stroke-width="4" stroke-linecap="round"/></svg>`,
+  inbox:`<svg viewBox="0 0 160 110" aria-hidden="true"><rect x="14" y="94" width="132" height="8" rx="4" fill="#d8cfbd"/><path d="M34 54l14-30h64l14 30v34a4 4 0 0 1-4 4H38a4 4 0 0 1-4-4z" fill="#cfe1de"/><path d="M34 54h28l6 12h24l6-12h28v34a4 4 0 0 1-4 4H38a4 4 0 0 1-4-4z" fill="#bcd6d2"/><rect x="62" y="30" width="36" height="6" rx="3" fill="#f2cf93"/><rect x="58" y="42" width="44" height="6" rx="3" fill="#e4efed"/></svg>`,
+  star:`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="12" width="34" height="42" rx="5" fill="#e4efed"/><rect x="14" y="22" width="20" height="4" rx="2" fill="#cfe1de"/><rect x="14" y="31" width="16" height="4" rx="2" fill="#cfe1de"/><path d="M45 20l4.6 9.4 10.4 1.5-7.5 7.3 1.8 10.3L45 43.6l-9.3 4.9 1.8-10.3-7.5-7.3 10.4-1.5z" fill="#f2cf93" stroke="#e0a64a" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
+  pin:`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="14" width="40" height="40" rx="5" fill="#e4efed"/><rect x="17" y="30" width="24" height="4" rx="2" fill="#cfe1de"/><rect x="17" y="39" width="18" height="4" rx="2" fill="#cfe1de"/><circle cx="44" cy="16" r="8" fill="#f2cf93" stroke="#e0a64a" stroke-width="2.5"/><path d="M44 24v12" stroke="#e0a64a" stroke-width="3" stroke-linecap="round"/></svg>`};
 const illu=(k,t,s)=>`<div class="empty illu">${ILLU[k]}<b>${t}</b>${s?`<span>${s}</span>`:''}</div>`;
 function homeHead(){
   const [,emo]=saison(), f=fete(), hr=new Date().getHours();
@@ -7747,7 +7761,7 @@ async function journal(){
       <button type="button" class="secondary" id="jr-csv">${ICON.down||''}Exporter (tableur)</button></div>
     <p class="hint" id="jr-n"></p><div class="jr-list" id="jr-list"></div>
     ${jrWho()?'':`<p class="hint">💡 Les actions de ce poste sont notées « Admin ». <button type="button" class="linkbtn" id="jr-me">Indiquer votre prénom</button></p>`}`
-    :`<div class="empty"><p>Le journal est vide pour l’instant. Il se remplit à chaque ajout, modification ou archivage.</p></div>`;
+    :illu('inbox','Le journal est vide pour l’instant','Il se remplit à chaque ajout, modification ou archivage.');
   if(!J.length) return;
   let rows=J;
   const draw=()=>{ const q=terms($('#jr-q').value), a=$('#jr-a').value, w=$('#jr-w')?$('#jr-w').value:'';
@@ -7787,7 +7801,7 @@ async function archives(){
   openModal(`<h3 id="modal-title">🗄️ Archives</h3><p class="hint">Les anciennes versions et les documents retirés de Librejo. Rien n’est jamais supprimé : on peut les consulter, les comparer ou les restaurer.</p><div id="ar-b"><p class="hint">Lecture du dossier…</p></div>`,'wide ardlg');
   let A; try{ A=await archList(); }catch(e){ const m=fsErr(e); const b=$('#ar-b'); if(b) b.innerHTML=`<p class="hint">${esc(m||'Lecture impossible')}</p>`; return; }
   const b=$('#ar-b'); if(!b) return;
-  if(!A.length){ b.innerHTML='<div class="empty"><p>Aucune archive pour l’instant.</p></div>'; return; }
+  if(!A.length){ b.innerHTML=illu('inbox','Aucune archive pour l’instant','Les anciennes versions des documents arrivent ici : rien n’est jamais écrasé.'); return; }
   const n=t=>A.filter(a=>a.type===t||(t==='version'&&a.type==='oldarch')).length;
   b.innerHTML=`<div class="ar-tools"><input class="in" id="ar-q" type="search" placeholder="Chercher dans les archives">
       <div class="choice" role="group" aria-label="Trier par">${[['date','📅 Date'],['nom','🔤 Nom'],['cat','📁 Catégorie']].map(([k,l])=>`<button type="button" class="chip" data-arsort="${k}" aria-pressed="${archSort===k}">${l}</button>`).join('')}</div></div>
@@ -8266,7 +8280,9 @@ function favBtn(k){ const on=isFav(k); return `<button type="button" class="favb
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-fav]'); if(!b) return; e.preventDefault(); e.stopPropagation();
   const k=b.dataset.fav, a=favRead(), i=a.indexOf(k); if(i>=0) a.splice(i,1); else a.unshift(k);
   try{ localStorage.setItem(FAV_KEY,JSON.stringify(a.slice(0,60))); }catch(_){ }
-  toast(i>=0?'Retiré de vos favoris':'Ajouté à vos favoris (sur ce poste)'); if(tab==='forms'&&!formView) renderForms(); else renderDocs(); },true);
+  const re=()=>{ if(tab==='forms'&&!formView) renderForms(); else renderDocs(); };
+  if(i>=0) toast('Retiré de vos favoris','ok',{annuler:()=>{ const b2=favRead(); if(!b2.includes(k)) b2.splice(Math.min(i,b2.length),0,k); try{ localStorage.setItem(FAV_KEY,JSON.stringify(b2.slice(0,60))); }catch(_){ } re(); }});
+  else toast('Ajouté à vos favoris (sur ce poste)'); re(); },true);
 /* « Quoi de neuf » : documents ajoutés ou mis à jour depuis 3 semaines, tant que ce poste n'a pas cliqué « J'ai vu » */
 const NEWS_KEY='librejo-nouveautes-vues', NEWS_DAYS=21;
 const newsSeen=()=>{ try{ return new Set(JSON.parse(localStorage.getItem(NEWS_KEY)||'[]')); }catch(e){ return new Set(); } };
