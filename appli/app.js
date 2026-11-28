@@ -6724,14 +6724,21 @@ const ILLU={
   star:`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="12" width="34" height="42" rx="5" fill="#e4efed"/><rect x="14" y="22" width="20" height="4" rx="2" fill="#cfe1de"/><rect x="14" y="31" width="16" height="4" rx="2" fill="#cfe1de"/><path d="M45 20l4.6 9.4 10.4 1.5-7.5 7.3 1.8 10.3L45 43.6l-9.3 4.9 1.8-10.3-7.5-7.3 10.4-1.5z" fill="#f2cf93" stroke="#e0a64a" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
   pin:`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="14" width="40" height="40" rx="5" fill="#e4efed"/><rect x="17" y="30" width="24" height="4" rx="2" fill="#cfe1de"/><rect x="17" y="39" width="18" height="4" rx="2" fill="#cfe1de"/><circle cx="44" cy="16" r="8" fill="#f2cf93" stroke="#e0a64a" stroke-width="2.5"/><path d="M44 24v12" stroke="#e0a64a" stroke-width="3" stroke-linecap="round"/></svg>`};
 const illu=(k,t,s)=>`<div class="empty illu">${ILLU[k]}<b>${t}</b>${s?`<span>${s}</span>`:''}</div>`;
-/* Clin d'œil de décembre : quelques flocons tombent une fois sur le haut de l'accueil, à la première ouverture de la journée sur ce poste */
-function neige(){ const d=new Date(); if(d.getMonth()!==11||matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-  const k='librejo-neige', j=today(); try{ if(localStorage.getItem(k)===j) return; localStorage.setItem(k,j); }catch(_){ return; }
-  const c=$('.content'); if(!c) return; const z=document.createElement('div'); z.className='neige'; z.setAttribute('aria-hidden','true');
+/* Clin d'œil de saison : une fois par jour et par poste, à l'ouverture de l'accueil, quelques éléments tombent sur le haut de la page
+   puis disparaissent. Décembre à février : flocons ; mars à mai : pétales ; septembre à novembre : feuilles. Rien l'été. */
+function neige(){ const m=new Date().getMonth(); if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const kind=m===11||m<2?'flocon':m<5?'petale':m>7&&m<11?'feuille':''; if(!kind) return;
+  const k='librejo-saison', j=today(); try{ if(localStorage.getItem(k)===j) return; localStorage.setItem(k,j); }catch(_){ return; }
+  const c=$('.content'); if(!c) return; const z=document.createElement('div'); z.className='neige fx-'+kind; z.setAttribute('aria-hidden','true');
   const r=c.getBoundingClientRect(); z.style.left=r.left+'px'; z.style.width=r.width+'px';
-  for(let i=0;i<18;i++){ const f=document.createElement('i'); f.textContent='❄'; f.style.left=(3+Math.random()*94)+'%'; f.style.fontSize=(9+Math.random()*9)+'px';
-    f.style.animationDelay=(Math.random()*1.6)+'s'; f.style.animationDuration=(3.2+Math.random()*2)+'s'; f.style.setProperty('--dx',(Math.random()*40-20)+'px'); z.appendChild(f); }
-  document.body.appendChild(z); setTimeout(()=>z.remove(),7500); }
+  const COL={flocon:['#8fbdb7'],petale:['#e999b3','#f2b8ca','#f7cfdb','#de7f9f'],feuille:['#c27d1f','#e0a64a','#b45a3a','#9a6a2a','#d9922f']}[kind];
+  const N=kind==='feuille'?12:kind==='petale'?16:18;
+  for(let i=0;i<N;i++){ const f=document.createElement('i'); if(kind==='flocon') f.textContent='❄';
+    f.style.left=(3+Math.random()*94)+'%'; const sz=kind==='flocon'?9+Math.random()*9:kind==='feuille'?11+Math.random()*8:7+Math.random()*5;
+    if(kind==='flocon') f.style.fontSize=sz+'px'; else { f.style.width=sz+'px'; f.style.height=(kind==='feuille'?sz*.62:sz*.8)+'px'; f.style.background=COL[i%COL.length]; }
+    f.style.animationDelay=(Math.random()*1.8)+'s'; f.style.animationDuration=(kind==='flocon'?3.2:3.8)+Math.random()*2+'s';
+    f.style.setProperty('--dx',(Math.random()*60-30)+'px'); f.style.setProperty('--r',(Math.random()<.5?-1:1)*(200+Math.random()*260)+'deg'); z.appendChild(f); }
+  document.body.appendChild(z); setTimeout(()=>z.remove(),8500); }
 function homeHead(){
   const [,emo]=saison(), f=fete(), hr=new Date().getHours();
   const hello=hr>=5&&hr<12?'Bonjour':hr>=12&&hr<18?'Bon après-midi':'Bonsoir';

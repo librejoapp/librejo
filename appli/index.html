@@ -530,7 +530,13 @@ main>section.panel.pfade{animation:pFade .18s ease-out}
 /* 6. neige de décembre */
 .neige{position:fixed;top:0;height:300px;pointer-events:none;overflow:hidden;z-index:4}
 .neige i{position:absolute;top:-24px;font-style:normal;color:#8fbdb7;opacity:0;animation:flocon linear forwards;text-shadow:0 0 2px #fff}
+.neige.fx-feuille i,.neige.fx-petale i{text-shadow:none;animation-timing-function:ease-in-out}
 @keyframes flocon{0%{opacity:0;transform:translate(0,0) rotate(0)}12%{opacity:.85}80%{opacity:.7}100%{opacity:0;transform:translate(var(--dx),300px) rotate(160deg)}}
+/* feuilles d'automne : se balancent en tombant ; pétales de printemps : légers, tournoient */
+.fx-feuille i{border-radius:0 80% 0 80%;opacity:0;animation-name:feuille;box-shadow:inset -1px -1px 0 rgba(0,0,0,.08)}
+@keyframes feuille{0%{opacity:0;transform:translate(0,0) rotate(0)}10%{opacity:.9}30%{transform:translate(calc(var(--dx) * -.6),90px) rotate(calc(var(--r) * .3))}55%{transform:translate(var(--dx),170px) rotate(calc(var(--r) * .55))}80%{opacity:.8;transform:translate(calc(var(--dx) * -.3),240px) rotate(calc(var(--r) * .8))}100%{opacity:0;transform:translate(calc(var(--dx) * .5),300px) rotate(var(--r))}}
+.fx-petale i{border-radius:60% 0 60% 60%;opacity:0;animation-name:petale}
+@keyframes petale{0%{opacity:0;transform:translate(0,0) rotate(0) scaleX(1)}12%{opacity:.95}40%{transform:translate(var(--dx),110px) rotate(calc(var(--r) * .4)) scaleX(.5)}70%{transform:translate(calc(var(--dx) * -.5),210px) rotate(calc(var(--r) * .7)) scaleX(1)}100%{opacity:0;transform:translate(calc(var(--dx) * .3),300px) rotate(var(--r)) scaleX(.6)}}
 /* ---------- Petites animations (même famille : coche verte dessinée, ambre, canard ; tout s'arrête avec « réduire les animations ») */
 /* coche dessinée : cercle puis trait */
 svg.ckdraw{flex:none;width:18px;height:18px}
