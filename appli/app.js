@@ -9681,11 +9681,12 @@ function secStart(){
   document.body.classList.add('secours');
   const b=document.querySelector('nav.top [data-tab=semaine]'); if(b) b.hidden=true;
   const ab=$('#adminbtn'); if(ab) ab.hidden=true;
-  const bar=document.createElement('div'); bar.id='secbar'; bar.setAttribute('role','status');
+  /* discret : une bouée « Mode secours » au-dessus de « Mode d’emploi », le texte se déroule au clic */
+  const bar=document.createElement('details'); bar.id='secbox';
   const d=new Date(SECOURS.date), j=d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
-  bar.innerHTML=`<span class="sec-ico" aria-hidden="true">🛟</span><p><b>Mode secours : le dossier de la structure ne répond pas</b> (NAS ou réseau). Formulaires, annuaire, guides et liens marchent, avec les réglages du ${esc(j)}. Les documents et l’accès admin reviendront dès que le dossier répondra : Librejo vérifie toutes les 10 secondes.</p>
-    <div class="sec-acts"><button type="button" class="linkbtn" id="sec-aide">Que faire ?</button></div>`;
-  $('.content').prepend(bar);
+  bar.innerHTML=`<summary><span aria-hidden="true">🛟</span> <span class="sec-t">Mode secours</span></summary><div class="sec-in"><p>Le dossier de la structure ne répond pas (NAS ou réseau). Formulaires, annuaire, guides et liens marchent, avec les réglages du ${esc(j)}. Les documents et l’accès admin reviendront dès que le dossier répondra : Librejo vérifie toutes les 10 secondes.</p>
+    <div class="sec-acts"><button type="button" class="linkbtn" id="sec-aide">Que faire ?</button></div></div>`;
+  const gb=$('#guidebtn'); gb.parentNode.insertBefore(bar,gb);
   $('#sec-aide').onclick=()=>openModal(`<h3 id="modal-title">🛟 Mode secours</h3>
     <p>Librejo n’arrive pas à joindre le dossier de la structure. Le plus souvent, le lecteur réseau n’est pas reconnecté après le démarrage de l’ordinateur, ou le NAS est éteint.</p>
     <ul><li>Ouvrez l’Explorateur de fichiers et cliquez sur le lecteur réseau : Windows le reconnecte souvent. Librejo le verra tout seul dans les 10 secondes.</li>
@@ -9693,7 +9694,7 @@ function secStart(){
     <li>Si ça arrive souvent, prévenez la personne qui s’occupe de l’informatique : l’écran de dépannage lui donne les réglages à faire.</li></ul>
     <div class="btns"><button class="secondary" id="sec-depan">Ouvrir l’écran de dépannage</button><button class="primary" data-close>Continuer en mode secours</button></div>`);
   document.addEventListener('click',e=>{ if(e.target.closest('#sec-depan')) window.LJ_SECOURS_AIDE&&window.LJ_SECOURS_AIDE(); });
-  window.LJ_SECOURS_OK=()=>{ bar.classList.add('ok'); bar.querySelector('p').innerHTML='<b>Le dossier de la structure répond à nouveau.</b> Rechargez Librejo pour retrouver les documents et l’accès admin (pensez à finir le formulaire en cours).';
+  window.LJ_SECOURS_OK=()=>{ bar.classList.add('ok'); bar.querySelector('.sec-t').textContent='Dossier revenu'; bar.open=true; bar.querySelector('p').innerHTML='Le dossier de la structure répond à nouveau. Rechargez Librejo pour retrouver les documents et l’accès admin (pensez à finir le formulaire en cours).';
     bar.querySelector('.sec-acts').innerHTML='<button type="button" class="primary sm" id="sec-reload">Recharger Librejo</button>'; $('#sec-reload').onclick=()=>location.reload(); toast('Le dossier de la structure répond à nouveau.'); };
 }
 if(DEMO) demoStart();
