@@ -1242,7 +1242,7 @@ function renderSide(){
   el.innerHTML=`<div class="sidelab">Catégories</div>`
     +(DATA.kits.length||isAdmin?`<button class="catbtn" data-filter="kits" aria-pressed="${on('kits')}" title="Lots de documents à imprimer ou envoyer ensemble"><span class="cemo" aria-hidden="true">🧰</span><span class="name">Kits de documents</span><span class="count">${DATA.kits.length}</span></button>`:'')
     +cats().filter(c=>isAdmin||filter===c.id||filter.startsWith(c.id+'/')||docs().some(d=>d.categorie===c.id)||formItems().some(f=>f.categorie===c.id)).map(c=>{ const open=tab==='docs'&&!searching&&(filter===c.id||filter.startsWith(c.id+'/'));
-      return `<button class="catbtn" style="${catColVars(c.id)}" data-filter="${esc(c.id)}" aria-pressed="${on(c.id)}" aria-expanded="${open}"><span class="cemo" aria-hidden="true">${catEmoji(c)}</span><span class="name">${esc(c.nom)}</span>${(()=>{ const nd=docs().filter(d=>d.categorie===c.id).length, nf=formItems().filter(f=>f.categorie===c.id).length, t=[nd?`${nd} document${nd>1?'s':''}`:'',nf?`${nf} formulaire${nf>1?'s':''}`:''].filter(Boolean).join(' et ')||'vide';
+      return `<button class="catbtn" style="${catColVars(c.id)}" data-filter="${esc(c.id)}" aria-pressed="${on(c.id)}" aria-expanded="${open}"><span class="cemo" aria-hidden="true">${catIcon(c)}</span><span class="name">${esc(c.nom)}</span>${(()=>{ const nd=docs().filter(d=>d.categorie===c.id).length, nf=formItems().filter(f=>f.categorie===c.id).length, t=[nd?`${nd} document${nd>1?'s':''}`:'',nf?`${nf} formulaire${nf>1?'s':''}`:''].filter(Boolean).join(' et ')||'vide';
         return `<span class="count" title="${t}"><span class="sr">${t}</span><span aria-hidden="true">${nd}${nf?`<span class="cf">+${nf}${ICON.pen}</span>`:''}</span></span>`; })()}</button>`
       +(open?sousOf(c).map(sub=>`<button class="catbtn sub" style="${catColVars(c.id)}" data-filter="${esc(c.id+'/'+sub)}" aria-pressed="${on(c.id+'/'+sub)}"><span class="name">${esc(sub)}</span><span class="count">${docs().filter(d=>d.categorie===c.id&&d.sous===sub).length}</span></button>`).join(''):''); }).join('');
   const home=document.querySelector('nav.top [data-tab=docs]:not([data-all])'), alld=document.querySelector('nav.top [data-all]');
@@ -6594,6 +6594,9 @@ cpBind();
 const CAT_EMOJI=[[/info/,'ℹ️'],[/orient/,'🧭'],[/inclusion/,'🗂️'],[/delivr/,'💊'],[/classeur/,'📒'],[/medic/,'🩺'],[/permanence/,'🚐'],
   [/heberg|precar/,'🏠'],[/cure|sevrage/,'🌿'],[/protocole/,'📋'],[/social|droit/,'🤝'],[/rdr|reduction|prevention/,'🧪'],[/admin|rh|equipe/,'🗄️'],[/formation/,'🎓']];
 const catEmoji=c=>c.emoji||(CAT_EMOJI.find(([re])=>re.test(norm(c.nom)))||[0,'📁'])[1];
+/* Menu : une catégorie sans emoji particulier a un petit dossier à sa couleur, qui s'entrouvre au survol, quand on
+   la choisit, ou quand on y glisse un fichier (idée : dossier animé de Nykolas94 sur Uiverse.io, licence MIT) */
+const catIcon=c=>{ const e=catEmoji(c); return e==='📁'?'<span class="cfold"><span class="cf-fb"></span><span class="cf-fp"></span><span class="cf-fp cf-f2"></span><span class="cf-ff"></span></span>':esc(e); };
 const clockNow=()=>{ const d=new Date(); return `${d.getHours()} h ${String(d.getMinutes()).padStart(2,'0')}`; };
 setInterval(()=>{ const t=clockNow(); document.querySelectorAll('[data-clock]').forEach(x=>{ x.textContent='· '+t; }); },15000);
 function todayLong(){ const s=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); return s.charAt(0).toUpperCase()+s.slice(1); }
