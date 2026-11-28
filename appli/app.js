@@ -2375,19 +2375,22 @@ const SP_RE=/[A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]+(?:[-’'][A-Za-zÀ-ÖØ-öø-ÿŒ�
 const SP_ELI=/^(?:l|d|j|m|n|s|t|c|qu|jusqu|lorsqu|puisqu|quoiqu|presqu)’/i;
 const SP_KEY='librejo-dictionnaire';
 const spPoste=()=>{ try{ const a=JSON.parse(localStorage.getItem(SP_KEY)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } };
-const spUnpack=(t,S)=>{ let prev=''; for(const l of t.split('\n')){ if(!l) continue; const w=prev.slice(0,l.charCodeAt(0)-48)+l.slice(1); S.add(w); prev=w; } };
+/* décodage par tranches, avec une pause entre deux : sur un poste lent, la page ne se fige pas pendant le chargement */
+const spUnpack=async(t,S)=>{ const L=t.split('\n'); let prev='';
+  for(let i=0;i<L.length;i+=15000){ for(const l of L.slice(i,i+15000)){ if(!l) continue; const w=prev.slice(0,l.charCodeAt(0)-48)+l.slice(1); S.add(w); prev=w; }
+    await new Promise(r=>setTimeout(r,0)); } };
 function spLoad(){ if(SP.p) return SP.p;
   /* un script plutôt qu'un fetch : marche aussi dans la version hors ligne ouverte depuis le disque (file://) */
   SP.p=(window.LJ_MOTS?Promise.resolve():loadScript('app/lib/mots-fr.js')).then(()=>{ if(!window.LJ_MOTS) throw new Error('dico');
-    const S=new Set(); spUnpack(window.LJ_MOTS,S);
+    const S=new Set(); return spUnpack(window.LJ_MOTS,S).then(()=>{
     /* le vocabulaire de la structure (titres, descriptions, mots-clés, champs des formulaires) compte comme connu */
     const voc=[...docs().map(d=>[d.titre,d.description,(d.motscles||[]).join(' ')].join(' ')),...formItems().map(f=>f.titre+' '+(f.description||'')),...(DATA.formulaires||[]).map(f=>(f.champs||[]).map(c=>c.label+' '+(c.options||'')).join(' ')+' '+(f.modele||''))].join(' ');
     (voc.match(SP_RE)||[]).forEach(w=>{ if(w===w.toLowerCase()) S.add(w.replace(/'/g,'’')); });
     [...(DATA.dico||[]),...spPoste()].forEach(w=>S.add(String(w).toLowerCase()));
-    SP.set=S; SP.rank=new Map(); (window.LJ_FREQ||'').split('\n').forEach((w,i)=>SP.rank.set(w,i)); window.LJ_MOTS=window.LJ_FREQ=null; }).catch(()=>{ SP.p=null; });
+    SP.set=S; SP.rank=new Map(); (window.LJ_FREQ||'').split('\n').forEach((w,i)=>SP.rank.set(w,i)); window.LJ_MOTS=window.LJ_FREQ=null; }); }).catch(()=>{ SP.p=null; });
   return SP.p; }
 function spLoadEn(){ if(SP.pen) return SP.pen;
-  SP.pen=(window.LJ_MOTS_EN?Promise.resolve():loadScript('app/lib/mots-en.js')).then(()=>{ const S=new Set(); spUnpack(window.LJ_MOTS_EN||'',S); SP.en=S; window.LJ_MOTS_EN=null; spAll(); }).catch(()=>{ SP.pen=null; });
+  SP.pen=(window.LJ_MOTS_EN?Promise.resolve():loadScript('app/lib/mots-en.js')).then(()=>{ const S=new Set(); return spUnpack(window.LJ_MOTS_EN||'',S).then(()=>{ SP.en=S; window.LJ_MOTS_EN=null; spAll(); }); }).catch(()=>{ SP.pen=null; });
   return SP.pen; }
 function spKnown(w,S){ const l=w.toLowerCase(); if(S.has(w)||S.has(l)||SP.ign.has(l)) return true;
   if(w.includes('-')) return w.split('-').every(p=>!p||S.has(p.toLowerCase())||/^(t|là|ci|ce|je|tu|il|elle|on|nous|vous|ils|elles|moi|toi|lui|leur|y|en)$/i.test(p));

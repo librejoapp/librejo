@@ -300,7 +300,10 @@ async function formsOnly(raison){
 async function load(){
   /* Le dossier connu ne répond plus (lecteur réseau pas reconnecté, NAS éteint, dossier déplacé) : on le dit,
      au lieu de parler de réglages manquants */
-  if (!DEMO) { try { await dir.getDirectoryHandle('app'); } catch(e){ unreachable(e); return; } }
+  /* Un NAS qui se réveille peut laisser la demande en attente très longtemps : au-delà de 12 s, on affiche
+     « Le dossier ne répond pas » (avec les essais automatiques) plutôt qu'une page blanche */
+  if (!DEMO) { try { await Promise.race([dir.getDirectoryHandle('app'), new Promise(function(_,ko){ setTimeout(function(){ ko({name:'délai dépassé'}); }, 12000); })]); }
+    catch(e){ unreachable(e); return; } }
   var missing = [];
   for (var i=0;i<DATA_FILES.length;i++){
     var f=DATA_FILES[i];
@@ -358,6 +361,27 @@ function refused(e){
   show('<h1>Accès au dossier refusé</h1><p>Le navigateur n’a pas pu ouvrir le dossier'+(n?' ('+esc(n)+')':'')+'. Si le dossier est sur le réseau, vérifiez qu’il est bien connecté. Si votre service informatique bloque l’accès aux dossiers dans le navigateur, il peut l’autoriser pour Librejo seulement.</p><button class="lj-btn" id="lj-pick">Réessayer</button>');
   document.getElementById('lj-pick').onclick = pick; sdOffer('refus');
 }
+/* Essais automatiques toutes les 10 secondes tant que l'écran « Le dossier ne répond pas » est affiché :
+   dès que le lecteur réseau revient, Librejo s'ouvre sans clic. Seulement si l'accord de lecture est déjà donné
+   (le navigateur n'accepte de le redemander qu'après un clic). */
+var AR_T = null;
+function autoRetry(){
+  clearInterval(AR_T); var n = 10, busy = false, mark = document.getElementById('lj-retry');
+  var p = document.createElement('p'); p.className = 'lj-aide'; p.id = 'lj-auto'; p.setAttribute('aria-live','polite');
+  if (mark) mark.parentNode.insertBefore(p, mark);
+  AR_T = setInterval(async function(){
+    if (!document.getElementById('lj-auto')) { clearInterval(AR_T); return; }
+    if (busy) return;
+    if (--n > 0) { p.textContent = 'Nouvel essai automatique dans '+n+' s…'; return; }
+    busy = true; p.textContent = 'Nouvel essai…';
+    var st = 'prompt'; try { st = await dir.queryPermission({mode:'read'}); } catch(x){}
+    var ok = false;
+    if (st === 'granted') { try { await Promise.race([dir.getDirectoryHandle('app'), new Promise(function(_,ko){ setTimeout(ko, 8000); })]); ok = true; } catch(x){} }
+    if (ok) { clearInterval(AR_T); p.textContent = 'Le dossier répond, ouverture…'; try { await load(); } catch(x){ unreachable(x); } return; }
+    busy = false; n = 10; p.textContent = st === 'granted' ? 'Toujours pas de réponse. Nouvel essai dans 10 s…' : 'Cliquez sur « Réessayer » pour redonner l’accord au navigateur.';
+    if (st !== 'granted') clearInterval(AR_T);
+  }, 1000);
+}
 /* Le dossier mémorisé ne répond pas : un message clair, « Réessayer », et l'outil du lecteur réseau */
 function unreachable(e){
   var n = e && e.name || '';
@@ -373,6 +397,7 @@ function unreachable(e){
     try { await load(); } catch(x){ unreachable(x); } };
   document.getElementById('lj-other').onclick = pick;
   nasForm(document.getElementById('lj-nasbox'));
+  autoRetry();
   sdOffer('refus');
 }
 /* Formulaire du script de réparation (écran d'ouverture) */
