@@ -489,7 +489,7 @@ function applyParams(){
 applyParams();
 
 /* ---------- Apparence choisie par l'admin : couleurs du menu et des boutons, logo de la structure ---------- */
-const THEME_DEF={menu:'#174f4c',accent:'#E9A23B',logo:null,menuLogo:'librejo',nom:true,menuStyle:'fonce'};
+const THEME_DEF={menu:'#174f4c',accent:'#E9A23B',logo:null,menuLogo:'librejo',nom:true,menuStyle:'fonce',meteo:true};
 const THEME_MENUS=[['#174f4c','Canard'],['#0d2a5e','Marine'],['#1f5130','Forêt'],['#5a2a52','Prune'],['#2f3a4a','Ardoise'],['#7a2e1f','Brique']];
 const THEME_ACCENTS=[['#E9A23B','Ambre'],['#ee8a12','Orange'],['#e8735a','Corail'],['#f2c230','Soleil'],['#3fbf9b','Menthe'],['#e57fa6','Rose']];
 function hexRgb(x){ x=String(x||'').replace('#',''); if(x.length===3) x=x.split('').map(c=>c+c).join(''); const n=parseInt(x,16); return x.length!==6||isNaN(n)?null:[n>>16&255,n>>8&255,n&255]; }
@@ -4425,6 +4425,9 @@ function drawReg(){
         <div><b>Dans le menu</b>
           <div class="choice">${[['librejo','Logo Librejo'],['structure','Logo de la structure'],['both','Les deux']].map(([v,l])=>`<button type="button" class="chip" data-aplogo="${v}" aria-pressed="${ap.menuLogo===v}"${v!=='librejo'&&!own?' disabled':''}>${l}</button>`).join('')}</div>
           <label class="check"><input type="checkbox" id="r-apnom"${ap.nom?' checked':''}> Afficher le nom de la structure</label></div>
+        <div><b>Accueil</b>
+          <label class="check"><input type="checkbox" id="r-apmeteo"${ap.meteo!==false?' checked':''}> Météo du jour à côté de la date</label>
+          <p class="hint muted">Pour la ville de la structure${structure&&structure.ville?` (${esc(structure.ville)})`:' (à renseigner dans Structure)'}. Seul le nom de la ville est envoyé au service gratuit Open-Meteo : rien sur les personnes ni sur le poste. Sans internet, la météo n’apparaît simplement pas.</p></div>
       </div>
       <div class="row end"><button class="ghost" id="r-apdef">Revenir aux couleurs Librejo</button></div></div>
     <div class="card top" data-rsec="mail"><h3>Envoi des mails</h3>
@@ -4551,6 +4554,7 @@ function drawReg(){
     if(row&&el.dataset.ex!==undefined){ const d=rdraft.destinataires[+row.dataset.i]; d.exclues=(d.exclues||[]).filter(m=>m!==el.dataset.ex); if(!el.checked) d.exclues.push(el.dataset.ex); return; }
     if(el.dataset.apc||el.dataset.misec){ drawReg(); return; }
     if(el.id==='r-apnom'){ rdraft.apparence.nom=el.checked; applyTheme(rdraft.apparence); return; }
+    if(el.id==='r-apmeteo'){ rdraft.apparence.meteo=el.checked; return; }
     if(el.id==='r-logo'){ const f=el.files[0]; if(!f) return; if(f.size>2097152){ toast('Image trop lourde (2 Mo max).'); return; }
       const fr=new FileReader(); fr.onload=async()=>{ try{ rdraft.apparence.logo=await logoForMenu(fr.result); if(rdraft.apparence.menuLogo==='librejo') rdraft.apparence.menuLogo='both'; drawReg(); toast('Logo prêt : enregistrez les réglages'); }catch(err){ toast('Cette image ne s’ouvre pas : essayez un PNG ou un JPEG.'); } }; fr.readAsDataURL(f); return; }
     if(e.target.id==='pp-ttf'){ ttfPick([...e.target.files]); return; }
@@ -6739,11 +6743,58 @@ function neige(){ const m=new Date().getMonth(); if(matchMedia('(prefers-reduced
     f.style.animationDelay=(Math.random()*1.8)+'s'; f.style.animationDuration=(kind==='flocon'?3.2:3.8)+Math.random()*2+'s';
     f.style.setProperty('--dx',(Math.random()*60-30)+'px'); f.style.setProperty('--r',(Math.random()<.5?-1:1)*(200+Math.random()*260)+'deg'); z.appendChild(f); }
   document.body.appendChild(z); setTimeout(()=>z.remove(),8500); }
+/* ---------- Météo du jour (accueil)
+   Un petit dessin du temps et, s'il y a lieu, un mot qui s'adapte (« Sortez les impers ! »).
+   Seul appel de l'accueil vers un site extérieur : Open-Meteo (gratuit, sans compte), avec le nom de la ville de la
+   structure, rien d'autre. Résultat gardé sur ce poste pour la journée ; sans internet, rien ne s'affiche. */
+const METEO_K='librejo-meteo', METEO_GEO='librejo-meteo-lieu';
+let METEO=null, METEO_P=null;
+const meteoOn=()=>((PAR&&PAR.apparence)||{}).meteo!==false&&!!(structure&&String(structure.ville||'').trim());
+function meteoLoad(){ if(!meteoOn()) return; const ville=String(structure.ville).trim(), j=today();
+  if(METEO&&METEO.date===j&&METEO.ville===ville) return;
+  try{ const c=JSON.parse(localStorage.getItem(METEO_K)||'null'); if(c&&c.date===j&&c.ville===ville){ METEO=c; return; } }catch(_){ }
+  if(METEO_P) return; METEO_P=(async()=>{
+    let g=null; try{ g=JSON.parse(localStorage.getItem(METEO_GEO)||'null'); }catch(_){ }
+    if(!g||g.ville!==ville){ const cp=String(structure.cp||'').trim();
+      const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(ville)}&count=5&language=fr&countryCode=FR`); const J=await r.json();
+      const L=(J.results||[]); const x=(cp&&L.find(z=>(z.postcodes||[]).includes(cp)))||L[0]; if(!x) return;
+      g={ville,lat:x.latitude,lon:x.longitude}; try{ localStorage.setItem(METEO_GEO,JSON.stringify(g)); }catch(_){ } }
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=auto&forecast_days=1`);
+    const D=(await r.json()).daily; if(!D) return;
+    METEO={date:j,ville,code:D.weather_code[0],tmin:Math.round(D.temperature_2m_min[0]),tmax:Math.round(D.temperature_2m_max[0]),pluie:D.precipitation_probability_max[0]||0,vent:Math.round(D.wind_speed_10m_max[0]||0)};
+    try{ localStorage.setItem(METEO_K,JSON.stringify(METEO)); }catch(_){ }
+    const el=document.getElementById('meteo'); if(el) el.outerHTML=meteoHTML();
+  })().catch(()=>{}).finally(()=>{ METEO_P=null; }); }
+function meteoKind(c){ return c>=95?'orage':(c>=71&&c<=77)||c===85||c===86?'neige':(c>=51&&c<=67)||(c>=80&&c<=82)?'pluie':c===45||c===48?'brume':c===3?'nuage':c===1||c===2?'eclaircie':'soleil'; }
+const METEO_TXT={orage:'Orages',neige:'Neige',pluie:'Pluie',brume:'Brouillard',nuage:'Couvert',eclaircie:'Éclaircies',soleil:'Soleil'};
+function meteoMot(m,k){
+  if(k==='orage') return 'Orages annoncés : prudence sur la route.';
+  if(k==='neige') return 'Il neige : couvrez-vous bien !';
+  if(k==='pluie'||m.pluie>=60) return 'Sortez les impers !';
+  if(m.tmin<=0) return 'Il gèle : gants et bonnet de rigueur.';
+  if(m.tmax>=30) return 'Grosse chaleur : de l’eau pour tout le monde.';
+  if(m.vent>=55) return 'Grand vent : tenez bien vos papiers !';
+  if(k==='brume') return 'Brouillard : prudence au volant.';
+  if(m.pluie>=30) return 'Un parapluie dans le sac, au cas où.';
+  if((k==='soleil'||k==='eclaircie')&&m.tmax>=15) return 'Belle journée en perspective !';
+  return ''; }
+function meteoSVG(k){
+  const sun=(x,y,r)=>`<g class="ms-sun"><circle cx="${x}" cy="${y}" r="${r}" fill="#f2c26b"/>${[0,45,90,135,180,225,270,315].map(a=>`<path d="M${x} ${y-r-3}v-3" stroke="#e0a64a" stroke-width="2" stroke-linecap="round" transform="rotate(${a} ${x} ${y})"/>`).join('')}</g>`;
+  const cloud=(x,y,f)=>`<path d="M${x} ${y}h18a6 6 0 0 0 0-12 8 8 0 0 0-15-2 5.5 5.5 0 0 0-3 14z" fill="${f}" stroke="#8fb6b1" stroke-width="1.3"/>`;
+  const B={soleil:sun(16,16,7),eclaircie:sun(12,12,6)+cloud(9,27,'#eef5f4'),nuage:cloud(4,22,'#dbe9e7')+cloud(10,28,'#eef5f4'),
+    brume:cloud(6,18,'#e6efee')+'<path d="M5 24h22M8 28h18" stroke="#9cb8b5" stroke-width="2" stroke-linecap="round"/>',
+    pluie:cloud(6,20,'#dbe9e7')+[10,16,22].map((x,i)=>`<path class="ms-drop" style="--i:${i}" d="M${x} 24l-2 5" stroke="#3f8f88" stroke-width="2" stroke-linecap="round"/>`).join(''),
+    orage:cloud(6,20,'#cfdcda')+'<path d="M17 21l-4 6h4l-3 5" fill="none" stroke="#e0a64a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',
+    neige:cloud(6,20,'#eef5f4')+[10,16,22].map((x,i)=>`<circle class="ms-drop" style="--i:${i}" cx="${x}" cy="27" r="1.6" fill="#8fbdb7"/>`).join('')};
+  return `<svg class="ms ms-${k}" viewBox="0 0 32 32" aria-hidden="true">${B[k]}</svg>`; }
+function meteoHTML(){ meteoLoad(); if(!meteoOn()||!METEO) return '<span id="meteo" hidden></span>';
+  const m=METEO, k=meteoKind(m.code), mot=meteoMot(m,k);
+  return `<span id="meteo" class="meteo" title="${esc(METEO_TXT[k])} à ${esc(m.ville)} aujourd’hui (Open-Meteo)">${meteoSVG(k)}<span class="m-t"><b>${m.tmax}°</b> <small>${m.tmin}°</small></span><span class="sr">${esc(METEO_TXT[k])}, de ${m.tmin} à ${m.tmax} degrés.</span>${mot?`<span class="m-mot">${esc(mot)}</span>`:''}</span>`; }
 function homeHead(){
   const [,emo]=saison(), f=fete(), hr=new Date().getHours();
   const hello=hr>=5&&hr<12?'Bonjour':hr>=12&&hr<18?'Bon après-midi':'Bonsoir';
   const nom=(structure&&structure.nom)||'';
-  return `<div class="todayrow"><div><h1 class="hello">${hello}</h1><p class="today"><span class="saison" aria-hidden="true">${emo}</span>${todayLong()} <span class="clock" data-clock>· ${clockNow()}</span>${nom?` <span class="who">· ${esc(nom)}</span>`:''}</p></div>${f?`<span class="fete">${esc(f)}</span>`:''}</div>`;
+  return `<div class="todayrow"><div><h1 class="hello">${hello}</h1><p class="today"><span class="saison" aria-hidden="true">${emo}</span>${todayLong()} <span class="clock" data-clock>· ${clockNow()}</span>${nom?` <span class="who">· ${esc(nom)}</span>`:''}</p></div>${meteoHTML()}${f?`<span class="fete">${esc(f)}</span>`:''}</div>`;
 }
 
 /* Emoji d'une catégorie (admin) */

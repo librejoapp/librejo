@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Politique de sécurité : seuls les scripts du site s'exécutent (jamais du code écrit dans la page ou venu du dossier) ;
      la liste des Cerfa et les PDF officiels sont les seules lectures hors du site. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://raw.githubusercontent.com https://*.service-public.fr https://*.gouv.fr; worker-src 'self' blob:; frame-src 'self' blob: data:; object-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://raw.githubusercontent.com https://*.service-public.fr https://*.gouv.fr https://api.open-meteo.com https://geocoding-api.open-meteo.com; worker-src 'self' blob:; frame-src 'self' blob: data:; object-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <title>Librejo</title>
 <meta name="theme-color" content="#1F6F6B">
 <link rel="manifest" href="manifest.webmanifest">
@@ -537,6 +537,16 @@ main>section.panel.pfade{animation:pFade .18s ease-out}
 @keyframes feuille{0%{opacity:0;transform:translate(0,0) rotate(0)}10%{opacity:.9}30%{transform:translate(calc(var(--dx) * -.6),90px) rotate(calc(var(--r) * .3))}55%{transform:translate(var(--dx),170px) rotate(calc(var(--r) * .55))}80%{opacity:.8;transform:translate(calc(var(--dx) * -.3),240px) rotate(calc(var(--r) * .8))}100%{opacity:0;transform:translate(calc(var(--dx) * .5),300px) rotate(var(--r))}}
 .fx-petale i{border-radius:60% 0 60% 60%;opacity:0;animation-name:petale}
 @keyframes petale{0%{opacity:0;transform:translate(0,0) rotate(0) scaleX(1)}12%{opacity:.95}40%{transform:translate(var(--dx),110px) rotate(calc(var(--r) * .4)) scaleX(.5)}70%{transform:translate(calc(var(--dx) * -.5),210px) rotate(calc(var(--r) * .7)) scaleX(1)}100%{opacity:0;transform:translate(calc(var(--dx) * .3),300px) rotate(var(--r)) scaleX(.6)}}
+/* Météo du jour : petit dessin, températures, mot du jour */
+.meteo{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 6px;border-radius:var(--r-full);background:var(--surface);box-shadow:var(--shadow-soft);font-size:var(--fs-3);color:var(--text-2);animation:lj-in .35s ease-out}
+.meteo svg.ms{width:30px;height:30px;flex:none;overflow:visible}
+.meteo .m-t b{font-size:var(--fs-4);color:var(--navy)}.meteo .m-t small{color:var(--text-3);font-weight:600}
+.meteo .m-mot{font-weight:700;color:var(--accent-text);padding-left:8px;border-left:1px solid var(--line)}
+.ms-sun{transform-origin:16px 16px;transform-box:fill-box;animation:msTurn 24s linear infinite}
+.ms-eclaircie .ms-sun{transform-origin:center}
+@keyframes msTurn{to{transform:rotate(360deg)}}
+.ms-drop{animation:msDrop 1.4s ease-in infinite;animation-delay:calc(var(--i) * .35s)}
+@keyframes msDrop{0%{opacity:0;transform:translateY(-2px)}30%{opacity:1}100%{opacity:0;transform:translateY(3px)}}
 /* ---------- Petites animations (même famille : coche verte dessinée, ambre, canard ; tout s'arrête avec « réduire les animations ») */
 /* coche dessinée : cercle puis trait */
 svg.ckdraw{flex:none;width:18px;height:18px}
