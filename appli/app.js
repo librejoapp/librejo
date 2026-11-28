@@ -455,6 +455,9 @@ let PAR=window.DOCUBUS_PARAMETRES||{};
    dossier introuvable). L'en-tête (nom et adresse de la structure) est saisi sur ce poste et gardé
    dans ce navigateur : c'est un réglage de la structure, jamais une donnée de personne. */
 const SANS=window.LJ_SANS_DOSSIER||null, SD_ENT='librejo-entete-poste';
+/* Mode secours (boot.js) : le dossier ne répond pas, Librejo tourne avec la copie des réglages gardée sur ce poste.
+   Lecture seule : ni administration, ni impression rapide, ni écriture dans le dossier. */
+const SECOURS=window.LJ_SECOURS||null;
 function sdEnt(){ try{ return JSON.parse(localStorage.getItem(SD_ENT)||'null')||{}; }catch(e){ return {}; } }
 function sdAtt(E){ const v=k=>String(E[k]||'').trim(), n=v('nom'), a=v('adresse'), cp=v('cp'), vi=v('ville');
   return {nom:n,signataire:n,ville:vi,entete:[n,a,[cp,vi.toUpperCase()].filter(Boolean).join(' ')].filter(Boolean),
@@ -839,7 +842,7 @@ function downloadBlob(blob,name){ const u=URL.createObjectURL(blob), a=document.
    dossier ; l'autorisation est mémorisée sur ce PC. Pour écrire (admin),
    il faut en plus le droit d'écriture dans le dossier.
    ====================================================================== */
-const FSA=(!!window.showDirectoryPicker||!!DEMO)&&!SANS; // la démo a son dossier, dans le navigateur (Firefox et Safari compris) ; sans dossier : rien n'est jamais demandé au navigateur
+const FSA=(!!window.showDirectoryPicker||!!DEMO)&&!SANS&&!SECOURS; // la démo a son dossier, dans le navigateur (Firefox et Safari compris) ; sans dossier : rien n'est jamais demandé au navigateur
 // Librejo ouvert par un chemin réseau (file://NAS/partage/…) plutôt que par une lettre de lecteur (Z:)
 const UNC_OPEN=location.protocol==='file:'&&!!location.host;
 const UNC_PARTS=UNC_OPEN?decodeURIComponent(location.pathname).split('/').filter(Boolean):[];
@@ -935,6 +938,7 @@ async function updateConn(){
 $('#conn').addEventListener('click',async()=>{ try{ await getDir('read'); toast('Dossier connecté, tout est prêt'); }catch(e){ const m=fsErr(e); m&&toast(m); } });
 
 async function saveData(){
+  if(SECOURS) throw new Error('Mode secours : le dossier de la structure ne répond pas, rien n’a été enregistré.');
   DATA.maj=nowStr();
   const text="// Librejo : liste des documents, descriptions et formulaires (écrit par le mode admin de Librejo.html).\n// Mis à jour le "+DATA.maj+"\nwindow.DOCUBUS_DONNEES = "+JSON.stringify(DATA,null,1)+";\n";
   await guardedWrite('app/donnees.js',text);
@@ -978,6 +982,7 @@ $('#adminbtn').addEventListener('click',()=>{
 let tab=({'#formulaires':'forms','#annuaire':'annu','#partenaires':'annu','#semaine':'semaine'})[location.hash]||'docs';
 function setTab(t){
   if(SANS&&['docs','semaine','annu','admin'].includes(t)) t='forms'; // formulaires seulement
+  if(SECOURS&&['semaine','admin'].includes(t)) t='forms'; // mode secours : rien qui lit ou écrit dans le dossier
   if(t==='admin'&&!isAdmin) t='docs';
   if(t!=='admin'&&tab==='admin'&&asub==='reg'&&isAdmin&&regDirty()){ regAsk(()=>setTab(t)); return; }
   tab=t;
@@ -4567,6 +4572,7 @@ ANNU.types=ANNU.types||[]; ANNU.partenaires=ANNU.partenaires||[];
 const annuTypes=()=>[...new Set(ANNU.types.concat(ANNU.partenaires.map(p=>p.type)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
 const partAddr=p=>{ const a=String(p.adresse||'').trim(), cv=[p.cp,p.ville].filter(Boolean).join(' '); return a&&(p.cp&&a.includes(p.cp)||!cv)?a:[a,cv].filter(Boolean).join(', '); };
 async function saveAnnu(){
+  if(SECOURS) throw new Error('Mode secours : le dossier de la structure ne répond pas, rien n’a été enregistré.');
   ANNU.maj=nowStr(); ANNU.types=annuTypes();
   const text="// Librejo : annuaire des partenaires (écrit par le mode admin de Librejo.html).\n// Mis à jour le "+ANNU.maj+"\nwindow.DOCUBUS_ANNUAIRE = "+JSON.stringify(ANNU,null,0)+";\n";
   await guardedWrite('app/annuaire.js',text);
@@ -5933,7 +5939,7 @@ const guideSeen=()=>{ try{ return !!localStorage.getItem('docubus-guide'); }catc
 function guideInit(){
   const b=$('#guidebtn'); if(b) b.onclick=()=>openGuide(0);
   // jamais par-dessus l'assistant de première installation : il est montré après « C’est parti »
-  if(!guideSeen()&&!SANS) setTimeout(()=>{ const wz=document.getElementById('wiz'); if($('#modal').hidden&&!wizNeeded()&&!(wz&&!wz.hidden)) openGuide(0); },700);
+  if(!guideSeen()&&!SANS&&!SECOURS) setTimeout(()=>{ const wz=document.getElementById('wiz'); if($('#modal').hidden&&!wizNeeded()&&!(wz&&!wz.hidden)) openGuide(0); },700);
 }
 attBind(); mtBind(); guideInit();
 
@@ -9668,8 +9674,28 @@ function aideInit(){
 $('#gen-ver').textContent='Version du '+frDate(DOCUBUS_VERSION.slice(0,10));
 { const sv=$('#sidever'); if(sv) sv.textContent='Librejo · version du '+frDate(DOCUBUS_VERSION.slice(0,10)); }
 $('#gen-info').textContent=DATA.maj?`Liste des documents mise à jour le ${frDate(DATA.maj)}${String(DATA.maj).length>10?' à '+String(DATA.maj).slice(11).replace(':',' h '):''}`:'';
-if(!FSA&&!SANS){ $('#gen-info').textContent='Pour imprimer en un clic et administrer, ouvrez Librejo avec Microsoft Edge ou Google Chrome.'; $('#gen-info').hidden=false; }
+if(!FSA&&!SANS&&!SECOURS){ $('#gen-info').textContent='Pour imprimer en un clic et administrer, ouvrez Librejo avec Microsoft Edge ou Google Chrome.'; $('#gen-info').hidden=false; }
 if(SANS) sdStart();
+if(SECOURS) secStart();
+function secStart(){
+  document.body.classList.add('secours');
+  const b=document.querySelector('nav.top [data-tab=semaine]'); if(b) b.hidden=true;
+  const ab=$('#adminbtn'); if(ab) ab.hidden=true;
+  const bar=document.createElement('div'); bar.id='secbar'; bar.setAttribute('role','status');
+  const d=new Date(SECOURS.date), j=d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+  bar.innerHTML=`<span class="sec-ico" aria-hidden="true">🛟</span><p><b>Mode secours : le dossier de la structure ne répond pas</b> (NAS ou réseau). Formulaires, annuaire, guides et liens marchent, avec les réglages du ${esc(j)}. Les documents et l’accès admin reviendront dès que le dossier répondra : Librejo vérifie toutes les 10 secondes.</p>
+    <div class="sec-acts"><button type="button" class="linkbtn" id="sec-aide">Que faire ?</button></div>`;
+  $('.content').prepend(bar);
+  $('#sec-aide').onclick=()=>openModal(`<h3 id="modal-title">🛟 Mode secours</h3>
+    <p>Librejo n’arrive pas à joindre le dossier de la structure. Le plus souvent, le lecteur réseau n’est pas reconnecté après le démarrage de l’ordinateur, ou le NAS est éteint.</p>
+    <ul><li>Ouvrez l’Explorateur de fichiers et cliquez sur le lecteur réseau : Windows le reconnecte souvent. Librejo le verra tout seul dans les 10 secondes.</li>
+    <li>En attendant, vous pouvez remplir et envoyer les formulaires normalement.</li>
+    <li>Si ça arrive souvent, prévenez la personne qui s’occupe de l’informatique : l’écran de dépannage lui donne les réglages à faire.</li></ul>
+    <div class="btns"><button class="secondary" id="sec-depan">Ouvrir l’écran de dépannage</button><button class="primary" data-close>Continuer en mode secours</button></div>`);
+  document.addEventListener('click',e=>{ if(e.target.closest('#sec-depan')) window.LJ_SECOURS_AIDE&&window.LJ_SECOURS_AIDE(); });
+  window.LJ_SECOURS_OK=()=>{ bar.classList.add('ok'); bar.querySelector('p').innerHTML='<b>Le dossier de la structure répond à nouveau.</b> Rechargez Librejo pour retrouver les documents et l’accès admin (pensez à finir le formulaire en cours).';
+    bar.querySelector('.sec-acts').innerHTML='<button type="button" class="primary sm" id="sec-reload">Recharger Librejo</button>'; $('#sec-reload').onclick=()=>location.reload(); toast('Le dossier de la structure répond à nouveau.'); };
+}
 if(DEMO) demoStart();
 setAdmin(isAdmin);
 setTab(tab);

@@ -317,6 +317,9 @@ async function load(){
     return;
   }
   sdSet(null);
+  /* copie de secours des réglages (paramètres, liste des formulaires, annuaire, logo : rien sur les personnes accompagnées),
+     dans le navigateur de ce poste : si le dossier ne répond pas un jour, Librejo s'ouvre quand même avec elle */
+  if (!DEMO) { var cp={}; DATA_FILES.forEach(function(f){ if (window.LJ_LUS[f[0]]) cp[f[0]]=window.LJ_LUS[f[0]].txt; }); idbSet('secours',{date:Date.now(),files:cp}).catch(function(){}); }
   if (!(await startMain())) return;
   done();
   try { var n=(window.DOCUBUS_PARAMETRES||{}).attestation; var f=document.getElementById('lj-foot'); if(f&&n&&n.nom) f.textContent='Librejo · '+n.nom; } catch(e){}
@@ -383,13 +386,38 @@ function autoRetry(){
   }, 1000);
 }
 /* Le dossier mémorisé ne répond pas : un message clair, « Réessayer », et l'outil du lecteur réseau */
+/* Mode secours : le dossier ne répond pas, mais une copie des réglages existe sur ce poste. Librejo s'ouvre avec elle
+   (formulaires, annuaire, guides, liens web) ; les documents du dossier et l'administration attendent le retour du dossier.
+   Librejo vérifie toutes les 10 s et propose de recharger dès que le dossier répond. Rien n'est écrit pendant ce temps. */
+var SEC_DONE = false;
+async function secoursOpen(e){
+  var s = await idbGet('secours'); if (!s || !s.files) return false;
+  try { DATA_FILES.forEach(function(f){ var t=s.files[f[0]]; if (t) window[f[1]] = parseData(t, f[1]); else if (f[2]) throw new Error('manque'); else window[f[1]] = null; }); }
+  catch(x){ return false; }
+  var D = window.DOCUBUS_DONNEES; if (D && D.documents) D.documents = D.documents.filter(function(d){ return d.ext==='lien'; });
+  window.LJ_SECOURS = {date:s.date, err:(e&&e.name)||''};
+  window.LJ_SECOURS_AIDE = function(){ try { sessionStorage.setItem('lj-sans-secours','1'); } catch(x){} location.reload(); };
+  if (!(await startMain())) return true;
+  done(); secoursWatch(); return true;
+}
+function secoursWatch(){ var busy=false, t=setInterval(async function(){ if (busy) return; busy=true;
+    var st='prompt'; try { st = await dir.queryPermission({mode:'read'}); } catch(x){}
+    var ok=false; if (st==='granted') { try { await Promise.race([dir.getDirectoryHandle('app'), new Promise(function(_,ko){ setTimeout(ko, 8000); })]); ok=true; } catch(x){} }
+    busy=false; if (!ok) return; clearInterval(t);
+    if (window.LJ_SECOURS_OK) { window.LJ_SECOURS_OK(); return; }
+    var b=document.createElement('button'); b.type='button'; b.textContent='Le dossier de la structure répond : recharger Librejo';
+    b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:80;padding:10px 16px;border:0;border-radius:999px;background:#E9A23B;color:#2b1d05;font:700 14px/1.2 Asap,system-ui,sans-serif;box-shadow:0 8px 24px rgba(70,45,12,.3);cursor:pointer';
+    b.onclick=function(){ location.reload(); }; document.body.appendChild(b); }, 10000); }
 function unreachable(e){
+  var noSec = false; try { noSec = sessionStorage.getItem('lj-sans-secours')==='1'; sessionStorage.removeItem('lj-sans-secours'); } catch(x){}
+  if (!SEC_DONE && !mainP && !noSec) { SEC_DONE = true; secoursOpen(e).then(function(ok){ if (!ok) unreachable(e); }); return; }
+  SEC_DONE = true;
   var n = e && e.name || '';
   show('<h1>Le dossier ne répond pas</h1><p>Librejo ne trouve pas le dossier <b>'+esc(dir&&dir.name||'')+'</b>'+(n?' ('+esc(n)+')':'')+'.</p>'
     +'<p>Le plus souvent, le lecteur réseau n’est pas encore reconnecté après le démarrage de l’ordinateur. Ou bien le NAS est éteint, la synchronisation (OneDrive…) n’est pas lancée, ou le dossier a été déplacé.</p>'
     +'<p class="lj-aide">Ouvrez l’Explorateur de fichiers et cliquez sur le lecteur réseau&nbsp;: Windows le reconnecte souvent. Revenez ensuite ici.</p>'
     +'<button class="lj-btn" id="lj-retry">Réessayer</button> <button class="lj-btn lj-sec" id="lj-other">Choisir un autre dossier</button>'
-    +'<details class="lj-nas"><summary>Le lecteur réseau disparaît à chaque démarrage ?</summary><div id="lj-nasbox"></div></details>');
+    +uncHelp()+'<details class="lj-nas"><summary>Le lecteur réseau disparaît à chaque démarrage ?</summary><div id="lj-nasbox"></div></details>');
   document.getElementById('lj-retry').onclick = async function(){ this.disabled = true; this.textContent = 'Vérification…';
     var st = 'prompt'; try { st = await dir.queryPermission({mode:'read'}); } catch(x){}
     if (st !== 'granted') { try { st = await dir.requestPermission({mode:'read'}); } catch(x){ return unreachable(x); } }
@@ -401,6 +429,14 @@ function unreachable(e){
   sdOffer('refus');
 }
 /* Formulaire du script de réparation (écran d'ouverture) */
+/* Conseil NAS : choisir le dossier par son adresse réseau (\\NAS\Partage) plutôt que par la lettre du lecteur (Z:).
+   Windows se reconnecte alors au partage à la demande, même quand la lettre n'a pas été remontée au démarrage.
+   Chrome et Edge acceptent les adresses réseau dans le sélecteur de dossier depuis la version 110. À vérifier sur le NAS de la structure. */
+function uncHelp(){ var c = nasGet().chemin || '';
+  return '<details class="lj-nas"><summary>Conseillé avec un NAS : choisir le dossier par son adresse réseau</summary><div>'
+    +'<p>Au lieu de passer par la lettre du lecteur (Z:…), donnez à Librejo l’adresse du NAS : Windows s’y reconnecte tout seul quand il en a besoin.</p>'
+    +'<ol class="lj-steps"><li>Cliquez sur «&nbsp;Choisir un autre dossier&nbsp;».</li><li>Dans la barre d’adresse en haut de la fenêtre, tapez l’adresse du partage'+(c?'&nbsp;: <code>'+esc(c)+'</code> <button type="button" class="lj-btn lj-sec" data-ljcopy="'+esc(c)+'">Copier</button>':', par exemple <code>\\\\192.168.1.10\\Partage</code>')+', puis Entrée.</li><li>En général, Windows ne demande rien : il réutilise l’identifiant déjà enregistré pour le lecteur. S’il demande un identifiant, c’est celui du NAS, que connaît la personne qui s’occupe de l’informatique : elle le saisit une fois en cochant «&nbsp;Mémoriser mes informations&nbsp;».</li><li>Ouvrez le dossier de la structure (celui qui contient <b>app</b> et <b>Documents</b>) et validez.</li></ol>'
+    +'<p class="lj-aide">À faire une fois par poste. L’adresse se lit dans l’Explorateur : clic droit sur le lecteur › Propriétés.</p></div></details>'; }
 function nasForm(box){
   var o = nasGet();
   box.innerHTML = '<p>Librejo peut préparer pour ce poste un petit programme Windows qui mémorise l’identifiant du NAS, reconnecte le lecteur, le reconnecte ensuite à chaque démarrage (en attendant que le réseau soit prêt) et propose de couper le «&nbsp;démarrage rapide&nbsp;».</p>'
@@ -543,7 +579,7 @@ async function boot(){
     document.getElementById('lj-lan-non').onclick = function(){ try{ sessionStorage.setItem('lj-sans-icone','1'); }catch(e){} boot(); };
     return;
   }
-  show('<h1>Bienvenue dans Librejo</h1><p>Choisissez le dossier de votre structure : celui qui contient les sous-dossiers <b>app</b> et <b>Documents</b> (sur cet ordinateur, ou sur un NAS, un lecteur réseau ou OneDrive si plusieurs postes s’en servent).</p><p class="lj-aide">Les documents restent dans ce dossier. Rien n’est envoyé sur Internet.</p><button class="lj-btn" id="lj-pick">Choisir le dossier</button>');
+  show('<h1>Bienvenue dans Librejo</h1><p>Choisissez le dossier de votre structure : celui qui contient les sous-dossiers <b>app</b> et <b>Documents</b> (sur cet ordinateur, ou sur un NAS, un lecteur réseau ou OneDrive si plusieurs postes s’en servent).</p><p class="lj-aide">Les documents restent dans ce dossier. Rien n’est envoyé sur Internet.</p><p class="lj-aide">Sur un NAS, choisissez de préférence le dossier par son adresse réseau (<code>\\\\NAS\\Partage</code>, tapée dans la barre d’adresse de la fenêtre) plutôt que par la lettre du lecteur : Librejo le retrouvera même si le lecteur n’est pas reconnecté.</p><button class="lj-btn" id="lj-pick">Choisir le dossier</button>');
   document.getElementById('lj-pick').onclick = pick;
   var nb=document.createElement('p'); nb.className='lj-aide'; nb.innerHTML='Première installation ? <button class="lj-link" id="lj-new">Créer le dossier Librejo de votre structure</button>'; ui.querySelector('.lj-in').appendChild(nb);
   document.getElementById('lj-new').onclick = create;

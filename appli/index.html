@@ -426,6 +426,11 @@ html.guide-on #aidebtn{visibility:hidden}
 #guidepan .gp-cont{list-style:none;padding-left:0;gap:8px}#guidepan .gp-cont small{color:var(--text-3)}
 .ftip{display:inline-grid;place-items:center;width:20px;height:20px;min-height:0;padding:0;margin-left:4px;border-radius:50%;border:1px solid var(--accent-line);background:var(--accent-soft);color:var(--accent-text);font-weight:800;font-size:12px;cursor:pointer;vertical-align:1px}
 .ftip-t{display:block;margin-top:4px;padding:6px 10px;border-radius:8px;background:var(--accent-soft);color:var(--text);font-weight:400;font-size:var(--fs-2)}.ftip-t[hidden]{display:none}
+#secbar{display:flex;gap:12px;align-items:flex-start;margin:0 0 16px;padding:12px 16px;border-radius:12px;border:1px solid #E9A23B;background:#FFF6E6;color:var(--text)}
+#secbar p{margin:0;flex:1;line-height:1.45}#secbar .sec-ico{font-size:22px;line-height:1}#secbar .sec-acts{display:flex;gap:8px;align-items:center}
+body.secours [data-an=import],body.secours #adminbtn{display:none!important}
+#secbar.ok{border-color:var(--accent-line);background:var(--accent-soft)}
+@media print{ #secbar{display:none!important} }
 @media print{ #guidepan{display:none!important} }
 .prot{border:1px solid var(--line);border-radius:10px;padding:var(--sp-3) var(--sp-4);display:grid;gap:var(--sp-2)}.prot summary{cursor:pointer;color:var(--navy)}.prot[open]>summary{margin-bottom:var(--sp-2)}
 .sp-mir{position:absolute;pointer-events:none;overflow:hidden;color:transparent;background:transparent;box-sizing:border-box;margin:0}
