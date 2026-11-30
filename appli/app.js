@@ -4284,40 +4284,79 @@ async function formsImport(file){
       else { list.forEach(f=>{ jlog('Formulaire importé',f.titre); FL_OPEN.add('own:'+f.groupe); }); }
       drawFormList(); renderForms(); },false);
 }
+/* Formulaires et modèles (01/12/2026) : une seule vue en feuilles, rangées par rubrique ; au survol, des
+   icônes (modifier, dupliquer, exporter, supprimer ; régler et masquer pour les formulaires intégrés).
+   La bibliothèque s'ouvre dans sa propre fenêtre : on peut lire un modèle et le modifier avant de l'ajouter. */
+const EYE=svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'), EYE_OFF=svg('<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'), GEAR=svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>');
+function flSheet(f,builtin){
+  const off=builtin&&formsOff().includes(f.id), emo=builtin?FORM_EMOJI[f.id]:formEmoji(f);
+  const ic=(attr,ico,lab,cls='')=>`<button type="button" class="${cls}" ${attr} title="${lab}" aria-label="${lab} : ${esc(f.titre)}">${ico}</button>`;
+  const set=builtin?(f.tab==='deliv'?'dest':f.sets.includes('med')?'med':f.sets.includes('annu')?'annu':''):'';
+  const acts=builtin?(set?ic(`data-goset="${set}"`,GEAR,'Régler'):'')+ic(`data-foff="${f.id}"`,off?EYE:EYE_OFF,off?'Proposer à l’équipe':'Masquer pour l’équipe')
+    :ic(`data-fedit="${esc(f.id)}"`,ICON.pen,'Modifier','main')+ic(`data-fdup="${esc(f.id)}"`,ICON.copy,'Dupliquer')+ic(`data-fexp="${esc(f.id)}"`,ICON.dl,'Exporter (fichier pour une autre structure)')+ic(`data-fdel="${esc(f.id)}"`,ICON.trash,'Supprimer','danger');
+  const sub=builtin?(off?'masqué pour l’équipe':f.sets.map(k=>SETTINGS[k].l).join(' · ')):`${(f.champs||[]).length} champ${(f.champs||[]).length>1?'s':''}`;
+  return `<div class="fsheet fl-sheet${off?' off':''}">${builtin?`<span class="fs-pg fl-pg" aria-hidden="true">`:`<button type="button" class="fs-pg fl-pg" data-fedit="${esc(f.id)}" aria-label="Modifier ${esc(f.titre)}">`}<span class="fs-hd"></span><span class="fs-em">${esc(emo||'📝')}</span><span class="fs-ln"><i></i><i></i><i></i><i></i></span>${builtin?'<span class="fl-tag">intégré</span>':''}${builtin?'</span>':'</button>'}
+    <div class="fl-acts">${acts}</div><span class="fs-t fl-t">${esc(f.titre)}<small>${esc(sub)}</small></span></div>`;
+}
 function drawFormList(){
   if(!$('#asub')) return;
-  const grpOf=id=>{ const g=formGroup({id}); return g; };
-  const own=FORM_GROUPS.map(([g,nom,emo])=>{ const l=DATA.formulaires.filter(f=>formGroup(f)===g); return l.length?flSec('own:'+g,emo,nom,nb(l.length,'formulaire','formulaires'),l.map(ownRow).join('')):''; }).join('');
-  const integ=FORM_GROUPS.map(([g,nom,emo])=>{ const l=BUILTIN_FORMS.filter(f=>grpOf(f.id)===g); if(!l.length) return ''; const off=l.filter(f=>formsOff().includes(f.id)).length;
-    return flSec('int:'+g,emo,nom,nb(l.length,'formulaire','formulaires')+(off?' · '+off+' masqué'+(off>1?'s':''):''),l.map(builtinRow).join('')); }).join('');
-  $('#asub').innerHTML=`<div class="card top w-wide">
-    <h3>Formulaires de la structure</h3>
-    <p class="hint">Un formulaire = des champs à remplir + un texte modèle. Librejo en fait un PDF à l'en-tête de la structure, puis prépare le mail.</p>
-    ${own?`<div class="homecol">${own}</div>`:'<p class="hint">Aucun formulaire pour l’instant : créez-en un, ou ajoutez un modèle de la bibliothèque ci-dessous.</p>'}
-    <div class="row gap-s"><button class="primary" data-fnew>${ICON.plus}Créer un formulaire</button><button class="secondary" data-fimp>Importer un formulaire (.json)</button><input type="file" id="f-imp" accept=".json,application/json" hidden></div>
-    <p class="hint m-0">« Exporter » enregistre un formulaire dans un fichier, pour le donner à une autre structure ; « Importer » l’ajoute ici. Relisez toujours un formulaire importé.</p></div>
-    <div class="card top w-wide">
-    <h3>Formulaires intégrés</h3>
-    <p class="hint">Leur texte est fixe, mais ce qu'ils proposent se règle : destinataires, adresses, médecins, partenaires. « Masquer » les retire de la liste de l'équipe.</p>
-    <div class="homecol">${integ}</div></div>
-    ${modelesHTML()}`;
+  const secs=FORM_GROUPS.map(([g,nom,emo])=>{ const own=DATA.formulaires.filter(f=>formGroup(f)===g), integ=BUILTIN_FORMS.filter(f=>formGroup({id:f.id})===g), off=integ.filter(f=>formsOff().includes(f.id)).length;
+    return `<section class="fsec"><h3 class="fs-h"><span class="fs-he" aria-hidden="true">${emo}</span>${esc(nom)}<small>${own.length+integ.length}${off?' · '+off+' masqué'+(off>1?'s':''):''}</small></h3>
+      <div class="fs-grid"><div class="fsheet"><button type="button" class="fs-pg fl-new" data-fnew="${g}" aria-label="Nouveau formulaire dans ${esc(nom)}"><b aria-hidden="true">＋</b>Nouveau</button></div>${own.map(f=>flSheet(f,false)).join('')}${integ.map(f=>flSheet(f,true)).join('')}</div></section>`; }).join('');
+  $('#asub').innerHTML=`<div class="fl-bar"><button class="primary" data-libopen>📚 Ajouter depuis la bibliothèque</button><button class="secondary" data-fnew>${ICON.plus}Créer un formulaire</button><span class="grow"></span><button class="ghost sm" data-fimp title="Ajouter un formulaire reçu d’une autre structure (fichier .json)">${ICON.up}Importer</button><input type="file" id="f-imp" accept=".json,application/json" hidden></div>
+    <p class="hint">Au survol d’une feuille : modifier, dupliquer, exporter ou supprimer vos formulaires. Les formulaires « intégrés » de Librejo ne se modifient pas, mais se règlent et se masquent.</p>
+    ${secs}`;
   const box=$('#asub'); if(!box._flImp){ box._flImp=true; box.addEventListener('change',e=>{ if(e.target.id==='f-imp'&&e.target.files[0]){ formsImport(e.target.files[0]); e.target.value=''; } }); }
-  if(!box._flToggle){ box._flToggle=true; box.addEventListener('toggle',e=>{ const d=e.target; if(d&&d.dataset&&d.dataset.fl){ if(d.open) FL_OPEN.add(d.dataset.fl); else FL_OPEN.delete(d.dataset.fl); } },true); }
-  $('#asub').onclick=async e=>{
-    const ma=e.target.closest('[data-madd]'); if(ma) return addModele(ma.dataset.madd);
+  box.onclick=async e=>{
+    if(e.target.closest('[data-libopen]')) return libOpen();
     const fo=e.target.closest('[data-foff]'); if(fo){ const id=fo.dataset.foff, hidden=formsOff().includes(id), old=PAR.formsOff, oldOn=PAR.formsOn, base=formsOffBase();
       if(hidden){ PAR.formsOff=base.filter(x=>x!==id); if(formsAuto(id)) PAR.formsOn=[...new Set([...(PAR.formsOn||[]),id])]; }
       else{ PAR.formsOff=[...new Set([...base,id])]; PAR.formsOn=(PAR.formsOn||[]).filter(x=>x!==id); }
       if(!await run(saveParams,hidden?'Formulaire proposé à l’équipe':'Formulaire masqué pour l’équipe')){ PAR.formsOff=old; PAR.formsOn=oldOn; }
       renderForms(); drawFormList(); return; }
-    if(e.target.closest('[data-fnew]')) return editForm(null);
+    const nw=e.target.closest('[data-fnew]'); if(nw){ editForm(null); if(nw.dataset.fnew&&fdraft){ fdraft.groupe=nw.dataset.fnew; drawFormEditor(); } return; }
     if(e.target.closest('[data-fimp]')) return $('#f-imp').click();
     const ex=e.target.closest('[data-fexp]'); if(ex){ const f=DATA.formulaires.find(x=>x.id===ex.dataset.fexp); if(f) formExport(f); return; }
     const ed=e.target.closest('[data-fedit]'); if(ed) return editForm(ed.dataset.fedit);
-    const du=e.target.closest('[data-fdup]'); if(du){ const f=DATA.formulaires.find(x=>x.id===du.dataset.fdup); const c=JSON.parse(JSON.stringify(f)); c.id='f'+rid(); c.titre+=' (copie)'; DATA.formulaires.push(c); if(!await run(saveData,'Formulaire dupliqué')) DATA.formulaires.pop(); return drawFormList(); }
+    const du=e.target.closest('[data-fdup]'); if(du){ const f=DATA.formulaires.find(x=>x.id===du.dataset.fdup); const c=JSON.parse(JSON.stringify(f)); c.id='f'+rid(); c.titre+=' (copie)'; DATA.formulaires.push(c); if(!await run(saveData,'Formulaire dupliqué')) DATA.formulaires.pop(); renderForms(); return drawFormList(); }
     const de=e.target.closest('[data-fdel]'); if(de){ const f=DATA.formulaires.find(x=>x.id===de.dataset.fdel);
-      askConfirm('Supprimer ce formulaire ?',`« ${esc(f.titre)} » ne sera plus proposé.`,'Supprimer',async()=>{ const keep=DATA.formulaires; DATA.formulaires=keep.filter(x=>x!==f); if(!await run(saveData,'Formulaire supprimé')) DATA.formulaires=keep; else jlog('Formulaire supprimé',f.titre); drawFormList(); renderForms(); }); }
+      askConfirm('Supprimer ce formulaire ?',`« ${esc(f.titre)} » ne sera plus proposé à l’équipe. Pensez à l’exporter d’abord si vous voulez le garder.`,'Supprimer',async()=>{ const keep=DATA.formulaires; DATA.formulaires=keep.filter(x=>x!==f); if(!await run(saveData,'Formulaire supprimé')) DATA.formulaires=keep; else jlog('Formulaire supprimé',f.titre); drawFormList(); renderForms(); }); }
   };
+}
+/* Bibliothèque de modèles : recherche, thèmes, lire un modèle, le modifier avant de l'ajouter */
+let LIB_Q='', LIB_P='';
+function libOpen(){
+  openModal(`<h3 id="modal-title">📚 Bibliothèque de modèles</h3>
+    <p class="hint m-0">Des formulaires prêts à l’emploi. Lisez-les, modifiez-les si besoin avant de les ajouter : rien n’est proposé à l’équipe sans votre accord. Relisez toujours le texte.</p>
+    <div class="bigsearch lib-q">${ICON.search}<input class="in" id="lib-q" type="search" placeholder="Rechercher : « personne de confiance », « MDPH », « TROD »…" value="${esc(LIB_Q)}" aria-label="Rechercher un modèle"></div>
+    <div class="choice lib-p" id="lib-p"><button type="button" class="chip" data-lp="" aria-pressed="${!LIB_P}">Tous (${MODELES.length})</button>${MODELE_PACKS.map(([k,nom])=>`<button type="button" class="chip" data-lp="${k}" aria-pressed="${LIB_P===k}">${PACK_EMOJI[k]||'📝'} ${esc(nom)}</button>`).join('')}</div>
+    <div class="lib-cards" id="lib-c"></div>`,'wide libdlg');
+  const draw=()=>{ const ts=terms(LIB_Q), L=MODELES.filter(m=>(!LIB_P||m.pack===LIB_P)&&(!ts.length||ts.every(t=>norm(m.titre+' '+m.description+' '+(m.source||'')+' '+(m.motscles||[]).join(' ')).includes(t))));
+    $('#lib-c').innerHTML=L.length?L.map(m=>`<div class="lib-card"><span class="lib-e" aria-hidden="true">${m.emoji||'📝'}</span><div><b>${esc(m.titre)}</b><small>${esc(m.description)}</small>${m.source?`<small class="lib-src">${esc(m.source)}</small>`:''}
+      <div class="lib-a">${modeleAdded(m)?'<span class="lib-done">✓ Déjà ajouté</span>':''}${m.lien?`<a class="ghost sm" href="${esc(m.lien)}" target="_blank" rel="noopener">Ouvrir le lien</a>`:`<button type="button" class="ghost sm" data-mread="${m.id}">Lire</button><button type="button" class="secondary sm" data-medit="${m.id}">${ICON.pen}Modifier puis ajouter</button>`}<button type="button" class="${modeleAdded(m)?'ghost':'primary'} sm" data-madd="${m.id}">${ICON.plus}${modeleAdded(m)?'Ajouter une copie':'Ajouter'}</button></div></div></div>`).join('')
+      :'<p class="hint">Aucun modèle ne correspond. Essayez un autre mot, ou « Tous ».</p>'; };
+  $('#lib-q').oninput=e=>{ LIB_Q=e.target.value; draw(); };
+  $('#lib-p').onclick=e=>{ const b=e.target.closest('[data-lp]'); if(!b) return; LIB_P=b.dataset.lp; $('#lib-p').querySelectorAll('[data-lp]').forEach(x=>x.setAttribute('aria-pressed',x===b)); draw(); };
+  $('#lib-c').onclick=async e=>{ const a=e.target.closest('[data-madd]'); if(a){ await addModele(a.dataset.madd); draw(); return; }
+    const r=e.target.closest('[data-mread]'); if(r) return libRead(MODELES.find(m=>m.id===r.dataset.mread));
+    const m=e.target.closest('[data-medit]'); if(m) return libEdit(MODELES.find(x=>x.id===m.dataset.medit)); };
+  draw();
+}
+function libRead(m){ if(!m||!m.formulaire) return; const f=m.formulaire;
+  const txt=esc(f.modele||'').replace(/\{([^{}]+)\}/g,'<mark>{$1}</mark>').replace(/\n/g,'<br>');
+  openModal(`<h3 id="modal-title">${m.emoji||'📝'} ${esc(m.titre)}</h3><p class="hint m-0">${esc(m.description)}${m.source?' · '+esc(m.source):''}</p>
+    <h4 class="db-h">Ce qu’on remplit</h4><div class="lib-fields">${(f.champs||[]).map(c=>`<span>${esc(c.label)}<small>${esc((TYPES.find(t=>t[0]===c.type)||[,c.type])[1])}${c.requis?' · obligatoire':''}</small></span>`).join('')}</div>
+    <h4 class="db-h">Le texte du document</h4><div class="lib-txt">${txt}</div>
+    <div class="btns"><button class="primary" data-madd2="${m.id}">${ICON.plus}Ajouter</button><button class="secondary" data-medit2="${m.id}">${ICON.pen}Modifier puis ajouter</button><button class="ghost" id="lib-back">← Retour à la bibliothèque</button></div>`,'wide');
+  $('#lib-back').onclick=()=>libOpen();
+  document.querySelector('[data-madd2]').onclick=async()=>{ await addModele(m.id); libOpen(); };
+  document.querySelector('[data-medit2]').onclick=()=>libEdit(m);
+}
+/* Modifier avant d'ajouter : l'éditeur s'ouvre sur une copie ; rien n'est ajouté tant qu'on n'a pas enregistré */
+function libEdit(m){ if(!m||!m.formulaire) return; closeModal();
+  const f=JSON.parse(JSON.stringify(m.formulaire)); f.id='f'+rid(); f.categorie=(cats()[0]||{}).id||''; f.modele_src=m.id; f.champs.forEach(c=>c.id='c'+rid()); if(m.has) f.has=[...m.has];
+  f.destinataires=f.destinataires||''; f.objet=f.objet||''; f.signataire=f.signataire||''; f.description=f.description||m.description||'';
+  fdraft=f; fdraft._new=true; fdraft._lib=m.titre; asub='forms'; if(tab!=='admin') setTab('admin'); else renderAdmin(); window.scrollTo({top:0});
 }
 const TYPES=[['texte','Texte court'],['long','Texte long'],['date','Date'],['nombre','Nombre'],['choix','Choix'],['equipe','Professionnel(s) de l’équipe'],['cases','Cases à cocher'],['montants','Dépenses : lignes avec total automatique']];
 function editForm(id){
@@ -4329,7 +4368,7 @@ function editForm(id){
   if(tab!=='admin'){ asub='forms'; setTab('admin'); } else renderAdmin();
 }
 /* Aperçu en direct de l'éditeur : le formulaire tel que l'équipe le remplit, ou le PDF produit */
-let fePv='form', feTimer=null, fePdfUrl=null;
+let fePv='pdf', feTimer=null, fePdfUrl=null;
 function feSchedule(ms=450){ clearTimeout(feTimer); feTimer=setTimeout(feRender,ms); }
 async function feRender(){
   const box=document.getElementById('fe-pv'), f=fdraft; if(!box||!f) return;
@@ -4362,36 +4401,40 @@ async function feRender(){
 function drawFormEditor(){
   const f=fdraft;
   $('#asub').innerHTML=`<div class="fe-layout"><div class="card top w-wide">
-    <h3>${f._new?'Nouveau formulaire':'Modifier le formulaire'}</h3>
-    <div class="fieldgrid">
+    <h3>${f._lib?'Modèle à relire avant de l’ajouter : '+esc(f._lib):f._new?'Nouveau formulaire':'Modifier le formulaire'}</h3>
+    <div class="fieldgrid fe-top">
       <label class="field"><span>Titre (imprimé en haut du PDF)</span><input class="in" data-fe="titre" value="${esc(f.titre)}"></label>
-      <label class="field"><span>Emoji <small>(facultatif, pour le repérer d'un coup d'œil)</small></span><input class="in w-num" data-fe="emoji" value="${esc(f.emoji||'')}" maxlength="4" placeholder="📝"></label>
-      <label class="field"><span>Rubrique des formulaires</span><select class="in" data-fe="groupe">${FORM_GROUPS.map(([g,nom,emo])=>`<option value="${g}" ${(f.groupe||'mixte')===g?'selected':''}>${emo} ${esc(nom)}</option>`).join('')}</select></label>
-      <label class="field"><span>Catégorie</span><select class="in" data-fe="categorie">${cats().map(c=>`<option value="${esc(c.id)}" ${c.id===f.categorie?'selected':''}>${esc(c.nom)}</option>`).join('')}</select></label>
-      <label class="field wide"><span>Description <small>(affichée et utilisée par la recherche)</small></span><input class="in" data-fe="description" value="${esc(f.description)}"></label>
+      <label class="field"><span>Rubrique</span><select class="in" data-fe="groupe">${FORM_GROUPS.map(([g,nom,emo])=>`<option value="${g}" ${(f.groupe||'mixte')===g?'selected':''}>${emo} ${esc(nom)}</option>`).join('')}</select></label>
+      <label class="field"><span>Pictogramme</span><input class="in w-num" data-fe="emoji" value="${esc(f.emoji||'')}" maxlength="4" placeholder="📝"></label>
+      <label class="field wide"><span>À quoi il sert <small>(affiché et utilisé par la recherche)</small></span><input class="in" data-fe="description" value="${esc(f.description)}"></label>
+    </div>
+    <h3 class="mt-s">Ce qu’on remplit</h3>
+    <div class="fe-hd" aria-hidden="true"><span></span><span>Nom</span><span>Type</span><span>Obligatoire</span><span></span></div>
+    <div class="stack fe-rows" id="fe-champs">${f.champs.map((c,i)=>`<div class="champ-row fe-row" data-ci="${i}">
+      <span class="fe-mv"><button type="button" class="iconbtn" data-cup="${i}" aria-label="Monter « ${esc(c.label||i+1)} »" ${i?'':'disabled'}>${ICON.upA}</button></span>
+      <input class="in" data-ck="label" value="${esc(c.label)}" aria-label="Nom du champ ${i+1}">
+      <select class="in" data-ck="type" aria-label="Type du champ ${i+1}">${TYPES.map(([v,l])=>`<option value="${v}" ${c.type===v?'selected':''}>${l}</option>`).join('')}</select>
+      <label class="chk fe-req"><input type="checkbox" data-ck="requis" ${c.requis?'checked':''}><span class="sr">Obligatoire</span></label>
+      <button type="button" class="iconbtn" data-cdel="${i}" aria-label="Supprimer le champ « ${esc(c.label||i+1)} »">${ICON.trash}</button>
+      ${c.type==='equipe'?`<div class="fe-opt"><label class="chk"><input type="checkbox" data-ck="multi" ${c.multi?'checked':''}> Plusieurs personnes possibles</label>
+        <div class="choice">${EQ_INFOS.map(([k,l])=>`<button type="button" class="chip sm" data-cinfo="${k}" aria-pressed="${(c.infos||['fonction','tel']).includes(k)}">${l}</button>`).join('')}</div></div>`
+      :c.type==='cases'?`<div class="fe-opt"><textarea class="in" data-ck="options" rows="3" placeholder="Une case par ligne" aria-label="Cases proposées">${esc(c.options||'')}</textarea></div>`
+      :c.type==='choix'?`<div class="fe-opt"><input class="in" data-ck="options" value="${esc(c.options||'')}" placeholder="Les choix, séparés par des virgules" aria-label="Choix possibles"></div>`:''}
+    </div>`).join('')}</div>
+    <div><button class="secondary sm" data-cadd>${ICON.plus}Ajouter une ligne</button></div>
+    <h3 class="mt-s">Texte du document</h3>
+    <p class="hint muted m-0">Mettez le nom d’un champ entre accolades pour l’insérer : cliquez sur une étiquette ci-dessous.</p>
+    <div class="tokens">${f.champs.map(c=>`<button type="button" data-tok="${esc(c.label)}">{${esc(c.label)}}</button>`).join('')}</div>
+    <textarea class="in" id="fe-modele" rows="9">${esc(f.modele)}</textarea>
+    <details class="fe-more"><summary>Aide à la mise en forme <small>· trait, titre centré, passage conditionnel</small></summary><p class="hint muted">Écrivez le texte du PDF. Mettez le nom d'un champ entre accolades pour l'insérer, par ex. {Initiales}. Laissez une ligne vide entre deux paragraphes. Une ligne avec seulement <code>---</code> trace un trait sur toute la largeur ; <code>&gt;&gt; texte &lt;&lt;</code> centre le texte, en gras. <code>[[si Champ]] … [[fin]]</code> n’imprime ce passage que si le champ est rempli (une case cochée, par ex.) ; les champs qui ne servent que là n’apparaissent qu’à ce moment.</p></details>
+    <details class="fe-more"><summary>Envoi et signature <small>· destinataires, objet du mail, signataire, mention « Confidentiel »</small></summary><div class="fieldgrid">
       <label class="field"><span>Destinataires par défaut <small>(facultatif)</small></span><input class="in" data-fe="destinataires" value="${esc(f.destinataires)}" spellcheck="false"></label>
       <label class="field"><span>Objet du mail <small>(sinon le titre)</small></span><input class="in" data-fe="objet" value="${esc(f.objet)}"></label>
       <label class="field"><span>Signataire <small>(sinon celui des réglages)</small></span><input class="in" data-fe="signataire" value="${esc(f.signataire)}" placeholder="${esc(structure.signataire)}"></label>
-      <label class="field self-end"><span>Données de santé ?</span><label class="check"><input type="checkbox" class="sw" data-fe="confidentiel" ${f.confidentiel?'checked':''}> Mention « Confidentiel » (« données de santé » pour les formulaires médicaux)</label></label>
-    </div>
-    <h3 class="mt-s">Champs à remplir</h3>
-    <div class="stack" id="fe-champs">${f.champs.map((c,i)=>`<div class="champ-row" data-ci="${i}">
-      <label class="field"><span class="mini-lbl">Nom du champ</span><input class="in" data-ck="label" value="${esc(c.label)}"></label>
-      <label class="field"><span class="mini-lbl">Type</span><select class="in" data-ck="type">${TYPES.map(([v,l])=>`<option value="${v}" ${c.type===v?'selected':''}>${l}</option>`).join('')}</select></label>
-      ${c.type==='equipe'?`<div class="field"><span class="mini-lbl">Réglages</span><label class="chk"><input type="checkbox" data-ck="multi" ${c.multi?'checked':''}> Plusieurs personnes possibles</label>
-        <div class="choice">${EQ_INFOS.map(([i,l])=>`<button type="button" class="chip sm" data-cinfo="${i}" data-cidx="${i}" aria-pressed="${(c.infos||['fonction','tel']).includes(i)}">${l}</button>`).join('')}</div><small class="hint">Coché = proposé par défaut ; l’équipe peut changer.</small></div>`
-      :c.type==='cases'?`<label class="field"><span class="mini-lbl">Cases proposées <small>(une par ligne ; l’équipe en coche une ou plusieurs)</small></span><textarea class="in" data-ck="options" rows="4">${esc(c.options||'')}</textarea></label>`
-      :`<label class="field"><span class="mini-lbl">Choix possibles <small>(si « Choix », séparés par des virgules)</small></span><input class="in" data-ck="options" value="${esc(c.options||'')}" ${c.type==='choix'?'':'disabled'}></label>`}
-      <label class="chk"><input type="checkbox" data-ck="requis" ${c.requis?'checked':''}> Obligatoire</label>
-      <div class="row gap-xs h-input"><button class="iconbtn" data-cup="${i}" aria-label="Monter le champ « ${esc(c.label||i+1)} »" ${i?'':'disabled'}>${ICON.upA}</button><button class="iconbtn" data-cdel="${i}" aria-label="Supprimer le champ « ${esc(c.label||i+1)} »">${ICON.trash}</button></div>
-    </div>`).join('')}</div>
-    <div><button class="secondary" data-cadd>${ICON.plus}Ajouter un champ</button></div>
-    <h3 class="mt-s">Texte du document</h3>
-    <p class="hint muted">Écrivez le texte du PDF. Mettez le nom d'un champ entre accolades pour l'insérer, par ex. {Initiales}. Laissez une ligne vide entre deux paragraphes. Une ligne avec seulement <code>---</code> trace un trait sur toute la largeur ; <code>&gt;&gt; texte &lt;&lt;</code> centre le texte, en gras. <code>[[si Champ]] … [[fin]]</code> n’imprime ce passage que si le champ est rempli (une case cochée, par ex.) ; les champs qui ne servent que là n’apparaissent qu’à ce moment.</p>
-    <div class="tokens">${f.champs.map(c=>`<button type="button" data-tok="${esc(c.label)}">{${esc(c.label)}}</button>`).join('')}</div>
-    <textarea class="in" id="fe-modele" rows="9">${esc(f.modele)}</textarea>
+      <label class="field"><span>Catégorie</span><select class="in" data-fe="categorie">${cats().map(c=>`<option value="${esc(c.id)}" ${c.id===f.categorie?'selected':''}>${esc(c.nom)}</option>`).join('')}</select></label>
+      <label class="field wide"><span>Données de santé ?</span><label class="check"><input type="checkbox" class="sw" data-fe="confidentiel" ${f.confidentiel?'checked':''}> Mention « Confidentiel » (« données de santé » pour les formulaires médicaux)</label></label></div></details>
     <div class="row between"><button class="secondary" data-fprev>${ICON.file}Aperçu du PDF</button>
-      <span class="row"><button class="secondary" data-fcancel>Annuler</button><button class="primary" data-fsave>Enregistrer le formulaire</button></span></div>
+      <span class="row"><button class="secondary" data-fcancel>Annuler</button><button class="primary" data-fsave>${f._lib?'Ajouter ce formulaire':'Enregistrer le formulaire'}</button></span></div>
   </div>
   <aside class="card top fe-prev" aria-label="Aperçu">
     <div class="fe-prevhead"><b>Aperçu</b><div class="choice"><button type="button" class="chip" data-pv="form" aria-pressed="${fePv==='form'}">Ce que remplit l’équipe</button><button type="button" class="chip" data-pv="pdf" aria-pressed="${fePv==='pdf'}">Le PDF</button></div></div>
@@ -4432,7 +4475,7 @@ function drawFormEditor(){
       const unknown=[...String(f.modele).matchAll(/\{([^{}]+)\}/g)].map(m=>m[1]).filter(k=>!labels.includes(norm(k.trim()))&&!Object.keys(AUTO_FIELDS).map(norm).includes(norm(k.trim())));
       if(unknown.length) errs.push('Champ inconnu dans le texte : {'+unknown.join('}, {')+'}');
       if(errs.length){ openModal(`<h3 id="modal-title">À corriger</h3><ul class="errors">${errs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><button class="secondary" data-close>OK</button>`); return; }
-      const clean={...f}; delete clean._new; clean.titre=clean.titre.trim();
+      const clean={...f}; delete clean._new; delete clean._lib; clean.titre=clean.titre.trim();
       const i=DATA.formulaires.findIndex(x=>x.id===clean.id), keep=DATA.formulaires.slice();
       if(i>=0) DATA.formulaires[i]=clean; else DATA.formulaires.push(clean);
       if(await run(saveData,'Formulaire enregistré')){ jlog(i>=0?'Formulaire modifié':'Formulaire créé',clean.titre); fdraft=null; renderAdmin(); renderForms(); renderDocs(); } else DATA.formulaires=keep;
@@ -5263,15 +5306,40 @@ function expandTerm(t){
   for(const g of synGroups()) if(g.some(w=>w===t||(t.length>=3&&w.split(/[\s'-]+/).some(x=>x.startsWith(t))))) g.forEach(w=>out.add(w));
   return [...out];
 }
+/* Mots de la recherche (01/12/2026) : chaque groupe est une ligne d'étiquettes ; un filtre ; « Tester un mot »
+   montre ce que la recherche trouverait avec la liste en cours (avant même d'enregistrer). */
+let SYN_D=null, SYN_F='', SYN_T='';
 function drawSyn(){
-  $('#asub').innerHTML=`<div class="card top w-wide">
-    <h3>Synonymes de recherche</h3>
-    <p class="hint">Une ligne par groupe de mots équivalents, séparés par des virgules. Chercher l'un des mots trouve aussi les autres. Exemple : <code>CMU, C2S, complémentaire santé</code></p>
-    <textarea class="in" id="syn-t" rows="14" spellcheck="false">${esc(DATA.synonymes.map(g=>g.join(', ')).join('\n'))}</textarea>
-    <div class="row"><button class="primary" id="syn-ok">Enregistrer</button><button class="ghost" id="syn-def">Remettre la liste de départ</button></div></div>`;
-  $('#syn-ok').onclick=async()=>{ const before=DATA.synonymes; DATA.synonymes=$('#syn-t').value.split('\n').map(l=>l.split(',').map(w=>w.trim()).filter(Boolean)).filter(g=>g.length>1);
-    if(!await run(saveData,'Synonymes enregistrés')) DATA.synonymes=before; renderDocs(); };
-  $('#syn-def').onclick=()=>{ $('#syn-t').value=DEFAULT_SYN.map(g=>g.join(', ')).join('\n'); };
+  if(!SYN_D) SYN_D=JSON.parse(JSON.stringify(DATA.synonymes||[]));
+  const dirty=JSON.stringify(SYN_D.map(g=>g.filter(Boolean)).filter(g=>g.length))!==JSON.stringify(DATA.synonymes);
+  const f=norm(SYN_F.trim()), show=SYN_D.map((g,i)=>[g,i]).filter(([g])=>!f||g.some(w=>norm(w).includes(f)));
+  $('#asub').innerHTML=`<div class="syn2">
+    <div class="syn-bar"><div class="bigsearch syn-f">${ICON.search}<input class="in" id="syn-f" type="search" placeholder="Filtrer : un mot, un sigle…" value="${esc(SYN_F)}" aria-label="Filtrer les groupes de mots"></div><button class="primary" id="syn-new">${ICON.plus}Nouveau groupe</button><button class="ghost sm" id="syn-def">Remettre la liste de départ</button></div>
+    <p class="hint m-0">Chaque ligne = des mots équivalents : chercher l’un trouve aussi les autres. Entrée pour ajouter un mot.</p>
+    <div class="syn-cols"><div class="syn-list" id="syn-l">${show.length?show.map(([g,i])=>`<div class="syn-g" data-g="${i}">${g.map((w,k)=>`<span class="syn-w${f&&norm(w).includes(f)?' hit':''}">${esc(w)}<button type="button" data-wx="${k}" aria-label="Retirer « ${esc(w)} »">×</button></span>`).join('')}<input class="syn-add" data-wadd placeholder="＋ mot" maxlength="40" aria-label="Ajouter un mot à ce groupe"><button type="button" class="iconbtn syn-del" data-gx aria-label="Supprimer ce groupe">${ICON.trash}</button></div>`).join(''):'<p class="hint">Aucun groupe ne contient ce mot.</p>'}</div>
+      <aside class="syn-test"><b>Tester un mot</b><div class="bigsearch">${ICON.search}<input class="in" id="syn-t" type="search" placeholder="Ex. : bupré" value="${esc(SYN_T)}" aria-label="Mot à tester"></div><div id="syn-r"></div></aside></div>
+    <div class="rsave${dirty?' dirty':''} syn-save"><span class="rs-state">${dirty?'Modifications non enregistrées':'Tout est enregistré'}</span><button class="secondary" id="syn-cancel" ${dirty?'':'disabled'}>Annuler</button><button class="primary" id="syn-ok" ${dirty?'':'disabled'}>Enregistrer</button></div></div>`;
+  const test=()=>{ const r=$('#syn-r'); if(!r) return; const ts=terms(SYN_T); if(!ts.length){ r.innerHTML='<p class="hint">Tapez un mot pour voir ses équivalents et ce que la recherche trouverait.</p>'; return; }
+    const keep=DATA.synonymes; DATA.synonymes=SYN_D.filter(g=>g.length>1);
+    try{ const eq=[...new Set(ts.flatMap(expandTerm))].filter(w=>!ts.includes(w)), hits=docs().concat(formItems()).map(it=>({it,s:scoreItem(it,ts)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,8);
+      r.innerHTML=`${eq.length?`<p class="m-0">Trouve aussi : <b>${esc(eq.slice(0,8).join(', '))}</b>${eq.length>8?'…':''}</p>`:'<p class="hint m-0">Aucun équivalent pour ce mot.</p>'}
+        ${hits.length?`<ul>${hits.map(x=>`<li>${esc(x.it.titre)} <small>· ${x.it.kind==='form'||x.it.champs||String(x.it.id).startsWith('__')?'formulaire':esc(catName(x.it.categorie)||'document')}</small></li>`).join('')}</ul>`:'<p class="hint">Aucun document ni formulaire trouvé.</p>'}`; }
+    finally{ DATA.synonymes=keep; } };
+  test();
+  const redraw=(focusG)=>{ drawSyn(); if(focusG!=null){ const i=document.querySelector(`.syn-g[data-g="${focusG}"] [data-wadd]`); i&&i.focus(); } };
+  const addW=inp=>{ const g=+inp.closest('[data-g]').dataset.g, ws=kwParse(inp.value); if(!ws.length) return false; ws.forEach(w=>{ if(!SYN_D[g].some(x=>norm(x)===norm(w))) SYN_D[g].push(w); }); redraw(g); return true; };
+  $('#syn-f').oninput=e=>{ SYN_F=e.target.value; const p=e.target.selectionStart; drawSyn(); const i=$('#syn-f'); i.focus(); i.setSelectionRange(p,p); };
+  $('#syn-t').oninput=e=>{ SYN_T=e.target.value; test(); };
+  $('#syn-l').onkeydown=e=>{ if(e.target.matches('[data-wadd]')&&(e.key==='Enter'||e.key===',')){ e.preventDefault(); addW(e.target); } };
+  $('#syn-l').addEventListener('focusout',e=>{ if(e.target.matches('[data-wadd]')&&e.target.value.trim()) setTimeout(()=>addW(e.target),0); });
+  $('#syn-l').onclick=e=>{ const row=e.target.closest('[data-g]'); if(!row) return; const g=+row.dataset.g;
+    const x=e.target.closest('[data-wx]'); if(x){ SYN_D[g].splice(+x.dataset.wx,1); return redraw(); }
+    if(e.target.closest('[data-gx]')){ SYN_D.splice(g,1); return redraw(); } };
+  $('#syn-new').onclick=()=>{ SYN_F=''; SYN_D.unshift([]); redraw(0); };
+  $('#syn-def').onclick=()=>askConfirm('Remettre la liste de départ ?','Vos groupes de mots seront remplacés par ceux fournis avec Librejo (vous pourrez encore annuler avant d’enregistrer).','Remettre',()=>{ SYN_D=JSON.parse(JSON.stringify(DEFAULT_SYN)); drawSyn(); },false);
+  $('#syn-cancel').onclick=()=>{ SYN_D=null; drawSyn(); };
+  $('#syn-ok').onclick=async()=>{ const before=DATA.synonymes; DATA.synonymes=SYN_D.map(g=>g.map(w=>w.trim()).filter(Boolean)).filter(g=>g.length>1);
+    if(!await run(saveData,'Mots de la recherche enregistrés')) DATA.synonymes=before; else { jlog('Mots de la recherche modifiés',DATA.synonymes.length+' groupes'); SYN_D=null; } drawSyn(); renderDocs(); };
 }
 /* Saisie libre : sur l'accueil, quand rien n'a le focus (ni bouton, ni lien, ni champ), taper une lettre
    l'écrit dans la recherche. Jamais depuis un bouton ou un lien : la lettre ne doit pas partir ailleurs que
