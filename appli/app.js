@@ -1224,7 +1224,7 @@ function renderDocs(){
       <button class="secondary ab-home" data-a="admhome">${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}Tableau de bord admin${SG_N?`<span class="badge warn">${SG_N}</span>`:''}</button></div></div>`:''}
     ${isAdmin&&CF_COPIES.length?cfNoticeHTML():''}
     ${home?startHTML()+renderNews()+renderHomeTiles():''}
-    ${!ts.length&&filter==='all'?tilesSec('df','❤️ Mes documents favoris',favItems('d'),'',3)+tilesSec('du','Les plus utilisés sur ce poste',usedItems('d'),'',3):''}
+    ${!ts.length&&filter==='all'?tilesSec('df','🧡 Mes documents favoris',favItems('d'),'',3)+tilesSec('du','Les plus utilisés sur ce poste',usedItems('d'),'',3):''}
     <div class="panel"${home?' hidden':''}>
       <div class="listhead"><h2 class="sec">${title}</h2>${ts.length?`<label class="check srch-txt"><input type="checkbox" id="qtxt" ${TXT_ON?'checked':''}> 📄 Chercher aussi dans le texte des documents <small>(plus lent)</small></label>`:''}${filter!=='kits'||ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
       ${bigCat?`<p class="bigcat">📂 <span><b>${docs().filter(d=>d.categorie===filter&&!d.sous).length} documents en vrac dans cette catégorie.</b> Au-delà d’une vingtaine, l’équipe doit beaucoup faire défiler : des sous-dossiers (2 à 4 suffisent) la rendent plus facile à parcourir. Bouton « Nouveau sous-dossier » ci-dessous, puis « Gérer » sur chaque document pour le ranger.</span></p>`:''}
@@ -1964,9 +1964,9 @@ function renderForms(){
   const p=$('#p-forms');
   if(formView&&formView!=='__deliv'){ return renderFill(); }
   p.innerHTML=`<div class="stickhead"><h2 class="sec">Formulaires</h2></div>
-    <p class="hint">Remplissez, Librejo crée le PDF à l'en-tête de la structure, puis prépare le mail. Rien n'est enregistré.</p>
+    <p class="hint">Remplissez, Librejo crée le PDF à l'en-tête de la structure, puis prépare le mail.</p>
     ${SANS?sdEnteteHTML():''}
-    ${tilesSec('pf','❤️ Mes formulaires favoris',favItems('f'),'',3)+tilesSec('pu','Les plus utilisés sur ce poste',usedItems('f'),'',3)}
+    ${tilesSec('pf','🧡 Mes formulaires favoris',favItems('f'),'',3)+tilesSec('pu','Les plus utilisés sur ce poste',usedItems('f'),'',3)}
     ${formsByGroupHTML()}${SANS?sdPacksHTML():''}
     ${isAdmin?`<div class="adminbar"><b>Mode admin</b><button class="secondary" data-newform>${ICON.plus}Créer un formulaire</button>${cerfaDocs().length?`<button class="secondary" data-czcheck>Vérifier les Cerfa${cerfaDocs().some(d=>czAge(d)>CZ_DAYS)?' (à faire)':''}</button>`:''}<span class="hint">Les formulaires se modifient dans l'onglet Administration.</span></div>`:''}`;
 }
@@ -3247,8 +3247,8 @@ function pinItems(){ return [...formItems().filter(f=>DATA.formsEpingles.include
 function usedItems(ty){ const all=ty==='f'?formItems():docs(), fav=new Set(favRead()); return useTop().filter(k=>k.startsWith(ty+':')&&!fav.has(k)).map(k=>all.find(x=>x.id===k.slice(2))).filter(Boolean).slice(0,9).map(x=>[ty,x,false]); }
 function renderHomeTiles(){
   return tilesSec('pin','📌 Épinglés par le coordinateur',pinItems(),isAdmin?'Rien d’épinglé pour l’instant : cochez « Épingler à l’accueil » dans <b>Gérer</b> d’un document, ou en haut d’un formulaire.':'',3)
-    +tilesSec('ff','❤️ Mes formulaires favoris',favItems('f'),'Touchez ♡ à côté d’un formulaire, dans <b>Formulaires</b>, pour le retrouver ici.',3)
-    +tilesSec('fd','❤️ Mes documents favoris',favItems('d'),'Touchez ♡ à côté d’un document, dans <b>Documents</b>, pour le retrouver ici.',3);
+    +tilesSec('ff','🧡 Mes formulaires favoris',favItems('f'),'Touchez ♡ à côté d’un formulaire, dans <b>Formulaires</b>, pour le retrouver ici.',3)
+    +tilesSec('fd','🧡 Mes documents favoris',favItems('d'),'Touchez ♡ à côté d’un document, dans <b>Documents</b>, pour le retrouver ici.',3);
 }
 /* ---------- Épinglés (page d'accueil) ---------- */
 function renderPinned(){
@@ -6776,7 +6776,7 @@ const ILLU={
   people:`<svg viewBox="0 0 160 110" aria-hidden="true"><rect x="14" y="94" width="132" height="8" rx="4" fill="#d8cfbd"/><circle cx="58" cy="44" r="15" fill="#bcd6d2"/><path d="M30 92q2-30 28-30t28 30z" fill="#cfe1de"/><circle cx="104" cy="50" r="13" fill="#f2cf93"/><path d="M80 92q2-26 24-26t24 26z" fill="#e4efed"/><circle cx="128" cy="26" r="9" fill="none" stroke="#e0a64a" stroke-width="4"/><path d="M128 21v10M123 26h10" stroke="#e0a64a" stroke-width="4" stroke-linecap="round"/></svg>`,
   inbox:`<svg viewBox="0 0 160 110" aria-hidden="true"><rect x="14" y="94" width="132" height="8" rx="4" fill="#d8cfbd"/><path d="M34 54l14-30h64l14 30v34a4 4 0 0 1-4 4H38a4 4 0 0 1-4-4z" fill="#cfe1de"/><path d="M34 54h28l6 12h24l6-12h28v34a4 4 0 0 1-4 4H38a4 4 0 0 1-4-4z" fill="#bcd6d2"/><rect x="62" y="30" width="36" height="6" rx="3" fill="#f2cf93"/><rect x="58" y="42" width="44" height="6" rx="3" fill="#e4efed"/></svg>`,
   star:`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="12" width="34" height="42" rx="5" fill="#e4efed"/><rect x="14" y="22" width="20" height="4" rx="2" fill="#cfe1de"/><rect x="14" y="31" width="16" height="4" rx="2" fill="#cfe1de"/><path d="M45 20l4.6 9.4 10.4 1.5-7.5 7.3 1.8 10.3L45 43.6l-9.3 4.9 1.8-10.3-7.5-7.3 10.4-1.5z" fill="#f2cf93" stroke="#e0a64a" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
-  heart:`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="12" width="34" height="42" rx="5" fill="#e4efed"/><rect x="14" y="22" width="20" height="4" rx="2" fill="#cfe1de"/><rect x="14" y="31" width="16" height="4" rx="2" fill="#cfe1de"/><path d="M46 47l-9.5-9.5a6 6 0 0 1 9.5-7.2 6 6 0 0 1 9.5 7.2z" fill="#ffb3b3" stroke="#ff5353" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
+  heart:`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="12" width="34" height="42" rx="5" fill="#e4efed"/><rect x="14" y="22" width="20" height="4" rx="2" fill="#cfe1de"/><rect x="14" y="31" width="16" height="4" rx="2" fill="#cfe1de"/><path d="M46 47l-9.5-9.5a6 6 0 0 1 9.5-7.2 6 6 0 0 1 9.5 7.2z" fill="#f2cf93" stroke="#e0a64a" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
   pin:`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="14" width="40" height="40" rx="5" fill="#e4efed"/><rect x="17" y="30" width="24" height="4" rx="2" fill="#cfe1de"/><rect x="17" y="39" width="18" height="4" rx="2" fill="#cfe1de"/><circle cx="44" cy="16" r="8" fill="#f2cf93" stroke="#e0a64a" stroke-width="2.5"/><path d="M44 24v12" stroke="#e0a64a" stroke-width="3" stroke-linecap="round"/></svg>`};
 const illu=(k,t,s)=>`<div class="empty illu">${ILLU[k]}<b>${t}</b>${s?`<span>${s}</span>`:''}</div>`;
 /* Clin d'œil de saison : une fois par jour et par poste, à l'ouverture de l'accueil, quelques éléments tombent sur le haut de la page

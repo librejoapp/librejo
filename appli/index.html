@@ -534,7 +534,7 @@ input[type=radio]:disabled{opacity:.45;cursor:not-allowed}
 .favbtn:hover{transform:scale(1.1)}
 .favbtn svg.heart{width:1em;height:1em;display:block;overflow:visible;transition:100ms}
 .favbtn svg.heart path{fill:none;stroke:currentColor;stroke-width:20px;transition:fill 100ms,stroke-width 100ms}
-.favbtn.on svg.heart path{fill:#ff5353;stroke-width:0}
+.favbtn.on svg.heart path{fill:var(--accent);stroke:var(--accent-ink,#2b1d05);stroke-width:12px}
 .favbtn.pop svg.heart{animation:lj_like_effect 400ms ease}
 .favbtn.unpop svg.heart{animation:lj_dislike_effect 400ms ease}
 @keyframes lj_like_effect{0%{transform:scale(0)}50%{transform:scale(1.2)}100%{transform:scale(1)}}
@@ -578,17 +578,20 @@ main>section.panel.pfade{animation:pFade .18s ease-out}
 @keyframes msTurn{to{transform:rotate(360deg)}}
 .ms-drop{animation:msDrop 1.4s ease-in infinite;animation-delay:calc(var(--i) * .35s)}
 @keyframes msDrop{0%{opacity:0;transform:translateY(-2px)}30%{opacity:1}100%{opacity:0;transform:translateY(3px)}}
-/* Boutons style « BD »
+/* Boutons : une seule famille, du style « BD »
    From Uiverse.io by Gautammsharma - https://uiverse.io/Gautammsharma/wicked-cobra-3
    MIT License, Copyright (c) Gautammsharma (Gautam Sharma)
-   Adapté : blancs au repos, ils se colorent à l'approche de la souris (ambre pour l'action principale). */
-.primary,.secondary{transition:all .3s ease}
-.primary{background:#fff;color:var(--navy);border:2px solid var(--navy);box-shadow:4px 4px 0 var(--navy)}
-.primary:hover{background:var(--accent);color:#2b1d05;border-color:var(--navy);box-shadow:4px 4px 0 var(--navy);filter:none}
-.primary:active{background:#f2c26b;box-shadow:none;transform:translateY(4px)}
-.secondary{background:#fff;color:var(--navy);border:2px solid var(--line-strong);box-shadow:3px 3px 0 var(--line-strong)}
-.secondary:hover{background:var(--accent-soft);border-color:var(--accent);box-shadow:3px 3px 0 var(--accent);filter:none}
-.secondary:active{box-shadow:none;transform:translateY(3px)}
+   Adapté pour l'harmonie de Librejo : tous les boutons (principaux, secondaires, Imprimer/Envoyer, Remplir, pastilles)
+   ont le même contour, la même petite ombre décalée et le même geste : ils se soulèvent au survol, s'enfoncent au clic.
+   Blancs au repos ; l'action principale se remplit d'ambre au survol, les autres d'ambre clair. Une pastille choisie est « enfoncée ». */
+.primary,.primary.alt,.secondary,.lbtn,.hrow .hgo,.chip{--b-c:var(--line-strong);border:1.5px solid var(--b-c);box-shadow:2px 2px 0 var(--b-c);background:#fff;color:var(--navy);transition:background-color .25s ease,color .25s ease,border-color .25s ease,box-shadow .2s ease,transform .2s ease}
+.primary,.primary.alt{--b-c:var(--navy)}
+.primary:hover:not(:disabled),.primary.alt:hover:not(:disabled){background:var(--accent);color:#2b1d05;filter:none;transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--b-c)}
+.secondary:hover:not(:disabled),.lbtn:hover,.hrow:hover .hgo,.chip:not([aria-pressed="true"]):hover{--b-c:var(--accent);background:var(--accent-soft);color:var(--navy);filter:none;transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--b-c)}
+.primary:active:not(:disabled),.secondary:active:not(:disabled),.lbtn:active,.chip:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--b-c)}
+.chip[aria-pressed="true"]{--b-c:var(--navy);background:var(--navy);color:#fff;transform:translate(2px,2px);box-shadow:0 0 0 var(--b-c);animation:none}
+.hrow .hgo{padding:3px 12px}
+.primary:disabled,.secondary:disabled{box-shadow:none;transform:none}
 /* Interrupteurs (réglages oui/non : input.sw)
    From Uiverse.io by Galahhad - https://uiverse.io/Galahhad/modern-quail-75
    MIT License, Copyright (c) Galahhad (Galahad)
