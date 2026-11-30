@@ -520,19 +520,19 @@ input[type=radio]:disabled{opacity:.45;cursor:not-allowed}
 .catbtn:hover .cfold .cf-fp,.catbtn[aria-pressed="true"] .cfold .cf-fp,.catbtn.droptarget .cfold .cf-fp{transform:translateY(-3px) rotate(-4deg)}
 .catbtn:hover .cfold .cf-fp.cf-f2,.catbtn[aria-pressed="true"] .cfold .cf-fp.cf-f2,.catbtn.droptarget .cfold .cf-fp.cf-f2{transform:translateY(-2px) rotate(5deg)}
 .catbtn.droptarget .cfold{animation:ljDrop 1s ease-in-out infinite}
-/* Étoile des favoris : se remplit d'ambre avec un rebond et quelques éclats ; se vide sans éclats */
-.favbtn{position:relative;display:inline-grid;place-items:center}
-.favbtn svg.star{width:1em;height:1em;display:block;overflow:visible}
-.favbtn svg.star path{fill:transparent;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;transition:fill .2s ease,stroke .2s ease}
-.favbtn.on svg.star path{fill:var(--accent);stroke:var(--accent-line)}
-.favbtn.pop svg.star{animation:starPop .45s cubic-bezier(.3,1.6,.5,1)}
-.favbtn.unpop svg.star{animation:starOut .3s ease}
-@keyframes starPop{0%{transform:scale(.6) rotate(-15deg)}60%{transform:scale(1.25) rotate(6deg)}100%{transform:none}}
-@keyframes starOut{40%{transform:scale(.8)}}
-.favbtn.pop::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;pointer-events:none;animation:starBurst .55s ease-out forwards}
-@keyframes starBurst{
-  0%{opacity:1;box-shadow:0 0 0 0 var(--accent),0 0 0 0 var(--accent),0 0 0 0 var(--accent-line),0 0 0 0 var(--accent),0 0 0 0 var(--accent-line),0 0 0 0 var(--accent)}
-  100%{opacity:0;box-shadow:0 -15px 0 -1px var(--accent),13px -7px 0 -1px var(--accent),13px 8px 0 -1px var(--accent-line),0 15px 0 -1px var(--accent),-13px 8px 0 -1px var(--accent-line),-13px -7px 0 -1px var(--accent)}}
+/* Cœur des favoris
+   From Uiverse.io by KSAplay - https://uiverse.io/KSAplay/brave-cat-40
+   MIT License, Copyright (c) KSAplay (Kenny), KSAplay (Kenny)
+   Adapté : bouton .favbtn existant (l'état vient de la classe .on), classes propres à Librejo. */
+.favbtn{position:relative;display:inline-grid;place-items:center;transition:transform 100ms}
+.favbtn:hover{transform:scale(1.1)}
+.favbtn svg.heart{width:1em;height:1em;display:block;overflow:visible;transition:100ms}
+.favbtn svg.heart path{fill:none;stroke:currentColor;stroke-width:20px;transition:fill 100ms,stroke-width 100ms}
+.favbtn.on svg.heart path{fill:#ff5353;stroke-width:0}
+.favbtn.pop svg.heart{animation:lj_like_effect 400ms ease}
+.favbtn.unpop svg.heart{animation:lj_dislike_effect 400ms ease}
+@keyframes lj_like_effect{0%{transform:scale(0)}50%{transform:scale(1.2)}100%{transform:scale(1)}}
+@keyframes lj_dislike_effect{0%{transform:scale(0)}50%{transform:scale(1.2)}100%{transform:scale(1)}}
 /* 1. champ oublié */
 .shake{animation:ljShake .45s cubic-bezier(.36,.07,.19,.97)}
 .shake input,.shake select,.shake textarea,input.shake,textarea.shake,select.shake{box-shadow:0 3px 0 -1px var(--accent)!important;border-color:var(--accent-line)!important;transition:box-shadow .3s ease}

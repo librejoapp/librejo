@@ -802,7 +802,7 @@ const today=()=>{ const d=new Date(); return `${d.getFullYear()}-${pad(d.getMont
 const month=()=>today().slice(0,7);
 const nowStr=()=>{ const d=new Date(); return today()+' '+pad(d.getHours())+':'+pad(d.getMinutes()); };
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-let SG_PENDING=new Set();   // documents signalés par l'équipe (badge en mode admin)
+let SG_PENDING=new Set(), SG_N=0;   // documents signalés par l'équipe (badge en mode admin)
 DATA.kits=DATA.kits||[]; DATA.documents.forEach(d=>{ if(!d.id) d.id='d'+rid(); });
 const baseDir=(()=>{ try{ let p=decodeURIComponent(location.pathname).replace(/\/[^/]*$/,''); if(/^\/[A-Za-z]:/.test(p)) p=p.slice(1); return location.protocol==='file:'?(location.host?'\\\\'+location.host:'')+p.replace(/\//g,'\\'):p; }catch(e){ return ''; } })();
 const winPath=rel=>baseDir+(location.protocol==='file:'?'\\'+rel.replace(/\//g,'\\'):'/'+rel);
@@ -1215,10 +1215,10 @@ function renderDocs(){
     ${isAdmin?`<div class="adminbar">
       <div class="ab-txt"><b>Vous modifiez</b></div>
       <div class="ab-acts"><button class="primary" data-a="adddocs">${ICON.plus}Ajouter un document</button><button class="secondary" data-a="addlink">${ICON.plus}Ajouter un lien</button><button class="secondary" data-a="addcat">${ICON.plus}Nouvelle catégorie</button>
-      <button class="secondary ab-home" data-a="admhome">${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}Tableau de bord admin</button></div></div>`:''}
+      <button class="secondary ab-home" data-a="admhome">${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}Tableau de bord admin${SG_N?`<span class="badge warn">${SG_N}</span>`:''}</button></div></div>`:''}
     ${isAdmin&&CF_COPIES.length?cfNoticeHTML():''}
     ${home?startHTML()+renderNews()+renderHomeTiles():''}
-    ${!ts.length&&filter==='all'?tilesSec('df','⭐ Mes documents favoris',favItems('d'),'',3)+tilesSec('du','Les plus utilisés sur ce poste',usedItems('d'),'',3):''}
+    ${!ts.length&&filter==='all'?tilesSec('df','❤️ Mes documents favoris',favItems('d'),'',3)+tilesSec('du','Les plus utilisés sur ce poste',usedItems('d'),'',3):''}
     <div class="panel"${home?' hidden':''}>
       <div class="listhead"><h2 class="sec">${title}</h2>${ts.length?`<label class="check srch-txt"><input type="checkbox" id="qtxt" ${TXT_ON?'checked':''}> 📄 Chercher aussi dans le texte des documents <small>(plus lent)</small></label>`:''}${filter!=='kits'||ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
       ${bigCat?`<p class="bigcat">📂 <span><b>${docs().filter(d=>d.categorie===filter&&!d.sous).length} documents en vrac dans cette catégorie.</b> Au-delà d’une vingtaine, l’équipe doit beaucoup faire défiler : des sous-dossiers (2 à 4 suffisent) la rendent plus facile à parcourir. Bouton « Nouveau sous-dossier » ci-dessous, puis « Gérer » sur chaque document pour le ranger.</span></p>`:''}
@@ -1244,7 +1244,7 @@ function admAct(k){ const m={hasprep:()=>hasPrep(),dashboard:()=>dashboard(),bac
 function abMenu(){
   const it=(a,ic,t,d)=>`<button data-a="${a}"><span class="abi" aria-hidden="true">${ic}</span><span class="abt"><b>${t}</b><small>${d}</small></span></button>`;
   const th=DATA.documents.some(needThumb)?it('thumbs','🖼️','Créer les miniatures','Pour les documents sans image'):it('rethumbs','🖼️','Refaire les miniatures','Si les images ne correspondent plus');
-  return `<div class="ab-grp"><h4>Qualité et suivi</h4>${it('hasprep','🏅','Évaluation HAS','Relier documents et critères')}${it('dashboard','📊','Tableau de bord','À surveiller, statistiques')}${it('inventaire','📋','Exporter l’inventaire','Liste complète, tableur ou PDF')}${it('compare','🔀','Comparer deux documents','Deux versions, laquelle garder')}</div>
+  return `<div class="ab-grp"><h4>Qualité et suivi</h4>${it('hasprep','🏅','Évaluation HAS','Relier documents et critères')}${it('dashboard','📈','Statistiques d’utilisation','Les plus utilisés, par mois')}${it('inventaire','📋','Exporter l’inventaire','Liste complète, tableur ou PDF')}${it('compare','🔀','Comparer deux documents','Deux versions, laquelle garder')}</div>
     <div class="ab-grp"><h4>Historique et sécurité</h4>${it('backup','💾','Sauvegarde','Télécharger ou restaurer')}${it('journal','📜','Journal des modifications','Qui a fait quoi, et quand')}${it('archives','🗄️','Archives','Anciennes versions, restaurer')}</div>
     <div class="ab-grp"><h4>Entretien</h4>${it('rescan','🔄','Actualiser depuis le dossier','Fichiers ajoutés à la main')}${th}${it('txsetup','🔎','Recherche dans le texte','Chercher dans le contenu')}${it('dico','📖','Dictionnaire du correcteur','Jargon, noms de dispositifs')}${it('checks','🩺','Vérifications du poste','Tester, copier pour l’informatique')}${it('wizard','🧭','Assistant de démarrage','Structure, équipe, catégories')}</div>`; }
 /* Menu latéral : catégories */
@@ -1960,7 +1960,7 @@ function renderForms(){
   p.innerHTML=`<div class="stickhead"><h2 class="sec">Formulaires</h2></div>
     <p class="hint">Remplissez, Librejo crée le PDF à l'en-tête de la structure, puis prépare le mail. Rien n'est enregistré.</p>
     ${SANS?sdEnteteHTML():''}
-    ${tilesSec('pf','⭐ Mes formulaires favoris',favItems('f'),'',3)+tilesSec('pu','Les plus utilisés sur ce poste',usedItems('f'),'',3)}
+    ${tilesSec('pf','❤️ Mes formulaires favoris',favItems('f'),'',3)+tilesSec('pu','Les plus utilisés sur ce poste',usedItems('f'),'',3)}
     ${formsByGroupHTML()}${SANS?sdPacksHTML():''}
     ${isAdmin?`<div class="adminbar"><b>Mode admin</b><button class="secondary" data-newform>${ICON.plus}Créer un formulaire</button>${cerfaDocs().length?`<button class="secondary" data-czcheck>Vérifier les Cerfa${cerfaDocs().some(d=>czAge(d)>CZ_DAYS)?' (à faire)':''}</button>`:''}<span class="hint">Les formulaires se modifient dans l'onglet Administration.</span></div>`:''}`;
 }
@@ -3233,7 +3233,7 @@ function tilesSec(key,title,list,empty,max){
   if(!list.length&&!empty) return '';
   const all=TILE_ALL.has(key), shown=all?list:list.slice(0,max);
   return `<section class="tsec"><div class="tsec-h"><h2 class="lab">${title}</h2>${list.length>max?`<button type="button" class="linkbtn" data-tall="${key}" aria-expanded="${all}">${all?'Réduire':`Voir les ${list.length}`}</button>`:''}</div>
-    ${list.length?`<div class="cards t3grid">${shown.map(([t,x,p])=>tileOf(t,x,p)).join('')}</div>`:`<p class="tempty">${ILLU[key==='pin'?'pin':'star']}<span>${empty}</span></p>`}</section>`;
+    ${list.length?`<div class="cards t3grid">${shown.map(([t,x,p])=>tileOf(t,x,p)).join('')}</div>`:`<p class="tempty">${ILLU[key==='pin'?'pin':'heart']}<span>${empty}</span></p>`}</section>`;
 }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-tall]'); if(!b) return; const k=b.dataset.tall; if(TILE_ALL.has(k)) TILE_ALL.delete(k); else TILE_ALL.add(k); if(tab==='forms') renderForms(); else renderDocs(); });
 function favItems(ty){ const all=ty==='f'?formItems():docs(); return favRead().filter(k=>k.startsWith(ty+':')).map(k=>all.find(x=>x.id===k.slice(2))).filter(Boolean).map(x=>[ty,x,false]); }
@@ -3242,8 +3242,8 @@ function pinItems(){ return [...formItems().filter(f=>DATA.formsEpingles.include
 function usedItems(ty){ const all=ty==='f'?formItems():docs(), fav=new Set(favRead()); return useTop().filter(k=>k.startsWith(ty+':')&&!fav.has(k)).map(k=>all.find(x=>x.id===k.slice(2))).filter(Boolean).slice(0,9).map(x=>[ty,x,false]); }
 function renderHomeTiles(){
   return tilesSec('pin','📌 Épinglés par le coordinateur',pinItems(),isAdmin?'Rien d’épinglé pour l’instant : cochez « Épingler à l’accueil » dans <b>Gérer</b> d’un document, ou en haut d’un formulaire.':'',3)
-    +tilesSec('ff','⭐ Mes formulaires favoris',favItems('f'),'Touchez ☆ à côté d’un formulaire, dans <b>Formulaires</b>, pour le retrouver ici.',3)
-    +tilesSec('fd','⭐ Mes documents favoris',favItems('d'),'Touchez ☆ à côté d’un document, dans <b>Documents</b>, pour le retrouver ici.',3);
+    +tilesSec('ff','❤️ Mes formulaires favoris',favItems('f'),'Touchez ♡ à côté d’un formulaire, dans <b>Formulaires</b>, pour le retrouver ici.',3)
+    +tilesSec('fd','❤️ Mes documents favoris',favItems('d'),'Touchez ♡ à côté d’un document, dans <b>Documents</b>, pour le retrouver ici.',3);
 }
 /* ---------- Épinglés (page d'accueil) ---------- */
 function renderPinned(){
@@ -4111,7 +4111,7 @@ function drawAdmHome(){
     <h4 class="db-h">Actions rapides</h4>
     <div class="adm-quick">${q('adddocs','📄','Ajouter un document','PDF, Word, image…')}${q('addlink','🔗','Ajouter un lien','Site, téléservice')}${q('addcat','📁','Nouvelle catégorie','Ranger les documents')}${q('','🧩','Formulaires et modèles','Ajouter depuis la bibliothèque','forms')}${q('','⚙️','Réglages','Structure, en-tête, équipe, mail','reg')}</div>
     <h4 class="db-h">Outils</h4>
-    <div class="ab-menu adm-tools">${abMenu().replace(/<button data-a="dashboard">[\s\S]*?<\/button>/,'')}</div>
+    <div class="ab-menu adm-tools">${abMenu()}</div>
     <div id="adm-db"><p class="hint">Calcul du tableau de bord…</p></div></div>`;
   $('#asub').querySelectorAll('.adm-q,.adm-tools button').forEach((x,i)=>x.style.setProperty('--i',Math.min(i,14)));
   dashboard($('#adm-db')); }
@@ -4409,7 +4409,7 @@ function ppColAdj(M){ return [['c1','Couleur imprimée pour les titres'],['c2','
 function drawReg(){
   if(!rdraft) rdraft={medecins:meds().map(m=>({...m})),medecinLigne:PAR.medecinLigne||DEFAULT_MED_LINE,attestation:{...structure},destinataires:dests.map(d=>{ const o={nom:d.nom||'',structure:d.structure||'',attention:d.attention||'',adresses:[...(d.adresses||[])],partenaire:annuPart(d.partenaire)?d.partenaire:'',exclues:[...(d.exclues||[])]};
       if(!o.partenaire&&o.adresses.length){ const c=ANNU.partenaires.filter(p=>o.adresses.every(a=>(p.emails||[]).includes(a))); if(c.length===1){ o.partenaire=c[0].id; o.exclues=c[0].emails.filter(m=>!o.adresses.includes(m)); o.auto=true; } }
-      return o; }),envoi:[...envoi],webmail,support:PAR.support||'',nasUNC:PAR.nasUNC||'',mail:PAR.mail||'outlook',motdepasse:'',equipe:(PAR.equipe||[]).map(p=>({...p})),tampon:PAR.tampon||null,apparence:{...THEME_DEF,...(PAR.apparence||{})},mise:{...MISE_DEF,...(PAR.mise||{})},fiche:{...(PAR.fiche||{})},nommage:{...NOMMAGE()}};
+      return o; }),envoi:[...envoi],webmail,support:PAR.support||'',adminMail:PAR.adminMail||'',nasUNC:PAR.nasUNC||'',mail:PAR.mail||'outlook',motdepasse:'',equipe:(PAR.equipe||[]).map(p=>({...p})),tampon:PAR.tampon||null,apparence:{...THEME_DEF,...(PAR.apparence||{})},mise:{...MISE_DEF,...(PAR.mise||{})},fiche:{...(PAR.fiche||{})},nommage:{...NOMMAGE()}};
   if(rdraftBase===null) rdraftBase=JSON.stringify(rdraft);
   const a=rdraft.attestation, ap=rdraft.apparence, th=applyTheme(ap), own=ownLogo(ap);
   /* Couleur réellement appliquée quand le contraste a demandé de l'ajuster */
@@ -4448,6 +4448,8 @@ function drawReg(){
       <div class="choice">${[['outlook','Application Outlook (mail prêt avec pièces jointes)'],['web','Outlook dans le navigateur']].map(([v,l])=>`<button type="button" class="chip" data-mail="${v}" aria-pressed="${rdraft.mail===v}">${l}</button>`).join('')}</div>
       <label class="field"><span>Adresses proposées pour les documents (une par ligne)</span><textarea class="in" id="r-envoi" rows="3" spellcheck="false">${esc(rdraft.envoi.join('\n'))}</textarea></label>
       <label class="field"><span>Adresse d'Outlook dans le navigateur</span><input class="in" id="r-webmail" value="${esc(rdraft.webmail)}" spellcheck="false"></label>
+      <label class="field"><span>Adresse de l’admin pour les questions de l’équipe <small>(facultatif)</small></span><input class="in" id="r-admail" type="email" value="${esc(rdraft.adminMail||'')}" spellcheck="false" placeholder="coordination@structure.fr"></label>
+      <p class="hint muted">Avec elle, le bouton « Une question pour l’admin » et les signalements de documents peuvent aussi ouvrir un mail tout prêt, pour être lu tout de suite. Sinon, les messages attendent dans le tableau de bord admin.</p>
       <label class="field"><span>Adresse pour « Signaler un problème » <small>(facultatif)</small></span><input class="in" id="r-support" type="email" value="${esc(rdraft.support)}" spellcheck="false" placeholder="librejo@proton.me (par défaut)" aria-describedby="r-support-h"></label>
       <p class="hint muted" id="r-support-h">Par défaut, le mail part à l’équipe Librejo (librejo@proton.me). Mettez une autre adresse si quelqu’un s’en occupe dans votre structure. Le mail contient la version, le navigateur et les vérifications du poste ; jamais de données sur les personnes.</p></div>
     <div class="card top" data-rsec="mail"><h3>Destinataires de la délivrance</h3>
@@ -4555,6 +4557,7 @@ function drawReg(){
     if(el.id==='r-envoi') rdraft.envoi=el.value.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(Boolean);
     if(el.id==='r-webmail') rdraft.webmail=el.value.trim();
     if(el.id==='r-support') rdraft.support=el.value.trim();
+    if(el.id==='r-admail') rdraft.adminMail=el.value.trim();
     if(el.id==='r-nasunc') rdraft.nasUNC=el.value.trim().replace(/^\\?(?=[^\\])/,'\\\\').replace(/[\\/]+$/,'');
     if(el.id==='r-pw') rdraft.motdepasse=el.value;
     const mr=el.closest('[data-mi]'); if(mr&&el.dataset.m){ rdraft.medecins[+mr.dataset.mi][el.dataset.m]=el.dataset.m==='rpps'?el.value.replace(/\D/g,''):el.value; }
@@ -4639,7 +4642,7 @@ async function saveReg(){
   /* mot de passe : empreinte du nouveau, ou de l'ancien s'il était encore en clair */
   const pwNew=r.motdepasse?await pwHash(r.motdepasse):pwPlain()?await pwHash(PAR.motdepasse||'docubus'):PAR.motdepasse;
   const old=PAR, nomChange=JSON.stringify(r.nommage)!==JSON.stringify(NOMMAGE());
-  PAR={...PAR,equipe:(r.equipe||[]).map(p=>({id:p.id||'e'+rid(),nom:String(p.nom||'').trim(),fonction:String(p.fonction||'').trim(),tel:String(p.tel||'').trim(),mail:String(p.mail||'').trim(),numero:String(p.numero||'').trim()})).filter(p=>p.nom),attestation:r.attestation,destinataires:r.destinataires.map(d=>({nom:d.nom.trim(),structure:d.structure.trim(),attention:d.attention.trim(),adresses:d.adresses,...(annuPart(d.partenaire)?{partenaire:d.partenaire,exclues:d.exclues||[]}:{})})),envoi:r.envoi,webmail:r.webmail,support:r.support||'',nasUNC:String(r.nasUNC||'').trim(),mail:r.mail,motdepasse:pwNew,tampon:r.tampon,medecins:r.medecins.map(m=>({nom:m.nom.trim(),rpps:m.rpps})),medecinLigne:String(r.medecinLigne||'').trim(),apparence:r.apparence,mise:r.mise,formsOff:PAR.formsOff,fiche:Object.fromEntries(Object.entries(r.fiche||{}).map(([k,v])=>[k,String(v||'').trim()]).filter(([,v])=>v)),nommage:{...r.nommage}};
+  PAR={...PAR,equipe:(r.equipe||[]).map(p=>({id:p.id||'e'+rid(),nom:String(p.nom||'').trim(),fonction:String(p.fonction||'').trim(),tel:String(p.tel||'').trim(),mail:String(p.mail||'').trim(),numero:String(p.numero||'').trim()})).filter(p=>p.nom),attestation:r.attestation,destinataires:r.destinataires.map(d=>({nom:d.nom.trim(),structure:d.structure.trim(),attention:d.attention.trim(),adresses:d.adresses,...(annuPart(d.partenaire)?{partenaire:d.partenaire,exclues:d.exclues||[]}:{})})),envoi:r.envoi,webmail:r.webmail,support:r.support||'',adminMail:String(r.adminMail||'').trim(),nasUNC:String(r.nasUNC||'').trim(),mail:r.mail,motdepasse:pwNew,tampon:r.tampon,medecins:r.medecins.map(m=>({nom:m.nom.trim(),rpps:m.rpps})),medecinLigne:String(r.medecinLigne||'').trim(),apparence:r.apparence,mise:r.mise,formsOff:PAR.formsOff,fiche:Object.fromEntries(Object.entries(r.fiche||{}).map(([k,v])=>[k,String(v||'').trim()]).filter(([,v])=>v)),nommage:{...r.nommage}};
   const newLogo=r.apparence.logo&&r.apparence.logo!==((old.apparence||{}).logo);
   if(r.persoFont&&!await run(()=>writeRel('app/polices-pdf/perso.json',new Blob([JSON.stringify(r.persoFont)],{type:'application/json'})))){ PAR=old; return false; }
   if(await run(saveParams,'Réglages enregistrés')){ jlog('Réglages enregistrés',''); if(nomChange) jlog('Réglages enregistrés','Nom des fichiers',PAR.nommage.fichier+' · dossiers : '+PAR.nommage.dossier);
@@ -6055,6 +6058,9 @@ const admGuideSeen=()=>{ try{ return !!localStorage.getItem('librejo-guide-admin
 const guideSeen=()=>{ try{ return !!localStorage.getItem('docubus-guide'); }catch(e){ return true; } };
 function guideInit(){
   const b=$('#guidebtn'); if(b) b.onclick=()=>openGuide(0);
+  if(b&&!document.getElementById('askbtn')){ const q=document.createElement('button'); q.type='button'; q.className='adminbtn'; q.id='askbtn';
+    q.innerHTML=svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/>')+'<span>Une question pour l’admin</span>';
+    q.onclick=askAdmin; b.parentNode.insertBefore(q,b.nextSibling); }
   // jamais par-dessus l'assistant de première installation : il est montré après « C’est parti »
   if(!guideSeen()&&!SANS&&!SECOURS) setTimeout(()=>{ const wz=document.getElementById('wiz'); if($('#modal').hidden&&!wizNeeded()&&!(wz&&!wz.hidden)) openGuide(0); },700);
 }
@@ -6774,6 +6780,7 @@ const ILLU={
   people:`<svg viewBox="0 0 160 110" aria-hidden="true"><rect x="14" y="94" width="132" height="8" rx="4" fill="#d8cfbd"/><circle cx="58" cy="44" r="15" fill="#bcd6d2"/><path d="M30 92q2-30 28-30t28 30z" fill="#cfe1de"/><circle cx="104" cy="50" r="13" fill="#f2cf93"/><path d="M80 92q2-26 24-26t24 26z" fill="#e4efed"/><circle cx="128" cy="26" r="9" fill="none" stroke="#e0a64a" stroke-width="4"/><path d="M128 21v10M123 26h10" stroke="#e0a64a" stroke-width="4" stroke-linecap="round"/></svg>`,
   inbox:`<svg viewBox="0 0 160 110" aria-hidden="true"><rect x="14" y="94" width="132" height="8" rx="4" fill="#d8cfbd"/><path d="M34 54l14-30h64l14 30v34a4 4 0 0 1-4 4H38a4 4 0 0 1-4-4z" fill="#cfe1de"/><path d="M34 54h28l6 12h24l6-12h28v34a4 4 0 0 1-4 4H38a4 4 0 0 1-4-4z" fill="#bcd6d2"/><rect x="62" y="30" width="36" height="6" rx="3" fill="#f2cf93"/><rect x="58" y="42" width="44" height="6" rx="3" fill="#e4efed"/></svg>`,
   star:`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="12" width="34" height="42" rx="5" fill="#e4efed"/><rect x="14" y="22" width="20" height="4" rx="2" fill="#cfe1de"/><rect x="14" y="31" width="16" height="4" rx="2" fill="#cfe1de"/><path d="M45 20l4.6 9.4 10.4 1.5-7.5 7.3 1.8 10.3L45 43.6l-9.3 4.9 1.8-10.3-7.5-7.3 10.4-1.5z" fill="#f2cf93" stroke="#e0a64a" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
+  heart:`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="12" width="34" height="42" rx="5" fill="#e4efed"/><rect x="14" y="22" width="20" height="4" rx="2" fill="#cfe1de"/><rect x="14" y="31" width="16" height="4" rx="2" fill="#cfe1de"/><path d="M46 47l-9.5-9.5a6 6 0 0 1 9.5-7.2 6 6 0 0 1 9.5 7.2z" fill="#ffb3b3" stroke="#ff5353" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
   pin:`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="14" width="40" height="40" rx="5" fill="#e4efed"/><rect x="17" y="30" width="24" height="4" rx="2" fill="#cfe1de"/><rect x="17" y="39" width="18" height="4" rx="2" fill="#cfe1de"/><circle cx="44" cy="16" r="8" fill="#f2cf93" stroke="#e0a64a" stroke-width="2.5"/><path d="M44 24v12" stroke="#e0a64a" stroke-width="3" stroke-linecap="round"/></svg>`};
 const illu=(k,t,s)=>`<div class="empty illu">${ILLU[k]}<b>${t}</b>${s?`<span>${s}</span>`:''}</div>`;
 /* Clin d'œil de saison : une fois par jour et par poste, à l'ouverture de l'accueil, quelques éléments tombent sur le haut de la page
@@ -8101,7 +8108,7 @@ async function sgAll(){
       try{ const a=JSON.parse(await (await h.getFile()).text()); if(Array.isArray(a)) a.forEach(x=>{ if(x&&x.id&&!done.has(x.id)) out.push(x); }); }catch(e){} } }catch(e){}
   return out.sort((a,b)=>String(b.quand).localeCompare(String(a.quand)));
 }
-const sgItem=k=>{ const [t,id]=[k.slice(0,1),k.slice(2)]; if(t==='d'){ const d=DATA.documents.find(x=>x.id===id); return d?{titre:d.titre,ic:'📄',d}:null; }
+const sgItem=k=>{ const [t,id]=[k.slice(0,1),k.slice(2)]; if(t==='m') return {titre:'Question à l’admin',ic:'💬',m:1}; if(t==='d'){ const d=DATA.documents.find(x=>x.id===id); return d?{titre:d.titre,ic:'📄',d}:null; }
   const f=(formItems?formItems():[]).find(x=>x.id===id)||DATA.formulaires.find(x=>x.id===id); return f?{titre:f.titre,ic:'🧩',f}:null; };
 function signaler(k){
   const it=sgItem(k); if(!it) return;
@@ -8113,19 +8120,46 @@ function signaler(k){
     <label class="field"><span>Précisez <small>(facultatif)</small></span><textarea class="in" id="sg-n" rows="3" maxlength="500" placeholder="Ex. : les horaires ont changé, la nouvelle adresse est…"></textarea></label>
     <p class="hint m-0">🔒 Jamais de nom ni d’information sur une personne accompagnée.</p>
     <label class="field"><span>Votre prénom <small>(facultatif, pour que l’admin puisse vous répondre)</small></span><input class="in" id="sg-w" value="${esc(who)}" maxlength="60"></label>
+    ${mailBox()}
     <div class="btns"><button class="primary" id="sg-ok">Envoyer à l’admin</button><button class="secondary" data-close>Annuler</button></div>`);
   $('#sg-m').onclick=e=>{ const b=e.target.closest('[data-sgm]'); if(!b) return; $('#sg-m').querySelectorAll('[data-sgm]').forEach(x=>x.setAttribute('aria-pressed',x===b)); };
   $('#sg-ok').onclick=async()=>{ const m=($('#sg-m [aria-pressed="true"]')||{}).dataset, w=$('#sg-w').value.trim();
     const e={id:'s'+rid(),quand:new Date().toISOString(),k,titre:it.titre,motif:(m&&m.sgm)||'autre',note:$('#sg-n').value.trim().slice(0,500),qui:w,poste:stPoste()};
     try{ localStorage.setItem(SG_WHO,w); }catch(_){}
     try{ await getDir('readwrite'); const rel=`${SG_DIR}/${stPoste()}.json`, L=await sgReadJson(rel,[]); L.push(e); while(L.length>200) L.shift();
-      await writeRel(rel,new Blob([JSON.stringify(L)],{type:'application/json'})); closeModal(); toast('Merci : l’admin verra ce signalement dans son tableau de bord.'); }
+      await writeRel(rel,new Blob([JSON.stringify(L)],{type:'application/json'}));
+      const mailed=($('#sg-mail')||{}).checked&&mailAdmin(`Librejo : signalement – ${it.titre}`,`Bonjour,\n\nSignalement sur « ${it.titre} » : ${(SG_MOTIFS.find(x=>x[0]===e.motif)||[,''])[1]}.\n${e.note?'\n'+e.note+'\n':''}\n${w||''}`);
+      closeModal(); toast(mailed?'Merci : signalement enregistré, et votre mail est prêt à partir.':'Merci : l’admin verra ce signalement dans son tableau de bord.'); }
     catch(err){ toast('Signalement impossible : le dossier n’est pas accessible en écriture sur ce poste.'); } };
+}
+/* Mail tout prêt vers l'admin (rien n'est envoyé par Librejo : la messagerie s'ouvre, la personne relit et envoie) */
+function mailAdmin(subject,body){ const to=String(PAR.adminMail||'').split(/[\s,;]+/).filter(a=>MAIL.test(a)); if(!to.length) return false;
+  if((PAR.mail||'outlook')==='web') window.open(composeUrl(to,subject,body),'_blank','noopener'); else openMailto(mailtoUrl({to,subject,body})); return true; }
+const mailBox=()=>PAR.adminMail?`<label class="check"><input type="checkbox" id="sg-mail" checked> Prévenir aussi l’admin par mail <small class="muted">(${esc(PAR.adminMail)})</small></label>`:'';
+/* « Une question pour l'admin » : le message attend dans le tableau de bord admin, et part aussi par mail si l'adresse est réglée */
+function askAdmin(){
+  let who=''; try{ who=localStorage.getItem(SG_WHO)||jrWho()||''; }catch(e){}
+  const canStore=FSA&&!SANS&&!SECOURS;
+  if(!canStore&&!PAR.adminMail){ toast('Pour l’instant, posez votre question directement à l’admin : le dossier de la structure n’est pas accessible.'); return; }
+  openModal(`<h3 id="modal-title">💬 Une question pour l’admin</h3>
+    <label class="field"><span>Votre question ou votre remarque</span><textarea class="in" id="ask-n" rows="4" maxlength="800" placeholder="Ex. : il manque le formulaire de…, je ne trouve pas…, le document … n’est plus à jour"></textarea></label>
+    <p class="hint m-0">🔒 Jamais de nom ni d’information sur une personne accompagnée.</p>
+    <label class="field"><span>Votre prénom <small>(pour que l’admin puisse vous répondre)</small></span><input class="in" id="ask-w" value="${esc(who)}" maxlength="60"></label>
+    ${mailBox()}
+    <div class="btns"><button class="primary" id="ask-ok">Envoyer à l’admin</button><button class="secondary" data-close>Annuler</button></div>`);
+  $('#ask-ok').onclick=async()=>{ const n=$('#ask-n').value.trim(), w=$('#ask-w').value.trim(); if(!n){ $('#ask-n').focus(); shakeField($('#ask-n')); return; }
+    try{ localStorage.setItem(SG_WHO,w); }catch(_){}
+    let stored=false;
+    if(canStore){ try{ await getDir('readwrite'); const rel=`${SG_DIR}/${stPoste()}.json`, L=await sgReadJson(rel,[]);
+      L.push({id:'s'+rid(),quand:new Date().toISOString(),k:'m:'+rid(),titre:'Question à l’admin',motif:'question',note:n.slice(0,800),qui:w,poste:stPoste()}); while(L.length>200) L.shift();
+      await writeRel(rel,new Blob([JSON.stringify(L)],{type:'application/json'})); stored=true; }catch(e){} }
+    const mailed=($('#sg-mail')||{}).checked&&mailAdmin(`Librejo : une question${w?' de '+w:''}`,`Bonjour,\n\n${n}\n\n${w||''}`);
+    closeModal(); toast(stored?(mailed?'Merci : l’admin la verra dans son tableau de bord, et votre mail est prêt à partir.':'Merci : l’admin la verra dans son tableau de bord.'):mailed?'Votre mail est prêt : relisez-le et envoyez-le.':'Envoi impossible : prévenez l’admin directement.','ok'); };
 }
 async function sgTraite(ids){ const done=new Set(await sgReadJson(SG_DONE,[])); ids.forEach(i=>done.add(i));
   await writeRel(SG_DONE,new Blob([JSON.stringify([...done].slice(-2000))],{type:'application/json'})); }
 /* À l'entrée en mode admin : un mot s'il y a des signalements en attente */
-async function sgNotify(){ try{ const L=await sgAll(); SG_PENDING=new Set(L.map(x=>x.k)); renderDocs(); if(L.length) toast(`🚩 ${L.length} signalement${L.length>1?'s':''} de l’équipe à voir dans le tableau de bord (Outils)`); }catch(e){} }
+async function sgNotify(){ try{ const L=await sgAll(); SG_PENDING=new Set(L.map(x=>x.k)); SG_N=L.length; renderDocs(); if(L.length) toast(`💬 ${L.length} message${L.length>1?'s':''} de l’équipe à lire dans le tableau de bord admin`); }catch(e){} }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-signal]'); if(!b) return; e.preventDefault(); signaler(b.dataset.signal); });
 document.addEventListener('click',e=>{ const t=e.target; if(!t||!t.closest) return; let el;
   if((el=t.closest('[data-fill]'))){ stLastForm={k:'f:'+el.dataset.fill,t:Date.now()}; return stBump('f:'+el.dataset.fill,'o'); }
@@ -8150,12 +8184,12 @@ const monthsBack=n=>{ const r=[], d=new Date(); d.setDate(1); for(let i=0;i<n;i+
 
 /* ---------- Tableau de bord (admin) ---------- */
 let dbPer=3;
+/* dashboard(élément) : dans la page Administration, messages de l'équipe et « À surveiller ».
+   dashboard() : fenêtre « Statistiques d'utilisation » (outil du groupe Qualité et suivi). */
 async function dashboard(into){
-  if(into&&!into.isConnected) into=null;
-  if(into){ asub='tdb'; if(tab!=='admin'){ setTab('admin'); return; } } /* le tableau de bord vit dans Administration */
-  else if(isAdmin){ asub='tdb'; fdraft=null; setTab('admin'); window.scrollTo({top:0}); return; }
-  else openModal(`<h3 id="modal-title">📊 Tableau de bord</h3><div id="db-b"><p class="hint">Calcul…</p></div>`,'wide dbdlg');
-  await stFlush(); const [P,,SG]=await Promise.all([stAll(),txLoad().catch(()=>null),sgAll().catch(()=>[])]); const b=into||$('#db-b'); if(!b) return; SG_PENDING=new Set(SG.map(x=>x.k));
+  if(into&&!into.isConnected) return;
+  if(!into&&!$('#db-b')) openModal(`<h3 id="modal-title">📈 Statistiques d’utilisation</h3><div id="db-b"><p class="hint">Calcul…</p></div>`,'wide dbdlg');
+  await stFlush(); const [P,,SG]=await Promise.all([stAll(),txLoad().catch(()=>null),sgAll().catch(()=>[])]); const b=into||$('#db-b'); if(!b) return; SG_PENDING=new Set(SG.map(x=>x.k)); SG_N=SG.length;
   const D=DATA.documents.filter(d=>!isLink(d)), F=formItems?formItems():[], now=Date.now(), age=s=>s?(now-new Date(s).getTime())/864e5:9999;
   const months=dbPer?monthsBack(dbPer):null, T=stSum(P,months);
   const nm=k=>{ const [t,id]=k.split(':'); if(t==='d'){ const d=docById(id)||DATA.documents.find(x=>x.id===id); return d?{t:d.titre,ic:isLink(d)?'🔗':'📄',it:d}:null; }
@@ -8207,13 +8241,12 @@ async function dashboard(into){
   const ms=monthsBack(12).reverse(), perM=ms.map(m=>P.reduce((s,p)=>s+Object.values((p.mois||{})[m]||{}).reduce((a,u)=>a+tot(u),0),0)), mx=Math.max(1,...perM);
   const totAll=Object.values(T).reduce((s,u)=>s+tot(u),0), totP=Object.values(T).reduce((s,u)=>s+(u.p||0)+(u.q||0),0), totG=Object.values(T).reduce((s,u)=>s+(u.g||0),0);
   const postes=P.length, perLab={1:'ce mois-ci',3:'3 derniers mois',12:'12 derniers mois',0:'depuis le début'};
-  const sgMot=v=>(SG_MOTIFS.find(m=>m[0]===v)||[,v])[1], sgHtml=SG.length?`<h4 class="db-h">🚩 Signalements de l’équipe <span class="badge warn">${SG.length}</span></h4>
+  const sgMot=v=>v==='question'?'Question':(SG_MOTIFS.find(m=>m[0]===v)||[,v])[1], sgHtml=!SG.length?`<h4 class="db-h">💬 Messages et signalements de l’équipe</h4><p class="hint db-sgnone">Aucun message en attente. Quand quelqu’un de l’équipe signale un document ou pose une question, c’est ici que vous le lisez.</p>`:`<h4 class="db-h">💬 Messages et signalements de l’équipe <span class="badge warn">${SG.length}</span></h4>
     <ul class="db-sg">${SG.map(x=>{ const it=sgItem(x.k); return `<li><div><b>${it?it.ic:'❔'} ${esc(it?it.titre:x.titre+' (supprimé)')}</b><span class="badge ${x.motif==='ajour'?'warn':''}">${esc(sgMot(x.motif))}</span>
       ${x.note?`<p class="m-0">« ${esc(x.note)} »</p>`:''}<small class="muted">${x.qui?esc(x.qui)+' · ':''}${frDate(String(x.quand).slice(0,10))}</small></div>
       <div class="db-sga">${it&&it.d?`<button type="button" class="linkbtn" data-sgopen="${esc(x.k)}">Ouvrir</button>`:''}${it&&it.f&&DATA.formulaires.some(z=>z.id===it.f.id)?`<button type="button" class="linkbtn" data-sgopen="${esc(x.k)}">Modifier</button>`:''}<button type="button" class="secondary" data-sgdone="${esc(x.id)}">✓ Traité</button></div></li>`; }).join('')}</ul>
-    ${SG.length>1?`<p class="m-0"><button type="button" class="linkbtn" data-sgdone="*">Tout marquer comme traité</button></p>`:''}`:'';
-  b.innerHTML=`${sgHtml}<h4 class="db-h">À surveiller</h4><div class="db-cards">${todo}</div>
-    <div class="db-sh"><h4 class="db-h">📈 Statistiques d’utilisation</h4><div class="choice" role="group" aria-label="Période">${[1,3,12,0].map(n=>`<button type="button" class="chip" data-dbper="${n}" aria-pressed="${dbPer===n}">${perLab[n]}</button>`).join('')}</div></div>
+    ${SG.length>1?`<p class="m-0"><button type="button" class="linkbtn" data-sgdone="*">Tout marquer comme traité</button></p>`:''}`;
+  const statsHtml=`<div class="db-sh"><h4 class="db-h">📈 Statistiques d’utilisation</h4><div class="choice" role="group" aria-label="Période">${[1,3,12,0].map(n=>`<button type="button" class="chip" data-dbper="${n}" aria-pressed="${dbPer===n}">${perLab[n]}</button>`).join('')}</div></div>
     <div class="db-kpis"><div><b>${totAll}</b><span>utilisations</span></div><div><b>${totP}</b><span>impressions</span></div><div><b>${totG}</b><span>documents produits par les formulaires</span></div><div><b>${postes}</b><span>poste${postes>1?'s':''} compté${postes>1?'s':''}</span></div></div>
     <div class="db-trend" aria-label="Utilisations par mois">${ms.map((m,i)=>`<span title="${m} : ${perM[i]}"><i style="height:${Math.round(perM[i]/mx*100)}%"></i><small>${['janv','févr','mars','avr','mai','juin','juil','août','sept','oct','nov','déc'][+m.slice(5)-1]}</small></span>`).join('')}</div>
     <div class="db-grid">
@@ -8227,7 +8260,8 @@ async function dashboard(into){
     <div id="db-list"></div>
     <details class="hint db-how"><summary>D’où viennent ces chiffres ?</summary>Chaque poste compte ses ouvertures, impressions, envois et formulaires remplis : seulement l’identifiant du document et un nombre, jamais de nom de personne ni de contenu. Un poste partage ses chiffres dans le dossier (app/statistiques) dès qu’il a le droit d’y écrire, c’est-à-dire après un passage en mode admin sur ce poste. Les recherches tapées ne sont pas enregistrées : elles pourraient contenir un nom.</details>
     <div class="row end mt"><button type="button" class="secondary" id="db-csv">Exporter les statistiques (tableur)</button><button type="button" class="ghost" data-close>Fermer</button></div>`;
-  if(into){ const cl=b.querySelector('[data-close]'); if(cl) cl.remove(); b.classList.add('db-anim');
+  b.innerHTML=into?`${sgHtml}<h4 class="db-h">À surveiller</h4><div class="db-cards">${todo}</div><div id="db-list"></div>`:statsHtml;
+  b.classList.add('db-anim'); if(true){
     b.querySelectorAll('.db-card').forEach((x,i)=>x.style.setProperty('--i',Math.min(i,12)));
     b.querySelectorAll('.db-trend span').forEach((x,i)=>x.style.setProperty('--i',i));
     /* les chiffres clés montent jusqu'à leur valeur (0,7 s) ; rien si « réduire les animations » */
@@ -8242,7 +8276,7 @@ async function dashboard(into){
       run(saveData).then(ok=>{ if(ok){ const w=po.closest('.pm-w'), li=w.closest('li'); w.remove(); if(li&&!li.querySelector('.pm-w')) li.remove(); } else { DATA.perimeOk.pop(); po.disabled=false; } }); return; }
     const sh=e.target.closest('[data-dbshow]'); if(sh){ const [t,L]=lists[sh.dataset.dbshow]; $('#db-list').innerHTML=`<div class="db-listbox"><h5>${t} (${L.length})</h5><ul>${L.slice(0,200).map(x=>`<li>${x}</li>`).join('')}</ul></div>`; $('#db-list').scrollIntoView({block:'nearest',behavior:smooth()}); return; }
     const go=e.target.closest('[data-dbgo]'); if(go){ const k=go.dataset.dbgo; closeModal(); if(k==='backup') backup(); else if(k==='has') hasPrep(); else if(k==='tx') txSetup(); else if(k==='cerfa'){ const f=window.cerfaCheck||(typeof cerfaCheck==='function'?cerfaCheck:null); f?f():setTab('forms'); } } };
-  $('#db-csv').onclick=()=>{ const c=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  if($('#db-csv')) $('#db-csv').onclick=()=>{ const c=v=>`"${String(v??'').replace(/"/g,'""')}"`;
     const rows=[...D.map(d=>['Document',d.titre,catName(d.categorie),T['d:'+d.id]||{}]),...F.map(f=>['Formulaire',f.titre,'',T['f:'+f.id]||{}])];
     const L=[['Type','Titre','Catégorie','Ouvertures','Impressions','Exemplaires (impression rapide)','Envois par mail','Documents produits'].map(c).join(';'),...rows.map(([ty,t,ca,u])=>[ty,t,ca,u.o||0,u.p||0,u.q||0,u.e||0,u.g||0].map(c).join(';'))];
     downloadBlob(new Blob(['﻿'+L.join('\r\n')],{type:'text/csv;charset=utf-8'}),`Statistiques-Librejo_${perLab[dbPer].replace(/\s/g,'-')}_${today()}.csv`); toast('Statistiques téléchargées'); };
@@ -8419,7 +8453,7 @@ document.addEventListener('click',async e=>{ if(!e.target.closest||!e.target.clo
 const FAV_KEY='librejo-favoris';
 function favRead(){ try{ const a=JSON.parse(localStorage.getItem(FAV_KEY)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
 const isFav=k=>favRead().includes(k);
-function favBtn(k){ const on=isFav(k); return `<button type="button" class="favbtn${on?' on':''}" data-fav="${esc(k)}" aria-pressed="${on}" aria-label="${on?'Retirer de mes favoris':'Ajouter à mes favoris'}" title="${on?'Retirer de mes favoris':'Ajouter à mes favoris'}"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93z"/></svg></button>`; }
+function favBtn(k){ const on=isFav(k); return `<button type="button" class="favbtn${on?' on':''}" data-fav="${esc(k)}" aria-pressed="${on}" aria-label="${on?'Retirer de mes favoris':'Ajouter à mes favoris'}" title="${on?'Retirer de mes favoris':'Ajouter à mes favoris'}"><svg class="heart" viewBox="0 0 256 256" aria-hidden="true"><path d="M224.6,51.9a59.5,59.5,0,0,0-43-19.9,60.5,60.5,0,0,0-44,17.6L128,59.1l-7.5-7.4C97.2,28.3,59.2,26.3,35.9,47.4a59.9,59.9,0,0,0-2.3,87l83.1,83.1a15.9,15.9,0,0,0,22.6,0l81-81C243.7,113.2,245.6,75.2,224.6,51.9Z"/></svg></button>`; }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-fav]'); if(!b) return; e.preventDefault(); e.stopPropagation();
   const k=b.dataset.fav, a=favRead(), i=a.indexOf(k); if(i>=0) a.splice(i,1); else a.unshift(k);
   try{ localStorage.setItem(FAV_KEY,JSON.stringify(a.slice(0,60))); }catch(_){ }
