@@ -531,6 +531,10 @@ async function demoBoot(){
 /* L'icône Librejo pour Windows : un petit fichier .cmd qui ouvre Librejo dans Edge ou Chrome, profil séparé,
    sans aucune extension (même texte que « Vérifications du poste › Protéger Librejo des extensions »). */
 var LJ_WIN = /Windows/.test(navigator.userAgent), LJ_LANCEUR = /[?&]lanceur(?:[=&]|$)/.test(location.search);
+/* Fenêtre ouverte par l'icône du bureau : on l'agrandit à tout l'écran si elle est petite (anciens raccourcis sans
+   --start-maximized, ou taille gardée en mémoire par le navigateur). Une fenêtre d'application accepte resizeTo. */
+if (LJ_LANCEUR) { try { var aw=screen.availWidth, ah=screen.availHeight;
+  if (window.outerWidth < aw*0.9 || window.outerHeight < ah*0.85) { window.moveTo(screen.availLeft||0, screen.availTop||0); window.resizeTo(aw, ah); } } catch(e){} }
 /* Texte du lanceur Librejo.cmd (partagé avec app.js). Il ouvre Librejo sans extensions, puis, la première fois,
    pose sur le bureau un vrai raccourci « Librejo » avec le logo (qui lance le navigateur directement : plus de fenêtre
    noire) et s'efface. Si le raccourci n'a pas pu être créé, le fichier reste et continue de marcher comme avant. */
