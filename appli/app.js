@@ -4519,6 +4519,7 @@ async function ppRender(){
   }catch(e){ structure=S; PAR.mise=M; box.innerHTML='<p class="hint">Aperçu indisponible.</p>'; }
 }
 let rsec='structure';
+const MC_OPEN=new Set(['ecrit','style']);
 /* Sections des réglages : de vrais onglets, qui commandent un même panneau (role=tabpanel) nommé par l'onglet choisi */
 function rsecShow(k){ rsec=k; const g=document.querySelector('.reglages'); if(g) g.dataset.show=k;
   document.querySelectorAll('[data-rsecgo]').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.rsecgo===k)));
@@ -4607,40 +4608,39 @@ function drawReg(){
       <div class="row"><button type="button" class="secondary" id="nm-ren">Renommer les fichiers déjà rangés…</button><small class="hint">Selon la règle enregistrée. Les fichiers restent à leur place.</small></div>
     </div>
     <div class="card top w-wide" data-rsec="courriers"><h3>Papier à en-tête des PDF</h3>
-      <p class="hint muted m-0">Utilisé par tous les documents produits : attestations, courriers, formulaires. L'aperçu se met à jour quand vous modifiez.</p>
-      <div class="pp-grid"><div>
-        <div class="grid2"><label class="field"><span>Texte sous le logo <small>(une ligne par ligne)</small></span><textarea class="in" data-a="entete" rows="4">${esc((a.entete||[]).join('\n'))}</textarea></label>
-          <label class="field"><span>Bas de page <small>(une ligne par ligne)</small></span><textarea class="in" data-a="pied" rows="4">${esc((a.pied||[]).join('\n'))}</textarea></label></div>
-        ${(()=>{ const M=rdraft.mise, on=(k,v)=>String(['filet','margeTrait','margeFond'].includes(k)?(M[k]?'oui':'non'):M[k])===v;
-          const chips=(k,l,opts)=>`<div class="field"><span>${l}</span><div class="choice">${opts.map(([v,t])=>`<button type="button" class="chip" data-mise="${k}" data-v="${v}" aria-pressed="${on(k,v)}">${t}</button>`).join('')}</div></div>`;
-          const hex=v=>{ const c=pdfRGB(v); return '#'+c.map(x=>x.toString(16).padStart(2,'0')).join(''); };
-          const chosen=(k,v)=>hexRgb(M[k])?String(M[k]).toLowerCase():hex(v);   // le sélecteur garde la couleur choisie ; la couleur imprimée est dite dessous
-          const persoOk=!!(rdraft.persoFont||(window.LJ_PDF_FONTS||{}).perso);
-          return `<details class="pp-sec" open><summary>Police et couleurs</summary>
-            <div class="pp-fonts">${PDF_POLICES.map(([k,n,d])=>`<button type="button" class="pp-font" data-mise="police" data-v="${k}" aria-pressed="${M.police===k}"><b>${esc(n)}</b><small>${esc(d)}</small></button>`).join('')}</div>
-            ${M.police==='perso'?`<div class="row"><label class="secondary">${ICON.up}${persoOk?'Remplacer les fichiers':'Choisir les fichiers .ttf'}<input type="file" id="pp-ttf" accept=".ttf" multiple hidden></label>
-              <small class="hint">${persoOk?`Police : <b>${esc((rdraft.persoFont||LJ_PDF_FONTS.perso).nom)}</b>. `:''}Choisissez le fichier normal, et si vous les avez le gras et l’italique (plusieurs fichiers d’un coup). Format .ttf ; la licence de la police doit permettre de l’intégrer dans des PDF.</small></div>`:''}
-            <div class="row pp-cols"><label class="pp-col"><input type="color" data-misec="c1" value="${chosen('c1','--navy')}"> Titres</label><label class="pp-col"><input type="color" data-misec="c2" value="${chosen('c2','--accent')}"> Traits et filets</label>
-              ${M.c1||M.c2?'<button type="button" class="ghost sm" id="pp-coldef">Reprendre les couleurs de l’application</button>':'<small class="hint">Par défaut : celles de l’application.</small>'}</div>
-            <div id="pp-coladj">${ppColAdj(M)}</div>
-            ${chips('corps','Taille du texte des documents',[['petit','Petite'],['normal','Normale'],['grand','Grande']])}
-            ${chips('taille','Taille de l’en-tête, de la marge et du bas de page',[['petit','Petite'],['normal','Normale'],['grand','Grande']])}</details>
-          <details class="pp-sec" open><summary>En-tête et bas de page</summary>
-            ${chips('logo','Logo',[['aucun','Aucun'],['petit','Petit'],['moyen','Moyen'],['grand','Grand']])}
-            ${chips('entete','Texte sous le logo',[['centre','Centré sous le logo'],['gauche','Aligné à gauche']])}
-            ${chips('pied','Bas de page',[['centre','Centré'],['gauche','Aligné à gauche']])}
-            ${chips('filet','Trait au-dessus du bas de page',[['oui','Oui'],['non','Non']])}</details>
-          <details class="pp-sec" ${M.marge!=='non'?'open':''}><summary>Marge à gauche <small>(services, numéros utiles, membres du bureau…)</small></summary>
-            ${chips('marge','Marge',[['non','Aucune'],['etroite','Étroite'],['large','Large']])}
-            ${M.marge!=='non'?`<label class="field"><span>Contenu de la marge <small>(une information par ligne)</small></span><textarea class="in" data-misem rows="9" placeholder="# Nos services&#10;Accueil : 01 00 00 00 00&#10;Hébergement : 01 00 00 00 01&#10;---&#10;# Bureau&#10;Présidente : …">${esc((M.margeTexte||[]).join('\n'))}</textarea></label>
-              ${chips('margePages','Afficher la marge',[['premiere','Sur la première page'],['toutes','Sur toutes les pages']])}
-              ${chips('margeTrait','Trait vertical',[['oui','Oui'],['non','Non']])}${chips('margeFond','Fond coloré',[['oui','Oui'],['non','Non']])}`:''}</details>
-          <p class="hint pp-syntax">Pour mettre en forme une ligne (texte sous le logo, marge, bas de page) : <code># Titre</code> en couleur · <code>**gras**</code> · <code>_italique_</code> · <code>---</code> un trait · une ligne vide pour aérer.</p>`; })()}
-        <details class="pp-sec" open><summary>Signature et nom</summary>
-          <div class="grid2"><label class="field"><span>Signataire</span><input class="in" data-a="signataire" value="${esc(a.signataire)}"></label>
-            <label class="field"><span>Ville</span><input class="in" data-a="ville" value="${esc(a.ville)}"></label></div>
-          <label class="field"><span>Nom court (objet des mails, « L'équipe du … »)</span><input class="in" data-a="nom" value="${esc(a.nom)}"></label></details>
-      </div><div class="pp-prev"><div id="pp-prev" aria-live="polite"></div><button type="button" class="ghost" id="pp-big">Ouvrir en grand</button></div></div></div>
+      <p class="hint muted m-0">Utilisé par tous les documents produits : attestations, courriers, formulaires.</p>
+      <div class="pp-grid mc2"><div class="mc-col">
+      ${(()=>{ const M=rdraft.mise, on=(k,v)=>String(['filet','margeTrait','margeFond'].includes(k)?(M[k]?'oui':'non'):M[k])===v;
+        const seg=(k,l,opts)=>`<div class="mc-row"><span>${l}</span><div class="mc-seg" role="group" aria-label="${l}">${opts.map(([v,t])=>`<button type="button" data-mise="${k}" data-v="${v}" aria-pressed="${on(k,v)}">${t}</button>`).join('')}</div></div>`;
+        const rng=(k,l,opts)=>{ const i=Math.max(0,opts.findIndex(o=>o[0]===M[k])); return `<div class="mc-row"><span>${l}</span><div class="mc-rng"><input type="range" min="0" max="${opts.length-1}" step="1" value="${i}" data-misr="${k}" data-opts="${esc(opts.map(o=>o[0]+':'+o[1]).join('|'))}" aria-label="${l}" aria-valuetext="${esc(opts[i][1])}"><output>${esc(opts[i][1])}</output></div></div>`; };
+        const acc=(k,ic,t,sum,body)=>`<details class="mc-acc" data-mc="${k}" ${MC_OPEN.has(k)?'open':''}><summary><span>${ic} ${t}</span><small>${sum}</small></summary><div class="mc-b">${body}</div></details>`;
+        const hex=v=>{ const c=pdfRGB(v); return '#'+c.map(x=>x.toString(16).padStart(2,'0')).join(''); };
+        const chosen=(k,v)=>hexRgb(M[k])?String(M[k]).toLowerCase():hex(v);
+        const persoOk=!!(rdraft.persoFont||(window.LJ_PDF_FONTS||{}).perso), pol=PDF_POLICES.find(x=>x[0]===M.police)||PDF_POLICES[0];
+        const LOGO=[['aucun','Aucun'],['petit','Petit'],['moyen','Moyen'],['grand','Grand']], TAI=[['petit','Petite'],['normal','Normale'],['grand','Grande']];
+        return acc('ecrit','✏️','Ce qui est écrit','en-tête, bas de page, signature',`<div class="grid2"><label class="field"><span>Sous le logo <small>(une ligne par ligne)</small></span><textarea class="in" data-a="entete" rows="4">${esc((a.entete||[]).join('\n'))}</textarea></label>
+            <label class="field"><span>Bas de page <small>(une ligne par ligne)</small></span><textarea class="in" data-a="pied" rows="4">${esc((a.pied||[]).join('\n'))}</textarea></label></div>
+          <div class="grid2"><label class="field"><span>Signataire</span><input class="in" data-a="signataire" value="${esc(a.signataire)}"></label><label class="field"><span>Ville <small>(« Fait à … »)</small></span><input class="in" data-a="ville" value="${esc(a.ville)}"></label></div>
+          <p class="hint m-0 mc-tip">Astuce : <code>**gras**</code> · <code>_italique_</code> · <code># Titre</code> en couleur · <code>---</code> un trait · une ligne vide pour aérer. Cliquez sur une zone de l’aperçu pour aller à son réglage.</p>`)
+        +acc('style','🎨','Style',`${esc(pol[1])} · texte ${esc((TAI.find(x=>x[0]===M.corps)||TAI[1])[1].toLowerCase())}`,`<div class="mc-row"><span>Police</span><select class="in mc-sel" data-misel="police" aria-label="Police des documents">${PDF_POLICES.map(([k,n,d])=>`<option value="${k}" ${M.police===k?'selected':''}>${esc(n)} · ${esc(d)}</option>`).join('')}</select></div>
+          ${M.police==='perso'?`<div class="row"><label class="secondary sm">${ICON.up}${persoOk?'Remplacer les fichiers':'Choisir les fichiers .ttf'}<input type="file" id="pp-ttf" accept=".ttf" multiple hidden></label><small class="hint">${persoOk?`Police : <b>${esc((rdraft.persoFont||LJ_PDF_FONTS.perso).nom)}</b>. `:''}Le fichier normal, et si vous les avez le gras et l’italique. La licence doit permettre l’intégration dans des PDF.</small></div>`:''}
+          <div class="mc-row"><span>Couleurs</span><div class="row pp-cols"><label class="pp-col"><input type="color" data-misec="c1" value="${chosen('c1','--navy')}"> titres</label><label class="pp-col"><input type="color" data-misec="c2" value="${chosen('c2','--accent')}"> traits</label>${M.c1||M.c2?'<button type="button" class="ghost sm" id="pp-coldef">Couleurs de l’application</button>':''}</div></div>
+          <div id="pp-coladj">${ppColAdj(M)}</div>
+          ${rng('corps','Taille du texte',TAI)}`)
+        +acc('dispo','📐','Disposition',`logo ${esc((LOGO.find(x=>x[0]===M.logo)||LOGO[2])[1].toLowerCase())} · en-tête ${M.entete==='gauche'?'à gauche':'centré'}`,`${rng('logo','Taille du logo',LOGO)}${rng('taille','Taille de l’en-tête et du bas de page',TAI)}
+          ${seg('entete','Texte sous le logo',[['centre','Centré'],['gauche','À gauche']])}${seg('pied','Bas de page',[['centre','Centré'],['gauche','À gauche']])}${seg('filet','Trait au-dessus du bas de page',[['oui','Oui'],['non','Non']])}`)
+        +acc('marge','📑','Marge à gauche',M.marge==='non'?'aucune':'services, numéros utiles, bureau…',`${seg('marge','Marge',[['non','Aucune'],['etroite','Étroite'],['large','Large']])}
+          ${M.marge!=='non'?`<label class="field"><span>Contenu de la marge <small>(une information par ligne)</small></span><textarea class="in" data-misem rows="7" placeholder="# Nos services&#10;Accueil : 01 00 00 00 00&#10;---&#10;# Bureau&#10;Présidente : …">${esc((M.margeTexte||[]).join('\n'))}</textarea></label>
+            ${seg('margePages','Afficher la marge',[['premiere','1re page'],['toutes','Toutes les pages']])}${seg('margeTrait','Trait vertical',[['oui','Oui'],['non','Non']])}${seg('margeFond','Fond coloré',[['oui','Oui'],['non','Non']])}`:''}`)
+        +acc('tampon','🖋️','Tampon',rdraft.tampon?'ajouté':'aucun',`<div class="row">${rdraft.tampon?`<img class="tampon-preview" src="${rdraft.tampon}" alt="Tampon actuel">`:''}
+            <label class="secondary sm">${ICON.up}${rdraft.tampon?'Remplacer':'Ajouter un tampon'}<input type="file" id="r-tp" accept="image/png,image/jpeg" hidden></label>${rdraft.tampon?'<button class="ghost danger sm" id="r-tpdel">Retirer</button>':''}</div>
+          <p class="hint muted m-0">PNG à fond transparent de préférence, 1 Mo maximum. Imprimé sous la signature des attestations et formulaires.</p>`)
+        +acc('nom','✉️','Nom court',esc(a.nom||'—'),`<label class="field"><span>Nom court <small>(objet des mails, « L’équipe du … »)</small></span><input class="in" data-a="nom" value="${esc(a.nom)}"></label>`); })()}
+      </div><div class="pp-prev mc-pv"><b>Aperçu du papier à en-tête</b><div class="mc-pvbox"><div id="pp-prev" aria-live="polite"></div>
+        <button type="button" class="mc-hot" data-mcgo="ecrit:entete" style="left:3%;top:2%;width:50%;height:21%" aria-label="Modifier le texte sous le logo"><i>en-tête</i></button>
+        <button type="button" class="mc-hot" data-mcgo="ecrit:signataire" style="right:3%;top:30%;width:46%;height:12%" aria-label="Modifier la signature"><i>signature</i></button>
+        <button type="button" class="mc-hot" data-mcgo="ecrit:pied" style="left:8%;right:8%;bottom:1%;height:11%" aria-label="Modifier le bas de page"><i>bas de page</i></button></div>
+        <button type="button" class="ghost" id="pp-big">Ouvrir en grand</button></div></div></div>
     <div class="card top w-wide" data-rsec="equipe"><h3>Professionnels de l’équipe</h3>
       <p class="hint muted m-0">Proposés dans les formulaires : l’équipe choisit une ou plusieurs personnes, et ce qui apparaît (fonction, téléphone, mail, n° professionnel). Aussi en choix rapide pour les signataires. Coordonnées professionnelles seulement.</p>
       <div class="eqlist">${(rdraft.equipe||[]).map((p,i)=>`<div class="eqrow" data-eqr="${i}">${[['nom','Prénom Nom'],['fonction','Fonction'],['tel','Téléphone'],['mail','Mail'],['numero','N° pro (ADELI, RPPS…)']].map(([k,ph])=>`<input class="in" data-ek="${k}" value="${esc(p[k]||'')}" placeholder="${ph}" aria-label="${ph}" ${k==='mail'?'spellcheck="false"':''}>`).join('')}
@@ -4653,11 +4653,6 @@ function drawReg(){
         <button class="iconbtn align-input" data-mdel="${i}" aria-label="Retirer ce médecin">${ICON.trash}</button></div>`).join('')||'<p class="hint">Aucun médecin.</p>'}
       <div><button class="secondary" id="add-med">${ICON.plus}Ajouter un médecin</button></div>
       <label class="field"><span>Lignes imprimées sous le nom et le RPPS</span><textarea class="in" id="r-medline" rows="2">${esc(rdraft.medecinLigne)}</textarea></label></div>
-    <div class="card top" data-rsec="courriers"><h3>Tampon de la structure</h3>
-      <div class="row">${rdraft.tampon?`<img class="tampon-preview" src="${rdraft.tampon}" alt="Tampon actuel">`:'<span class="hint muted">Aucun tampon.</span>'}
-        <label class="secondary">${ICON.up}${rdraft.tampon?'Remplacer':'Ajouter'}<input type="file" id="r-tp" accept="image/png,image/jpeg" hidden></label>
-        ${rdraft.tampon?'<button class="ghost danger" id="r-tpdel">Retirer</button>':''}</div>
-      <p class="hint muted">PNG à fond transparent de préférence, 1 Mo maximum. Imprimé sous la signature des attestations et formulaires.</p></div>
     <div class="card top" data-rsec="securite"><h3>Mot de passe admin</h3>
       <label class="field"><span>Nouveau mot de passe <small>(laisser vide pour garder l’actuel)</small></span><input class="in" id="r-pw" type="password" value="${esc(rdraft.motdepasse)}" autocomplete="new-password" aria-describedby="r-pw-h"></label>
         <p class="hint muted" id="r-pw-h">Librejo n’enregistre qu’une empreinte du mot de passe : personne ne peut le relire, ni ici ni dans le dossier. En cas d’oubli, un admin qui a encore l’accès en choisit un nouveau.</p>
@@ -4669,7 +4664,9 @@ function drawReg(){
     <div class="rsave" role="region" aria-label="Enregistrement des réglages"><span class="rs-state" aria-live="polite"></span><button class="secondary" id="r-reset">Annuler les modifications</button><button class="primary" id="r-save">Enregistrer les réglages</button></div>
   </div>`;
   const box=$('#asub'); ppSchedule(0);
+  box.querySelectorAll('details.mc-acc').forEach(d=>d.addEventListener('toggle',()=>{ if(d.open) MC_OPEN.add(d.dataset.mc); else MC_OPEN.delete(d.dataset.mc); }));
   box.oninput=e=>{ const el=e.target, row=el.closest('[data-i]'); if(el.dataset.a) ppSchedule();
+    if(el.dataset.misr){ const O=el.dataset.opts.split('|').map(x=>x.split(':')), o=O[+el.value]; rdraft.mise[el.dataset.misr]=o[0]; const out=el.nextElementSibling; if(out) out.textContent=o[1]; el.setAttribute('aria-valuetext',o[1]); ppSchedule(); if(typeof regBar==='function') regBar(); return; }
     const er=el.closest('[data-eqr]'); if(er&&el.dataset.ek){ rdraft.equipe[+er.dataset.eqr][el.dataset.ek]=el.value; return; }
     if(row&&el.dataset.k){ const d=rdraft.destinataires[+row.dataset.i]; d[el.dataset.k]=el.dataset.k==='adresses'?el.value.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(Boolean):el.value; return; }
     if(el.dataset.a){ rdraft.attestation[el.dataset.a]=['entete','pied'].includes(el.dataset.a)?el.value.split('\n').map(x=>x.trim()).join('\n').replace(/^\n+|\n+$/g,'').split('\n').filter((x,i,a)=>x||a.length>1):el.value; return; }
@@ -4687,6 +4684,10 @@ function drawReg(){
     if(el.id==='nm-file') rdraft.nommage.fichier=el.value;
     if(el.dataset.apc){ rdraft.apparence[el.dataset.apc]=el.value; applyTheme(rdraft.apparence); } };
   box.onchange=e=>{ const el=e.target, row=el.closest('.dest-row');
+    if(el.dataset.misel==='police'){ const v=el.value; rdraft.mise.police=v;
+      if(v!=='perso') loadPdfFont(v).then(()=>ppSchedule(0)).catch(()=>toast('Cette police n’a pas pu être chargée.')); else if(!(rdraft.persoFont||(window.LJ_PDF_FONTS||{}).perso)) loadPdfFont('perso').then(()=>drawReg()).catch(()=>{});
+      drawReg(); return; }
+    if(el.dataset.misr){ drawReg(); return; }
     if(el.id==='nm-preset'&&el.value!=='__perso') rdraft.nommage.fichier=el.value;
     if(el.id==='nm-sep') rdraft.nommage.sep=el.value; if(el.id==='nm-dir') rdraft.nommage.dossier=el.value; if(el.id==='nm-out') rdraft.nommage.sortie=el.value;
     if(row&&el.dataset.part!==undefined){ const d=rdraft.destinataires[+row.dataset.i], v=el.value.trim(), p=ANNU.partenaires.find(x=>x.nom===v);
@@ -4704,6 +4705,7 @@ function drawReg(){
     if(f.size>1048576){ toast('Image trop lourde (1 Mo max).'); return; }
     const fr=new FileReader(); fr.onload=()=>{ rdraft.tampon=fr.result; drawReg(); toast('Tampon prêt : enregistrez les réglages'); }; fr.readAsDataURL(f); };
   box.onclick=e=>{ const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.mcgo){ const [k,f]=b.dataset.mcgo.split(':'); const d=box.querySelector(`details[data-mc="${k}"]`); if(d){ d.open=true; MC_OPEN.add(k); const i=d.querySelector(`[data-a="${f}"]`); if(i){ i.scrollIntoView({block:'center',behavior:smooth()}); i.focus({preventScroll:true}); i.classList.add('mc-flash'); setTimeout(()=>i.classList.remove('mc-flash'),1200); } } return; }
     if(b.dataset.mail){ rdraft.mail=b.dataset.mail; drawReg(); }
     if(b.id==='add-dest'){ rdraft.destinataires.push({nom:'',structure:'',attention:'',adresses:[],partenaire:'',exclues:[]}); drawReg(); }
     if(b.dataset.del!==undefined){ rdraft.destinataires.splice(+b.dataset.del,1); drawReg(); }
