@@ -437,7 +437,7 @@ function unreachable(e){
    Windows se reconnecte alors au partage à la demande, même quand la lettre n'a pas été remontée au démarrage.
    Chrome et Edge acceptent les adresses réseau dans le sélecteur de dossier depuis la version 110. À vérifier sur le NAS de la structure. */
 function uncHelp(){ var c = nasGet().chemin || '';
-  return '<details class="lj-nas"><summary>Conseillé avec un NAS : choisir le dossier par son adresse réseau</summary><div>'
+  return '<details class="lj-nas"><summary>Pour l’informatique : choisir le dossier par son adresse réseau</summary><div>'
     +'<p>Au lieu de passer par la lettre du lecteur (Z:…), donnez à Librejo l’adresse du NAS : Windows s’y reconnecte tout seul quand il en a besoin.</p>'
     +'<ol class="lj-steps"><li>Cliquez sur «&nbsp;Choisir un autre dossier&nbsp;».</li><li>Dans la barre d’adresse en haut de la fenêtre, tapez l’adresse du partage'+(c?'&nbsp;: <code>'+esc(c)+'</code> <button type="button" class="lj-btn lj-sec" data-ljcopy="'+esc(c)+'">Copier</button>':', par exemple <code>\\\\192.168.1.10\\Partage</code>')+', puis Entrée.</li><li>En général, Windows ne demande rien : il réutilise l’identifiant déjà enregistré pour le lecteur. S’il demande un identifiant, c’est celui du NAS, que connaît la personne qui s’occupe de l’informatique : elle le saisit une fois en cochant «&nbsp;Mémoriser mes informations&nbsp;».</li><li>Ouvrez le dossier de la structure (celui qui contient <b>app</b> et <b>Documents</b>) et validez.</li></ol>'
     +'<p class="lj-aide">À faire une fois par poste. L’adresse se lit dans l’Explorateur : clic droit sur le lecteur › Propriétés.</p></div></details>'; }
@@ -607,7 +607,7 @@ async function boot(){
     document.getElementById('lj-lan-non').onclick = function(){ try{ sessionStorage.setItem('lj-sans-icone','1'); }catch(e){} boot(); };
     return;
   }
-  show('<h1>Bienvenue dans Librejo</h1><p>Choisissez le dossier de votre structure : celui qui contient les sous-dossiers <b>app</b> et <b>Documents</b> (sur cet ordinateur, ou sur un NAS, un lecteur réseau ou OneDrive si plusieurs postes s’en servent).</p><p class="lj-aide">Les documents restent dans ce dossier. Rien n’est envoyé sur Internet.</p><p class="lj-aide">Sur un NAS, choisissez de préférence le dossier par son adresse réseau (<code>\\\\NAS\\Partage</code>, tapée dans la barre d’adresse de la fenêtre) plutôt que par la lettre du lecteur : Librejo le retrouvera même si le lecteur n’est pas reconnecté.</p><button class="lj-btn" id="lj-pick">Choisir le dossier</button>');
+  show('<h1>Bienvenue dans Librejo</h1><p>Choisissez le dossier de votre structure : celui qui contient les sous-dossiers <b>app</b> et <b>Documents</b> (sur cet ordinateur, ou sur un NAS, un lecteur réseau ou OneDrive si plusieurs postes s’en servent).</p><p class="lj-aide">Les documents restent dans ce dossier. Rien n’est envoyé sur Internet.</p><button class="lj-btn" id="lj-pick">Choisir le dossier</button>');
   document.getElementById('lj-pick').onclick = pick;
   var nb=document.createElement('p'); nb.className='lj-aide'; nb.innerHTML='Première installation ? <button class="lj-link" id="lj-new">Créer le dossier Librejo de votre structure</button>'; ui.querySelector('.lj-in').appendChild(nb);
   document.getElementById('lj-new').onclick = create;
