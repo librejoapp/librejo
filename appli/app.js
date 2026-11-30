@@ -1226,12 +1226,12 @@ function renderDocs(){
     ${isAdmin?`<div class="adminbar">
       <div class="ab-txt"><b>Vous modifiez</b></div>
       <div class="ab-acts"><button class="primary" data-a="adddocs">${ICON.plus}Ajouter un document</button><button class="secondary" data-a="addlink">${ICON.plus}Ajouter un lien</button><button class="secondary" data-a="addcat">${ICON.plus}Nouvelle catégorie</button>
-      <button class="secondary ab-home" data-a="admhome">${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}Tableau de bord admin${SG_N?`<span class="badge warn">${SG_N}</span>`:''}</button></div></div>`:''}
+      <button class="secondary ab-home" data-a="admhome">${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}Tableau de bord admin${SG_N+PR_N?`<span class="badge warn">${SG_N+PR_N}</span>`:''}</button></div></div>`:''}
     ${isAdmin&&CF_COPIES.length?cfNoticeHTML():''}
     ${home?startHTML()+renderNews()+renderHomeTiles():''}
     ${!ts.length&&filter==='all'?tilesSec('df','🧡 Mes documents favoris',favItems('d'),'',3)+tilesSec('du','Les plus utilisés sur ce poste',usedItems('d'),'',3):''}
     <div class="panel"${home?' hidden':''}>
-      <div class="listhead"><h2 class="sec">${title}</h2>${ts.length?`<label class="check srch-txt"><input type="checkbox" id="qtxt" ${TXT_ON?'checked':''}> 📄 Chercher aussi dans le texte des documents <small>(plus lent)</small></label>`:''}${filter!=='kits'||ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
+      <div class="listhead"><h2 class="sec">${title}</h2>${!isAdmin&&prCan()&&filter!=='kits'?`<button type="button" class="secondary pr-btn" data-propose="doc">${ICON.plus}Proposer un document</button>`:''}${ts.length?`<label class="check srch-txt"><input type="checkbox" id="qtxt" ${TXT_ON?'checked':''}> 📄 Chercher aussi dans le texte des documents <small>(plus lent)</small></label>`:''}${filter!=='kits'||ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
       ${bigCat?`<p class="bigcat">📂 <span><b>${docs().filter(d=>d.categorie===filter&&!d.sous).length} documents en vrac dans cette catégorie.</b> Au-delà d’une vingtaine, l’équipe doit beaucoup faire défiler : des sous-dossiers (2 à 4 suffisent) la rendent plus facile à parcourir. Bouton « Nouveau sous-dossier » ci-dessous, puis « Gérer » sur chaque document pour le ranger.</span></p>`:''}
       ${!ts.length&&filter!=='recent'&&filter!=='kits'&&isAdmin?(filter.includes('/')?`<div class="row"><button class="ghost danger" data-a="delsous">Supprimer le sous-dossier</button></div>`:`<div class="row"><button class="ghost" data-a="addsous">${ICON.plus}Nouveau sous-dossier</button><button class="ghost" data-a="renamecat">Renommer la catégorie</button><button class="ghost" data-a="emojicat">Changer l’emoji</button><button class="ghost danger" data-a="delcat">Supprimer la catégorie</button></div>`):''}
       ${!ts.length&&filter==='kits'?renderKits():view==='vignettes'&&list.some(x=>!x.kind)?(grp?(groups.length>1?`<div class="catchips" role="navigation" aria-label="Aller à une catégorie">${groups.map(([c,L],i)=>`<button type="button" class="catchip" data-catjump="${i}" style="${c.id?catColVars(c.id):''}">${catHead(c)}<small>${L.length}</small></button>`).join('')}</div>`:'')+groups.map(([c,L],i)=>`<h3 class="catsec" id="catsec-${i}" style="${c.id?catColVars(c.id):''}">${catHead(c)}<small>${L.length}</small></h3><div class="grid">${L.map(d=>gridCard(d,ts,false)).join('')}</div>`).join(''):`<div class="grid">${list.filter(x=>!x.kind).map(d=>gridCard(d,ts,showCat)).join('')}</div>`)+`${list.some(x=>x.kind)?`<div class="tablebox mt-m"><table class="docs"><tbody>${list.filter(x=>x.kind).map(rowOf).join('')}</tbody></table></div>`:''}`:`<div class="tablebox">${list.length?`<table class="docs"><thead><tr><th scope="col"><span class="sr">Type</span></th>${th('titre','Document')}${th('version','Version')}${th('date','Date')}<th class="right" scope="col">Actions</th></tr></thead><tbody>${rows}</tbody></table>`
@@ -1492,7 +1492,7 @@ function docSimilar(titre,fichier){
     else if(tk.size>=2){ const dt=new Set(dk.split(' ').filter(w=>w&&!SIM_STOP.has(w))); if(dt.size>=2){ let c=0; tk.forEach(w=>{ if(dt.has(w)) c++; }); const j=c/(tk.size+dt.size-c); if(j>=.75) sc=j; } }
     if(sc&&(!best||sc>best.sc)) best={d,sc}; }
   return best&&best.d; }
-function addDocs(initFiles,initDest){
+function addDocs(initFiles,initDest,opt){
   if(!cats().length){ toast("Créez d'abord une catégorie."); return; }
   let explicit=!!(initDest&&isDest(initDest))||isDest(filter);
   let def=initDest&&isDest(initDest)?initDest:(isDest(filter)?filter:cats()[0].id);
@@ -1544,7 +1544,7 @@ function addDocs(initFiles,initDest){
   ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{ e.preventDefault(); e.stopPropagation(); dz.classList.remove('over'); }));
   dz.addEventListener('drop',e=>{ addFiles(e.dataTransfer.files); draw(); });
   $('#ad-allsel').onchange=e=>{ const v=e.target.value; if(!v) return; picked.forEach(p=>{ p.dest=v; p.manual=true; }); def=v; explicit=true; draw(); };
-  if(initFiles&&initFiles.length){ addFiles(initFiles); }
+  if(initFiles&&initFiles.length){ addFiles(initFiles); if(opt&&opt.pre&&picked[0]) Object.assign(picked[0],opt.pre); }
   draw();
   const upd=(card,p)=>{ card.querySelector('[data-prev]').textContent=target(p); };
   const list=$('#ad-list');
@@ -1598,6 +1598,7 @@ function addDocs(initFiles,initDest){
     },`C’est rangé ! ${picked.length} document${picked.length>1?'s':''} ajouté${picked.length>1?'s':''}`);
     if(ok) await pg.done(N>1?`${N} documents rangés`:'Document rangé'); else pg.close();
     if(ok){ picked.forEach(p=>jlog('Ajout',p.titre.trim(),destName(p.dest)+(p.tp&&p.det&&tpSum(p.tp)!=='rien'?' · marqué : '+tpSum(p.tp):''))); { const N=DATA.documents.slice(-picked.length); picked.forEach((p,i)=>{ if(p.ocrTxt&&N[i]) OCR_TXT.set(N[i].id,p.ocrTxt); }); txRefresh(N); }
+      if(opt&&opt.onDone) opt.onDone();
       closeModal(); const ds=[...new Set(picked.map(p=>p.dest))]; filter=ds.length===1?ds[0]:splitDest(ds[0])[0]; renderDocs(); } else { draw(); }
   };
 }
@@ -1968,7 +1969,7 @@ let formView=null, FV={}, fShowErr=false;
 function renderForms(){
   const p=$('#p-forms');
   if(formView&&formView!=='__deliv'){ return renderFill(); }
-  p.innerHTML=`<div class="stickhead"><h2 class="sec">Formulaires</h2></div>
+  p.innerHTML=`<div class="stickhead"><h2 class="sec">Formulaires</h2>${!isAdmin&&prCan()?`<button type="button" class="secondary pr-btn" data-propose="form">${ICON.plus}Proposer un formulaire</button>`:''}</div>
     <p class="hint">Remplissez, Librejo crée le PDF à l'en-tête de la structure, puis prépare le mail.</p>
     ${SANS?sdEnteteHTML():''}
     ${formSheetSec('🧡 Mes favoris',favItems('f').map(x=>x[1]))+formSheetSec('Les plus utilisés sur ce poste',usedItems('f').map(x=>x[1]).slice(0,6))}
@@ -4158,6 +4159,7 @@ function drawAdmHome(){
   const q=(a,ic,t,d,go)=>`<button type="button" class="adm-q" ${go?`data-admgo="${go}"`:`data-a="${a}"`}><span class="abi" aria-hidden="true">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`;
   $('#asub').innerHTML=`<div class="adm-home">
     <div class="adm-top"><p class="hint m-0">Tout ce qui sert à faire vivre Librejo est ici. Les documents se rangent toujours depuis la page <b>Documents</b> (ou en les glissant sur la page).</p><button type="button" class="secondary sm" data-admguide>📘 Mode d’emploi admin</button></div>
+    <div id="adm-pr"></div>
     <h4 class="db-h">Actions rapides</h4>
     <div class="adm-quick">${q('adddocs','📄','Ajouter un document','PDF, Word, image…')}${q('addlink','🔗','Ajouter un lien','Site, téléservice')}${q('addcat','📁','Nouvelle catégorie','Ranger les documents')}${q('','🧩','Formulaires et modèles','Ajouter depuis la bibliothèque','forms')}${q('','⚙️','Réglages','Structure, en-tête, équipe, mail','reg')}</div>
     <h4 class="db-h">Outils</h4>
@@ -8208,7 +8210,7 @@ function askAdmin(){
 async function sgTraite(ids){ const done=new Set(await sgReadJson(SG_DONE,[])); ids.forEach(i=>done.add(i));
   await writeRel(SG_DONE,new Blob([JSON.stringify([...done].slice(-2000))],{type:'application/json'})); }
 /* À l'entrée en mode admin : un mot s'il y a des signalements en attente */
-async function sgNotify(){ try{ const L=await sgAll(); SG_PENDING=new Set(L.map(x=>x.k)); SG_N=L.length; renderDocs(); if(L.length) toast(`💬 ${L.length} message${L.length>1?'s':''} de l’équipe à lire dans le tableau de bord admin`); }catch(e){} }
+async function sgNotify(){ try{ const [L,PRL]=await Promise.all([sgAll(),prAll().catch(()=>[])]); PR_LIST=PRL; PR_N=PRL.length; SG_PENDING=new Set(L.map(x=>x.k)); SG_N=L.length; renderDocs(); if(PR_N) setTimeout(()=>toast(`📥 ${PR_N} proposition${PR_N>1?'s':''} de l’équipe à valider dans le tableau de bord admin`),L.length?3500:0); if(L.length) toast(`💬 ${L.length} message${L.length>1?'s':''} de l’équipe à lire dans le tableau de bord admin`); }catch(e){} }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-signal]'); if(!b) return; e.preventDefault(); signaler(b.dataset.signal); });
 document.addEventListener('click',e=>{ const t=e.target; if(!t||!t.closest) return; let el;
   if((el=t.closest('[data-fill]'))){ stLastForm={k:'f:'+el.dataset.fill,t:Date.now()}; return stBump('f:'+el.dataset.fill,'o'); }
@@ -8231,6 +8233,196 @@ function stSum(P,months){ const T={}; P.forEach(p=>Object.entries(p.mois||{}).fo
   Object.entries(o).forEach(([k,u])=>{ const t=T[k]=T[k]||{o:0,p:0,e:0,q:0,g:0}; Object.keys(u).forEach(x=>t[x]=(t[x]||0)+u[x]); }); })); return T; }
 const monthsBack=n=>{ const r=[], d=new Date(); d.setDate(1); for(let i=0;i<n;i++){ r.push(d.toISOString().slice(0,7)); d.setMonth(d.getMonth()-1); } return r; };
 
+/* ======================================================================
+   Propositions de l'équipe (30/11/2026)
+   Tout le monde peut proposer un document ou un formulaire ; rien n'apparaît pour l'équipe
+   avant que le coordinateur valide. Stockage dans le dossier commun, sans serveur :
+   app/propositions/<id>.json (+ le fichier et sa miniature) ; les réponses du coordinateur
+   vont dans app/propositions/_reponses/<poste>.json et s'affichent à la prochaine ouverture.
+   Jamais de document ni de donnée concernant une personne accompagnée.
+   ====================================================================== */
+const PR_DIR='app/propositions', PR_SEEN='librejo-prop-vu';
+let PR_N=0;
+const prCan=()=>FSA&&!SANS&&!SECOURS;
+const prJson=o=>new Blob([JSON.stringify(o)],{type:'application/json'});
+async function prAll(){ const out=[];
+  try{ const dir=await dirAt(PR_DIR.split('/'),'read',false);
+    for await (const [n,h] of dir.entries()){ if(h.kind!=='file'||!n.endsWith('.json')||n.startsWith('_')) continue;
+      try{ const o=JSON.parse(await (await h.getFile()).text()); if(o&&o.id) out.push(o); }catch(e){} } }catch(e){}
+  return out.sort((a,b)=>String(b.quand).localeCompare(String(a.quand))); }
+async function prRemove(p){ for(const n of [`${p.id}.json`,p.ext?`${p.id}.${p.ext}`:'',`${p.id}.jpg`].filter(Boolean)){ try{ await removeRel(`${PR_DIR}/${n}`); }catch(e){} } }
+async function prReply(p,ok,mot){ if(!p.poste) return; const rel=`${PR_DIR}/_reponses/${p.poste}.json`; let L=[]; try{ L=JSON.parse(await (await readRel(rel)).text())||[]; }catch(e){}
+  L.push({id:'r'+rid(),quand:new Date().toISOString(),titre:p.titre,type:p.type,ok,mot:(mot||'').slice(0,500)}); while(L.length>100) L.shift(); await writeRel(rel,prJson(L)); }
+/* au démarrage : les réponses du coordinateur aux propositions faites depuis ce poste */
+async function prCheckReplies(){ if(!prCan()) return; try{
+  const L=JSON.parse(await (await readRel(`${PR_DIR}/_reponses/${stPoste()}.json`)).text())||[]; let vu=[]; try{ vu=JSON.parse(localStorage.getItem(PR_SEEN)||'[]'); }catch(e){}
+  const nv=L.filter(x=>!vu.includes(x.id)); if(!nv.length) return;
+  nv.forEach((x,i)=>setTimeout(()=>toast(x.ok?`✅ Votre proposition « ${x.titre} » est en ligne${x.type==='form'?' dans Formulaires':' dans Documents'}.`:`Votre proposition « ${x.titre} » n’a pas été retenue${x.mot?' : '+x.mot:'.'}`,x.ok?'ok':'',{ms:9000}),i*2500));
+  try{ localStorage.setItem(PR_SEEN,JSON.stringify([...vu,...nv.map(x=>x.id)].slice(-300))); }catch(e){} }catch(e){} }
+async function prSend(meta,file,thumb){
+  await getDir('readwrite');
+  if(file) await writeRel(`${PR_DIR}/${meta.id}.${meta.ext}`,file);
+  if(thumb) await writeRel(`${PR_DIR}/${meta.id}.jpg`,thumb);
+  await writeRel(`${PR_DIR}/${meta.id}.json`,prJson(meta));
+  if(($('#sg-mail')||{}).checked) mailAdmin(`Librejo : une proposition de ${meta.type==='form'?'formulaire':'document'}`,`Bonjour,\n\n${meta.qui||'Quelqu’un de l’équipe'} propose « ${meta.titre} ». Vous la trouverez dans le tableau de bord admin, rubrique « À valider ».\n`);
+}
+const prWho=()=>{ try{ return localStorage.getItem(SG_WHO)||jrWho()||''; }catch(e){ return ''; } };
+const prNoCan=()=>toast('Proposition impossible : le dossier de la structure n’est pas accessible sur ce poste. Passez par « Une question pour l’admin ».');
+
+/* ---------- Proposer un document ---------- */
+function prDocOpen(){
+  if(!prCan()){ prNoCan(); return; }
+  const C=cats(); let file=null, cat=(C[0]||{}).id||'', kws=[];
+  openModal(`<h3 id="modal-title">Proposer un document</h3>
+    <p class="hint m-0">Le coordinateur le relit et le met en ligne. Rien n’apparaît pour l’équipe avant sa validation.</p>
+    <label class="dropzone pr-drop" id="pr-drop"><span id="pr-dz">${svg('<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>')}<b>Glissez le fichier ici</b><span>ou cliquez pour le choisir (PDF, Word, image…)</span></span><input type="file" id="pr-file" hidden></label>
+    <label class="field"><span>Titre</span><input class="in" id="pr-t" maxlength="120" placeholder="Ex. : Orientation vers la PASS"></label>
+    <div class="field"><span>Catégorie</span><div class="choice" id="pr-cat">${C.map((c,i)=>`<button type="button" class="chip" data-prcat="${esc(c.id)}" aria-pressed="${i===0}">${esc(c.nom)}</button>`).join('')}</div></div>
+    <div class="field"><span>Mots-clés <small>(pour qu’on le retrouve en tapant ces mots ; Entrée ou virgule pour valider)</small></span><div class="pr-kw in" id="pr-kwb"><span id="pr-kwl"></span><input id="pr-kw" placeholder="ajouter…" maxlength="40"></div></div>
+    <label class="field"><span>En une phrase, à quoi il sert</span><textarea class="in" id="pr-d" rows="2" maxlength="300"></textarea></label>
+    <label class="field"><span>Votre prénom <small>(pour que le coordinateur puisse vous répondre)</small></span><input class="in" id="pr-w" value="${esc(prWho())}" maxlength="60"></label>
+    <p class="hint m-0">🔒 Jamais de document concernant une personne accompagnée.</p>
+    ${mailBox()}
+    <div class="btns"><button class="primary" id="pr-ok" disabled>Envoyer au coordinateur</button><button class="secondary" data-close>Annuler</button></div>`);
+  modalGuard=()=>file?'Fermer sans envoyer la proposition ?':'';
+  const ok=()=>{ $('#pr-ok').disabled=!(file&&$('#pr-t').value.trim()); };
+  const setFile=f=>{ if(!f) return; file=f; const ext=(extOf(f.name)||'').toLowerCase();
+    $('#pr-dz').innerHTML=`<span class="pr-th" id="pr-th"></span><span><b>${esc(f.name)}</b><small>${sizeTxt(f.size)} · cliquez pour changer</small></span>`;
+    if(!$('#pr-t').value.trim()){ const pn=parseName(f.name.replace(/\.[^.]+$/,'')); $('#pr-t').value=pn.titre.charAt(0).toUpperCase()+pn.titre.slice(1); }
+    makeThumb(f,ext).then(c=>{ if(c&&$('#pr-th')){ c.className='pr-cv'; $('#pr-th').appendChild(c); } }).catch(()=>{}); ok(); };
+  $('#pr-file').onchange=e=>setFile(e.target.files[0]);
+  const dz=$('#pr-drop');
+  ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{ e.preventDefault(); dz.classList.add('over'); }));
+  ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{ e.preventDefault(); dz.classList.remove('over'); }));
+  dz.addEventListener('drop',e=>setFile(e.dataTransfer.files[0]));
+  $('#pr-t').oninput=ok;
+  $('#pr-cat').onclick=e=>{ const b=e.target.closest('[data-prcat]'); if(!b) return; cat=b.dataset.prcat; $('#pr-cat').querySelectorAll('[data-prcat]').forEach(x=>x.setAttribute('aria-pressed',x===b)); };
+  const drawKw=()=>{ $('#pr-kwl').innerHTML=kws.map((k,i)=>`<span class="pr-k">${esc(k)}<button type="button" data-kwx="${i}" aria-label="Retirer ${esc(k)}">×</button></span>`).join(''); };
+  const addKw=()=>{ const i=$('#pr-kw'); kwParse(i.value).forEach(k=>{ if(!kws.includes(k)) kws.push(k); }); i.value=''; drawKw(); };
+  $('#pr-kw').onkeydown=e=>{ if(e.key==='Enter'||e.key===','){ e.preventDefault(); addKw(); } else if(e.key==='Backspace'&&!e.target.value&&kws.length){ kws.pop(); drawKw(); } };
+  $('#pr-kw').onblur=addKw;
+  $('#pr-kwb').onclick=e=>{ const x=e.target.closest('[data-kwx]'); if(x){ kws.splice(+x.dataset.kwx,1); drawKw(); } else $('#pr-kw').focus(); };
+  $('#pr-ok').onclick=async()=>{ addKw(); const b=$('#pr-ok'); b.disabled=true; b.textContent='Envoi…';
+    const ext=(extOf(file.name)||'bin').toLowerCase(), w=$('#pr-w').value.trim(); try{ localStorage.setItem(SG_WHO,w); }catch(_){}
+    const meta={id:'p'+rid(),type:'doc',quand:new Date().toISOString(),qui:w,poste:stPoste(),titre:$('#pr-t').value.trim().slice(0,120),categorie:cat,motscles:kws,description:$('#pr-d').value.trim(),nom:file.name,ext,taille:file.size};
+    let th=null; try{ const c=await makeThumb(file,ext); if(c) th=await new Promise(r=>c.toBlob(r,'image/jpeg',.8)); }catch(e){}
+    try{ await prSend(meta,file,th); modalGuard=null; closeModal(); toast('Merci ! Le coordinateur verra votre proposition dans son tableau de bord.','ok'); }
+    catch(e){ b.disabled=false; b.textContent='Envoyer au coordinateur'; toast('Envoi impossible : le dossier n’est pas accessible en écriture sur ce poste.'); } };
+}
+
+/* ---------- Proposer un formulaire : nom et rubrique, ce qu'on remplit, proposer ---------- */
+const PR_TYPES=[['texte','Aa','Texte court'],['long','¶','Texte long'],['date','📅','Date'],['cases','☑','Cases à cocher'],['choix','☰','Choix dans une liste']];
+const PR_EMO=['📝','📄','📨','🤝','🏥','🩺','🏠','💶','🍽️','⚖️','🧒','🚌'];
+function prFormModele(F){ return [F.intro.trim(),F.champs.map(c=>`${c.label} : {${c.label}}`).join('\n')].filter(Boolean).join('\n\n'); }
+function prFormPreview(F,cur){
+  const row=(c,i)=>{ const hl=i===cur?' hl':''; const opts=kwParse(c.options);
+    if(c.type==='cases') return `<div class="pa-r${hl}"><span>${esc(c.label||'…')}</span><span class="pa-cb">${(opts.length?opts:['…']).map(o=>`<i></i>${esc(o)}`).join(' ')}</span></div>`;
+    if(c.type==='choix') return `<div class="pa-r${hl}"><span>${esc(c.label||'…')}</span><span class="pa-l">${esc(opts.join(' / ')||'…')}</span></div>`;
+    return `<div class="pa-r${hl}${c.type==='long'?' long':''}"><span>${esc(c.label||'…')}</span><i></i>${c.type==='long'?'<i></i><i></i>':''}</div>`; };
+  return `<div class="pa4"><div class="pa-hd">${esc(structure.nom||'Votre structure')}<small>${esc([structure.adresse,structure.ville].filter(Boolean).join(' · '))}</small></div>
+    <h4>${esc(F.titre||'Titre du formulaire')}</h4>${F.intro.trim()?`<p class="pa-in">${esc(F.intro.trim()).slice(0,400)}</p>`:''}
+    ${F.champs.length?F.champs.map(row).join(''):'<p class="pa-in muted">Ajoutez les lignes à remplir : elles apparaissent ici.</p>'}
+    <div class="pa-sig">Fait à ${esc(structure.ville||'…')}, le …<br><br>Signature</div></div>`;
+}
+function prFormOpen(){
+  if(!prCan()){ prNoCan(); return; }
+  const F={titre:'',groupe:'mixte',emoji:'📝',description:'',intro:'',champs:[]}; let step=1, cur=-1;
+  openModal(`<div class="prf"><div class="prf-l" id="prf-l"></div><div class="prf-r"><b>Aperçu du PDF, mis à jour en direct</b><div id="prf-pv"></div></div></div>`,'wide prfdlg');
+  modalGuard=()=>F.titre||F.champs.length?'Fermer sans proposer ce formulaire ? Ce que vous avez préparé sera perdu.':'';
+  const pv=()=>{ $('#prf-pv').innerHTML=prFormPreview(F,cur); };
+  const steps=()=>`<div class="prf-steps">${['Nom et rubrique','Ce qu’on remplit','Proposer'].map((t,i)=>`<span class="${i+1<step?'done':i+1===step?'cur':''}"><b>${i+1<step?'✓':i+1}</b>${t}</span>`).join('')}</div>`;
+  const draw=()=>{ const L=$('#prf-l'); if(!L) return;
+    if(step===1) L.innerHTML=`<h3 id="modal-title">Proposer un formulaire</h3><p class="hint">Trois étapes, sans rien de technique. Le coordinateur valide avant que l’équipe le voie.</p>${steps()}
+      <label class="field"><span>Nom du formulaire</span><input class="in" id="prf-t" maxlength="100" value="${esc(F.titre)}" placeholder="Ex. : Fiche d’orientation vers la PASS"></label>
+      <div class="field"><span>Rubrique</span><div class="choice" id="prf-g">${FORM_GROUPS.map(([g,n,e])=>`<button type="button" class="chip" data-g="${g}" aria-pressed="${F.groupe===g}">${e} ${esc(n)}</button>`).join('')}</div></div>
+      <div class="field"><span>Pictogramme</span><div class="choice prf-emo" id="prf-e">${PR_EMO.map(e=>`<button type="button" class="chip" data-e="${e}" aria-pressed="${F.emoji===e}">${e}</button>`).join('')}</div></div>
+      <label class="field"><span>En une phrase, à quoi il sert</span><input class="in" id="prf-d" maxlength="200" value="${esc(F.description)}"></label>
+      <div class="btns"><button class="primary" id="prf-n">Suivant : ce qu’on remplit</button><button class="secondary" data-close>Annuler</button></div>`;
+    if(step===2) L.innerHTML=`<h3 id="modal-title">${esc(F.titre)}</h3>${steps()}
+      <label class="field"><span>Texte en haut du document <small>(facultatif)</small></span><textarea class="in" id="prf-i" rows="2" placeholder="Ex. : Nous vous adressons Mme / M. … pour une consultation.">${esc(F.intro)}</textarea></label>
+      <div class="prf-fs" id="prf-fs">${F.champs.map((c,i)=>`<div class="prf-f${i===cur?' cur':''}" data-i="${i}">
+        <span class="prf-mv"><button type="button" data-up ${i?'':'disabled'} aria-label="Monter">▲</button><button type="button" data-dn ${i<F.champs.length-1?'':'disabled'} aria-label="Descendre">▼</button></span>
+        <span class="prf-fb"><input class="in" data-k="label" value="${esc(c.label)}" placeholder="Ce qu’on remplit, ex. : Nom de la personne" maxlength="60">
+          ${c.type==='cases'||c.type==='choix'?`<input class="in sm" data-k="options" value="${esc(c.options)}" placeholder="Les choix, séparés par des virgules" maxlength="300">`:''}</span>
+        <select class="in sm" data-k="type">${PR_TYPES.map(([v,,l])=>`<option value="${v}" ${c.type===v?'selected':''}>${l}</option>`).join('')}</select>
+        <label class="check sm"><input type="checkbox" data-k="requis" ${c.requis?'checked':''}> obligatoire</label>
+        <button type="button" class="iconbtn" data-rm aria-label="Supprimer cette ligne">×</button></div>`).join('')}</div>
+      <div class="prf-add"><b>+ Ajouter une ligne à remplir</b><div class="prf-types">${PR_TYPES.map(([v,ic,l])=>`<button type="button" data-add="${v}"><i>${ic}</i>${l}</button>`).join('')}</div></div>
+      <p class="hint prf-alt">📄 Vous avez déjà ce document en Word ? Mettez entre accolades ce qu’on remplit, par exemple {Nom}, puis <button type="button" class="linkbtn" id="prf-word">proposez-le comme document</button> : il deviendra un modèle à remplir.</p>
+      <div class="btns"><button class="primary" id="prf-n" ${F.champs.some(c=>c.label.trim())?'':'disabled'}>Suivant : proposer</button><button class="secondary" id="prf-b">← Retour</button></div>`;
+    if(step===3) L.innerHTML=`<h3 id="modal-title">${esc(F.titre)}</h3>${steps()}
+      <p>${esc(F.emoji)} <b>${esc(F.titre)}</b> · ${esc((FORM_GROUPS.find(g=>g[0]===F.groupe)||[,''])[1])} · ${F.champs.length} ligne${F.champs.length>1?'s':''} à remplir</p>
+      <label class="field"><span>Votre prénom <small>(pour que le coordinateur puisse vous répondre)</small></span><input class="in" id="prf-w" value="${esc(prWho())}" maxlength="60"></label>
+      <label class="field"><span>Un mot pour le coordinateur <small>(facultatif)</small></span><textarea class="in" id="prf-m" rows="2" maxlength="300" placeholder="Ex. : on en a besoin pour les orientations du mardi"></textarea></label>
+      <p class="hint">🔒 Le formulaire ne contient que des cases vides : jamais de nom ni d’information sur une personne accompagnée.</p>
+      ${mailBox()}
+      <div class="btns"><button class="primary" id="prf-ok">Proposer au coordinateur</button><button class="secondary" id="prf-b">← Retour</button></div>`;
+    pv(); bind(); };
+  const bind=()=>{
+    const n=$('#prf-n'), b=$('#prf-b');
+    if(step===1){ const t=$('#prf-t'); t.focus(); n.disabled=!F.titre.trim(); t.oninput=()=>{ F.titre=t.value; n.disabled=!F.titre.trim(); pv(); };
+      $('#prf-d').oninput=e=>{ F.description=e.target.value; };
+      $('#prf-g').onclick=e=>{ const x=e.target.closest('[data-g]'); if(!x) return; F.groupe=x.dataset.g; $('#prf-g').querySelectorAll('[data-g]').forEach(y=>y.setAttribute('aria-pressed',y===x)); };
+      $('#prf-e').onclick=e=>{ const x=e.target.closest('[data-e]'); if(!x) return; F.emoji=x.dataset.e; $('#prf-e').querySelectorAll('[data-e]').forEach(y=>y.setAttribute('aria-pressed',y===x)); }; }
+    if(n) n.onclick=()=>{ step++; cur=-1; draw(); };
+    if(b) b.onclick=()=>{ step--; cur=-1; draw(); };
+    if(step===2){ const fs=$('#prf-fs');
+      $('#prf-i').oninput=e=>{ F.intro=e.target.value; pv(); };
+      $('#prf-word').onclick=()=>{ modalGuard=null; closeModal(); prDocOpen(); };
+      $('.prf-types').onclick=e=>{ const x=e.target.closest('[data-add]'); if(!x) return; F.champs.push({label:'',type:x.dataset.add,options:'',requis:false}); cur=F.champs.length-1; draw(); const ins=document.querySelectorAll('#prf-fs [data-k=label]'); ins[ins.length-1].focus(); };
+      fs.addEventListener('focusin',e=>{ const r=e.target.closest('[data-i]'); if(r&&+r.dataset.i!==cur){ cur=+r.dataset.i; document.querySelectorAll('#prf-fs .prf-f').forEach(x=>x.classList.toggle('cur',+x.dataset.i===cur)); pv(); } });
+      fs.addEventListener('input',e=>{ const r=e.target.closest('[data-i]'), k=e.target.dataset.k; if(!r||!k) return; const c=F.champs[+r.dataset.i];
+        if(k==='requis') c.requis=e.target.checked; else c[k]=e.target.value; $('#prf-n').disabled=!F.champs.some(x=>x.label.trim()); pv(); });
+      fs.addEventListener('change',e=>{ if(e.target.dataset.k==='type') draw(); });
+      fs.addEventListener('click',e=>{ const r=e.target.closest('[data-i]'); if(!r) return; const i=+r.dataset.i;
+        if(e.target.closest('[data-rm]')){ F.champs.splice(i,1); cur=-1; draw(); }
+        else if(e.target.closest('[data-up]')&&i){ [F.champs[i-1],F.champs[i]]=[F.champs[i],F.champs[i-1]]; cur=i-1; draw(); }
+        else if(e.target.closest('[data-dn]')&&i<F.champs.length-1){ [F.champs[i+1],F.champs[i]]=[F.champs[i],F.champs[i+1]]; cur=i+1; draw(); } }); }
+    if(step===3) $('#prf-ok').onclick=async()=>{ const x=$('#prf-ok'); x.disabled=true; x.textContent='Envoi…';
+      const w=$('#prf-w').value.trim(); try{ localStorage.setItem(SG_WHO,w); }catch(_){}
+      const seen=new Set(), champs=F.champs.filter(c=>c.label.trim()).map((c,i)=>{ let l=c.label.trim().replace(/[{}]/g,''); while(seen.has(l)) l+=' (2)'; seen.add(l); return {id:'c'+(i+1),label:l,type:c.type,options:c.options.trim(),requis:!!c.requis}; });
+      const form={titre:F.titre.trim(),description:F.description.trim(),groupe:F.groupe,emoji:F.emoji,confidentiel:false,destinataires:'',objet:'',signataire:'',champs,modele:prFormModele({intro:F.intro,champs})};
+      const meta={id:'p'+rid(),type:'form',quand:new Date().toISOString(),qui:w,poste:stPoste(),titre:form.titre,description:form.description,mot:$('#prf-m').value.trim(),form};
+      try{ await prSend(meta); modalGuard=null; closeModal(); toast('Merci ! Le coordinateur verra votre formulaire dans son tableau de bord.','ok'); }
+      catch(e){ x.disabled=false; x.textContent='Proposer au coordinateur'; toast('Envoi impossible : le dossier n’est pas accessible en écriture sur ce poste.'); } };
+  };
+  draw();
+}
+
+/* ---------- Côté coordinateur : rubrique « À valider » du tableau de bord ---------- */
+function prHtml(L){
+  if(!L.length) return '';
+  return `<section class="pr-box"><h4 class="db-h">À valider <span class="badge warn">${L.length}</span></h4>
+    ${L.map(p=>{ const f=p.type==='form', g=f&&FORM_GROUPS.find(x=>x[0]===p.form.groupe);
+      return `<div class="pr-it" data-prid="${esc(p.id)}">${f?`<span class="pr-fpg" aria-hidden="true">${esc(p.form.emoji||'📝')}</span>`:`<span class="pr-pg"><img alt="" data-prthumb="${esc(p.id)}" hidden></span>`}
+      <div><b>${esc(p.titre)}</b><div class="pr-meta">${f?`Formulaire · ${esc(g?g[1]:'')} · ${p.form.champs.length} ligne${p.form.champs.length>1?'s':''} à remplir`:`Document · ${esc(catName(p.categorie)||'sans catégorie')} · ${esc((p.ext||'').toUpperCase())}`} · proposé ${p.qui?'par '+esc(p.qui)+', ':''}le ${frDate(String(p.quand).slice(0,10))}</div>
+      ${!f&&(p.motscles||[]).length?`<div class="pr-kws">${p.motscles.map(k=>`<span class="pr-k">${esc(k)}</span>`).join('')}</div>`:''}
+      ${p.description?`<p class="pr-q">« ${esc(p.description)} »</p>`:''}${p.mot?`<p class="pr-q">💬 ${esc(p.mot)}</p>`:''}
+      <div class="pr-acts">${f?`<button type="button" class="primary sm" data-prok>✓ Valider</button><button type="button" class="secondary sm" data-pred>Valider et retoucher</button><button type="button" class="secondary sm" data-prsee>Voir l’aperçu</button>`
+        :`<button type="button" class="primary sm" data-prok>✓ Valider…</button><button type="button" class="secondary sm" data-propen>Ouvrir</button>`}<button type="button" class="ghost danger sm" data-prno>Refuser…</button></div></div></div>`; }).join('')}
+    <p class="hint">Valider un document ouvre la fenêtre d’ajout déjà remplie : vous relisez, puis « Ajouter ». La personne qui a proposé est prévenue à sa prochaine ouverture de Librejo.</p></section>`;
+}
+let PR_LIST=[];
+async function prFillThumbs(root){ for(const img of root.querySelectorAll('[data-prthumb]')){ try{ const f=await readRel(`${PR_DIR}/${img.dataset.prthumb}.jpg`); img.src=URL.createObjectURL(f); img.hidden=false; }catch(e){} } }
+async function prDone(p,ok,mot){ try{ await prReply(p,ok,mot); }catch(e){} await prRemove(p); PR_LIST=PR_LIST.filter(x=>x.id!==p.id); PR_N=PR_LIST.length; const b=$('#adm-db'); if(b) dashboard(b); else renderDocs(); }
+document.addEventListener('click',async e=>{ const it=e.target.closest&&e.target.closest('[data-prid]'); if(!it||!isAdmin) return; const p=PR_LIST.find(x=>x.id===it.dataset.prid); if(!p) return;
+  if(e.target.closest('[data-propen]')){ try{ const f=await readRel(`${PR_DIR}/${p.id}.${p.ext}`); window.open(URL.createObjectURL(f),'_blank','noopener'); }catch(err){ toast('Fichier introuvable.'); } return; }
+  if(e.target.closest('[data-prsee]')){ openModal(`<h3 id="modal-title">${esc(p.form.emoji||'')} ${esc(p.titre)}</h3><div class="prf-r solo">${prFormPreview({titre:p.form.titre,intro:'',champs:p.form.champs},-1)}</div><div class="btns"><button class="secondary" data-close>Fermer</button></div>`); return; }
+  if(e.target.closest('[data-prno]')){ openModal(`<h3 id="modal-title">Refuser « ${esc(p.titre)} »</h3><label class="field"><span>Un mot pour ${esc(p.qui||'la personne')} <small>(facultatif, affiché à sa prochaine ouverture)</small></span><textarea class="in" id="prn-m" rows="3" maxlength="300" placeholder="Ex. : on a déjà ce document dans Démarches"></textarea></label><div class="btns"><button class="primary" id="prn-ok">Refuser la proposition</button><button class="secondary" data-close>Annuler</button></div>`);
+    $('#prn-ok').onclick=async()=>{ const m=$('#prn-m').value.trim(); closeModal(); await prDone(p,false,m); jlog('Proposition refusée',p.titre,p.qui||''); toast('Proposition refusée'); }; return; }
+  const ed=e.target.closest('[data-pred]');
+  if(e.target.closest('[data-prok]')||ed){
+    if(p.type==='form'){ const f={id:'f'+rid(),categorie:(cats()[0]||{}).id||'',...p.form,motscles:[]};
+      const ok=await run(async()=>{ DATA.formulaires.push(f); await saveData(); },`« ${p.titre} » est en ligne dans Formulaires`);
+      if(!ok){ DATA.formulaires=DATA.formulaires.filter(x=>x!==f); return; }
+      jlog('Proposition validée',p.titre,'formulaire'+(p.qui?' proposé par '+p.qui:'')); await prDone(p,true);
+      if(ed){ setTab('admin'); asub='forms'; editForm(f.id); } return; }
+    try{ const file=await readRel(`${PR_DIR}/${p.id}.${p.ext}`);
+      addDocs([file],p.categorie,{pre:{titre:p.titre,description:p.description||'',motscles:(p.motscles||[]).join(', '),dest:p.categorie,manual:true},onDone:()=>{ jlog('Proposition validée',p.titre,'document'+(p.qui?' proposé par '+p.qui:'')); prDone(p,true); }}); }
+    catch(err){ toast('Fichier de la proposition introuvable.'); } }
+});
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-propose]'); if(!b) return; if(b.dataset.propose==='form') prFormOpen(); else prDocOpen(); });
+
 /* ---------- Tableau de bord (admin) ---------- */
 let dbPer=3;
 /* dashboard(élément) : dans la page Administration, messages de l'équipe et « À surveiller ».
@@ -8238,7 +8430,7 @@ let dbPer=3;
 async function dashboard(into){
   if(into&&!into.isConnected) return;
   if(!into&&!$('#db-b')) openModal(`<h3 id="modal-title">📈 Statistiques d’utilisation</h3><div id="db-b"><p class="hint">Calcul…</p></div>`,'wide dbdlg');
-  await stFlush(); const [P,,SG]=await Promise.all([stAll(),txLoad().catch(()=>null),sgAll().catch(()=>[])]); const b=into||$('#db-b'); if(!b) return; SG_PENDING=new Set(SG.map(x=>x.k)); SG_N=SG.length;
+  await stFlush(); const [P,,SG,PRL]=await Promise.all([stAll(),txLoad().catch(()=>null),sgAll().catch(()=>[]),into?prAll().catch(()=>[]):Promise.resolve(PR_LIST)]); const b=into||$('#db-b'); if(!b) return; SG_PENDING=new Set(SG.map(x=>x.k)); SG_N=SG.length; PR_LIST=PRL; PR_N=PRL.length;
   const D=DATA.documents.filter(d=>!isLink(d)), F=formItems?formItems():[], now=Date.now(), age=s=>s?(now-new Date(s).getTime())/864e5:9999;
   const months=dbPer?monthsBack(dbPer):null, T=stSum(P,months);
   const nm=k=>{ const [t,id]=k.split(':'); if(t==='d'){ const d=docById(id)||DATA.documents.find(x=>x.id===id); return d?{t:d.titre,ic:isLink(d)?'🔗':'📄',it:d}:null; }
@@ -8309,7 +8501,8 @@ async function dashboard(into){
     <div id="db-list"></div>
     <details class="hint db-how"><summary>D’où viennent ces chiffres ?</summary>Chaque poste compte ses ouvertures, impressions, envois et formulaires remplis : seulement l’identifiant du document et un nombre, jamais de nom de personne ni de contenu. Un poste partage ses chiffres dans le dossier (app/statistiques) dès qu’il a le droit d’y écrire, c’est-à-dire après un passage en mode admin sur ce poste. Les recherches tapées ne sont pas enregistrées : elles pourraient contenir un nom.</details>
     <div class="row end mt"><button type="button" class="secondary" id="db-csv">Exporter les statistiques (tableur)</button><button type="button" class="ghost" data-close>Fermer</button></div>`;
-  b.innerHTML=into?`${sgHtml}<h4 class="db-h">À surveiller</h4><div class="db-cards">${todo}</div><div id="db-list"></div>`:statsHtml;
+  { const ap=into&&$('#adm-pr'); if(ap){ ap.innerHTML=prHtml(PR_LIST); prFillThumbs(ap); } }
+  b.innerHTML=into?`${$('#adm-pr')?'':prHtml(PR_LIST)}${sgHtml}<h4 class="db-h">À surveiller</h4><div class="db-cards">${todo}</div><div id="db-list"></div>`:statsHtml; if(into) prFillThumbs(b);
   b.classList.add('db-anim'); if(true){
     b.querySelectorAll('.db-card').forEach((x,i)=>x.style.setProperty('--i',Math.min(i,12)));
     b.querySelectorAll('.db-trend span').forEach((x,i)=>x.style.setProperty('--i',i));
@@ -9975,6 +10168,7 @@ function uncOffer(){ if(DEMO||SANS||SECOURS||!FSA||!PAR.nasUNC) return; let v=''
     $('#unc-go').onclick=async()=>{ try{ const h=await askPick('read'); await idb.set('dossier',h); try{ localStorage.setItem(UNC_K,PAR.nasUNC); }catch(_){ } b.remove(); toast('C’est fait : Librejo retrouvera le dossier par son adresse réseau','ok'); }catch(e){ if(!(e instanceof Cancel)) toast('Choix du dossier impossible : '+(e.message||e)); } };
   },2500); }
 try{ if(!sessionStorage.getItem(UNC_K)) uncOffer(); }catch(e){ console.warn('uncOffer',e); }
+setTimeout(()=>{ prCheckReplies(); },5000);
 function secStart(){
   document.body.classList.add('secours');
   const b=document.querySelector('nav.top [data-tab=semaine]'); if(b) b.hidden=true;
