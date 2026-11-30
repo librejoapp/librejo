@@ -6045,7 +6045,7 @@ function openAdmGuide(i=0){
     <div class="guide-dots" aria-hidden="true">${ADM_GUIDE.map((_,k)=>`<span${k===i?' class="on"':''}></span>`).join('')}</div>
     <div class="row between">${i?`<button class="secondary" data-gprev>Précédent</button>`:`<button class="ghost" data-gskip>Plus tard</button>`}
       <button class="primary" data-gnext>${last?'Ouvrir le tableau de bord':'Suivant'}</button></div></div>`);
-  const box=$('#modal-box'), seen=()=>{ try{ localStorage.setItem('librejo-guide-admin','vu'); }catch(e){} };
+  const box=$('#modal-box'), seen=()=>{ try{ localStorage.setItem('librejo-guide-admin','vu'); }catch(e){} }; seen(); /* proposé une seule fois : il reste ensuite dans le tableau de bord admin */
   box.querySelector('[data-gnext]').onclick=()=>{ if(!last) return openAdmGuide(i+1); seen(); closeModal(); admAct('admhome'); };
   const pr=box.querySelector('[data-gprev]'); if(pr) pr.onclick=()=>openAdmGuide(i-1);
   const sk=box.querySelector('[data-gskip]'); if(sk) sk.onclick=()=>{ seen(); closeModal(); toast('Le mode d’emploi admin reste dans le tableau de bord admin'); };
