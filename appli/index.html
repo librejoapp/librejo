@@ -430,6 +430,17 @@ body.secours [data-an=import],body.secours #adminbtn{display:none!important}
 #secbox{margin:0 0 8px;border:1px solid rgba(233,162,59,.55);border-radius:10px;color:#F4E7D3;font-size:13px}
 .uncbar{position:relative;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 16px;padding:12px 16px;border:1px solid var(--accent-line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow-card)}
 .uncbar p{margin:0;flex:1 1 420px;line-height:1.45}.uncbar>div{display:flex;gap:8px;flex:none}
+.adm-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 6px}
+.adm-quick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 8px}
+.adm-q{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow-card);font:inherit;color:var(--text);cursor:pointer;transition:border-color .15s ease,transform .15s ease}
+.adm-q:hover{border-color:var(--accent-line);transform:translateY(-1px)}
+.adm-q .abi{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--accent-soft);font-size:18px}
+.adm-q b{display:block;color:var(--navy);font-size:var(--fs-3)}.adm-q small{display:block;color:var(--text-muted);font-size:var(--fs-1);margin-top:2px}
+.ab-menu.adm-tools{position:static;width:auto;box-shadow:none;grid-template-columns:repeat(3,1fr);animation:none;margin:0 0 8px}
+.ab-menu.adm-tools .ab-grp:last-child{grid-column:auto;grid-row:auto}
+.ab-menu.adm-tools .ab-grp{margin-top:0!important}
+@media (max-width:1000px){.ab-menu.adm-tools{grid-template-columns:1fr 1fr}.adm-quick{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.adminbar .ab-home{margin-left:auto}
 svg.buoy{width:18px;height:18px;vertical-align:-3px;flex:none}
 #secbox summary{cursor:pointer;list-style:none;padding:7px 12px;font-weight:700;color:#F5C77E}#secbox summary::-webkit-details-marker{display:none}
 #secbox[open] summary{border-bottom:1px solid rgba(233,162,59,.35)}
