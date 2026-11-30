@@ -1234,7 +1234,7 @@ function renderDocs(){
       <div class="listhead"><h2 class="sec">${title}</h2>${ts.length?`<label class="check srch-txt"><input type="checkbox" id="qtxt" ${TXT_ON?'checked':''}> 📄 Chercher aussi dans le texte des documents <small>(plus lent)</small></label>`:''}${filter!=='kits'||ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
       ${bigCat?`<p class="bigcat">📂 <span><b>${docs().filter(d=>d.categorie===filter&&!d.sous).length} documents en vrac dans cette catégorie.</b> Au-delà d’une vingtaine, l’équipe doit beaucoup faire défiler : des sous-dossiers (2 à 4 suffisent) la rendent plus facile à parcourir. Bouton « Nouveau sous-dossier » ci-dessous, puis « Gérer » sur chaque document pour le ranger.</span></p>`:''}
       ${!ts.length&&filter!=='recent'&&filter!=='kits'&&isAdmin?(filter.includes('/')?`<div class="row"><button class="ghost danger" data-a="delsous">Supprimer le sous-dossier</button></div>`:`<div class="row"><button class="ghost" data-a="addsous">${ICON.plus}Nouveau sous-dossier</button><button class="ghost" data-a="renamecat">Renommer la catégorie</button><button class="ghost" data-a="emojicat">Changer l’emoji</button><button class="ghost danger" data-a="delcat">Supprimer la catégorie</button></div>`):''}
-      ${!ts.length&&filter==='kits'?renderKits():view==='vignettes'&&list.some(x=>!x.kind)?(grp?groups.map(([c,L])=>`<h3 class="catsec" style="${c.id?catColVars(c.id):''}">${catHead(c)}<small>${L.length}</small></h3><div class="grid">${L.map(d=>gridCard(d,ts,false)).join('')}</div>`).join(''):`<div class="grid">${list.filter(x=>!x.kind).map(d=>gridCard(d,ts,showCat)).join('')}</div>`)+`${list.some(x=>x.kind)?`<div class="tablebox mt-m"><table class="docs"><tbody>${list.filter(x=>x.kind).map(rowOf).join('')}</tbody></table></div>`:''}`:`<div class="tablebox">${list.length?`<table class="docs"><thead><tr><th scope="col"><span class="sr">Type</span></th>${th('titre','Document')}${th('version','Version')}${th('date','Date')}<th class="right" scope="col">Actions</th></tr></thead><tbody>${rows}</tbody></table>`
+      ${!ts.length&&filter==='kits'?renderKits():view==='vignettes'&&list.some(x=>!x.kind)?(grp?(groups.length>1?`<div class="catchips" role="navigation" aria-label="Aller à une catégorie">${groups.map(([c,L],i)=>`<button type="button" class="catchip" data-catjump="${i}" style="${c.id?catColVars(c.id):''}">${catHead(c)}<small>${L.length}</small></button>`).join('')}</div>`:'')+groups.map(([c,L],i)=>`<h3 class="catsec" id="catsec-${i}" style="${c.id?catColVars(c.id):''}">${catHead(c)}<small>${L.length}</small></h3><div class="grid">${L.map(d=>gridCard(d,ts,false)).join('')}</div>`).join(''):`<div class="grid">${list.filter(x=>!x.kind).map(d=>gridCard(d,ts,showCat)).join('')}</div>`)+`${list.some(x=>x.kind)?`<div class="tablebox mt-m"><table class="docs"><tbody>${list.filter(x=>x.kind).map(rowOf).join('')}</tbody></table></div>`:''}`:`<div class="tablebox">${list.length?`<table class="docs"><thead><tr><th scope="col"><span class="sr">Type</span></th>${th('titre','Document')}${th('version','Version')}${th('date','Date')}<th class="right" scope="col">Actions</th></tr></thead><tbody>${rows}</tbody></table>`
         :(ts.length?illu('search','Rien trouvé pour cette recherche','Essayez un autre mot, ou moins de mots. La recherche regarde aussi les descriptions et les mots-clés.')
           :DATA.documents.length?illu('shelf','Rien ici pour l’instant',isAdmin?'Ajoutez un document avec le bouton « Ajouter un document », ou glissez un fichier sur la page.':'Les documents de cette catégorie apparaîtront ici.')
           :illu('shelf','Votre bibliothèque est encore vide',isAdmin?'Commencez par « Ajouter un document ».':'Un admin peut ajouter les premiers documents (bouton « Accès admin »).'))}</div>`}
@@ -1971,7 +1971,7 @@ function renderForms(){
   p.innerHTML=`<div class="stickhead"><h2 class="sec">Formulaires</h2></div>
     <p class="hint">Remplissez, Librejo crée le PDF à l'en-tête de la structure, puis prépare le mail.</p>
     ${SANS?sdEnteteHTML():''}
-    ${tilesSec('pf','🧡 Mes formulaires favoris',favItems('f'),'',3)+tilesSec('pu','Les plus utilisés sur ce poste',usedItems('f'),'',3)}
+    ${formSheetSec('🧡 Mes favoris',favItems('f').map(x=>x[1]))+formSheetSec('Les plus utilisés sur ce poste',usedItems('f').map(x=>x[1]).slice(0,6))}
     ${formsByGroupHTML()}${SANS?sdPacksHTML():''}
     ${isAdmin?`<div class="adminbar"><b>Mode admin</b><button class="secondary" data-newform>${ICON.plus}Créer un formulaire</button>${cerfaDocs().length?`<button class="secondary" data-czcheck>Vérifier les Cerfa${cerfaDocs().some(d=>czAge(d)>CZ_DAYS)?' (à faire)':''}</button>`:''}<span class="hint">Les formulaires se modifient dans l'onglet Administration.</span></div>`:''}`;
 }
@@ -4116,19 +4116,21 @@ function thumbHtml(d,cls){
 let view='liste'; try{ view=localStorage.getItem('docubus-vue')||'liste'; }catch(e){}
 let viewChosen=false; try{ viewChosen=!!localStorage.getItem('docubus-vue'); }catch(e){}
 function setView(v){ view=v; viewChosen=true; try{ localStorage.setItem('docubus-vue',v); }catch(e){} renderDocs(); }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-catjump]'); if(!b) return; const h=document.getElementById('catsec-'+b.dataset.catjump); h&&h.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'}); });
 function gridCard(d,ts,showCat){
   if(d.kind) return '';
   if(isLink(d)) return linkCard(d,ts,showCat);
   const href=hrefOf(d.chemin);
   return `<div class="gcard" style="${catColVars(d.categorie)}" data-row="${esc(d.chemin)}">
-    <a class="gthumb" href="${href}" target="_blank" rel="noopener" aria-label="Ouvrir ${esc(d.titre)}${d.ext?`, fichier ${esc(String(d.ext).toUpperCase())}`:''}">${thumbSrc(d)?`<img src="${thumbSrc(d)}" alt="" loading="lazy" data-land data-err="noimg">`:''}<span class="gext" aria-hidden="true">${esc((d.ext||'').toUpperCase())}</span></a>
-    <div class="gbody"><b><a class="gtitle" href="${href}" target="_blank" rel="noopener">${hl(d.titre,ts)}</a>${favBtn('d:'+d.id)}</b>${stBadge(d)}${d.modele?'<span class="badge accent m-0">Modèle à remplir</span>':''}<small>${showCat?esc(catName(d.categorie))+' · ':''}${d.version?'v'+esc(d.version)+' · ':''}${docDate(d.date)}</small>${TXT_ON&&ts.length&&txOf(d)&&ts.some(t=>txOf(d).includes(t))?`<span class="desc txhit">📄 « ${hl(excerpt(txRaw(d),ts,110),ts)} »</span>`:''}</div>
+    <div class="gpgw"><a class="gthumb" href="${href}" target="_blank" rel="noopener" aria-label="Ouvrir ${esc(d.titre)}${d.ext?`, fichier ${esc(String(d.ext).toUpperCase())}`:''}">${thumbSrc(d)?`<img src="${thumbSrc(d)}" alt="" loading="lazy" data-land data-err="noimg">`:''}<span class="gext" aria-hidden="true">${esc((d.ext||'').toUpperCase())}</span></a>
     <div class="gact">
-      ${d.modele?`<button class="lbtn" data-fillword="${esc(d.id)}">${ICON.pen}Remplir</button>`:''}
+      <a class="iconbtn" href="${href}" target="_blank" rel="noopener" title="Ouvrir" aria-label="Ouvrir ${esc(d.titre)}">${ICON.open}</a>
+      ${d.modele?`<button class="lbtn ico" title="Remplir" data-fillword="${esc(d.id)}" aria-label="Remplir ${esc(d.titre)}">${ICON.pen}</button>`:''}
       ${printable(d)?`<button class="lbtn ico" title="Imprimer" data-print="${esc(d.chemin)}" aria-label="Imprimer ${esc(d.titre)}">${ICON.print}</button>`:''}
       <button class="lbtn ico" title="Envoyer par mail" data-send="${esc(d.chemin)}" aria-label="Envoyer ${esc(d.titre)} par mail">${ICON.mail}</button>
       <button class="iconbtn" data-more="${esc(d.chemin)}" title="Plus d'actions" aria-label="Plus d'actions pour ${esc(d.titre)}" aria-haspopup="menu">${svg('<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>')}</button>
-    </div></div>`;
+    </div></div>
+    <div class="gbody"><b><a class="gtitle" href="${href}" target="_blank" rel="noopener">${hl(d.titre,ts)}</a>${favBtn('d:'+d.id)}</b>${stBadge(d)}${d.modele?'<span class="badge accent m-0">Modèle à remplir</span>':''}<small>${showCat?esc(catName(d.categorie))+' · ':''}${d.version?'v'+esc(d.version)+' · ':''}${docDate(d.date)}</small>${TXT_ON&&ts.length&&txOf(d)&&ts.some(t=>txOf(d).includes(t))?`<span class="desc txhit">📄 « ${hl(excerpt(txRaw(d),ts,110),ts)} »</span>`:''}</div></div>`;
 }
 
 /* ======================================================================
@@ -5137,12 +5139,19 @@ function renderSemaine(){
   const p=$('#p-semaine'); if(!p) return;
   const l=quickList(), rows=semDocs(l), total=rows.reduce((s,{d})=>s+(qpQte[d.id]||0),0);
   p.innerHTML=`<div class="listhead"><h2 class="sec">Impression rapide</h2>${isAdmin?`<button class="secondary" data-sw="edit">${ICON.pen}Choisir les documents</button>`:''}</div>
-    <p class="hint">Indiquez combien d'exemplaires de chaque document, puis cliquez sur « Imprimer » : tout part en une seule impression.</p>
-    ${rows.length?`<div class="card qp"><ul class="qplist">${rows.map(({d})=>{ const q=qpQte[d.id]||0;
-        return `<li class="${q?'on':''}"><span class="qthumb" aria-hidden="true">${thumbHtml(d,'')}</span>
-          <span class="qn"><b>${esc(d.titre)}</b><small>${esc(catName(d.categorie))}${PRINT_EXT.includes(d.ext)?'':' · à imprimer depuis son logiciel'}</small></span>
+    <p class="hint">Cliquez sur un document ou sur + pour ajouter des exemplaires, puis « Imprimer la pile » : tout part en une seule impression.</p>
+    ${rows.length?(()=>{ const sel=rows.filter(({d})=>qpQte[d.id]);
+      /* Impression rapide (30/11/2026) : des miniatures avec − / +, et à droite la pile à imprimer */
+      return `<div class="qp2"><ul class="qp-grid">${rows.map(({d})=>{ const q=qpQte[d.id]||0, src=thumbSrc(d);
+        return `<li class="qp-i${q?' on':''}"><button type="button" class="qp-pg" data-qp="${esc(d.id)}" aria-label="Un de plus : ${esc(d.titre)}" title="Cliquer pour ajouter un exemplaire">${src?`<img src="${src}" alt="" loading="lazy" data-err="remove">`:`<span class="qp-ph">${esc((d.ext||'').toUpperCase())}</span>`}${q?`<span class="qp-badge" aria-hidden="true">×${q}</span>`:''}</button>
+          <span class="qp-t">${esc(d.titre)}${PRINT_EXT.includes(d.ext)?'':'<small>à imprimer depuis son logiciel</small>'}</span>
           <div class="stepper"><button type="button" data-qm="${esc(d.id)}" aria-label="Un de moins : ${esc(d.titre)}">−</button><input class="in" type="number" min="0" max="500" value="${q}" data-q="${esc(d.id)}" aria-label="Exemplaires de ${esc(d.titre)}"><button type="button" data-qp="${esc(d.id)}" aria-label="Un de plus : ${esc(d.titre)}">+</button></div></li>`; }).join('')}</ul>
-      <div class="qpfoot"><span><b>${total}</b> exemplaire${total>1?'s':''}</span><span class="grow"></span>${total?`<button class="ghost" data-sw="zero">Tout remettre à 0</button>`:''}<button class="primary big" data-sw="print"${total?'':' disabled'}>${ICON.print}Imprimer</button></div></div>`
+      <aside class="qp-pile" aria-label="À imprimer"><h3>À imprimer</h3>
+        <div class="qp-stack" aria-hidden="true">${sel.length?sel.slice(-3).map(({d},i,a)=>{ const r=[-6,4,-1][i+3-a.length], src=thumbSrc(d); return src?`<img src="${src}" alt="" style="transform:rotate(${r}deg)">`:`<span class="qp-ph" style="transform:rotate(${r}deg)">${esc((d.ext||'').toUpperCase())}</span>`; }).join(''):'<span class="qp-empty"></span>'}</div>
+        <p>${total?`<b>${total} exemplaire${total>1?'s':''}</b> · ${sel.length} document${sel.length>1?'s':''}`:'Choisissez des exemplaires à gauche.'}</p>
+        ${sel.length?`<ul>${sel.map(({d})=>`<li><span>${esc(d.titre)}</span><b>×${qpQte[d.id]}</b></li>`).join('')}</ul>`:''}
+        <button class="primary big" data-sw="print"${total?'':' disabled'}>${ICON.print}Imprimer la pile</button>
+        ${total?`<button class="ghost" data-sw="zero">Tout remettre à 0</button>`:''}</aside></div>`; })()
     :`<div class="empty">Aucun document pour l'instant.${isAdmin?' Cliquez sur « Choisir les documents ».':' Un admin peut choisir les documents proposés ici.'}</div>`}`;
 }
 function setQ(id,v){ v=Math.max(0,Math.min(500,Math.round(+v||0))); if(v) qpQte[id]=v; else delete qpQte[id]; }
@@ -6249,13 +6258,13 @@ function linkRow(d,ts,showCat){
 function linkCard(d,ts,showCat){
   const u=esc(safeHref(d.url)||'#');
   return `<div class="gcard">
-    <a class="gthumb lien${thumbSrc(d)?'':' auto'}" href="${u}" target="_blank" rel="noopener" ${thumbSrc(d)?`aria-label="Ouvrir ${esc(d.titre)}"`:'tabindex="-1" aria-hidden="true"'}>${thumbSrc(d)?`<img src="${thumbSrc(d)}" alt="" loading="lazy" data-err="remove">`:linkVignette(d)}</a>
-    <div class="gbody"><b><a class="gtitle" href="${u}" target="_blank" rel="noopener">${hl(d.titre,ts)}</a></b><span class="badge m-0 self-start">Lien web</span><small>${showCat?esc(catName(d.categorie))+' · ':''}${docDate(d.date)}</small></div>
+    <div class="gpgw"><a class="gthumb lien${thumbSrc(d)?'':' auto'}" href="${u}" target="_blank" rel="noopener" ${thumbSrc(d)?`aria-label="Ouvrir ${esc(d.titre)}"`:'tabindex="-1" aria-hidden="true"'}>${thumbSrc(d)?`<img src="${thumbSrc(d)}" alt="" loading="lazy" data-err="remove">`:linkVignette(d)}</a>
     <div class="gact">
       <a class="iconbtn" href="${u}" target="_blank" rel="noopener" title="Ouvrir le lien" aria-label="Ouvrir ${esc(d.titre)}">${ICON.open}</a>
       <button class="lbtn ico" title="Envoyer par mail" data-lsend="${esc(d.id)}" aria-label="Envoyer le lien ${esc(d.titre)} par mail">${ICON.mail}</button>
       <button class="iconbtn" data-lmore="${esc(d.id)}" title="Plus d'actions" aria-label="Plus d'actions pour ${esc(d.titre)}" aria-haspopup="menu">${DOTS}</button>
-    </div></div>`;
+    </div></div>
+    <div class="gbody"><b><a class="gtitle" href="${u}" target="_blank" rel="noopener">${hl(d.titre,ts)}</a></b><span class="badge m-0 self-start">Lien web</span><small>${showCat?esc(catName(d.categorie))+' · ':''}${docDate(d.date)}</small></div></div>`;
 }
 
 /* Envoyer un lien : pas de pièce jointe, juste l'adresse dans le mail */
@@ -8612,14 +8621,21 @@ const BUILTIN_CARDS=[ // [id, rubrique, titre de la carte, sous-titre]
 ];
 const formGroup=f=>{ const b=BUILTIN_CARDS.find(x=>x[0]===f.id); if(b&&f.id==='__urg'&&!meds().length) return 'mixte'; // sans médecin : rangés avec le médico-social
   return b?b[1]:(FORM_GROUPS.some(g=>g[0]===f.groupe)?f.groupe:'mixte'); };
-function formsByGroupHTML(){ // une liste déroulante par rubrique (même présentation que l'accueil)
-  return `<div class="homecol">${FORM_GROUPS.map(([g,nom,emo])=>{
+/* Formulaires (30/11/2026) : une feuille par formulaire, rangées par rubrique, « Remplir » au survol */
+function formSheet(f){
+  const d=(f.description||'').replace(/\s+/g,' ').trim();
+  return `<div class="fsheet"><button type="button" class="fs-pg" data-fill="${esc(f.id)}" aria-label="Remplir ${esc(f.titre)}"${d?` title="${esc(d)}"`:''}><span class="fs-hd" aria-hidden="true"></span><span class="fs-em" aria-hidden="true">${esc(formEmoji(f))}</span><span class="fs-ln" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="fs-go" aria-hidden="true">${ICON.pen}Remplir</span><span class="sr">${esc(f.titre)}</span></button><span class="fs-t">${esc(f.titre)}${favBtn('f:'+f.id)}${guideBtn(f,'row')}</span></div>`;
+}
+function formSheetSec(titre,l){ if(!l.length) return ''; return `<section class="fsec"><h3 class="fs-h">${titre}<small>${l.length}</small></h3><div class="fs-grid">${l.map(formSheet).join('')}</div></section>`; }
+function formsByGroupHTML(){
+  return FORM_GROUPS.map(([g,nom,emo])=>{
     const l=formItems().filter(f=>formGroup(f)===g&&!f.sd);
     if(g==='med'&&!l.length&&!meds().length&&!isAdmin) return '';
-    if(g==='med'&&!l.length&&!meds().length) return homeSec('fg:'+g,emo,nom,'masqués : aucun médecin enregistré',`<li class="hempty">Les formulaires médicaux ne sont proposés que si des médecins sont enregistrés (Réglages › Équipe), ou si vous les activez un par un dans Administration › Formulaires et modèles.</li>`);
-    const body=l.length?l.map(homeFormRow).join(''):`<li class="hempty">Aucun formulaire pour l’instant.${isAdmin?' Créez-en un avec « Créer un formulaire » et choisissez la rubrique « '+esc(nom)+' ».':''}</li>`;
-    return homeSec('fg:'+g,emo,nom,l.length?`${l.length} formulaire${l.length>1?'s':''}`:'aucun formulaire pour l’instant',body,g==='mixte'?' main':'');
-  }).join('')}</div>`;
+    const h=`<h3 class="fs-h"><span class="fs-he" aria-hidden="true">${emo}</span>${esc(nom)}<small>${l.length}</small></h3>`;
+    if(g==='med'&&!l.length&&!meds().length) return `<section class="fsec">${h}<p class="hint">Masqués : les formulaires médicaux ne sont proposés que si des médecins sont enregistrés (Réglages › Équipe), ou si vous les activez un par un dans Administration › Formulaires et modèles.</p></section>`;
+    if(!l.length) return isAdmin?`<section class="fsec">${h}<p class="hint">Aucun formulaire pour l’instant. Créez-en un avec « Créer un formulaire » et choisissez la rubrique « ${esc(nom)} ».</p></section>`:'';
+    return `<section class="fsec">${h}<div class="fs-grid">${l.map(formSheet).join('')}</div></section>`;
+  }).join('');
 }
 
 /* ======================================================================
