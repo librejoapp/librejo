@@ -1196,7 +1196,7 @@ function renderDocs(){
     if(d.kind==='kit') return `<tr><td class="col-icon"><span class="ico navy" role="img" aria-label="Kit">KIT</span></td>
       <td class="t"><a href="#" data-filter="kits">${hl(d.titre,ts)}</a><span class="badge accent">Kit</span><span class="desc">${hl(excerpt(d.description||kitDocs(d).map(x=>x.titre).join(', '),ts),ts)}</span></td>
       <td class="num"></td><td class="num"></td>
-      <td><div class="act"><button class="lbtn" data-kprint="${esc(d.id)}" title="Imprimer tous les documents du kit" aria-label="Imprimer le kit ${esc(d.titre)}">${ICON.print}Imprimer</button><button class="lbtn" data-ksend="${esc(d.id)}" title="Envoyer tous les documents du kit" aria-label="Envoyer le kit ${esc(d.titre)}">${ICON.mail}Envoyer</button></div></td></tr>`;
+      <td><div class="act"><button class="lbtn ico" data-kprint="${esc(d.id)}" title="Imprimer tous les documents du kit" aria-label="Imprimer le kit ${esc(d.titre)}">${ICON.print}</button><button class="lbtn ico" data-ksend="${esc(d.id)}" title="Envoyer tous les documents du kit" aria-label="Envoyer le kit ${esc(d.titre)}">${ICON.mail}</button></div></td></tr>`;
     const [k,lab]=kind(d.ext), href=hrefOf(d.chemin);
     return `<tr data-row="${esc(d.chemin)}"><td class="col-actions">${thumbHtml(d,'thumb')}</td>
       <td class="t"><a href="${href}" target="_blank" rel="noopener">${hl(d.titre,ts)}</a>${d.modele?'<span class="badge accent">Modèle à remplir</span>':''}${stBadge(d)}${isAdmin?relBadge(d):''}${favBtn('d:'+d.id)}${isAdmin&&d.epingle?' <span title="Épinglé en accueil">★</span>':''}
@@ -1208,12 +1208,15 @@ function renderDocs(){
       <td class="num">${docDate(d.date)}</td>
       <td><div class="act">
         ${d.modele?`<button class="lbtn" data-fillword="${esc(d.id)}" title="Remplir ce modèle">${ICON.pen}Remplir</button>`:''}
-        ${printable(d)?`<button class="lbtn" data-print="${esc(d.chemin)}" aria-label="Imprimer ${esc(d.titre)}">${ICON.print}Imprimer</button>`:''}
-        <button class="lbtn" data-send="${esc(d.chemin)}" aria-label="Envoyer ${esc(d.titre)} par mail">${ICON.mail}Envoyer</button>
+        ${printable(d)?`<button class="lbtn ico" title="Imprimer" data-print="${esc(d.chemin)}" aria-label="Imprimer ${esc(d.titre)}">${ICON.print}</button>`:''}
+        <button class="lbtn ico" title="Envoyer par mail" data-send="${esc(d.chemin)}" aria-label="Envoyer ${esc(d.titre)} par mail">${ICON.mail}</button>
         <a class="iconbtn" href="${href}" target="_blank" rel="noopener" title="Ouvrir" aria-label="Ouvrir ${esc(d.titre)}">${ICON.open}</a>
         <button class="lbtn more" data-more="${esc(d.chemin)}" title="${isAdmin?'Modifier, nouvelle version, archiver…':'Plus d’actions'}" aria-label="${isAdmin?'Gérer':'Plus d’actions pour'} ${esc(d.titre)}" aria-haspopup="menu">${svg('<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>')}${isAdmin?'Gérer':'Plus'}</button>
       </div></td></tr>`; };
-  const rows=list.map(rowOf).join(''), home=!ts.length&&filter==='recent';
+  /* « Tous les documents » : rangés par catégorie, dans l'ordre du menu (sinon c'est une longue liste en vrac) */
+  const grp=!ts.length&&filter==='all', groups=grp?[...cats().map(c=>[c,list.filter(d=>!d.kind&&d.categorie===c.id)]),[{id:'',nom:'Sans catégorie'},list.filter(d=>!d.kind&&!DATA.categories.some(c=>c.id===d.categorie))]].filter(([,L])=>L.length):[];
+  const catHead=c=>`<span class="cs-ic" aria-hidden="true">${c.id?catIcon(c):'📄'}</span><span>${esc(c.nom)}</span>`;
+  const rows=grp?groups.map(([c,L])=>`<tr class="catrow" style="${c.id?catColVars(c.id):''}"><th colspan="5" scope="rowgroup">${catHead(c)}<small>${L.length}</small></th></tr>`+L.map(rowOf).join('')).join('')+list.filter(x=>x.kind).map(rowOf).join(''):list.map(rowOf).join(''), home=!ts.length&&filter==='recent';
   const pt=$('#pagetitle'); if(pt&&tab==='docs'){ pt.hidden=home; pt.textContent='Documents'; }
   if(home) setTimeout(neige,600);
   p.innerHTML=`${home?homeHead():''}
@@ -1229,7 +1232,7 @@ function renderDocs(){
       <div class="listhead"><h2 class="sec">${title}</h2>${ts.length?`<label class="check srch-txt"><input type="checkbox" id="qtxt" ${TXT_ON?'checked':''}> 📄 Chercher aussi dans le texte des documents <small>(plus lent)</small></label>`:''}${filter!=='kits'||ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
       ${bigCat?`<p class="bigcat">📂 <span><b>${docs().filter(d=>d.categorie===filter&&!d.sous).length} documents en vrac dans cette catégorie.</b> Au-delà d’une vingtaine, l’équipe doit beaucoup faire défiler : des sous-dossiers (2 à 4 suffisent) la rendent plus facile à parcourir. Bouton « Nouveau sous-dossier » ci-dessous, puis « Gérer » sur chaque document pour le ranger.</span></p>`:''}
       ${!ts.length&&filter!=='recent'&&filter!=='kits'&&isAdmin?(filter.includes('/')?`<div class="row"><button class="ghost danger" data-a="delsous">Supprimer le sous-dossier</button></div>`:`<div class="row"><button class="ghost" data-a="addsous">${ICON.plus}Nouveau sous-dossier</button><button class="ghost" data-a="renamecat">Renommer la catégorie</button><button class="ghost" data-a="emojicat">Changer l’emoji</button><button class="ghost danger" data-a="delcat">Supprimer la catégorie</button></div>`):''}
-      ${!ts.length&&filter==='kits'?renderKits():view==='vignettes'&&list.some(x=>!x.kind)?`<div class="grid">${list.filter(x=>!x.kind).map(d=>gridCard(d,ts,showCat)).join('')}</div>${list.some(x=>x.kind)?`<div class="tablebox mt-m"><table class="docs"><tbody>${list.filter(x=>x.kind).map(rowOf).join('')}</tbody></table></div>`:''}`:`<div class="tablebox">${list.length?`<table class="docs"><thead><tr><th scope="col"><span class="sr">Type</span></th>${th('titre','Document')}${th('version','Version')}${th('date','Date')}<th class="right" scope="col">Actions</th></tr></thead><tbody>${rows}</tbody></table>`
+      ${!ts.length&&filter==='kits'?renderKits():view==='vignettes'&&list.some(x=>!x.kind)?(grp?groups.map(([c,L])=>`<h3 class="catsec" style="${c.id?catColVars(c.id):''}">${catHead(c)}<small>${L.length}</small></h3><div class="grid">${L.map(d=>gridCard(d,ts,false)).join('')}</div>`).join(''):`<div class="grid">${list.filter(x=>!x.kind).map(d=>gridCard(d,ts,showCat)).join('')}</div>`)+`${list.some(x=>x.kind)?`<div class="tablebox mt-m"><table class="docs"><tbody>${list.filter(x=>x.kind).map(rowOf).join('')}</tbody></table></div>`:''}`:`<div class="tablebox">${list.length?`<table class="docs"><thead><tr><th scope="col"><span class="sr">Type</span></th>${th('titre','Document')}${th('version','Version')}${th('date','Date')}<th class="right" scope="col">Actions</th></tr></thead><tbody>${rows}</tbody></table>`
         :(ts.length?illu('search','Rien trouvé pour cette recherche','Essayez un autre mot, ou moins de mots. La recherche regarde aussi les descriptions et les mots-clés.')
           :DATA.documents.length?illu('shelf','Rien ici pour l’instant',isAdmin?'Ajoutez un document avec le bouton « Ajouter un document », ou glissez un fichier sur la page.':'Les documents de cette catégorie apparaîtront ici.')
           :illu('shelf','Votre bibliothèque est encore vide',isAdmin?'Commencez par « Ajouter un document ».':'Un admin peut ajouter les premiers documents (bouton « Accès admin »).'))}</div>`}
@@ -3231,7 +3234,7 @@ function tileOf(t,x,pin){
   if(t==='f'){ ico=`<span class="te" aria-hidden="true">${esc(formEmoji(x))}</span>`; title=`<a href="#" data-fill="${esc(x.id)}">${esc(x.titre)}</a>`; sub='Formulaire'; btns=`<button class="lbtn" data-fill="${esc(x.id)}">${ICON.pen}Remplir</button>`; }
   else if(t==='k'){ ico='<span class="badge accent m-0">Kit</span> '; title=esc(x.titre); sub=`${kitDocs(x).length} documents`; btns=`<button class="lbtn" data-kprint="${esc(x.id)}" aria-label="Imprimer le kit ${esc(x.titre)}">${ICON.print}Tout imprimer</button><button class="lbtn" data-ksend="${esc(x.id)}" aria-label="Envoyer le kit ${esc(x.titre)}">${ICON.mail}Tout envoyer</button>`; }
   else { const href=isLink(x)?esc(safeHref(x.url)||'#'):hrefOf(x.chemin); title=`<a href="${href}" target="_blank" rel="noopener">${esc(x.titre)}</a>`; sub=catName(x.categorie);
-    btns=`${x.modele?`<button class="lbtn" data-fillword="${esc(x.id)}">${ICON.pen}Remplir</button>`:''}${!isLink(x)&&printable(x)?`<button class="lbtn" data-print="${esc(x.chemin)}" aria-label="Imprimer ${esc(x.titre)}">${ICON.print}Imprimer</button>`:''}<button class="lbtn" ${isLink(x)?`data-lsend="${esc(x.id)}"`:`data-send="${esc(x.chemin)}"`} aria-label="Envoyer ${esc(x.titre)}">${ICON.mail}Envoyer</button>`; }
+    btns=`${x.modele?`<button class="lbtn" data-fillword="${esc(x.id)}">${ICON.pen}Remplir</button>`:''}${!isLink(x)&&printable(x)?`<button class="lbtn ico" title="Imprimer" data-print="${esc(x.chemin)}" aria-label="Imprimer ${esc(x.titre)}">${ICON.print}</button>`:''}<button class="lbtn ico" title="Envoyer par mail" ${isLink(x)?`data-lsend="${esc(x.id)}"`:`data-send="${esc(x.chemin)}"`} aria-label="Envoyer ${esc(x.titre)}">${ICON.mail}</button>`; }
   return `<div class="fcard tile t3${pin?' pinned':''}">${mark}<b class="tt">${ico}${title}${fav}</b><span class="ts">${esc(sub)}</span><div class="row gap-s push">${btns}</div></div>`;
 }
 function tilesSec(key,title,list,empty,max){
@@ -3258,7 +3261,7 @@ function renderPinned(){
     formItems().filter(f=>!has.has(f.id)).sort((a,b)=>rank(a)-rank(b)).slice(0,6-order.length).forEach(f=>order.push(['f',f])); }
   if(!order.length) return '';
   const tile=(title,sub,btns,mark,th,href,fav)=>`<div class="fcard tile">${th||''}${mark}<b>${href?`<a class="gtitle" href="${href}" target="_blank" rel="noopener">${esc(title)}</a>`:esc(title)}${fav?favBtn(fav):''}</b>${sub?`<span>${esc(sub)}</span>`:''}<div class="row gap-s push">${btns}</div></div>`;
-  const F=f=>tile(f.titre,'Formulaire',`<button class="lbtn" data-fill="${esc(f.id)}">${ICON.pen}Remplir</button>`,'',`<span class="tile-emoji" aria-hidden="true">${esc(formEmoji(f))}</span>`,'','f:'+f.id), K=k=>tile(k.titre,`Kit · ${kitDocs(k).length} documents`,`<button class="lbtn" data-kprint="${esc(k.id)}" aria-label="Imprimer le kit ${esc(k.titre)}">${ICON.print}Tout imprimer</button><button class="lbtn" data-ksend="${esc(k.id)}" aria-label="Envoyer le kit ${esc(k.titre)}">${ICON.mail}Tout envoyer</button>`,'<span class="badge accent m-0 self-start">Kit</span>'), D=d=>tile(d.titre,catName(d.categorie),`${d.modele?`<button class="lbtn" data-fillword="${esc(d.id)}">${ICON.pen}Remplir</button>`:''}${printable(d)?`<button class="lbtn" data-print="${esc(d.chemin)}" aria-label="Imprimer ${esc(d.titre)}">${ICON.print}Imprimer</button>`:''}<button class="lbtn" ${isLink(d)?`data-lsend="${esc(d.id)}"`:`data-send="${esc(d.chemin)}"`} aria-label="Envoyer ${esc(d.titre)}">${ICON.mail}Envoyer</button><a class="iconbtn" href="${isLink(d)?esc(d.url):hrefOf(d.chemin)}" target="_blank" rel="noopener" title="Ouvrir" aria-label="Ouvrir ${esc(d.titre)}">${ICON.open}</a>`,'',thumbSrc(d)?`<img class="tthumb" src="${thumbSrc(d)}" alt="" loading="lazy" data-err="remove">`:'',isLink(d)?esc(d.url):hrefOf(d.chemin),'d:'+d.id);
+  const F=f=>tile(f.titre,'Formulaire',`<button class="lbtn" data-fill="${esc(f.id)}">${ICON.pen}Remplir</button>`,'',`<span class="tile-emoji" aria-hidden="true">${esc(formEmoji(f))}</span>`,'','f:'+f.id), K=k=>tile(k.titre,`Kit · ${kitDocs(k).length} documents`,`<button class="lbtn" data-kprint="${esc(k.id)}" aria-label="Imprimer le kit ${esc(k.titre)}">${ICON.print}Tout imprimer</button><button class="lbtn" data-ksend="${esc(k.id)}" aria-label="Envoyer le kit ${esc(k.titre)}">${ICON.mail}Tout envoyer</button>`,'<span class="badge accent m-0 self-start">Kit</span>'), D=d=>tile(d.titre,catName(d.categorie),`${d.modele?`<button class="lbtn" data-fillword="${esc(d.id)}">${ICON.pen}Remplir</button>`:''}${printable(d)?`<button class="lbtn ico" title="Imprimer" data-print="${esc(d.chemin)}" aria-label="Imprimer ${esc(d.titre)}">${ICON.print}</button>`:''}<button class="lbtn ico" title="Envoyer par mail" ${isLink(d)?`data-lsend="${esc(d.id)}"`:`data-send="${esc(d.chemin)}"`} aria-label="Envoyer ${esc(d.titre)}">${ICON.mail}</button><a class="iconbtn" href="${isLink(d)?esc(d.url):hrefOf(d.chemin)}" target="_blank" rel="noopener" title="Ouvrir" aria-label="Ouvrir ${esc(d.titre)}">${ICON.open}</a>`,'',thumbSrc(d)?`<img class="tthumb" src="${thumbSrc(d)}" alt="" loading="lazy" data-err="remove">`:'',isLink(d)?esc(d.url):hrefOf(d.chemin),'d:'+d.id);
   return `<h2 class="lab">Les plus utilisés</h2>
   <div class="cards narrow">
     ${order.map(([t,x],i)=>{ const h=t==='f'?F(x):t==='k'?K(x):D(x); if(i>=nPin) return h;
@@ -4080,8 +4083,8 @@ function gridCard(d,ts,showCat){
     <div class="gbody"><b><a class="gtitle" href="${href}" target="_blank" rel="noopener">${hl(d.titre,ts)}</a>${favBtn('d:'+d.id)}</b>${stBadge(d)}${d.modele?'<span class="badge accent m-0">Modèle à remplir</span>':''}<small>${showCat?esc(catName(d.categorie))+' · ':''}${d.version?'v'+esc(d.version)+' · ':''}${docDate(d.date)}</small>${TXT_ON&&ts.length&&txOf(d)&&ts.some(t=>txOf(d).includes(t))?`<span class="desc txhit">📄 « ${hl(excerpt(txRaw(d),ts,110),ts)} »</span>`:''}</div>
     <div class="gact">
       ${d.modele?`<button class="lbtn" data-fillword="${esc(d.id)}">${ICON.pen}Remplir</button>`:''}
-      ${printable(d)?`<button class="lbtn" data-print="${esc(d.chemin)}" aria-label="Imprimer ${esc(d.titre)}">${ICON.print}Imprimer</button>`:''}
-      <button class="lbtn" data-send="${esc(d.chemin)}" aria-label="Envoyer ${esc(d.titre)} par mail">${ICON.mail}Envoyer</button>
+      ${printable(d)?`<button class="lbtn ico" title="Imprimer" data-print="${esc(d.chemin)}" aria-label="Imprimer ${esc(d.titre)}">${ICON.print}</button>`:''}
+      <button class="lbtn ico" title="Envoyer par mail" data-send="${esc(d.chemin)}" aria-label="Envoyer ${esc(d.titre)} par mail">${ICON.mail}</button>
       <button class="iconbtn" data-more="${esc(d.chemin)}" title="Plus d'actions" aria-label="Plus d'actions pour ${esc(d.titre)}" aria-haspopup="menu">${svg('<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>')}</button>
     </div></div>`;
 }
@@ -6197,7 +6200,7 @@ function linkRow(d,ts,showCat){
     <td class="num"></td><td class="num">${docDate(d.date)}</td>
     <td><div class="act">
       <a class="iconbtn" href="${u}" target="_blank" rel="noopener" title="Ouvrir le lien" aria-label="Ouvrir ${esc(d.titre)}">${ICON.open}</a>
-      <button class="lbtn" data-lsend="${esc(d.id)}" aria-label="Envoyer le lien ${esc(d.titre)} par mail">${ICON.mail}Envoyer</button>
+      <button class="lbtn ico" title="Envoyer par mail" data-lsend="${esc(d.id)}" aria-label="Envoyer le lien ${esc(d.titre)} par mail">${ICON.mail}</button>
       <button class="lbtn more" data-lmore="${esc(d.id)}" title="${isAdmin?'Modifier, archiver…':'Plus d’actions'}" aria-label="${isAdmin?'Gérer':'Plus d’actions pour'} ${esc(d.titre)}" aria-haspopup="menu">${DOTS}${isAdmin?'Gérer':'Plus'}</button>
     </div></td></tr>`;
 }
@@ -6208,7 +6211,7 @@ function linkCard(d,ts,showCat){
     <div class="gbody"><b><a class="gtitle" href="${u}" target="_blank" rel="noopener">${hl(d.titre,ts)}</a></b><span class="badge m-0 self-start">Lien web</span><small>${showCat?esc(catName(d.categorie))+' · ':''}${docDate(d.date)}</small></div>
     <div class="gact">
       <a class="iconbtn" href="${u}" target="_blank" rel="noopener" title="Ouvrir le lien" aria-label="Ouvrir ${esc(d.titre)}">${ICON.open}</a>
-      <button class="lbtn" data-lsend="${esc(d.id)}" aria-label="Envoyer le lien ${esc(d.titre)} par mail">${ICON.mail}Envoyer</button>
+      <button class="lbtn ico" title="Envoyer par mail" data-lsend="${esc(d.id)}" aria-label="Envoyer le lien ${esc(d.titre)} par mail">${ICON.mail}</button>
       <button class="iconbtn" data-lmore="${esc(d.id)}" title="Plus d'actions" aria-label="Plus d'actions pour ${esc(d.titre)}" aria-haspopup="menu">${DOTS}</button>
     </div></div>`;
 }
@@ -8474,7 +8477,7 @@ function renderFavs(){
   if(!L.length) return '';
   return `<h2 class="lab">⭐ Mes favoris <small class="hint">(sur ce poste)</small></h2><div class="cards narrow">${L.map(({k,t,it})=>t==='f'
     ?`<div class="fcard tile"><span class="tile-emoji" aria-hidden="true">${esc(formEmoji(it))}</span><b>${esc(it.titre)}${favBtn(k)}</b><span>Formulaire</span><div class="row gap-s push"><button class="lbtn" data-fill="${esc(it.id)}">${ICON.pen}Remplir</button></div></div>`
-    :`<div class="fcard tile"><b><a href="${isLink(it)?esc(it.url):hrefOf(it.chemin)}" target="_blank" rel="noopener">${esc(it.titre)}</a>${favBtn(k)}</b><span>${esc(catName(it.categorie))}</span><div class="row gap-s push">${!isLink(it)&&printable(it)?`<button class="lbtn" data-print="${esc(it.chemin)}">${ICON.print}Imprimer</button>`:''}${!isLink(it)?`<button class="lbtn" data-send="${esc(it.chemin)}">${ICON.mail}Envoyer</button>`:''}</div></div>`).join('')}</div>`;
+    :`<div class="fcard tile"><b><a href="${isLink(it)?esc(it.url):hrefOf(it.chemin)}" target="_blank" rel="noopener">${esc(it.titre)}</a>${favBtn(k)}</b><span>${esc(catName(it.categorie))}</span><div class="row gap-s push">${!isLink(it)&&printable(it)?`<button class="lbtn ico" title="Imprimer" data-print="${esc(it.chemin)}">${ICON.print}</button>`:''}${!isLink(it)?`<button class="lbtn ico" title="Envoyer par mail" data-send="${esc(it.chemin)}">${ICON.mail}</button>`:''}</div></div>`).join('')}</div>`;
 }
 /* ---------- Inventaire (admin) : tous les documents, liens et formulaires, avec version et dates ---------- */
 function invRows(){

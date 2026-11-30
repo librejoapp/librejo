@@ -631,6 +631,25 @@ nav.top.glide-on .navglide{transition:transform .28s cubic-bezier(.2,.8,.3,1),wi
 .chip{transition:background-color .2s ease,color .2s ease,border-color .2s ease,transform .15s ease}
 .chip[aria-pressed="true"]{animation:chipIn .25s cubic-bezier(.2,.8,.3,1)}
 @keyframes chipIn{from{transform:scale(.94)}}
+/* Documents rangés par catégorie */
+.catsec{display:flex;align-items:center;gap:10px;margin:22px 0 12px;padding:0 0 8px;border-bottom:2px solid var(--cc,var(--line));font-size:var(--fs-5);color:var(--navy)}
+.catsec:first-of-type{margin-top:6px}
+.catsec small,.catrow small{margin-left:4px;font-size:var(--fs-2);font-weight:700;color:var(--text-3);background:var(--surface-2);border-radius:999px;padding:1px 9px}
+.catsec .cs-ic,.catrow .cs-ic{display:inline-grid;place-items:center;width:24px;font-size:18px}
+.catsec .cfold,.catrow .cfold{transform:scale(1.15)}
+table.docs tr.catrow th{padding:16px 12px 8px;text-align:left;font-size:var(--fs-4);color:var(--navy);background:var(--surface);border-bottom:2px solid var(--cc,var(--line))}
+table.docs tr.catrow th>span{vertical-align:middle;margin-right:6px}
+/* Vignettes : 4 par ligne ; au survol, la page s'approche */
+#p-docs .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1100px){#p-docs .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){#p-docs .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.gcard{transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
+.gcard:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(23,48,47,.16)}
+.gthumb img{transition:transform .45s cubic-bezier(.2,.7,.3,1);transform-origin:50% 0}
+.gcard:hover .gthumb img{transform:scale(1.18)}
+/* Imprimer / Envoyer : icône seule (le nom s'affiche au survol) */
+.lbtn.ico{width:36px;min-width:36px;padding:0;justify-content:center}
+.lbtn.ico svg{width:17px;height:17px}
 /* ---------- Petites animations (même famille : coche verte dessinée, ambre, canard ; tout s'arrête avec « réduire les animations ») */
 /* coche dessinée : cercle puis trait */
 svg.ckdraw{flex:none;width:18px;height:18px}
