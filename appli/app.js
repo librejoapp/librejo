@@ -1346,8 +1346,10 @@ function emlTip(){
   document.body.appendChild(t); setTimeout(()=>t.remove(),30000);
 }
 const FROM_KEY='docubus-expediteur';
-function senderPref(){ let v=''; try{ v=localStorage.getItem(FROM_KEY)||''; }catch(e){} return envoi.includes(v)?v:''; }
-function senderHTML(){ const v=senderPref(); return `<label class="row fromline"><span>Envoyer depuis <small>(à vérifier dans « De : » d’Outlook)</small></span><select class="in" data-from><option value="">Compte Outlook par défaut</option>${envoi.map(a=>`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(a)}</option>`).join('')}</select></label>`; }
+/* Choix « Envoyer depuis » retiré : Outlook ignore l'expéditeur d'un mail préparé (.eml) et prend son compte par défaut.
+   Proposer un choix qui n'est pas respecté trompait l'équipe : on change de compte dans Outlook, champ « De ». */
+function senderPref(){ return ''; }
+function senderHTML(){ return ''; }
 document.addEventListener('change',e=>{ if(e.target.matches&&e.target.matches('[data-from]')){ try{ localStorage.setItem(FROM_KEY,e.target.value); }catch(_){} } });
 async function mailCompose(m,opts={}){
   const mode=PAR.mail||'outlook';
@@ -1360,7 +1362,7 @@ async function mailCompose(m,opts={}){
     }
     const eml=await makeEml(m), emlName='Mail-'+fileSafe((m.subject||'message').replace(/^Librejo – /,'').replace(/[–—]/g,' ')).slice(0,60)+'.eml';
     downloadBlob(eml,emlName); mailCompose.lastEml=emlName;
-    toast(m.from?`Mail prêt. Dans Outlook, vérifiez « De : » ${m.from} (Outlook prend parfois le compte par défaut)`:'Mail prêt : cliquez dessus dans la barre de téléchargement','',{ms:m.from?8000:3000});
+    toast('Mail prêt : cliquez dessus dans la barre de téléchargement');
     setTimeout(emlTip,600);
     return 'outlook';
   }
