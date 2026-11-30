@@ -1214,19 +1214,7 @@ function renderDocs(){
       <div class="ab-txt"><b>Vous modifiez</b><span>Ajoutez, rangez ou modifiez. Astuce : vous pouvez aussi glisser des fichiers n’importe où sur cette page.</span></div>
       <div class="ab-acts"><button class="primary" data-a="adddocs">${ICON.plus}Ajouter un document</button><button class="secondary" data-a="addlink">${ICON.plus}Ajouter un lien</button><button class="secondary" data-a="addcat">${ICON.plus}Nouvelle catégorie</button>
       <details class="ab-more"><summary class="secondary">Outils</summary><div class="ab-menu">
-        <button data-a="hasprep"><b>🏅 Préparer l’évaluation HAS</b><small>Relier les documents aux critères du référentiel, voir ce qui manque</small></button>
-        <button data-a="dashboard"><b>📊 Tableau de bord</b><small>À surveiller, statistiques d’utilisation, documents les moins utilisés</small></button>
-        <button data-a="backup"><b>💾 Sauvegarde</b><small>Télécharger une sauvegarde complète, ou en restaurer une</small></button>
-        <button data-a="journal"><b>📜 Journal des modifications</b><small>Qui a ajouté, modifié ou archivé quoi, et quand</small></button>
-        <button data-a="archives"><b>🗄️ Archives</b><small>Anciennes versions et documents retirés : consulter, comparer, restaurer</small></button>
-        <button data-a="dico"><b>📖 Dictionnaire du correcteur</b><small>Mots que le correcteur ne doit pas souligner : jargon, noms de dispositifs</small></button>
-        <button data-a="txsetup"><b>🔎 Recherche dans le texte</b><small>Préparer la recherche dans le contenu des documents</small></button>
-        <button data-a="compare"><b>Comparer deux documents</b><small>Deux versions dans le dossier ? Côte à côte, différences encadrées, puis choisir laquelle garder</small></button>
-        <button data-a="inventaire"><b>Exporter l’inventaire</b><small>Tous les documents et formulaires, avec version et dates (tableur ou PDF)</small></button>
-        <button data-a="wizard"><b>Assistant de démarrage</b><small>Revoir la structure, l’équipe, les catégories, les modèles, le mail</small></button>
-        <button data-a="checks"><b>Vérifications du poste</b><small>Navigateur, autorisation, dossier synchronisé : tester, expliquer, copier pour l’informatique</small></button>
-        <button data-a="rescan"><b>Actualiser depuis le dossier</b><small>Si des fichiers ont été ajoutés ou déplacés directement dans le dossier</small></button>
-        ${DATA.documents.some(needThumb)?`<button data-a="thumbs"><b>Créer les miniatures</b><small>Pour les documents qui n’ont pas encore d’image</small></button>`:`<button data-a="rethumbs"><b>Refaire les miniatures</b><small>Si les images des documents ne correspondent plus</small></button>`}
+        ${abMenu()}
       </div></details></div></div>`:''}
     ${isAdmin&&CF_COPIES.length?cfNoticeHTML():''}
     ${home?startHTML()+renderNews()+renderHomeTiles():''}
@@ -1250,6 +1238,13 @@ function srchReveal(p,on){ if(query===SR_Q) return; SR_Q=query; const now=Date.n
   if(!on||!calm) return; clearTimeout(SR_T); p.classList.remove('cascade');
   p.querySelectorAll('[data-row],.gcard').forEach((r,i)=>{ if(i<14) r.style.setProperty('--i',i); }); void p.offsetWidth; p.classList.add('cascade');
   SR_T=setTimeout(()=>p.classList.remove('cascade'),1100); }
+/* Menu « Outils » de l'administration : trois groupes, une icône par ligne, une description courte sur une ligne */
+function abMenu(){
+  const it=(a,ic,t,d)=>`<button data-a="${a}"><span class="abi" aria-hidden="true">${ic}</span><span class="abt"><b>${t}</b><small>${d}</small></span></button>`;
+  const th=DATA.documents.some(needThumb)?it('thumbs','🖼️','Créer les miniatures','Pour les documents sans image'):it('rethumbs','🖼️','Refaire les miniatures','Si les images ne correspondent plus');
+  return `<div class="ab-grp"><h4>Qualité et suivi</h4>${it('hasprep','🏅','Évaluation HAS','Relier documents et critères')}${it('dashboard','📊','Tableau de bord','À surveiller, statistiques')}${it('inventaire','📋','Exporter l’inventaire','Liste complète, tableur ou PDF')}${it('compare','🔀','Comparer deux documents','Deux versions, laquelle garder')}</div>
+    <div class="ab-grp"><h4>Historique et sécurité</h4>${it('backup','💾','Sauvegarde','Télécharger ou restaurer')}${it('journal','📜','Journal des modifications','Qui a fait quoi, et quand')}${it('archives','🗄️','Archives','Anciennes versions, restaurer')}</div>
+    <div class="ab-grp"><h4>Entretien</h4>${it('rescan','🔄','Actualiser depuis le dossier','Fichiers ajoutés à la main')}${th}${it('txsetup','🔎','Recherche dans le texte','Chercher dans le contenu')}${it('dico','📖','Dictionnaire du correcteur','Jargon, noms de dispositifs')}${it('checks','🩺','Vérifications du poste','Tester, copier pour l’informatique')}${it('wizard','🧭','Assistant de démarrage','Structure, équipe, catégories')}</div>`; }
 /* Menu latéral : catégories */
 const FOLDER='<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>';
 function renderSide(){

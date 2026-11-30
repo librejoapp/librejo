@@ -1551,11 +1551,18 @@ table.docs img.thumb{transition:transform .15s ease,box-shadow .15s ease;transfo
 .ab-more summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .ab-more summary::-webkit-details-marker{display:none}
 .ab-more summary::after{content:"▾";font-size:var(--fs-1)}
-.ab-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:300px;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-md);box-shadow:var(--shadow-raised);padding:6px}
-.ab-menu button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:9px 10px;font:inherit;cursor:pointer;color:var(--text)}
-.ab-menu button:hover{background:var(--accent-soft)}
-.ab-menu b{color:var(--navy);font-size:var(--fs-3)}
-.ab-menu small{display:block;color:var(--text-muted);font-size:var(--fs-1);margin-top:2px}
+.ab-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:min(640px,calc(100vw - var(--sbw) - 60px));background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-md);box-shadow:var(--shadow-raised);padding:10px 8px;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;animation:lj-in .18s ease-out}
+.ab-grp{display:flex;flex-direction:column;gap:1px}
+.ab-grp:last-child{grid-column:2;grid-row:1 / span 2}
+.ab-grp h4{margin:4px 10px 4px;font-size:var(--fs-1);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+.ab-grp+.ab-grp:not(:last-child){margin-top:6px}
+.ab-menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;color:var(--text);min-height:0}
+.ab-menu button:hover,.ab-menu button:focus-visible{background:var(--accent-soft)}
+.ab-menu .abi{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--surface-2);font-size:16px;line-height:1}
+.ab-menu .abt{min-width:0;display:flex;flex-direction:column}
+.ab-menu b{color:var(--navy);font-size:var(--fs-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ab-menu small{display:block;color:var(--text-muted);font-size:var(--fs-1);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:900px){.ab-menu{grid-template-columns:1fr}.ab-grp:last-child{grid-column:auto;grid-row:auto}}
 /* Ajouter des documents */
 .ad-drop{min-height:150px}
 .ad-drop.compact{min-height:0;padding:10px;flex-direction:row;gap:8px}
