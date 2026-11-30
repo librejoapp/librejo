@@ -3329,7 +3329,6 @@ function renderConges(){
   const p=$('#p-forms'), m2=new Date(CG.y,CG.m+1,1);
   p.innerHTML=`<button class="backlink" data-back>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button>
     <h2 class="sec"><span class="temoji" aria-hidden="true">🏖️</span>Demande de congés</h2>
-    <div class="privacy"><span class="pemo" aria-hidden="true">🔒</span><span>Rien n’est enregistré : la demande n’existe que dans le PDF que vous imprimez ou envoyez.</span></div>
     <div class="cg-wrap">
       <div class="card top cg-cal">
         <div class="field"><span>Je pose</span><div class="choice">${CG_TYPES.map(([t,l,c])=>`<button type="button" class="chip cg-type" data-cgt="${t}" aria-pressed="${CG.type===t}" style="--c:${c}"><span class="cg-dot"></span>${esc(l)}</button>`).join('')}</div></div>
@@ -3693,7 +3692,6 @@ async function renderPdfFill(){
   const Z=znSort(d.zones), ask=Z.filter(z=>!z.t.startsWith('auto:')), V=ZF.V, miss=z=>ZF.err&&z.requis&&!znVal(z,V);
   p.innerHTML=`<button class="backlink" data-back>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button>
     <h2 class="sec"><span class="temoji" aria-hidden="true">🖊️</span>${esc(d.titre)}</h2>
-    <div class="privacy"><span class="pemo" aria-hidden="true">🔒</span><span>Rien n’est enregistré : ce que vous tapez ne va que dans le PDF que vous imprimez ou envoyez.</span></div>
     ${isAdmin&&d.zonesSig&&d.zonesSig!==txSig(d)?`<div class="cz-warn">Le PDF a changé depuis que les zones ont été posées : vérifiez qu’elles tombent toujours au bon endroit. <button class="secondary sm" data-znedit>Revoir les zones</button></div>`:''}
     <div class="zn-fill"><div class="card top zn-form">
         ${ask.map(z=>z.t==='case'?`<label class="zn-ck"><input type="checkbox" data-zf="${esc(z.id)}" ${V[z.id]?'checked':''}> ${esc(z.label)}</label>`
@@ -5469,7 +5467,6 @@ function renderCmi(){
   p.innerHTML=`<button class="backlink" data-cback>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button>
     <h2 class="sec"><span class="temoji" aria-hidden="true">🩺</span>Certificat médical initial</h2>
     <p class="hint">Personne majeure victime de violences. Structure inspirée du modèle du Conseil national de l'Ordre des médecins : décrire sans interpréter, ne pas se prononcer sur la réalité des faits ni sur l'auteur.</p>
-    <div class="privacy"><span class="pemo" aria-hidden="true">🔒</span><span>Rien n'est enregistré, photos comprises. Le formulaire s'efface à la fin, ou si vous fermez la page.</span></div>
     ${age!==null&&age<18?`<div class="notice w-form" role="alert"><b>Personne mineure (${age} ans).</b> Ce certificat est prévu pour une personne majeure. Pour un mineur, utilisez la procédure de signalement (modèle de l'Ordre et cellule départementale, CRIP).</div>`:''}
     <div class="card top w-form"><h3>Examen</h3>
       <div class="fieldgrid">
