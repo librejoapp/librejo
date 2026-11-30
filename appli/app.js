@@ -52,7 +52,7 @@ const CK_SVG='<svg class="ckdraw" viewBox="0 0 24 24" aria-hidden="true"><circle
 function toast(msg,kind,o){ const t=$('#toast'); o=o||{}; kind=kind||(TOAST_ERR.test(msg)?'err':TOAST_OK.test(msg)?'ok':'');
   t.className='toast'+(kind?' '+kind:'')+(kind==='ok'?' ck-on':'')+(o.annuler?' undo':'');
   t.innerHTML=(kind==='ok'?CK_SVG:'')+`<span class="tmsg">${esc(msg)}</span>`+(o.annuler?'<button type="button" class="tundo">Annuler</button><i class="tbar" aria-hidden="true"></i>':'');
-  t.hidden=false; clearTimeout(toast._t); const ms=o.annuler?5000:3000; toast._t=setTimeout(()=>t.hidden=true,ms);
+  t.hidden=false; clearTimeout(toast._t); const ms=o.ms||(o.annuler?5000:3000); toast._t=setTimeout(()=>t.hidden=true,ms);
   if(o.annuler){ t.querySelector('.tbar').style.animationDuration=ms+'ms'; t.querySelector('.tundo').onclick=()=>{ clearTimeout(toast._t); t.hidden=true; o.annuler(); toast('Annulé : tout est revenu','ok'); }; } }
 const pad=n=>String(n).padStart(2,'0');
 const BLANK='………………'; // case laissée vide sur le PDF, à compléter à la main
@@ -1347,7 +1347,7 @@ function emlTip(){
 }
 const FROM_KEY='docubus-expediteur';
 function senderPref(){ let v=''; try{ v=localStorage.getItem(FROM_KEY)||''; }catch(e){} return envoi.includes(v)?v:''; }
-function senderHTML(){ const v=senderPref(); return `<label class="row fromline"><span>Envoyer depuis</span><select class="in" data-from><option value="">Compte Outlook par défaut</option>${envoi.map(a=>`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(a)}</option>`).join('')}</select></label>`; }
+function senderHTML(){ const v=senderPref(); return `<label class="row fromline"><span>Envoyer depuis <small>(à vérifier dans « De : » d’Outlook)</small></span><select class="in" data-from><option value="">Compte Outlook par défaut</option>${envoi.map(a=>`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(a)}</option>`).join('')}</select></label>`; }
 document.addEventListener('change',e=>{ if(e.target.matches&&e.target.matches('[data-from]')){ try{ localStorage.setItem(FROM_KEY,e.target.value); }catch(_){} } });
 async function mailCompose(m,opts={}){
   const mode=PAR.mail||'outlook';
@@ -1360,7 +1360,7 @@ async function mailCompose(m,opts={}){
     }
     const eml=await makeEml(m), emlName='Mail-'+fileSafe((m.subject||'message').replace(/^Librejo – /,'').replace(/[–—]/g,' ')).slice(0,60)+'.eml';
     downloadBlob(eml,emlName); mailCompose.lastEml=emlName;
-    toast('Mail prêt : cliquez dessus dans la barre de téléchargement');
+    toast(m.from?`Mail prêt. Dans Outlook, vérifiez « De : » ${m.from} (Outlook prend parfois le compte par défaut)`:'Mail prêt : cliquez dessus dans la barre de téléchargement','',{ms:m.from?8000:3000});
     setTimeout(emlTip,600);
     return 'outlook';
   }

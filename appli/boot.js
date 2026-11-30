@@ -547,10 +547,10 @@ window.ljCmdText = function(edge, url){
 'set "PROFIL=%LOCALAPPDATA%\\'+dir+'"',
 'set "URL='+url+'"',
 'set "ICO=%LOCALAPPDATA%\\Librejo\\librejo.ico"',
-'start "" %EXE% --user-data-dir="%PROFIL%" --disable-extensions --no-first-run --no-default-browser-check --app="%URL%"',
+'start "" %EXE% --user-data-dir="%PROFIL%" --disable-extensions --start-maximized --no-first-run --no-default-browser-check --app="%URL%"',
 'if not exist "%LOCALAPPDATA%\\Librejo" mkdir "%LOCALAPPDATA%\\Librejo" >nul 2>&1',
 'curl.exe -s -f -o "%ICO%" "'+ico+'" >nul 2>&1',
-'powershell -NoProfile -ExecutionPolicy Bypass -Command "$k=\'\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\\'+$env:EXE+\'.exe\'; $e=(Get-ItemProperty (\'HKLM:\'+$k) -EA 0).\'(default)\'; if(-not $e){$e=(Get-ItemProperty (\'HKCU:\'+$k) -EA 0).\'(default)\'}; if(-not $e){exit 1}; $q=[char]34; $l=Join-Path ([Environment]::GetFolderPath(\'Desktop\')) \'Librejo.lnk\'; $s=(New-Object -ComObject WScript.Shell).CreateShortcut($l); $s.TargetPath=$e; $s.Arguments=\'--user-data-dir=\'+$q+$env:PROFIL+$q+\' --disable-extensions --no-first-run --no-default-browser-check --app=\'+$q+$env:URL+$q; if(Test-Path $env:ICO){$s.IconLocation=$env:ICO+\',0\'}; $s.Description=\'Librejo, sans extensions\'; $s.Save(); if(Test-Path $l){exit 0}else{exit 1}" >nul 2>&1',
+'powershell -NoProfile -ExecutionPolicy Bypass -Command "$k=\'\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\\'+$env:EXE+\'.exe\'; $e=(Get-ItemProperty (\'HKLM:\'+$k) -EA 0).\'(default)\'; if(-not $e){$e=(Get-ItemProperty (\'HKCU:\'+$k) -EA 0).\'(default)\'}; if(-not $e){exit 1}; $q=[char]34; $l=Join-Path ([Environment]::GetFolderPath(\'Desktop\')) \'Librejo.lnk\'; $s=(New-Object -ComObject WScript.Shell).CreateShortcut($l); $s.TargetPath=$e; $s.Arguments=\'--user-data-dir=\'+$q+$env:PROFIL+$q+\' --disable-extensions --start-maximized --no-first-run --no-default-browser-check --app=\'+$q+$env:URL+$q; if(Test-Path $env:ICO){$s.IconLocation=$env:ICO+\',0\'}; $s.Description=\'Librejo, sans extensions\'; $s.Save(); if(Test-Path $l){exit 0}else{exit 1}" >nul 2>&1',
 'if errorlevel 1 goto :eof',
 '(goto) 2>nul & del "%~f0"',
 ''].join('\r\n');
@@ -567,8 +567,8 @@ async function ljLanceur(){
    aucune extension. Partagé avec app.js (bouton « Installer Librejo sur ce poste », Vérifications du poste). */
 window.ljLanceurAide = function(){
   var url=encodeURI(decodeURI(location.origin+location.pathname))+'?lanceur';
-  var ed='"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe" --profile-directory="Librejo" --no-first-run --app="'+url+'"';
-  var ch='"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --profile-directory="Librejo" --no-first-run --app="'+url+'"';
+  var ed='"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe" --profile-directory="Librejo" --start-maximized --no-first-run --app="'+url+'"';
+  var ch='"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --profile-directory="Librejo" --start-maximized --no-first-run --app="'+url+'"';
   var row=function(t,l){ return '<p class="lj-cmdl"><b>'+t+'</b><code>'+esc(l)+'</code><button type="button" class="lj-btn lj-sec" data-ljcopy="'+esc(l)+'">Copier</button></p>'; };
   return '<details class="lj-aidel"><summary>Ça ne fonctionne pas ? Cliquez ici</summary>'
     +'<p><b>Windows affiche « Windows a protégé votre ordinateur »</b> : cliquez sur <b>Informations complémentaires</b>, puis sur <b>Exécuter quand même</b>. C’est le fichier que vous venez d’enregistrer, il ne fait qu’ouvrir Librejo.</p>'
