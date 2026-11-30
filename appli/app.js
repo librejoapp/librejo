@@ -2164,6 +2164,7 @@ function progOpen(o={}){
   const det=!!o.total; let shown=false, closed=false;
   const el=document.createElement('div'); el.className='lj-prog'; el.hidden=true;
   el.innerHTML=`<div class="pg-card"><div class="pg-dial${det?'':' ind'}" role="progressbar" aria-label="${esc(o.titre||'Progression')}" aria-valuemin="0" aria-valuemax="100"${det?' aria-valuenow="0"':''}>
+    <svg class="pg-books" viewBox="0 0 230 180" aria-hidden="true"><rect class="sh" x="8" y="160" width="214" height="12" rx="6"/><rect class="k1" x="22" y="26" width="34" height="128" rx="8"/><rect class="k2" x="64" y="50" width="34" height="104" rx="8"/><rect class="k3" x="106" y="38" width="34" height="116" rx="8"/><rect class="k4" x="162" y="26" width="34" height="128" rx="8"/></svg>
     <svg class="pg-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="pg-track" cx="60" cy="60" r="53"/><circle class="pg-fill" cx="60" cy="60" r="53" pathLength="100"/></svg>
     <span class="pg-headrot" aria-hidden="true"><span class="pg-head"></span></span>
     <div class="pg-core" aria-hidden="true"><div class="pg-glyph"><svg class="pg-file" viewBox="0 0 24 30" fill="none"><path d="M3 2h11l7 7v19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" stroke-width="1.6"/><path d="M14 2v7h7" stroke-width="1.6" stroke-linejoin="round"/><path class="pg-lines" d="M6.5 15h11M6.5 19h11M6.5 23h7" stroke-width="1.6" stroke-linecap="round"/></svg>${det?'<div class="pg-pct"><b>0</b><span>%</span></div>':''}</div>
