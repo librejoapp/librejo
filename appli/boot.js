@@ -120,6 +120,8 @@ function nasScript(o){
 ':fin',
 'echo.',
 'echo  Termine. Ouvrez Librejo et cliquez sur "Reessayer" si besoin.',
+'echo  Ce fichier a ete copie dans le demarrage de Windows : vous pouvez supprimer',
+'echo  celui-ci (sur le bureau ou dans Telechargements), il ne sert plus.',
 'echo  Appuyez sur une touche pour fermer cette fenetre.',
 'pause >nul',
 'exit /b 0',
