@@ -1528,9 +1528,9 @@ function addDocs(initFiles,initDest,opt){
       ${tpOK(extFor(p))?`<details class="tp"${p.tpOpen?' open':''}><summary>🏷️ Marquer le document${p.det?(' : '+tpSum(p.tp)):' (lecture…)'}</summary>
         ${p.det?tpOptsHTML(p.tp,p.det,extFor(p)):'<p class="hint">Lecture du document…</p>'}<p class="hint">Ajouté à la copie rangée dans Librejo ; le fichier de votre ordinateur ne change pas.</p></details>`:''}
       <p class="hint">Copié sous le nom : <code data-prev>${esc(target(p))}</code></p></div>`).join('');
-    const ok=$('#ad-ok'); ok.disabled=!n; ok.textContent=n>1?`Ajouter les ${n} documents`:'Ajouter le document';
+    const ok=$('#ad-ok'); ok.disabled=!n; ok.textContent=opt&&opt.okLabel||(n>1?`Ajouter les ${n} documents`:'Ajouter le document');
   };
-  openModal(`<h3 id="modal-title">Ajouter un document</h3>
+  openModal(`<h3 id="modal-title">${esc(opt&&opt.heading||'Ajouter un document')}</h3>
     <p class="hint">PDF, Word, image… Le fichier est copié dans le dossier de la structure et renommé proprement ; l’original ne change pas.</p>
     <label class="dropzone ad-drop" id="ad-drop">${svg('<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>')}<b>Glissez vos fichiers ici</b><span>ou cliquez pour les choisir sur l’ordinateur</span><input type="file" id="ad-files" multiple hidden></label>
     <div class="ad-all" id="ad-all" hidden><span>Tout ranger dans :</span><select class="in" id="ad-allsel"></select></div>
@@ -8210,7 +8210,7 @@ function askAdmin(){
 async function sgTraite(ids){ const done=new Set(await sgReadJson(SG_DONE,[])); ids.forEach(i=>done.add(i));
   await writeRel(SG_DONE,new Blob([JSON.stringify([...done].slice(-2000))],{type:'application/json'})); }
 /* À l'entrée en mode admin : un mot s'il y a des signalements en attente */
-async function sgNotify(){ try{ const [L,PRL]=await Promise.all([sgAll(),prAll().catch(()=>[])]); PR_LIST=PRL; PR_N=PRL.length; SG_PENDING=new Set(L.map(x=>x.k)); SG_N=L.length; renderDocs(); if(PR_N) setTimeout(()=>toast(`📥 ${PR_N} proposition${PR_N>1?'s':''} de l’équipe à valider dans le tableau de bord admin`),L.length?3500:0); if(L.length) toast(`💬 ${L.length} message${L.length>1?'s':''} de l’équipe à lire dans le tableau de bord admin`); }catch(e){} }
+async function sgNotify(){ try{ const [L,PRL]=await Promise.all([sgAll(),prAll().catch(()=>[])]); PR_LIST=PRL; PR_N=PRL.length; SG_PENDING=new Set(L.map(x=>x.k)); SG_N=L.length; renderDocs(); if(PR_N) setTimeout(()=>toast(`📥 ${PR_N} proposition${PR_N>1?'s':''} de l’équipe à relire dans l’Administration`),L.length?3500:0); if(L.length) toast(`💬 ${L.length} message${L.length>1?'s':''} de l’équipe à lire dans le tableau de bord admin`); }catch(e){} }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-signal]'); if(!b) return; e.preventDefault(); signaler(b.dataset.signal); });
 document.addEventListener('click',e=>{ const t=e.target; if(!t||!t.closest) return; let el;
   if((el=t.closest('[data-fill]'))){ stLastForm={k:'f:'+el.dataset.fill,t:Date.now()}; return stBump('f:'+el.dataset.fill,'o'); }
@@ -8238,10 +8238,10 @@ const monthsBack=n=>{ const r=[], d=new Date(); d.setDate(1); for(let i=0;i<n;i+
    Tout le monde peut proposer un document ou un formulaire ; rien n'apparaît pour l'équipe
    avant que le coordinateur valide. Stockage dans le dossier commun, sans serveur :
    app/propositions/<id>.json (+ le fichier et sa miniature) ; les réponses du coordinateur
-   vont dans app/propositions/_reponses/<poste>.json et s'affichent à la prochaine ouverture.
+   (plusieurs personnes partagent souvent un poste : pas de réponse individuelle).
    Jamais de document ni de donnée concernant une personne accompagnée.
    ====================================================================== */
-const PR_DIR='app/propositions', PR_SEEN='librejo-prop-vu';
+const PR_DIR='app/propositions';
 let PR_N=0;
 const prCan=()=>FSA&&!SANS&&!SECOURS;
 const prJson=o=>new Blob([JSON.stringify(o)],{type:'application/json'});
@@ -8251,20 +8251,13 @@ async function prAll(){ const out=[];
       try{ const o=JSON.parse(await (await h.getFile()).text()); if(o&&o.id) out.push(o); }catch(e){} } }catch(e){}
   return out.sort((a,b)=>String(b.quand).localeCompare(String(a.quand))); }
 async function prRemove(p){ for(const n of [`${p.id}.json`,p.ext?`${p.id}.${p.ext}`:'',`${p.id}.jpg`].filter(Boolean)){ try{ await removeRel(`${PR_DIR}/${n}`); }catch(e){} } }
-async function prReply(p,ok,mot){ if(!p.poste) return; const rel=`${PR_DIR}/_reponses/${p.poste}.json`; let L=[]; try{ L=JSON.parse(await (await readRel(rel)).text())||[]; }catch(e){}
-  L.push({id:'r'+rid(),quand:new Date().toISOString(),titre:p.titre,type:p.type,ok,mot:(mot||'').slice(0,500)}); while(L.length>100) L.shift(); await writeRel(rel,prJson(L)); }
 /* au démarrage : les réponses du coordinateur aux propositions faites depuis ce poste */
-async function prCheckReplies(){ if(!prCan()) return; try{
-  const L=JSON.parse(await (await readRel(`${PR_DIR}/_reponses/${stPoste()}.json`)).text())||[]; let vu=[]; try{ vu=JSON.parse(localStorage.getItem(PR_SEEN)||'[]'); }catch(e){}
-  const nv=L.filter(x=>!vu.includes(x.id)); if(!nv.length) return;
-  nv.forEach((x,i)=>setTimeout(()=>toast(x.ok?`✅ Votre proposition « ${x.titre} » est en ligne${x.type==='form'?' dans Formulaires':' dans Documents'}.`:`Votre proposition « ${x.titre} » n’a pas été retenue${x.mot?' : '+x.mot:'.'}`,x.ok?'ok':'',{ms:9000}),i*2500));
-  try{ localStorage.setItem(PR_SEEN,JSON.stringify([...vu,...nv.map(x=>x.id)].slice(-300))); }catch(e){} }catch(e){} }
 async function prSend(meta,file,thumb){
   await getDir('readwrite');
   if(file) await writeRel(`${PR_DIR}/${meta.id}.${meta.ext}`,file);
   if(thumb) await writeRel(`${PR_DIR}/${meta.id}.jpg`,thumb);
   await writeRel(`${PR_DIR}/${meta.id}.json`,prJson(meta));
-  if(($('#sg-mail')||{}).checked) mailAdmin(`Librejo : une proposition de ${meta.type==='form'?'formulaire':'document'}`,`Bonjour,\n\n${meta.qui||'Quelqu’un de l’équipe'} propose « ${meta.titre} ». Vous la trouverez dans le tableau de bord admin, rubrique « À valider ».\n`);
+  if(($('#sg-mail')||{}).checked) mailAdmin(`Librejo : une proposition de ${meta.type==='form'?'formulaire':'document'}`,`Bonjour,\n\n${meta.qui||'Quelqu’un de l’équipe'} propose « ${meta.titre} ». Vous la trouverez dans l’Administration, rubrique « Propositions à relire ».\n`);
 }
 const prWho=()=>{ try{ return localStorage.getItem(SG_WHO)||jrWho()||''; }catch(e){ return ''; } };
 const prNoCan=()=>toast('Proposition impossible : le dossier de la structure n’est pas accessible sur ce poste. Passez par « Une question pour l’admin ».');
@@ -8274,7 +8267,7 @@ function prDocOpen(){
   if(!prCan()){ prNoCan(); return; }
   const C=cats(); let file=null, cat=(C[0]||{}).id||'', kws=[];
   openModal(`<h3 id="modal-title">Proposer un document</h3>
-    <p class="hint m-0">Le coordinateur le relit et le met en ligne. Rien n’apparaît pour l’équipe avant sa validation.</p>
+    <p class="hint m-0">Le coordinateur le relit, puis le publie. Rien n’apparaît pour l’équipe avant.</p>
     <label class="dropzone pr-drop" id="pr-drop"><span id="pr-dz">${svg('<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>')}<b>Glissez le fichier ici</b><span>ou cliquez pour le choisir (PDF, Word, image…)</span></span><input type="file" id="pr-file" hidden></label>
     <label class="field"><span>Titre</span><input class="in" id="pr-t" maxlength="120" placeholder="Ex. : Orientation vers la PASS"></label>
     <div class="field"><span>Catégorie</span><div class="choice" id="pr-cat">${C.map((c,i)=>`<button type="button" class="chip" data-prcat="${esc(c.id)}" aria-pressed="${i===0}">${esc(c.nom)}</button>`).join('')}</div></div>
@@ -8306,7 +8299,7 @@ function prDocOpen(){
     const ext=(extOf(file.name)||'bin').toLowerCase(), w=$('#pr-w').value.trim(); try{ localStorage.setItem(SG_WHO,w); }catch(_){}
     const meta={id:'p'+rid(),type:'doc',quand:new Date().toISOString(),qui:w,poste:stPoste(),titre:$('#pr-t').value.trim().slice(0,120),categorie:cat,motscles:kws,description:$('#pr-d').value.trim(),nom:file.name,ext,taille:file.size};
     let th=null; try{ const c=await makeThumb(file,ext); if(c) th=await new Promise(r=>c.toBlob(r,'image/jpeg',.8)); }catch(e){}
-    try{ await prSend(meta,file,th); modalGuard=null; closeModal(); toast('Merci ! Le coordinateur verra votre proposition dans son tableau de bord.','ok'); }
+    try{ await prSend(meta,file,th); modalGuard=null; closeModal(); toast('Merci ! Le coordinateur la relira avant de la publier.','ok'); }
     catch(e){ b.disabled=false; b.textContent='Envoyer au coordinateur'; toast('Envoi impossible : le dossier n’est pas accessible en écriture sur ce poste.'); } };
 }
 
@@ -8332,7 +8325,7 @@ function prFormOpen(){
   const pv=()=>{ $('#prf-pv').innerHTML=prFormPreview(F,cur); };
   const steps=()=>`<div class="prf-steps">${['Nom et rubrique','Ce qu’on remplit','Proposer'].map((t,i)=>`<span class="${i+1<step?'done':i+1===step?'cur':''}"><b>${i+1<step?'✓':i+1}</b>${t}</span>`).join('')}</div>`;
   const draw=()=>{ const L=$('#prf-l'); if(!L) return;
-    if(step===1) L.innerHTML=`<h3 id="modal-title">Proposer un formulaire</h3><p class="hint">Trois étapes, sans rien de technique. Le coordinateur valide avant que l’équipe le voie.</p>${steps()}
+    if(step===1) L.innerHTML=`<h3 id="modal-title">Proposer un formulaire</h3><p class="hint">Trois étapes, sans rien de technique. Le coordinateur le relit, puis le publie : l’équipe ne le voit qu’après.</p>${steps()}
       <label class="field"><span>Nom du formulaire</span><input class="in" id="prf-t" maxlength="100" value="${esc(F.titre)}" placeholder="Ex. : Fiche d’orientation vers la PASS"></label>
       <div class="field"><span>Rubrique</span><div class="choice" id="prf-g">${FORM_GROUPS.map(([g,n,e])=>`<button type="button" class="chip" data-g="${g}" aria-pressed="${F.groupe===g}">${e} ${esc(n)}</button>`).join('')}</div></div>
       <div class="field"><span>Pictogramme</span><div class="choice prf-emo" id="prf-e">${PR_EMO.map(e=>`<button type="button" class="chip" data-e="${e}" aria-pressed="${F.emoji===e}">${e}</button>`).join('')}</div></div>
@@ -8383,44 +8376,46 @@ function prFormOpen(){
       const seen=new Set(), champs=F.champs.filter(c=>c.label.trim()).map((c,i)=>{ let l=c.label.trim().replace(/[{}]/g,''); while(seen.has(l)) l+=' (2)'; seen.add(l); return {id:'c'+(i+1),label:l,type:c.type,options:c.options.trim(),requis:!!c.requis}; });
       const form={titre:F.titre.trim(),description:F.description.trim(),groupe:F.groupe,emoji:F.emoji,confidentiel:false,destinataires:'',objet:'',signataire:'',champs,modele:prFormModele({intro:F.intro,champs})};
       const meta={id:'p'+rid(),type:'form',quand:new Date().toISOString(),qui:w,poste:stPoste(),titre:form.titre,description:form.description,mot:$('#prf-m').value.trim(),form};
-      try{ await prSend(meta); modalGuard=null; closeModal(); toast('Merci ! Le coordinateur verra votre formulaire dans son tableau de bord.','ok'); }
+      try{ await prSend(meta); modalGuard=null; closeModal(); toast('Merci ! Le coordinateur le relira avant de le publier.','ok'); }
       catch(e){ x.disabled=false; x.textContent='Proposer au coordinateur'; toast('Envoi impossible : le dossier n’est pas accessible en écriture sur ce poste.'); } };
   };
   draw();
 }
 
-/* ---------- Côté coordinateur : rubrique « À valider » du tableau de bord ---------- */
+/* ---------- Côté coordinateur : rubrique « Propositions à relire », en tête de l’Administration ---------- */
 function prHtml(L){
   if(!L.length) return '';
-  return `<section class="pr-box"><h4 class="db-h">À valider <span class="badge warn">${L.length}</span></h4>
+  return `<section class="pr-box"><h4 class="db-h">Propositions à relire <span class="badge warn">${L.length}</span></h4>
     ${L.map(p=>{ const f=p.type==='form', g=f&&FORM_GROUPS.find(x=>x[0]===p.form.groupe);
       return `<div class="pr-it" data-prid="${esc(p.id)}">${f?`<span class="pr-fpg" aria-hidden="true">${esc(p.form.emoji||'📝')}</span>`:`<span class="pr-pg"><img alt="" data-prthumb="${esc(p.id)}" hidden></span>`}
       <div><b>${esc(p.titre)}</b><div class="pr-meta">${f?`Formulaire · ${esc(g?g[1]:'')} · ${p.form.champs.length} ligne${p.form.champs.length>1?'s':''} à remplir`:`Document · ${esc(catName(p.categorie)||'sans catégorie')} · ${esc((p.ext||'').toUpperCase())}`} · proposé ${p.qui?'par '+esc(p.qui)+', ':''}le ${frDate(String(p.quand).slice(0,10))}</div>
       ${!f&&(p.motscles||[]).length?`<div class="pr-kws">${p.motscles.map(k=>`<span class="pr-k">${esc(k)}</span>`).join('')}</div>`:''}
       ${p.description?`<p class="pr-q">« ${esc(p.description)} »</p>`:''}${p.mot?`<p class="pr-q">💬 ${esc(p.mot)}</p>`:''}
-      <div class="pr-acts">${f?`<button type="button" class="primary sm" data-prok>✓ Valider</button><button type="button" class="secondary sm" data-pred>Valider et retoucher</button><button type="button" class="secondary sm" data-prsee>Voir l’aperçu</button>`
-        :`<button type="button" class="primary sm" data-prok>✓ Valider…</button><button type="button" class="secondary sm" data-propen>Ouvrir</button>`}<button type="button" class="ghost danger sm" data-prno>Refuser…</button></div></div></div>`; }).join('')}
-    <p class="hint">Valider un document ouvre la fenêtre d’ajout déjà remplie : vous relisez, puis « Ajouter ». La personne qui a proposé est prévenue à sa prochaine ouverture de Librejo.</p></section>`;
+      <div class="pr-acts">${f?`<button type="button" class="primary sm" data-prsee>Relire</button>`
+        :`<button type="button" class="primary sm" data-prok>Relire</button><button type="button" class="secondary sm" data-propen>Ouvrir le fichier</button>`}<button type="button" class="ghost danger sm" data-prno>Refuser…</button></div></div></div>`; }).join('')}
+    <p class="hint">« Relire » montre la proposition déjà mise en forme ; elle n’est visible par l’équipe qu’une fois que vous cliquez sur « Publier ».</p></section>`;
 }
 let PR_LIST=[];
 async function prFillThumbs(root){ for(const img of root.querySelectorAll('[data-prthumb]')){ try{ const f=await readRel(`${PR_DIR}/${img.dataset.prthumb}.jpg`); img.src=URL.createObjectURL(f); img.hidden=false; }catch(e){} } }
-async function prDone(p,ok,mot){ try{ await prReply(p,ok,mot); }catch(e){} await prRemove(p); PR_LIST=PR_LIST.filter(x=>x.id!==p.id); PR_N=PR_LIST.length; const b=$('#adm-db'); if(b) dashboard(b); else renderDocs(); }
+async function prDone(p){ await prRemove(p); PR_LIST=PR_LIST.filter(x=>x.id!==p.id); PR_N=PR_LIST.length; const b=$('#adm-db'); if(b) dashboard(b); else renderDocs(); }
 document.addEventListener('click',async e=>{ const it=e.target.closest&&e.target.closest('[data-prid]'); if(!it||!isAdmin) return; const p=PR_LIST.find(x=>x.id===it.dataset.prid); if(!p) return;
   if(e.target.closest('[data-propen]')){ try{ const f=await readRel(`${PR_DIR}/${p.id}.${p.ext}`); window.open(URL.createObjectURL(f),'_blank','noopener'); }catch(err){ toast('Fichier introuvable.'); } return; }
-  if(e.target.closest('[data-prsee]')){ openModal(`<h3 id="modal-title">${esc(p.form.emoji||'')} ${esc(p.titre)}</h3><div class="prf-r solo">${prFormPreview({titre:p.form.titre,intro:'',champs:p.form.champs},-1)}</div><div class="btns"><button class="secondary" data-close>Fermer</button></div>`); return; }
-  if(e.target.closest('[data-prno]')){ openModal(`<h3 id="modal-title">Refuser « ${esc(p.titre)} »</h3><label class="field"><span>Un mot pour ${esc(p.qui||'la personne')} <small>(facultatif, affiché à sa prochaine ouverture)</small></span><textarea class="in" id="prn-m" rows="3" maxlength="300" placeholder="Ex. : on a déjà ce document dans Démarches"></textarea></label><div class="btns"><button class="primary" id="prn-ok">Refuser la proposition</button><button class="secondary" data-close>Annuler</button></div>`);
-    $('#prn-ok').onclick=async()=>{ const m=$('#prn-m').value.trim(); closeModal(); await prDone(p,false,m); jlog('Proposition refusée',p.titre,p.qui||''); toast('Proposition refusée'); }; return; }
-  const ed=e.target.closest('[data-pred]');
-  if(e.target.closest('[data-prok]')||ed){
-    if(p.type==='form'){ const f={id:'f'+rid(),categorie:(cats()[0]||{}).id||'',...p.form,motscles:[]};
-      const ok=await run(async()=>{ DATA.formulaires.push(f); await saveData(); },`« ${p.titre} » est en ligne dans Formulaires`);
-      if(!ok){ DATA.formulaires=DATA.formulaires.filter(x=>x!==f); return; }
-      jlog('Proposition validée',p.titre,'formulaire'+(p.qui?' proposé par '+p.qui:'')); await prDone(p,true);
-      if(ed){ setTab('admin'); asub='forms'; editForm(f.id); } return; }
+  if(e.target.closest('[data-prsee]')){ const g=FORM_GROUPS.find(x=>x[0]===p.form.groupe);
+    openModal(`<h3 id="modal-title">Relire : ${esc(p.form.emoji||'')} ${esc(p.titre)}</h3><p class="hint m-0">Formulaire · ${esc(g?g[1]:'')} · proposé ${p.qui?'par '+esc(p.qui)+', ':''}le ${frDate(String(p.quand).slice(0,10))}${p.form.description?' · « '+esc(p.form.description)+' »':''}</p>${p.mot?`<p class="pr-q">💬 ${esc(p.mot)}</p>`:''}
+      <div class="prf-r solo">${prFormPreview({titre:p.form.titre,intro:'',champs:p.form.champs},-1)}</div>
+      <div class="btns"><button class="primary" data-prpub="${esc(p.id)}">✓ Publier</button><button class="secondary" data-prpub="${esc(p.id)}" data-edit="1">Publier et retoucher dans l’éditeur</button><button class="ghost" data-close>Plus tard</button></div>`); return; }
+  if(e.target.closest('[data-prno]')){ askConfirm(`Refuser « ${p.titre} » ?`,'La proposition est supprimée ; rien n’est publié.','Refuser',async()=>{ await prDone(p); jlog('Proposition refusée',p.titre,p.qui||''); toast('Proposition refusée'); }); return; }
+  if(e.target.closest('[data-prok]')){
     try{ const file=await readRel(`${PR_DIR}/${p.id}.${p.ext}`);
-      addDocs([file],p.categorie,{pre:{titre:p.titre,description:p.description||'',motscles:(p.motscles||[]).join(', '),dest:p.categorie,manual:true},onDone:()=>{ jlog('Proposition validée',p.titre,'document'+(p.qui?' proposé par '+p.qui:'')); prDone(p,true); }}); }
+      addDocs([file],p.categorie,{pre:{titre:p.titre,description:p.description||'',motscles:(p.motscles||[]).join(', '),dest:p.categorie,manual:true},okLabel:'Publier',heading:'Relire : '+p.titre,onDone:()=>{ jlog('Proposition publiée',p.titre,'document'+(p.qui?' proposé par '+p.qui:'')); prDone(p); }}); }
     catch(err){ toast('Fichier de la proposition introuvable.'); } }
 });
+document.addEventListener('click',async e=>{ const b=e.target.closest&&e.target.closest('[data-prpub]'); if(!b||!isAdmin) return; const p=PR_LIST.find(x=>x.id===b.dataset.prpub); if(!p) return; const ed=!!b.dataset.edit; closeModal();
+  const f={id:'f'+rid(),categorie:(cats()[0]||{}).id||'',...p.form,motscles:[]};
+  const ok=await run(async()=>{ DATA.formulaires.push(f); await saveData(); },`« ${p.titre} » est publié dans Formulaires`);
+  if(!ok){ DATA.formulaires=DATA.formulaires.filter(x=>x!==f); return; }
+  jlog('Proposition publiée',p.titre,'formulaire'+(p.qui?' proposé par '+p.qui:'')); await prDone(p);
+  if(ed){ setTab('admin'); asub='forms'; editForm(f.id); } });
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-propose]'); if(!b) return; if(b.dataset.propose==='form') prFormOpen(); else prDocOpen(); });
 
 /* ---------- Tableau de bord (admin) ---------- */
@@ -10168,7 +10163,6 @@ function uncOffer(){ if(DEMO||SANS||SECOURS||!FSA||!PAR.nasUNC) return; let v=''
     $('#unc-go').onclick=async()=>{ try{ const h=await askPick('read'); await idb.set('dossier',h); try{ localStorage.setItem(UNC_K,PAR.nasUNC); }catch(_){ } b.remove(); toast('C’est fait : Librejo retrouvera le dossier par son adresse réseau','ok'); }catch(e){ if(!(e instanceof Cancel)) toast('Choix du dossier impossible : '+(e.message||e)); } };
   },2500); }
 try{ if(!sessionStorage.getItem(UNC_K)) uncOffer(); }catch(e){ console.warn('uncOffer',e); }
-setTimeout(()=>{ prCheckReplies(); },5000);
 function secStart(){
   document.body.classList.add('secours');
   const b=document.querySelector('nav.top [data-tab=semaine]'); if(b) b.hidden=true;
