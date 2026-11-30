@@ -9830,7 +9830,7 @@ function uncOffer(){ if(DEMO||SANS||SECOURS||!FSA||!PAR.nasUNC) return; let v=''
     $('#unc-no').onclick=()=>{ b.remove(); try{ sessionStorage.setItem(UNC_K,'1'); }catch(_){ } };
     $('#unc-go').onclick=async()=>{ try{ const h=await askPick('read'); await idb.set('dossier',h); try{ localStorage.setItem(UNC_K,PAR.nasUNC); }catch(_){ } b.remove(); toast('C’est fait : Librejo retrouvera le dossier par son adresse réseau','ok'); }catch(e){ if(!(e instanceof Cancel)) toast('Choix du dossier impossible : '+(e.message||e)); } };
   },2500); }
-try{ if(!sessionStorage.getItem(UNC_K)) uncOffer(); }catch(_){ }
+try{ if(!sessionStorage.getItem(UNC_K)) uncOffer(); }catch(e){ console.warn('uncOffer',e); }
 function secStart(){
   document.body.classList.add('secours');
   const b=document.querySelector('nav.top [data-tab=semaine]'); if(b) b.hidden=true;
