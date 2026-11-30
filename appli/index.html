@@ -489,17 +489,23 @@ svg.buoy{width:18px;height:18px;vertical-align:-3px;flex:none}
 .pg-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px 0 rgba(233,162,59,.45)}
 .pg-status.done{color:var(--ok-text)}.pg-status.done .pg-dot{background:var(--ok);box-shadow:0 0 6px 0 rgba(23,138,71,.35)}
 @media (prefers-reduced-motion:reduce){.lj-prog,.pg-dial.ind .pg-ring{animation:none}.pg-fill,.pg-headrot,.pg-glyph,.pg-tick,.pg-tick path{transition:none}}
-/* Cases à cocher : même famille que la coche dessinée (canard plein, coche blanche qui se trace, petit rebond) */
-input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;display:inline-grid;place-items:center;width:20px;height:20px;margin:0;vertical-align:-4px;border:2px solid var(--line-strong);border-radius:6px;background:var(--surface);cursor:pointer;transition:background-color .15s ease,border-color .15s ease,box-shadow .15s ease}
-input[type=checkbox]:hover{border-color:var(--accent-line)}
-input[type=checkbox]::after{content:"";width:10px;height:5.5px;margin-top:-3px;border:solid var(--on-color);border-width:0 0 2.6px 2.6px;transform:rotate(-45deg);clip-path:inset(0 100% 0 0);transition:clip-path .22s cubic-bezier(.5,0,.2,1) .05s}
-input[type=checkbox]:checked{background:var(--navy);border-color:var(--navy);animation:ckPop .3s ease-out}
-input[type=checkbox]:checked::after{clip-path:inset(0 0 0 0)}
-input[type=checkbox]:indeterminate{background:var(--navy);border-color:var(--navy)}
-input[type=checkbox]:indeterminate::after{width:10px;height:0;margin:0;border-width:0 0 2.6px 0;transform:none;clip-path:none}
-input[type=checkbox]:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
-@keyframes ckPop{40%{transform:scale(1.15)}}
+/* Cases à cocher
+   From Uiverse.io by gurman_1229 - https://uiverse.io/gurman_1229/rare-mule-26
+   MIT License, Copyright (c) gurman_1229 (Gurman Singh)
+   Adapté : appliqué directement aux cases à cocher de Librejo (pas de balisage en plus), à leur taille (20 px),
+   couleurs de Librejo (gris des bordures, canard quand c'est coché). Même ombre décalée, même rebond, même coche qui tourne. */
+input[type=checkbox]{--cb-def:var(--line-strong);--cb-act:var(--navy);--cb-tr:.4s cubic-bezier(.68,-.6,.32,1.6);
+  -webkit-appearance:none;appearance:none;flex:none;display:inline-grid;place-items:center;width:20px;height:20px;margin:0 2px 2px 0;vertical-align:-4px;
+  border:2px solid var(--cb-def);border-radius:6px;background:#fff;box-shadow:2px 2px 0 var(--cb-def);cursor:pointer;transition:var(--cb-tr)}
+input[type=checkbox]::after{content:"";width:9px;height:5px;margin-top:-3px;border:solid #fff;border-width:0 0 2.6px 2.6px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.2));transform:scale(0) rotate(-90deg);transition:var(--cb-tr)}
+input[type=checkbox]:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--cb-def)}
+input[type=checkbox]:checked{background:var(--cb-act);border-color:var(--cb-act);box-shadow:3px 3px 0 rgba(0,0,0,.2);transform:scale(1.1) rotate(5deg)}
+input[type=checkbox]:checked::after{transform:scale(1) rotate(-45deg)}
+input[type=checkbox]:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--cb-def)}
+input[type=checkbox]:indeterminate{background:var(--cb-act);border-color:var(--cb-act)}
+input[type=checkbox]:indeterminate::after{width:9px;height:0;margin:0;border-width:0 0 2.6px 0;transform:none}
+input[type=checkbox]:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed;transform:none}
 /* Boutons ronds (un seul choix) : assortis aux cases, point canard qui grossit */
 input[type=radio]{-webkit-appearance:none;appearance:none;flex:none;display:inline-grid;place-items:center;width:20px;height:20px;margin:0;vertical-align:-4px;border:2px solid var(--line-strong);border-radius:50%;background:var(--surface);cursor:pointer;transition:border-color .15s ease}
 input[type=radio]:hover{border-color:var(--accent-line)}
