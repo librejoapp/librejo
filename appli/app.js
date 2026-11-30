@@ -8930,7 +8930,7 @@ function lanceurInstall(){ const nav=navOf();
   openModal(`<h3 id="modal-title">Installer Librejo sur ce poste</h3>
     <p>Librejo pose une icône <b>Librejo</b> sur le bureau. Elle ouvre Librejo dans sa propre fenêtre, ${nav==='edge'?'dans Edge':'dans Chrome'}, <b>sans aucune extension du navigateur</b> : ce qui est tapé dans Librejo ne peut pas être lu par une extension.</p>
     <ol class="steps-ol"><li>Cliquez sur « Mettre l’icône sur le bureau », puis sur <b>Enregistrer</b>.</li><li>Fermez cet onglet et double-cliquez sur <b>Librejo</b>, sur le bureau. Windows peut demander une confirmation la première fois : <b>Exécuter</b>.</li><li>Dans la nouvelle fenêtre, autorisez une fois le dossier de Librejo${PAR.mail==='web'?' et reconnectez-vous à votre messagerie dans le navigateur':''}.</li></ol>
-    <p class="hint">Une fenêtre noire s’affiche une seconde au lancement : c’est normal. Rien d’autre n’est modifié sur le poste.</p>
+    <p class="hint">La première fois, une fenêtre noire s’affiche une seconde : le fichier pose alors sur le bureau un raccourci <b>Librejo</b> avec le logo, puis s’efface. Ensuite, on ouvre Librejo par ce raccourci, sans fenêtre noire. Rien d’autre n’est modifié sur le poste.</p>
     <div class="btns"><button class="primary" id="ln-go">${ICON.dl}Mettre l’icône sur le bureau</button><button class="secondary" data-close>Plus tard</button></div>
     <div class="lj-aidebox">${window.ljLanceurAide?ljLanceurAide():''}</div>
     <p class="hint m-0"><button type="button" class="linkbtn" id="ln-pwa">Installer plutôt dans le navigateur, avec ses extensions</button></p>`);
@@ -9157,12 +9157,7 @@ function protectHTML(){ const h=protHost();
   </details>`; }
 const protFile=(txt,name,type)=>downloadBlob(new Blob([txt.replace(/\r?\n/g,'\r\n')],{type}),name);
 async function protCmd(nav,bureau){ const exe=nav==='edge'?'msedge':'chrome', dir=nav==='edge'?'Librejo-Edge':'Librejo-Chrome', url=encodeURI(decodeURI(protUrl()))+'?lanceur';
-  const txt=`@echo off
-rem Librejo : ouvre Librejo dans ${nav==='edge'?'Microsoft Edge':'Google Chrome'}, avec un profil separe et SANS AUCUNE EXTENSION.
-rem Les extensions installees dans le navigateur habituel ne voient donc pas ce qui est tape dans Librejo.
-rem Profil : %LOCALAPPDATA%\\${dir} (a supprimer pour tout remettre a zero). Rien d'autre n'est modifie sur le poste.
-start "" ${exe} --user-data-dir="%LOCALAPPDATA%\\${dir}" --disable-extensions --no-first-run --no-default-browser-check --app="${url}"
-`.replace(/\r?\n/g,'\r\n');
+  const txt=window.ljCmdText(nav==='edge',url);
   /* directement sur le bureau quand le navigateur le permet (la fenêtre « Enregistrer » s'ouvre sur le bureau) */
   if(bureau&&window.showSaveFilePicker){ try{ const h=await showSaveFilePicker({suggestedName:'Librejo.cmd',startIn:'desktop',types:[{description:'Lanceur de Librejo',accept:{'application/octet-stream':['.cmd']}}]}); const w=await h.createWritable(); await w.write(txt); await w.close(); return true; }
     catch(e){ if(e&&e.name==='AbortError') return false; } }

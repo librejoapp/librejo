@@ -529,9 +529,33 @@ async function demoBoot(){
 /* L'icône Librejo pour Windows : un petit fichier .cmd qui ouvre Librejo dans Edge ou Chrome, profil séparé,
    sans aucune extension (même texte que « Vérifications du poste › Protéger Librejo des extensions »). */
 var LJ_WIN = /Windows/.test(navigator.userAgent), LJ_LANCEUR = /[?&]lanceur(?:[=&]|$)/.test(location.search);
+/* Texte du lanceur Librejo.cmd (partagé avec app.js). Il ouvre Librejo sans extensions, puis, la première fois,
+   pose sur le bureau un vrai raccourci « Librejo » avec le logo (qui lance le navigateur directement : plus de fenêtre
+   noire) et s'efface. Si le raccourci n'a pas pu être créé, le fichier reste et continue de marcher comme avant. */
+window.ljCmdText = function(edge, url){
+  var exe=edge?'msedge':'chrome', dir=edge?'Librejo-Edge':'Librejo-Chrome';
+  var ico=encodeURI(decodeURI(location.origin+location.pathname.replace(/[^\/]*$/,'')))+'librejo.ico';
+  return ['@echo off',
+'rem Librejo : ouvre Librejo dans '+(edge?'Microsoft Edge':'Google Chrome')+', avec un profil separe et SANS AUCUNE EXTENSION.',
+'rem Les extensions installees dans le navigateur habituel ne voient donc pas ce qui est tape dans Librejo.',
+'rem Premiere fois : pose sur le bureau un raccourci "Librejo" avec le logo, puis ce fichier s\'efface.',
+'rem Profil : %LOCALAPPDATA%\\'+dir+' (a supprimer pour tout remettre a zero). Logo : %LOCALAPPDATA%\\Librejo.',
+'setlocal',
+'set "EXE='+exe+'"',
+'set "PROFIL=%LOCALAPPDATA%\\'+dir+'"',
+'set "URL='+url+'"',
+'set "ICO=%LOCALAPPDATA%\\Librejo\\librejo.ico"',
+'start "" %EXE% --user-data-dir="%PROFIL%" --disable-extensions --no-first-run --no-default-browser-check --app="%URL%"',
+'if not exist "%LOCALAPPDATA%\\Librejo" mkdir "%LOCALAPPDATA%\\Librejo" >nul 2>&1',
+'curl.exe -s -f -o "%ICO%" "'+ico+'" >nul 2>&1',
+'powershell -NoProfile -ExecutionPolicy Bypass -Command "$k=\'\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\\'+$env:EXE+\'.exe\'; $e=(Get-ItemProperty (\'HKLM:\'+$k) -EA 0).\'(default)\'; if(-not $e){$e=(Get-ItemProperty (\'HKCU:\'+$k) -EA 0).\'(default)\'}; if(-not $e){exit 1}; $q=[char]34; $l=Join-Path ([Environment]::GetFolderPath(\'Desktop\')) \'Librejo.lnk\'; $s=(New-Object -ComObject WScript.Shell).CreateShortcut($l); $s.TargetPath=$e; $s.Arguments=\'--user-data-dir=\'+$q+$env:PROFIL+$q+\' --disable-extensions --no-first-run --no-default-browser-check --app=\'+$q+$env:URL+$q; if(Test-Path $env:ICO){$s.IconLocation=$env:ICO+\',0\'}; $s.Description=\'Librejo, sans extensions\'; $s.Save(); if(Test-Path $l){exit 0}else{exit 1}" >nul 2>&1',
+'if errorlevel 1 goto :eof',
+'(goto) 2>nul & del "%~f0"',
+''].join('\r\n');
+};
 async function ljLanceur(){
   var edge=/Edg\//.test(navigator.userAgent), exe=edge?'msedge':'chrome', dir=edge?'Librejo-Edge':'Librejo-Chrome', url=encodeURI(decodeURI(location.origin+location.pathname))+'?lanceur';
-  var txt=['@echo off','rem Librejo : ouvre Librejo dans '+(edge?'Microsoft Edge':'Google Chrome')+', avec un profil separe et SANS AUCUNE EXTENSION.','rem Les extensions installees dans le navigateur habituel ne voient donc pas ce qui est tape dans Librejo.','rem Profil : %LOCALAPPDATA%\\'+dir+' (a supprimer pour tout remettre a zero). Rien d\'autre n\'est modifie sur le poste.','start "" '+exe+' --user-data-dir="%LOCALAPPDATA%\\'+dir+'" --disable-extensions --no-first-run --no-default-browser-check --app="'+url+'"',''].join('\r\n');
+  var txt=window.ljCmdText(edge,url);
   if (window.showSaveFilePicker) { try { var h=await showSaveFilePicker({suggestedName:'Librejo.cmd',startIn:'desktop',types:[{description:'Lanceur de Librejo',accept:{'application/octet-stream':['.cmd']}}]}); var w=await h.createWritable(); await w.write(txt); await w.close(); return true; } catch(e){ if (e && e.name==='AbortError') return false; } }
   var u=URL.createObjectURL(new Blob([txt],{type:'application/octet-stream'})), a=document.createElement('a'); a.href=u; a.download='Librejo.cmd'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },4000);
   return 'dl';
