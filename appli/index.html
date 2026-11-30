@@ -578,6 +578,17 @@ main>section.panel.pfade{animation:pFade .18s ease-out}
 @keyframes msTurn{to{transform:rotate(360deg)}}
 .ms-drop{animation:msDrop 1.4s ease-in infinite;animation-delay:calc(var(--i) * .35s)}
 @keyframes msDrop{0%{opacity:0;transform:translateY(-2px)}30%{opacity:1}100%{opacity:0;transform:translateY(3px)}}
+/* Boutons style « BD »
+   From Uiverse.io by Gautammsharma - https://uiverse.io/Gautammsharma/wicked-cobra-3
+   MIT License, Copyright (c) Gautammsharma (Gautam Sharma)
+   Adapté : blancs au repos, ils se colorent à l'approche de la souris (ambre pour l'action principale). */
+.primary,.secondary{transition:all .3s ease}
+.primary{background:#fff;color:var(--navy);border:2px solid var(--navy);box-shadow:4px 4px 0 var(--navy)}
+.primary:hover{background:var(--accent);color:#2b1d05;border-color:var(--navy);box-shadow:4px 4px 0 var(--navy);filter:none}
+.primary:active{background:#f2c26b;box-shadow:none;transform:translateY(4px)}
+.secondary{background:#fff;color:var(--navy);border:2px solid var(--line-strong);box-shadow:3px 3px 0 var(--line-strong)}
+.secondary:hover{background:var(--accent-soft);border-color:var(--accent);box-shadow:3px 3px 0 var(--accent);filter:none}
+.secondary:active{box-shadow:none;transform:translateY(3px)}
 /* Interrupteurs (réglages oui/non : input.sw)
    From Uiverse.io by Galahhad - https://uiverse.io/Galahhad/modern-quail-75
    MIT License, Copyright (c) Galahhad (Galahad)

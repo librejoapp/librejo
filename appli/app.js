@@ -280,7 +280,6 @@ function renderDeliv(){
   p.innerHTML=`
     <button class="backlink" data-back>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button>
     <h2 class="sec"><span class="temoji" aria-hidden="true">💊</span>Délivrance exceptionnelle</h2>
-    <div class="privacy"><span class="pemo" aria-hidden="true">🔒</span><span>Rien n'est enregistré. Le formulaire s'efface après l'envoi, ou si vous fermez la page.</span></div>
     <div class="card top">
       <h3>Pour qui ?</h3>
       <div class="field"><span>CSAPA de suivi</span>
@@ -2042,7 +2041,6 @@ function renderFill(){
   $('#p-forms').innerHTML=`<button class="backlink" data-back>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button>
     <h2 class="sec"><span class="temoji" aria-hidden="true">${esc(formEmoji(f))}</span>${esc(f.titre)}${guideBtn(f,'inh')}</h2>
     ${f.description?`<p class="hint w-form">${esc(f.description)}</p>`:''}
-    <div class="privacy"><span class="pemo" aria-hidden="true">🔒</span><span>Rien n'est enregistré. Le formulaire s'efface après l'envoi ou si vous fermez la page.</span></div>
     <div class="card top w-form">
       <div class="fieldgrid">
         ${fieldsShown(f).map(c=>{ if(c.type==='cases'&&caseOpts(c.options).length>3){
@@ -5247,7 +5245,6 @@ function renderRelais(){
   p.innerHTML=`<button class="backlink" data-rback>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button>
     <h2 class="sec"><span class="temoji" aria-hidden="true">🔁</span>Demande de relais</h2>
     <p class="hint">Pour adresser un patient à un autre CSAPA ou à un médecin qui prendra le relais de la prescription du TSO.</p>
-    <div class="privacy"><span class="pemo" aria-hidden="true">🔒</span><span>Rien n'est enregistré. Le formulaire s'efface après l'envoi, ou si vous fermez la page.</span></div>
     <div class="card top w-form"><h3>Destinataire</h3>
       <div class="fieldgrid">
         <label class="field wide partpick"><span>CSAPA ou médecin qui prend le relais <small>(choisir dans l'annuaire ou écrire)</small></span><input class="in${B('dest')}" data-r="dest" list="rl-parts" value="${esc(RL.dest)}" placeholder="ex. CSAPA Puget Corderie, Dr …" autocomplete="off">
@@ -5813,7 +5810,6 @@ function renderAtt(){
   p.innerHTML=`<button class="backlink" data-aback>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button>
     <h2 class="sec"><span class="temoji" aria-hidden="true">📋</span>Attestation de suivi</h2>
     <p class="hint">Pour le SPIP, le juge, un employeur ou un hébergement. Elle n'atteste que la présence et la régularité du suivi : aucune information médicale.</p>
-    <div class="privacy"><span class="pemo" aria-hidden="true">🔒</span><span>Rien n'est enregistré. Le formulaire s'efface à la fin, ou si vous fermez la page.</span></div>
     <div class="card top w-form"><h3>Signataire</h3>
       <div class="fieldgrid">
         <div class="wide">${medSelectHTML('as-med')}</div>
@@ -5916,7 +5912,6 @@ function renderMt(){
   p.innerHTML=`<button class="backlink" data-mback>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button>
     <h2 class="sec"><span class="temoji" aria-hidden="true">✉️</span>Courrier au médecin traitant</h2>
     <p class="hint">Information de suivi, compte rendu, demande d'avis ou fin de suivi, avec l'accord du patient.</p>
-    <div class="privacy"><span class="pemo" aria-hidden="true">🔒</span><span>Rien n'est enregistré. Le formulaire s'efface à la fin, ou si vous fermez la page.</span></div>
     <div class="card top w-form"><h3>Destinataire</h3>
       <div class="fieldgrid">
         <label class="field wide partpick"><span>Médecin destinataire <small>(choisir dans l'annuaire ou écrire)</small></span><input class="in${B('dest')}" data-m="dest" list="mt-parts" value="${esc(MT.dest)}" placeholder="ex. Dr Martin" autocomplete="off">
@@ -6106,7 +6101,6 @@ function renderCl(){
   p.innerHTML=`<button class="backlink" data-clback>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button>
     <h2 class="sec"><span class="temoji" aria-hidden="true">🖊️</span>Certificat libre</h2>
     <p class="hint">« Je soussigné(e), Dr X, certifie que… » : choisissez le médecin et la date, écrivez la suite.</p>
-    <div class="privacy"><span class="pemo" aria-hidden="true">🔒</span><span>Rien n'est enregistré. Le formulaire s'efface à la fin, ou si vous fermez la page.</span></div>
     <div class="card top w-form"><h3>Médecin et date</h3>
       <div class="fieldgrid">
         <div>${medSelectHTML('cl-med').replace('class="in"','class="in'+B('med')+'"')}</div>
@@ -6429,7 +6423,6 @@ function renderUrg(){
   p.innerHTML=`<button class="backlink" data-uback>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button>
     <h2 class="sec"><span class="temoji" aria-hidden="true">🚑</span>Orientation aux urgences</h2>
     <p class="hint">Courrier remis à la personne (ou envoyé) pour l'équipe des urgences : motif, traitements, éléments utiles et contact dans la structure. Seul le motif est obligatoire, le reste si vous l'avez.</p>
-    <div class="privacy"><span class="pemo" aria-hidden="true">🔒</span><span>Rien n'est enregistré. Le formulaire s'efface à la fin, ou si vous fermez la page.</span></div>
     <div class="card top w-form"><h3>Hôpital</h3>
       <div class="fieldgrid">
         <label class="field partpick"><span>Hôpital <small>(choisir dans l'annuaire ou écrire)</small></span><input class="in${B('hopital')}" data-u="hopital" list="ur-hop" value="${esc(UR.hopital)}" placeholder="ex. Hôpital Nord" autocomplete="off">
@@ -6597,7 +6590,6 @@ function renderCp(){
   p.innerHTML=`<button class="backlink" data-cback>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button>
     <h2 class="sec"><span class="temoji" aria-hidden="true">📨</span>Courrier à un partenaire</h2>
     <p class="hint">Lettre à l'en-tête de la structure pour un partenaire, un service ou une administration. Pour un médecin au sujet d'un patient, utilisez plutôt « Courrier au médecin traitant ».</p>
-    <div class="privacy"><span class="pemo" aria-hidden="true">🔒</span><span>Rien n'est enregistré. Le formulaire s'efface à la fin, ou si vous fermez la page.</span></div>
     <div class="card top w-form"><h3>Destinataire</h3>
       <div class="fieldgrid">
         <label class="field wide partpick"><span>Destinataire <small>(choisir dans l'annuaire ou écrire)</small></span><input class="in${B('dest')}" data-c="dest" list="cp-parts" value="${esc(CP.dest)}" placeholder="ex. CHRS Forbin" autocomplete="off">
@@ -6926,7 +6918,6 @@ function renderEl(){
   p.innerHTML=`<button class="backlink" data-eback>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button>
     <h2 class="sec"><span class="temoji" aria-hidden="true">📄</span>En-tête libre</h2>
     <p class="hint">Une page blanche à l'en-tête de la structure : écrivez ce que vous voulez. Seule la date est ajoutée d'office. Laissez vide ce qui ne sert pas.</p>
-    <div class="privacy"><span class="pemo" aria-hidden="true">🔒</span><span>Rien n'est enregistré. Le formulaire s'efface à la fin, ou si vous fermez la page.</span></div>
     <div class="card top w-form">
       <div class="fieldgrid">
         <label class="field"><span>Date</span><input class="in${B('date')}" type="date" data-e="date" value="${esc(EL.date)}"></label>
@@ -8703,7 +8694,6 @@ function renderCcas(){
   p.innerHTML=`<button class="backlink" data-ckback>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button>
     <h2 class="sec"><span class="temoji" aria-hidden="true">🏛️</span>Bon d’orientation CCAS</h2>
     <p class="hint">Bon remis à la personne (ou envoyé) pour son accueil au CCAS : qui elle est, pourquoi on l’oriente, et qui contacter dans la structure. Ne demandez que ce qui sert à la démarche.</p>
-    <div class="privacy"><span class="pemo" aria-hidden="true">🔒</span><span>Rien n'est enregistré. Le formulaire s'efface à la fin, ou si vous fermez la page.</span></div>
     <div class="card top w-form"><h3>Destinataire</h3>
       <div class="fieldgrid">
         <label class="field partpick"><span>CCAS ou antenne <small>(choisir dans l'annuaire ou écrire)</small></span><input class="in${B('dest')}" data-ck="dest" list="cc-list" value="${esc(CC.dest)}" autocomplete="off">
