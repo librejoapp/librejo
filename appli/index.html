@@ -578,6 +578,45 @@ main>section.panel.pfade{animation:pFade .18s ease-out}
 @keyframes msTurn{to{transform:rotate(360deg)}}
 .ms-drop{animation:msDrop 1.4s ease-in infinite;animation-delay:calc(var(--i) * .35s)}
 @keyframes msDrop{0%{opacity:0;transform:translateY(-2px)}30%{opacity:1}100%{opacity:0;transform:translateY(3px)}}
+/* Interrupteurs (réglages oui/non : input.sw)
+   From Uiverse.io by Galahhad - https://uiverse.io/Galahhad/modern-quail-75
+   MIT License, Copyright (c) Galahhad (Galahad)
+   Adapté : posé directement sur la case existante (pas de balisage en plus) ; rond blanc, croix quand c'est éteint,
+   coche quand c'est allumé, petit trait qui traverse ; gris éteint, canard allumé (couleurs de Librejo). */
+input[type=checkbox].sw{--sw-w:46px;--sw-h:24px;--sw-c:18px;--sw-off:3px;--sw-tr:all .2s cubic-bezier(.27,.2,.25,1.51);
+  position:relative;display:inline-block;width:var(--sw-w);height:var(--sw-h);margin:0 4px 0 0;vertical-align:-7px;border:0;border-radius:999px;background:#8f9b9a;box-shadow:none;transform:none;transition:var(--sw-tr)}
+input[type=checkbox].sw::before{content:"";position:absolute;top:50%;width:9px;height:3.5px;margin-top:-1.75px;left:calc(var(--sw-off) + 4.5px);background:#fff;border-radius:1px;transition:all .2s ease-in-out}
+input[type=checkbox].sw::after{content:"";position:absolute;top:var(--sw-off);left:var(--sw-off);width:var(--sw-c);height:var(--sw-c);margin:0;border:0;border-radius:50%;filter:none;
+  background:#fff url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20365.696%20365.696%22%3E%3Cpath%20fill%3D%22%238f9b9a%22%20d%3D%22M243.188%20182.86%20356.32%2069.726c12.5-12.5%2012.5-32.766%200-45.247L341.238%209.398c-12.504-12.503-32.77-12.503-45.25%200L182.86%20122.528%2069.727%209.374c-12.5-12.5-32.766-12.5-45.247%200L9.375%2024.457c-12.5%2012.504-12.5%2032.77%200%2045.25l113.152%20113.152L9.398%20295.99c-12.503%2012.503-12.503%2032.769%200%2045.25L24.48%20356.32c12.5%2012.5%2032.766%2012.5%2045.247%200l113.132-113.132L295.99%20356.32c12.503%2012.5%2032.769%2012.5%2045.25%200l15.081-15.082c12.5-12.504%2012.5-32.77%200-45.25zm0%200%22/%3E%3C/svg%3E") center/6px 6px no-repeat;box-shadow:1px 1px 2px rgba(146,146,146,.45);transform:none;z-index:1;transition:var(--sw-tr)}
+input[type=checkbox].sw:checked{background:var(--navy);box-shadow:none;transform:none}
+input[type=checkbox].sw:checked::before{left:calc(100% - 9px - 4.5px - var(--sw-off))}
+input[type=checkbox].sw:checked::after{left:calc(100% - var(--sw-c) - var(--sw-off));background:#fff url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23174f4c%22%20d%3D%22M9.707%2019.121a.997.997%200%200%201-1.414%200l-5.646-5.647a1.5%201.5%200%200%201%200-2.121l.707-.707a1.5%201.5%200%200%201%202.121%200L9%2014.171l9.525-9.525a1.5%201.5%200%200%201%202.121%200l.707.707a1.5%201.5%200%200%201%200%202.121z%22/%3E%3C/svg%3E") center/10px 10px no-repeat;box-shadow:-1px 1px 2px rgba(163,163,163,.45);transform:none}
+input[type=checkbox].sw:hover,input[type=checkbox].sw:active{transform:none;box-shadow:none}
+input[type=checkbox].sw:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+/* Fenêtres : le fond se fonce doucement, la fenêtre arrive avec un léger zoom */
+.overlay:not([hidden]){animation:ovIn .18s ease-out}
+.overlay:not([hidden]) .dialog{animation:dlgIn .24s cubic-bezier(.2,.8,.3,1)}
+@keyframes ovIn{from{opacity:0}}
+@keyframes dlgIn{from{opacity:0;transform:translateY(8px) scale(.97)}}
+/* Notifications : arrivent et repartent en glissant par le bas */
+.toast{animation:toastIn .3s cubic-bezier(.2,.8,.3,1)}
+.toast.out{animation:toastOut .22s ease-in forwards}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,16px)}}
+@keyframes toastOut{to{opacity:0;transform:translate(-50%,16px)}}
+/* Champs : bordure ambre et halo doux quand on écrit dedans */
+input.in,select.in,textarea.in{transition:border-color .18s ease,box-shadow .18s ease}
+input.in:focus,select.in:focus,textarea.in:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+input.in:focus-visible,select.in:focus-visible,textarea.in:focus-visible{outline:none}
+/* Menu de gauche : le surlignage glisse vers la page choisie */
+.sidebar nav.top{position:relative}
+.navglide{position:absolute;left:0;top:0;z-index:0;border-radius:var(--r-md);background:rgba(255,255,255,.11);pointer-events:none;opacity:0}
+nav.top.glide-on .navglide{transition:transform .28s cubic-bezier(.2,.8,.3,1),width .28s,height .28s,opacity .2s}
+.sidebar nav.top button{position:relative;z-index:1}
+.sidebar nav.top button[aria-current="page"]{background:transparent}
+/* Onglets en pastilles : la couleur change en douceur */
+.chip{transition:background-color .2s ease,color .2s ease,border-color .2s ease,transform .15s ease}
+.chip[aria-pressed="true"]{animation:chipIn .25s cubic-bezier(.2,.8,.3,1)}
+@keyframes chipIn{from{transform:scale(.94)}}
 /* ---------- Petites animations (même famille : coche verte dessinée, ambre, canard ; tout s'arrête avec « réduire les animations ») */
 /* coche dessinée : cercle puis trait */
 svg.ckdraw{flex:none;width:18px;height:18px}
@@ -1670,7 +1709,6 @@ footer .reassure svg{width:14px;height:14px;color:var(--ok-text)}
 .dv-act.done svg{animation:lj-pop .45s ease-out}
 .dv-act.done::after{content:"c’est fait"}
 @keyframes lj-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.toast{animation:lj-in .25s ease-out}
 
 /* ===== Corrections de la critique Impeccable (24/11/2026) ===== */
 .lbtn{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid var(--line-strong);border-radius:var(--r-full);background:var(--surface);color:var(--navy);font:inherit;font-size:var(--fs-2);font-weight:700;cursor:pointer;white-space:nowrap}

@@ -52,7 +52,7 @@ const CK_SVG='<svg class="ckdraw" viewBox="0 0 24 24" aria-hidden="true"><circle
 function toast(msg,kind,o){ const t=$('#toast'); o=o||{}; kind=kind||(TOAST_ERR.test(msg)?'err':TOAST_OK.test(msg)?'ok':'');
   t.className='toast'+(kind?' '+kind:'')+(kind==='ok'?' ck-on':'')+(o.annuler?' undo':'');
   t.innerHTML=(kind==='ok'?CK_SVG:'')+`<span class="tmsg">${esc(msg)}</span>`+(o.annuler?'<button type="button" class="tundo">Annuler</button><i class="tbar" aria-hidden="true"></i>':'');
-  t.hidden=false; clearTimeout(toast._t); const ms=o.ms||(o.annuler?5000:3000); toast._t=setTimeout(()=>t.hidden=true,ms);
+  t.hidden=false; t.classList.remove('out'); clearTimeout(toast._t); clearTimeout(toast._o); const ms=o.ms||(o.annuler?5000:3000); toast._o=setTimeout(()=>t.classList.add('out'),ms-220); toast._t=setTimeout(()=>{ t.hidden=true; t.classList.remove('out'); },ms);
   if(o.annuler){ t.querySelector('.tbar').style.animationDuration=ms+'ms'; t.querySelector('.tundo').onclick=()=>{ clearTimeout(toast._t); t.hidden=true; o.annuler(); toast('Annulé : tout est revenu','ok'); }; } }
 const pad=n=>String(n).padStart(2,'0');
 const BLANK='………………'; // case laissée vide sur le PDF, à compléter à la main
@@ -1033,8 +1033,15 @@ new MutationObserver(ms=>{ if(ms.some(m=>m.addedNodes.length)) nameGroups(); }).
 /* Menu principal : une navigation entre pages (pas des onglets). La page affichée porte aria-current="page" ;
    chaque entrée est atteinte par Tab, et les flèches passent aussi d'une entrée à l'autre (sans ouvrir la page). */
 const FORM_TABS=['deliv','relais','cmi','att','mt','cl','urg','cp','el','ccas'];
+/* Le surlignage de la page active glisse d'une entrée du menu à l'autre (un seul élément déplacé : léger) */
+function navGlide(){ const nav=document.querySelector('.sidebar nav.top'); if(!nav) return; let g=nav.querySelector('.navglide');
+  if(!g){ g=document.createElement('span'); g.className='navglide'; g.setAttribute('aria-hidden','true'); nav.prepend(g); }
+  const a=nav.querySelector('button[aria-current="page"]'); if(!a||!a.offsetParent){ g.style.opacity='0'; return; }
+  g.style.opacity='1'; g.style.transform=`translate(${a.offsetLeft}px,${a.offsetTop}px)`; g.style.width=a.offsetWidth+'px'; g.style.height=a.offsetHeight+'px';
+  requestAnimationFrame(()=>nav.classList.add('glide-on')); }
+addEventListener('resize',()=>navGlide());
 function navCurrent(t){ document.querySelectorAll('nav.top button[data-tab]').forEach(b=>{ const on=b.dataset.tab===t||(FORM_TABS.includes(t)&&b.dataset.tab==='forms');
-  if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); }); }
+  if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); }); requestAnimationFrame(navGlide); }
 document.querySelector('nav.top').addEventListener('keydown',e=>{ const b=e.target.closest('button[data-tab]'); if(!b) return;
   const all=[...e.currentTarget.querySelectorAll('button[data-tab]')].filter(x=>!x.hidden&&x.offsetParent), i=all.indexOf(b), k=e.key;
   const n=k==='ArrowDown'||k==='ArrowRight'?i+1:k==='ArrowUp'||k==='ArrowLeft'?i-1:k==='Home'?0:k==='End'?all.length-1:null; if(n===null||i<0) return;
@@ -1260,7 +1267,7 @@ function renderSide(){
       +(open?sousOf(c).map(sub=>`<button class="catbtn sub" style="${catColVars(c.id)}" data-filter="${esc(c.id+'/'+sub)}" aria-pressed="${on(c.id+'/'+sub)}"><span class="name">${esc(sub)}</span><span class="count">${docs().filter(d=>d.categorie===c.id&&d.sous===sub).length}</span></button>`).join(''):''); }).join('');
   const home=document.querySelector('nav.top [data-tab=docs]:not([data-all])'), alld=document.querySelector('nav.top [data-all]');
   if(home&&tab==='docs'){ if(filter==='recent'||searching) home.setAttribute('aria-current','page'); else home.removeAttribute('aria-current'); }
-  if(alld){ if(tab==='docs'&&filter==='all'&&!searching) alld.setAttribute('aria-current','page'); else alld.removeAttribute('aria-current'); }
+  if(alld){ if(tab==='docs'&&filter==='all'&&!searching) alld.setAttribute('aria-current','page'); else alld.removeAttribute('aria-current'); } requestAnimationFrame(navGlide);
 }
 $('#sidecats').addEventListener('click',e=>{ const f=e.target.closest('[data-filter]'); if(!f) return;
   filter=f.dataset.filter; query=''; if(tab!=='docs') setTab('docs'); renderDocs(); window.scrollTo({top:0}); });
@@ -1597,7 +1604,7 @@ function editDoc(d){
       <label class="field"><span>Rangé dans</span><select class="in" id="f-cat">${destOptions(destOf(d))}</select></label>
       <label class="field wide"><span>Description <small>(utilisée par la recherche)</small></span><textarea class="in" id="e-desc" rows="4">${esc(d.description||'')}</textarea></label>
       <label class="field wide"><span>Mots-clés <small>(séparés par des virgules)</small></span><input class="in" id="e-kw" value="${esc((d.motscles||[]).join(', '))}"></label>
-      <label class="field self-end"><span>Page d'accueil</span><label class="check"><input type="checkbox" id="e-pin" ${d.epingle?'checked':''}> Épingler à l’accueil</label></label>
+      <label class="field self-end"><span>Page d'accueil</span><label class="check"><input type="checkbox" class="sw" id="e-pin" ${d.epingle?'checked':''}> Épingler à l’accueil</label></label>
       <label class="field"><span>⏰ Relecture</span><select class="in" id="e-relm">${REL_OPTS.map(([v,l])=>`<option value="${v}" ${(+d.relireMois||0)===v?'selected':''}>${l}</option>`).join('')}</select></label>
       <label class="field"><span>Prochaine relecture ${relBadge(d)}</span><span class="row gap-s"><input class="in" type="date" id="e-reld" value="${esc(d.relire||'')}"><button type="button" class="secondary sm" id="e-relu" title="Le document a été relu aujourd’hui et reste valable">✅ Relu aujourd’hui</button></span>${d.relu?`<small class="hint">Dernière relecture : ${frDate(d.relu)}</small>`:''}</label>
       <div class="field wide"><span>Validation ${stBadge(d)}</span><div class="row gap-s wrap">${isPub(d)?`<span>✅ Publié${d.validePar?` · validé par ${esc(d.validePar)} le ${frDate(d.valideLe)}`:''}</span><button type="button" class="secondary sm" data-est="brouillon">Repasser en brouillon</button>`
@@ -2402,7 +2409,7 @@ function editKit(id){
   openModal(`<h3 id="modal-title">${k?'Modifier le kit':'Nouveau kit'}</h3>
     <label class="field"><span>Nom du kit</span><input class="in" id="k-titre" value="${esc(kd.titre)}" placeholder="ex. Dossier d'inclusion complet"></label>
     <label class="field"><span>Description <small>(facultatif)</small></span><input class="in" id="k-desc" value="${esc(kd.description)}"></label>
-    <label class="check"><input type="checkbox" id="k-pin" ${kd.epingle?'checked':''}> Épingler en page d'accueil</label>
+    <label class="check"><input type="checkbox" class="sw" id="k-pin" ${kd.epingle?'checked':''}> Épingler en page d'accueil</label>
     <div class="grid2 top"><div><div class="lbl">Documents du kit</div><div class="stack xs scroll" id="k-docs"></div></div>
       <div><div class="lbl">Ordre d'impression</div><div class="stack xs" id="k-order"></div></div></div>
     <div class="row between">${k?'<button class="ghost danger" id="k-del">Supprimer le kit</button>':'<span></span>'}<span class="row"><button class="secondary" data-close>Annuler</button><button class="primary" id="k-save">Enregistrer</button></span></div>`,'wide');
@@ -4294,7 +4301,7 @@ function drawFormEditor(){
       <label class="field"><span>Destinataires par défaut <small>(facultatif)</small></span><input class="in" data-fe="destinataires" value="${esc(f.destinataires)}" spellcheck="false"></label>
       <label class="field"><span>Objet du mail <small>(sinon le titre)</small></span><input class="in" data-fe="objet" value="${esc(f.objet)}"></label>
       <label class="field"><span>Signataire <small>(sinon celui des réglages)</small></span><input class="in" data-fe="signataire" value="${esc(f.signataire)}" placeholder="${esc(structure.signataire)}"></label>
-      <label class="field self-end"><span>Données de santé ?</span><label class="check"><input type="checkbox" data-fe="confidentiel" ${f.confidentiel?'checked':''}> Mention « Confidentiel » (« données de santé » pour les formulaires médicaux)</label></label>
+      <label class="field self-end"><span>Données de santé ?</span><label class="check"><input type="checkbox" class="sw" data-fe="confidentiel" ${f.confidentiel?'checked':''}> Mention « Confidentiel » (« données de santé » pour les formulaires médicaux)</label></label>
     </div>
     <h3 class="mt-s">Champs à remplir</h3>
     <div class="stack" id="fe-champs">${f.champs.map((c,i)=>`<div class="champ-row" data-ci="${i}">
@@ -4438,9 +4445,9 @@ function drawReg(){
           <p class="hint muted">PNG ou JPEG, 2 Mo maximum. Affiché dans le menu et en haut des documents PDF.</p></div>
         <div><b>Dans le menu</b>
           <div class="choice">${[['librejo','Logo Librejo'],['structure','Logo de la structure'],['both','Les deux']].map(([v,l])=>`<button type="button" class="chip" data-aplogo="${v}" aria-pressed="${ap.menuLogo===v}"${v!=='librejo'&&!own?' disabled':''}>${l}</button>`).join('')}</div>
-          <label class="check"><input type="checkbox" id="r-apnom"${ap.nom?' checked':''}> Afficher le nom de la structure</label></div>
+          <label class="check"><input type="checkbox" class="sw" id="r-apnom"${ap.nom?' checked':''}> Afficher le nom de la structure</label></div>
         <div><b>Accueil</b>
-          <label class="check"><input type="checkbox" id="r-apmeteo"${ap.meteo!==false?' checked':''}> Météo du jour à côté de la date</label>
+          <label class="check"><input type="checkbox" class="sw" id="r-apmeteo"${ap.meteo!==false?' checked':''}> Météo du jour à côté de la date</label>
           <p class="hint muted">Pour la ville de la structure${structure&&structure.ville?` (${esc(structure.ville)})`:' (à renseigner dans Structure)'}. Seul le nom de la ville est envoyé au service gratuit Open-Meteo : rien sur les personnes ni sur le poste. Sans internet, la météo n’apparaît simplement pas.</p></div>
       </div>
       <div class="row end"><button class="ghost" id="r-apdef">Revenir aux couleurs Librejo</button></div></div>
@@ -6255,7 +6262,7 @@ function editLink(d){
       <label class="field"><span>Rangé dans</span><select class="in" id="l-cat">${destOptions(cur)}</select></label>
       <label class="field wide"><span>Description <small>(utilisée par la recherche)</small></span><textarea class="in" id="l-desc" rows="3">${esc(d?d.description||'':'')}</textarea></label>
       <label class="field wide"><span>Mots-clés <small>(séparés par des virgules)</small></span><input class="in" id="l-kw" value="${esc(d?(d.motscles||[]).join(', '):'')}"></label>
-      <label class="check"><input type="checkbox" id="l-pin" ${d&&d.epingle?'checked':''}> Épingler à l’accueil</label>
+      <label class="check"><input type="checkbox" class="sw" id="l-pin" ${d&&d.epingle?'checked':''}> Épingler à l’accueil</label>
     </div>
     <div class="btns"><button class="primary" id="l-ok">Enregistrer</button><button class="ghost" data-close>Annuler</button></div>`);
   $('#l-url').focus();
@@ -6551,7 +6558,7 @@ function poliList(k,extra){ const L=poliLast()[k]; return [...new Set([...(L&&L.
 /* o : {appel, auto (formule proposée d'office), extra (formules propres à ce courrier), defOn} */
 function poliText(k,o){ const S=poliState(k,o.defOn); return S.on?cpPoliFill(S.f||o.auto,o.appel):''; }
 function poliHTML(k,o){ const S=poliState(k,o.defOn), cur=S.f||o.auto;
-  return `<div class="field poli" data-poli="${esc(k)}"><label class="check"><input type="checkbox" data-polion ${S.on?'checked':''}> Ajouter une formule de politesse à la fin</label>
+  return `<div class="field poli" data-poli="${esc(k)}"><label class="check"><input type="checkbox" class="sw" data-polion ${S.on?'checked':''}> Ajouter une formule de politesse à la fin</label>
     <select class="in" data-polif aria-label="Formule de politesse"${S.on?'':' hidden'}>${poliList(k,[o.auto,...(o.extra||[])]).map(f=>`<option value="${esc(f)}" ${cur===f?'selected':''}>${esc(cpPoliFill(f,o.appel))}</option>`).join('')}</select>
     ${isAdmin?`<button type="button" class="linkbtn" data-poliedit>Ajouter ou retirer des formules (structure)</button>`:''}</div>`; }
 document.addEventListener('change',e=>{ const w=e.target.closest&&e.target.closest('[data-poli]'); if(!w) return; const k=w.dataset.poli, S=poliState(k);
@@ -7797,7 +7804,7 @@ function comparer(init,opt){
       const view=(rows,mk,B)=>`<div class="cmpv">
           <div class="cmpv-col"><div class="cmpv-scroll" data-side="A">${cmpColumn('A',TA,thA,mk,B)}</div></div>
           <div class="cmpv-col"><div class="cmpv-scroll" data-side="B">${cmpColumn('B',TB,thB,mk,B)}</div></div></div>
-        <div class="cmpv-tools"><label class="check"><input type="checkbox" id="cmpv-link" checked> Faire défiler les deux côtés ensemble</label>
+        <div class="cmpv-tools"><label class="check"><input type="checkbox" class="sw" id="cmpv-link" checked> Faire défiler les deux côtés ensemble</label>
           <div class="cmpv-zoom choice" role="group" aria-label="Taille des pages"><span>Taille :</span>${[['52%','Petite'],['72%','Moyenne'],['100%','Grande']].map(([v,l])=>`<button type="button" class="chip" data-zoom="${v}" aria-pressed="${v==='72%'}">${l}</button>`).join('')}</div></div>`;
       if(ha&&ha===hb){ resume='✅ Les deux fichiers sont <b>strictement identiques</b>. Vous pouvez n’en garder qu’un.';
         if(TA&&TA.lines.length) body=view([],new Map(),[]); }
@@ -8135,7 +8142,7 @@ function signaler(k){
 /* Mail tout prêt vers l'admin (rien n'est envoyé par Librejo : la messagerie s'ouvre, la personne relit et envoie) */
 function mailAdmin(subject,body){ const to=String(PAR.adminMail||'').split(/[\s,;]+/).filter(a=>MAIL.test(a)); if(!to.length) return false;
   if((PAR.mail||'outlook')==='web') window.open(composeUrl(to,subject,body),'_blank','noopener'); else openMailto(mailtoUrl({to,subject,body})); return true; }
-const mailBox=()=>PAR.adminMail?`<label class="check"><input type="checkbox" id="sg-mail" checked> Prévenir aussi l’admin par mail <small class="muted">(${esc(PAR.adminMail)})</small></label>`:'';
+const mailBox=()=>PAR.adminMail?`<label class="check"><input type="checkbox" class="sw" id="sg-mail" checked> Prévenir aussi l’admin par mail <small class="muted">(${esc(PAR.adminMail)})</small></label>`:'';
 /* « Une question pour l'admin » : le message attend dans le tableau de bord admin, et part aussi par mail si l'adresse est réglée */
 function askAdmin(){
   let who=''; try{ who=localStorage.getItem(SG_WHO)||jrWho()||''; }catch(e){}
