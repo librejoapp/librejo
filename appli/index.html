@@ -441,6 +441,17 @@ body.secours [data-an=import],body.secours #adminbtn{display:none!important}
 .ab-menu.adm-tools .ab-grp{margin-top:0!important}
 @media (max-width:1000px){.ab-menu.adm-tools{grid-template-columns:1fr 1fr}.adm-quick{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .adminbar .ab-home{margin-left:auto}
+/* Tableau de bord admin : apparitions en cascade, barres qui poussent (transform et opacité seulement : léger même sur un vieux poste) */
+.adm-home .adm-q,.adm-home .adm-tools button{animation:lj-in .32s cubic-bezier(.2,.7,.3,1) both;animation-delay:calc(var(--i,0) * 35ms)}
+.adm-home .adm-tools button{transition:background .15s ease,transform .15s ease}.adm-home .adm-tools button:hover{transform:translateX(2px)}
+.db-anim .db-card{animation:lj-in .35s cubic-bezier(.2,.7,.3,1) both;animation-delay:calc(120ms + var(--i,0) * 40ms);transition:transform .18s ease,box-shadow .18s ease}
+.db-anim .db-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-card)}
+.db-anim .db-bw i{transform-origin:left center;animation:dbGrow .7s cubic-bezier(.2,.7,.3,1) .25s both}
+.db-anim .db-trend i{transform-origin:center bottom;animation:dbRise .6s cubic-bezier(.2,.7,.3,1) both;animation-delay:calc(200ms + var(--i,0) * 35ms)}
+@keyframes dbGrow{from{transform:scaleX(0)}}
+@keyframes dbRise{from{transform:scaleY(0)}}
+.guide{animation:guideIn .28s cubic-bezier(.2,.7,.3,1)}
+@keyframes guideIn{from{opacity:0;transform:translateX(14px)}}
 svg.buoy{width:18px;height:18px;vertical-align:-3px;flex:none}
 #secbox summary{cursor:pointer;list-style:none;padding:7px 12px;font-weight:700;color:#F5C77E}#secbox summary::-webkit-details-marker{display:none}
 #secbox[open] summary{border-bottom:1px solid rgba(233,162,59,.35)}
