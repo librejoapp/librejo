@@ -3251,11 +3251,40 @@ function favItems(ty){ const all=ty==='f'?formItems():docs(); return favRead().f
 function pinItems(){ return [...formItems().filter(f=>DATA.formsEpingles.includes(f.id)).map(x=>['f',x,true]),...DATA.kits.filter(k=>k.epingle).map(x=>['k',x,true]),...docs().filter(d=>d.epingle).map(x=>['d',x,true])]; }
 /* ce qui sert le plus sur ce poste, favoris exclus (déjà au-dessus) */
 function usedItems(ty){ const all=ty==='f'?formItems():docs(), fav=new Set(favRead()); return useTop().filter(k=>k.startsWith(ty+':')&&!fav.has(k)).map(k=>all.find(x=>x.id===k.slice(2))).filter(Boolean).slice(0,9).map(x=>[ty,x,false]); }
-function renderHomeTiles(){
-  return tilesSec('pin','📌 Épinglés par le coordinateur',pinItems(),isAdmin?'Rien d’épinglé pour l’instant : cochez « Épingler à l’accueil » dans <b>Gérer</b> d’un document, ou en haut d’un formulaire.':'',3)
-    +tilesSec('ff','🧡 Mes formulaires favoris',favItems('f'),'Touchez ♡ à côté d’un formulaire, dans <b>Formulaires</b>, pour le retrouver ici.',3)
-    +tilesSec('fd','🧡 Mes documents favoris',favItems('d'),'Touchez ♡ à côté d’un document, dans <b>Documents</b>, pour le retrouver ici.',3);
+/* Accueil (30/11/2026) : trois grands dossiers (Épinglés, Formulaires favoris, Documents favoris).
+   Un seul ouvert à la fois, Épinglés par défaut, le dernier choix est retenu sur le poste.
+   Le dossier ouvert montre ses miniatures ; au survol, ouvrir / imprimer / envoyer (ou remplir) en un clic. */
+const HF_K='librejo-accueil-dossier';
+let HF=(()=>{ try{ return localStorage.getItem(HF_K)||'pin'; }catch(e){ return 'pin'; } })();
+function hfThumb(t,x){
+  if(t==='d'){ const s=thumbSrc(x); return s?`<img src="${s}" alt="" loading="lazy" data-err="remove">`:`<span class="hf-ph">${isLink(x)?'🔗':'📄'}<i>${esc(x.titre)}</i></span>`; }
+  if(t==='f') return `<span class="hf-ph form">${esc(formEmoji(x))}<i>${esc(x.titre)}</i></span>`;
+  return `<span class="hf-ph kit"><span class="badge accent m-0">Kit</span><i>${kitDocs(x).length} documents</i></span>`;
 }
+function hfItem(t,x,pin){
+  const A=(attr,ico,lab)=>`<button type="button" ${attr} title="${lab}" aria-label="${lab} : ${esc(x.titre)}">${ico}</button>`;
+  let pg, acts;
+  if(t==='f'){ pg=`<button type="button" class="hf-pg" data-fill="${esc(x.id)}" aria-label="Remplir ${esc(x.titre)}">${hfThumb(t,x)}</button>`; acts=A(`data-fill="${esc(x.id)}" class="main"`,ICON.pen,'Remplir'); }
+  else if(t==='k'){ pg=`<span class="hf-pg">${hfThumb(t,x)}</span>`; acts=A(`data-kprint="${esc(x.id)}"`,ICON.print,'Tout imprimer')+A(`data-ksend="${esc(x.id)}"`,ICON.mail,'Tout envoyer'); }
+  else { const href=isLink(x)?esc(safeHref(x.url)||'#'):hrefOf(x.chemin);
+    pg=`<a class="hf-pg" href="${href}" target="_blank" rel="noopener" aria-label="Ouvrir ${esc(x.titre)}">${hfThumb(t,x)}</a>`;
+    acts=`<a href="${href}" target="_blank" rel="noopener" title="Ouvrir" aria-label="Ouvrir : ${esc(x.titre)}">${ICON.open}</a>`
+      +(x.modele?A(`data-fillword="${esc(x.id)}"`,ICON.pen,'Remplir'):'')
+      +(!isLink(x)&&printable(x)?A(`data-print="${esc(x.chemin)}"`,ICON.print,'Imprimer'):'')
+      +A(isLink(x)?`data-lsend="${esc(x.id)}"`:`data-send="${esc(x.chemin)}"`,ICON.mail,'Envoyer par mail'); }
+  const un=pin&&isAdmin?`<button type="button" class="pinoff" data-unpin="${t}:${esc(x.id)}" title="Retirer de l’accueil" aria-label="Retirer ${esc(x.titre)} de l’accueil">×</button>`:'';
+  return `<div class="hf-d"><div class="hf-pgw">${pg}<div class="hf-acts">${acts}</div>${un}</div><span class="hf-t">${esc(x.titre)}${t!=='k'?favBtn(t+':'+x.id):''}</span></div>`;
+}
+function renderHomeTiles(){
+  const F=[['pin','#E9A23B','📌','Épinglés',pinItems(),isAdmin?'Rien d’épinglé pour l’instant : cochez « Épingler à l’accueil » dans <b>Gérer</b> d’un document, ou en haut d’un formulaire.':'Le coordinateur n’a encore rien épinglé.'],
+    ['ff','#1F6F6B','✏️','Formulaires favoris',favItems('f'),'Touchez ♡ à côté d’un formulaire, dans <b>Formulaires</b>, pour le retrouver ici.'],
+    ['fd','#4f74b0','📄','Documents favoris',favItems('d'),'Touchez ♡ à côté d’un document, dans <b>Documents</b>, pour le retrouver ici.']];
+  const nom=(k,n)=>k==='pin'?(n>1?`${n} éléments choisis par le coordinateur`:n?'1 élément choisi par le coordinateur':'Rien pour l’instant'):k==='ff'?(n>1?`${n} formulaires`:n?'1 formulaire':'Aucun pour l’instant : touchez ♡ sur un formulaire'):(n>1?`${n} documents`:n?'1 document':'Aucun pour l’instant : touchez ♡ sur un document');
+  const cur=F.find(f=>f[0]===HF)||F[0], L=cur[4], all=TILE_ALL.has('hf'), shown=all||L.length<=6?L:L.slice(0,5);
+  return `<section class="hf" aria-label="Mes raccourcis"><div class="hf-row" role="tablist">${F.map(([k,c,ico,t,l])=>`<button type="button" role="tab" class="hf-f${k===cur[0]?' on':''}${l.length?'':' empty'}" data-hf="${k}" aria-selected="${k===cur[0]}" style="--c:${c}"><span class="bigfold" aria-hidden="true"><span class="fb"></span><span class="pp"></span><span class="pp p2"></span><span class="ff">${ico}</span></span><span class="hf-l"><b>${t}</b><small>${nom(k,l.length)}</small></span></button>`).join('')}</div>
+    <div class="hf-tray" role="tabpanel">${L.length?shown.map(([t,x,p])=>hfItem(t,x,p)).join('')+(L.length>6?`<button type="button" class="hf-more" data-tall="hf" aria-expanded="${all}">${all?'Réduire':`Voir les ${L.length}`}</button>`:''):`<p class="tempty">${ILLU[cur[0]==='pin'?'pin':'heart']}<span>${cur[5]}</span></p>`}</div></section>`;
+}
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-hf]'); if(!b) return; HF=b.dataset.hf; TILE_ALL.delete('hf'); try{ localStorage.setItem(HF_K,HF); }catch(_){ } renderDocs(); requestAnimationFrame(()=>{ const n=document.querySelector(`[data-hf="${HF}"]`); n&&n.focus({preventScroll:true}); }); });
 /* ---------- Épinglés (page d'accueil) ---------- */
 function renderPinned(){
   const {order:o0,nPin}=pinnedAndUsed(), order=o0.slice(0,Math.max(6,nPin));
