@@ -876,8 +876,9 @@ function askPick(mode){
   return new Promise((resolve,reject)=>{
     openModal(`<h3 id="modal-title">Autoriser l'accès au dossier Librejo</h3>
       <p>Pour ${mode==='readwrite'?'modifier Librejo (admin)':'imprimer en un clic et joindre les documents aux mails'}, le navigateur doit pouvoir ${mode==='readwrite'?'lire et écrire dans':'lire'} le dossier Librejo. C'est à faire une seule fois sur ce PC.</p>
-      <p>Dans la fenêtre qui s'ouvre, choisissez le dossier :</p><code class="path">${esc(baseDir||'Z:\\Librejo')}</code>
-      <p>puis cliquez sur <b>Sélectionner le dossier</b>, et sur <b>Autoriser</b>${mode==='readwrite'?' / <b>Enregistrer les modifications</b>':''}.</p>
+      ${PAR.nasUNC?`<ol class="steps-ol unc-steps"><li>Cliquez sur <b>Choisir le dossier Librejo</b> : l’adresse du dossier est copiée.</li><li>Dans la fenêtre, cliquez dans la <b>barre d’adresse en haut</b>, faites <b>Ctrl+V</b> puis <b>Entrée</b>.</li><li>Cliquez sur <b>Sélectionner le dossier</b>${mode==='readwrite'?', puis <b>Modifier les fichiers</b>':''}.</li></ol><code class="path">${esc(PAR.nasUNC)}</code>`
+      :`<p>Dans la fenêtre qui s'ouvre, choisissez le dossier :</p><code class="path">${esc(baseDir||'Z:\\Librejo')}</code>
+      <p>puis cliquez sur <b>Sélectionner le dossier</b>, et sur <b>Autoriser</b>${mode==='readwrite'?' / <b>Enregistrer les modifications</b>':''}.</p>`}
       ${UNC_OPEN?`<div class="pickwarn"><b>Librejo est ouvert par le réseau</b> (${esc(baseDir)}). Chrome et Edge ne savent souvent pas autoriser un dossier ouvert de cette façon : la fenêtre se ferme sans rien demander.<br><b>Solution :</b> ouvrez Librejo par une lettre de lecteur. Dans l'Explorateur de fichiers, clic droit sur <b>${esc(UNC_SHARE)}</b> › <b>Connecter un lecteur réseau…</b> › lettre <b>Z:</b> › cocher « Se reconnecter à la connexion ». Puis ouvrez <b>Z:\\${esc(UNC_REST||'Librejo')}\\Librejo.html</b> (et mettez-le en favori), et choisissez ici le dossier par Z:.</div>`:''}
       <p class="pickmsg" id="pick-msg" role="alert" hidden></p>
       <div class="btns"><button class="primary" id="pick">Choisir le dossier Librejo</button><button class="secondary" data-close id="pick-no">Annuler</button></div>`);
@@ -887,13 +888,14 @@ function askPick(mode){
     $('#pick').onclick=async()=>{
       try{
         const say=t=>{ const m=$('#pick-msg'); if(m){ m.innerHTML=t; m.hidden=false; } };
+        if(PAR.nasUNC){ try{ await navigator.clipboard.writeText(PAR.nasUNC); }catch(_){ } }
         let h=await window.showDirectoryPicker({id:'docubus',mode});
         const r=await checkLibrejoDir(h);
         if(r.sub) h=r.sub; // dossier parent choisi (ex. Z:\) : on prend son sous-dossier Librejo
         else if(!r.ok){ say(r.msg); return; }
         if(mode==='readwrite'&&h.queryPermission){ let st=await permState(h,mode); if(st!=='granted'){ try{ st=await h.requestPermission({mode}); }catch(e){} }
           if(st!=='granted'){ say("Le navigateur n'a pas donné le droit de modifier : recommencez et, dans la seconde question du navigateur, cliquez sur <b>Modifier les fichiers</b> (ou <b>Autoriser</b>)."); return; } }
-        done=true; closeModal(); resolve(h);
+        done=true; closeModal(); if(PAR.nasUNC) try{ localStorage.setItem(UNC_K,PAR.nasUNC); }catch(_){ } resolve(h);
       }catch(e){
         if(e&&e.name==='AbortError'){ const m=$('#pick-msg'); if(m){ m.innerHTML=UNC_OPEN?"La fenêtre s'est fermée sans autorisation : c'est le cas habituel quand Librejo est ouvert par le réseau. Suivez la solution ci-dessus (lettre de lecteur Z:).":"La fenêtre du navigateur a été fermée sans autorisation. Recommencez : choisissez le dossier, cliquez sur <b>Sélectionner le dossier</b>, puis acceptez la question du navigateur (<b>Afficher les fichiers</b> / <b>Modifier les fichiers</b>)."; m.hidden=false; } return; }
         if(e&&(e.name==='SecurityError'||e.name==='NotAllowedError')){ const m=$('#pick-msg'); if(m){ m.innerHTML="Le navigateur refuse ce dossier (dossier système ou disque entier). Choisissez le dossier <b>Librejo</b> lui-même."; m.hidden=false; } return; }
@@ -4392,7 +4394,7 @@ function ppColAdj(M){ return [['c1','Couleur imprimée pour les titres'],['c2','
 function drawReg(){
   if(!rdraft) rdraft={medecins:meds().map(m=>({...m})),medecinLigne:PAR.medecinLigne||DEFAULT_MED_LINE,attestation:{...structure},destinataires:dests.map(d=>{ const o={nom:d.nom||'',structure:d.structure||'',attention:d.attention||'',adresses:[...(d.adresses||[])],partenaire:annuPart(d.partenaire)?d.partenaire:'',exclues:[...(d.exclues||[])]};
       if(!o.partenaire&&o.adresses.length){ const c=ANNU.partenaires.filter(p=>o.adresses.every(a=>(p.emails||[]).includes(a))); if(c.length===1){ o.partenaire=c[0].id; o.exclues=c[0].emails.filter(m=>!o.adresses.includes(m)); o.auto=true; } }
-      return o; }),envoi:[...envoi],webmail,support:PAR.support||'',mail:PAR.mail||'outlook',motdepasse:'',equipe:(PAR.equipe||[]).map(p=>({...p})),tampon:PAR.tampon||null,apparence:{...THEME_DEF,...(PAR.apparence||{})},mise:{...MISE_DEF,...(PAR.mise||{})},fiche:{...(PAR.fiche||{})},nommage:{...NOMMAGE()}};
+      return o; }),envoi:[...envoi],webmail,support:PAR.support||'',nasUNC:PAR.nasUNC||'',mail:PAR.mail||'outlook',motdepasse:'',equipe:(PAR.equipe||[]).map(p=>({...p})),tampon:PAR.tampon||null,apparence:{...THEME_DEF,...(PAR.apparence||{})},mise:{...MISE_DEF,...(PAR.mise||{})},fiche:{...(PAR.fiche||{})},nommage:{...NOMMAGE()}};
   if(rdraftBase===null) rdraftBase=JSON.stringify(rdraft);
   const a=rdraft.attestation, ap=rdraft.apparence, th=applyTheme(ap), own=ownLogo(ap);
   /* Couleur réellement appliquée quand le contraste a demandé de l'ajuster */
@@ -4447,6 +4449,9 @@ function drawReg(){
           :`<label class="field adr"><span class="mini-lbl">Adresses (une par ligne) <small>· non relié à l'annuaire</small></span><textarea class="in" data-k="adresses" rows="2" spellcheck="false">${esc(d.adresses.join('\n'))}</textarea></label>`}
         </div>`; }).join('')}
       <div><button class="secondary" id="add-dest">${ICON.plus}Ajouter un destinataire</button></div></div>
+    <div class="card top w-wide" data-rsec="fichiers"><h3>🌐 Adresse réseau du dossier Librejo</h3>
+      <p class="hint">Si le dossier est sur un NAS, son adresse réseau permet à chaque poste de le retrouver même quand le lecteur Z: ne revient pas au démarrage. Librejo la copie au moment du choix du dossier : l’équipe n’a qu’à la coller (Ctrl+V).</p>
+      <label class="field"><span>Adresse réseau <small>(dans l’Explorateur : clic droit sur le lecteur › Propriétés)</small></span><input class="in" id="r-nasunc" value="${esc(rdraft.nasUNC||'')}" spellcheck="false" placeholder="\\\\192.168.1.10\\Partage\\Librejo"></label></div>
     <div class="card top w-wide" data-rsec="fichiers"><h3>📛 Nom des fichiers et des dossiers</h3>
       <p class="hint">La règle que Librejo suit quand il crée un fichier (ajout, nouvelle version, import) ou un dossier de catégorie. Les fichiers déjà rangés gardent leur nom.</p>
       <div class="fieldgrid">
@@ -4535,6 +4540,7 @@ function drawReg(){
     if(el.id==='r-envoi') rdraft.envoi=el.value.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(Boolean);
     if(el.id==='r-webmail') rdraft.webmail=el.value.trim();
     if(el.id==='r-support') rdraft.support=el.value.trim();
+    if(el.id==='r-nasunc') rdraft.nasUNC=el.value.trim().replace(/^\\?(?=[^\\])/,'\\\\').replace(/[\\/]+$/,'');
     if(el.id==='r-pw') rdraft.motdepasse=el.value;
     const mr=el.closest('[data-mi]'); if(mr&&el.dataset.m){ rdraft.medecins[+mr.dataset.mi][el.dataset.m]=el.dataset.m==='rpps'?el.value.replace(/\D/g,''):el.value; }
     if(el.id==='r-medline') rdraft.medecinLigne=el.value;
@@ -4618,7 +4624,7 @@ async function saveReg(){
   /* mot de passe : empreinte du nouveau, ou de l'ancien s'il était encore en clair */
   const pwNew=r.motdepasse?await pwHash(r.motdepasse):pwPlain()?await pwHash(PAR.motdepasse||'docubus'):PAR.motdepasse;
   const old=PAR, nomChange=JSON.stringify(r.nommage)!==JSON.stringify(NOMMAGE());
-  PAR={...PAR,equipe:(r.equipe||[]).map(p=>({id:p.id||'e'+rid(),nom:String(p.nom||'').trim(),fonction:String(p.fonction||'').trim(),tel:String(p.tel||'').trim(),mail:String(p.mail||'').trim(),numero:String(p.numero||'').trim()})).filter(p=>p.nom),attestation:r.attestation,destinataires:r.destinataires.map(d=>({nom:d.nom.trim(),structure:d.structure.trim(),attention:d.attention.trim(),adresses:d.adresses,...(annuPart(d.partenaire)?{partenaire:d.partenaire,exclues:d.exclues||[]}:{})})),envoi:r.envoi,webmail:r.webmail,support:r.support||'',mail:r.mail,motdepasse:pwNew,tampon:r.tampon,medecins:r.medecins.map(m=>({nom:m.nom.trim(),rpps:m.rpps})),medecinLigne:String(r.medecinLigne||'').trim(),apparence:r.apparence,mise:r.mise,formsOff:PAR.formsOff,fiche:Object.fromEntries(Object.entries(r.fiche||{}).map(([k,v])=>[k,String(v||'').trim()]).filter(([,v])=>v)),nommage:{...r.nommage}};
+  PAR={...PAR,equipe:(r.equipe||[]).map(p=>({id:p.id||'e'+rid(),nom:String(p.nom||'').trim(),fonction:String(p.fonction||'').trim(),tel:String(p.tel||'').trim(),mail:String(p.mail||'').trim(),numero:String(p.numero||'').trim()})).filter(p=>p.nom),attestation:r.attestation,destinataires:r.destinataires.map(d=>({nom:d.nom.trim(),structure:d.structure.trim(),attention:d.attention.trim(),adresses:d.adresses,...(annuPart(d.partenaire)?{partenaire:d.partenaire,exclues:d.exclues||[]}:{})})),envoi:r.envoi,webmail:r.webmail,support:r.support||'',nasUNC:String(r.nasUNC||'').trim(),mail:r.mail,motdepasse:pwNew,tampon:r.tampon,medecins:r.medecins.map(m=>({nom:m.nom.trim(),rpps:m.rpps})),medecinLigne:String(r.medecinLigne||'').trim(),apparence:r.apparence,mise:r.mise,formsOff:PAR.formsOff,fiche:Object.fromEntries(Object.entries(r.fiche||{}).map(([k,v])=>[k,String(v||'').trim()]).filter(([,v])=>v)),nommage:{...r.nommage}};
   const newLogo=r.apparence.logo&&r.apparence.logo!==((old.apparence||{}).logo);
   if(r.persoFont&&!await run(()=>writeRel('app/polices-pdf/perso.json',new Blob([JSON.stringify(r.persoFont)],{type:'application/json'})))){ PAR=old; return false; }
   if(await run(saveParams,'Réglages enregistrés')){ jlog('Réglages enregistrés',''); if(nomChange) jlog('Réglages enregistrés','Nom des fichiers',PAR.nommage.fichier+' · dossiers : '+PAR.nommage.dossier);
@@ -6791,7 +6797,7 @@ function homeHead(){
   const [,emo]=saison(), f=fete(), hr=new Date().getHours();
   const hello=hr>=5&&hr<12?'Bonjour':hr>=12&&hr<18?'Bon après-midi':'Bonsoir';
   const nom=(structure&&structure.nom)||'';
-  return `<div class="todayrow"><div><h1 class="hello">${hello}</h1><p class="today"><span class="saison" aria-hidden="true">${emo}</span>${todayLong()} <span class="clock" data-clock>· ${clockNow()}</span>${nom?` <span class="who">· ${esc(nom)}</span>`:''}</p></div>${meteoHTML()}${f?`<span class="fete">${esc(f)}</span>`:''}</div>`;
+  return `<div class="todayrow"><div><h1 class="hello">${hello}</h1><p class="today"><span class="saison" aria-hidden="true">${emo}</span>${todayLong()} <span class="clock" data-clock>· ${clockNow()}</span>${nom?` <span class="who">· ${esc(nom)}</span>`:''}</p></div><div class="todaychips">${meteoHTML()}${f?`<span class="fete">${esc(f)}</span>`:''}</div></div>`;
 }
 
 /* Emoji d'une catégorie (admin) */
@@ -9814,6 +9820,17 @@ $('#gen-info').textContent=DATA.maj?`Liste des documents mise à jour le ${frDat
 if(!FSA&&!SANS&&!SECOURS){ $('#gen-info').textContent='Pour imprimer en un clic et administrer, ouvrez Librejo avec Microsoft Edge ou Google Chrome.'; $('#gen-info').hidden=false; }
 if(SANS) sdStart();
 if(SECOURS) secStart();
+/* Poste qui n'a pas choisi le dossier par son adresse réseau alors qu'elle est connue : on propose une fois de refaire
+   le choix (1 minute). Après le choix par l'adresse, le dossier est retrouvé même si le lecteur Z: ne revient pas. */
+const UNC_K='librejo-unc-choisi';
+function uncOffer(){ if(DEMO||SANS||SECOURS||!FSA||!PAR.nasUNC) return; let v=''; try{ v=localStorage.getItem(UNC_K)||''; }catch(_){ return; } if(v===PAR.nasUNC||v==='non') return;
+  setTimeout(()=>{ if(document.getElementById('uncbar')) return; const b=document.createElement('div'); b.id='uncbar'; b.className='uncbar'; b.setAttribute('role','note');
+    b.innerHTML=`<p><b>Pour que Librejo retrouve toujours le dossier</b>, même quand le lecteur réseau ne revient pas au démarrage : choisissez-le une fois par son adresse. C’est un copier-coller, 1 minute.</p><div><button class="primary sm" id="unc-go">Le faire maintenant</button> <button class="ghost sm" id="unc-no">Plus tard</button></div>`;
+    $('.content').prepend(b);
+    $('#unc-no').onclick=()=>{ b.remove(); try{ sessionStorage.setItem(UNC_K,'1'); }catch(_){ } };
+    $('#unc-go').onclick=async()=>{ try{ const h=await askPick('read'); await idb.set('dossier',h); try{ localStorage.setItem(UNC_K,PAR.nasUNC); }catch(_){ } b.remove(); toast('C’est fait : Librejo retrouvera le dossier par son adresse réseau','ok'); }catch(e){ if(!(e instanceof Cancel)) toast('Choix du dossier impossible : '+(e.message||e)); } };
+  },2500); }
+try{ if(!sessionStorage.getItem(UNC_K)) uncOffer(); }catch(_){ }
 function secStart(){
   document.body.classList.add('secours');
   const b=document.querySelector('nav.top [data-tab=semaine]'); if(b) b.hidden=true;
