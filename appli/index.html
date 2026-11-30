@@ -2022,7 +2022,7 @@ body.aide-on #livepv,body.aide-on #livepv-tab{visibility:hidden}
 }
 
 /* ===== Accueil en dossiers (30/11/2026) ===== */
-.hf{margin:var(--sp-5) 0 var(--sp-4)}
+.hf{margin:4px 0 var(--sp-4)}
 .hf-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .hf-f{display:flex;align-items:center;gap:18px;text-align:left;padding:16px 20px;background:var(--surface);border:1.5px solid var(--line-strong);border-radius:18px;box-shadow:2px 2px 0 var(--line-strong);color:var(--navy);font:inherit;cursor:pointer;position:relative;transition:transform .2s,box-shadow .2s,border-color .2s}
 .hf-f:hover{transform:translateY(-2px);border-color:var(--navy)}
@@ -2068,6 +2068,37 @@ body.aide-on #livepv,body.aide-on #livepv-tab{visibility:hidden}
 .hf-more:hover{border-color:var(--navy);background:var(--accent-soft)}
 @media (max-width:1100px){ .hf-tray{grid-template-columns:repeat(4,minmax(0,1fr))} .hf-row{gap:12px} .hf-f{padding:12px 14px;gap:12px} }
 @media (prefers-reduced-motion:reduce){ .hf-pgw,.bigfold *,.hf-f{transition:none!important} .hf-tray{animation:none} }
+
+/* From Uiverse.io by junaid_3671 - https://uiverse.io/junaid_3671/happy-lionfish-33
+   MIT License, Copyright (c) junaid_3671 (Junaid Shaikh)
+   Dossiers de l'accueil : classes préfixées uvf-, couleurs Librejo (--c du dossier), réduit à 30 %. */
+.uvf{--uvf-back:color-mix(in srgb,var(--c) 70%,#10302e);--uvf-back-shadow:inset 0 0 6px 2px rgba(255,255,255,.30);--uvf-flap:var(--c);--uvf-flap-op:.82;--uvf-flap-stroke:color-mix(in srgb,var(--c) 55%,#fff);--uvf-card:#FFFDF8;--uvf-card-stroke:#E8E0D2;--uvf-line:#E6DED0;--uvf-title:color-mix(in srgb,var(--c) 45%,#fff);
+  position:relative;display:block;flex:0 0 auto;width:96px;height:81px}
+.uvf-stage{position:absolute;left:0;top:0;width:321px;height:270px;transform:scale(.3);transform-origin:0 0;perspective:800px}
+.uvf-back{position:absolute;inset:0;border-radius:25px;background:var(--uvf-back);box-shadow:var(--uvf-back-shadow)}
+.uvf-cards{position:absolute;top:50%;left:50%;width:0;height:0}
+.uvf-card{position:absolute;top:50%;left:50%;line-height:0;transition:transform .45s cubic-bezier(.2,.9,.3,1.15)}
+.uvf-c1{transform:translate(-50%,-50%) translate(40px,-10px) rotate(10deg)}
+.uvf-c2{transform:translate(-50%,-50%) translate(3px,-20px) rotate(2deg);transition-delay:.02s}
+.uvf-c3{transform:translate(-50%,-50%) translate(-40px,-22px) rotate(-5deg)}
+.hf-f:hover .uvf-c1,.hf-f:focus-visible .uvf-c1{transform:translate(-50%,-50%) translate(40px,-30px) rotate(14deg);transition-delay:.12s}
+.hf-f:hover .uvf-c2,.hf-f:focus-visible .uvf-c2{transform:translate(-50%,-50%) translate(3px,-35px) rotate(-1deg);transition-delay:.06s}
+.hf-f:hover .uvf-c3,.hf-f:focus-visible .uvf-c3{transform:translate(-50%,-50%) translate(-40px,-34px) rotate(-9deg)}
+.hf-f.on .uvf-c1{transform:translate(-50%,-50%) translate(62px,-62px) rotate(16deg)}
+.hf-f.on .uvf-c2{transform:translate(-50%,-50%) translate(3px,-74px) rotate(-1deg)}
+.hf-f.on .uvf-c3{transform:translate(-50%,-50%) translate(-58px,-64px) rotate(-12deg)}
+.uvf-flap{position:absolute;left:0;bottom:0;width:321px;height:241px;line-height:0;transform-origin:50% 100%;transition:transform .45s cubic-bezier(.2,.9,.3,1.15)}
+.uvf-blur{position:absolute;inset:0;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);clip-path:path('M0 25C0 11.1929 11.1929 0 25 0H136.084C143.044 0 149.689 2.90139 154.42 8.00608L178.08 33.5343C182.811 38.639 189.456 41.5404 196.416 41.5404H296C309.807 41.5404 321 52.7333 321 66.5404V216C321 229.807 309.807 241 296 241H25C11.1929 241 0 229.807 0 216V25Z')}
+.uvf-flap svg{position:relative}
+.uvf-ico{position:absolute;left:0;right:0;top:70px;bottom:0;display:grid;place-items:center;font-size:96px;line-height:1;filter:drop-shadow(0 4px 6px rgba(0,0,0,.18))}
+.hf-f:hover .uvf-flap,.hf-f:focus-visible .uvf-flap{transform:rotateX(-14deg)}
+.hf-f.on .uvf-flap{transform:rotateX(-30deg)}
+.hf-f.empty .uvf-cards{display:none}
+.hf-f.empty:not(.on) .uvf{filter:grayscale(.75);opacity:.6}
+@media (prefers-reduced-motion:reduce){ .uvf-card,.uvf-flap{transition:none} }
+/* accueil plus serré (30/11/2026) : moins de vide entre « Bonsoir », la recherche et « Nouveau » */
+#p-docs .todayrow{padding-bottom:2px;margin-bottom:0}
+#p-docs .bigsearch{margin-bottom:6px}
 </style>
 </head>
 <body>
