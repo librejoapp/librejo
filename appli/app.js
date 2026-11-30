@@ -952,6 +952,8 @@ async function updateConn(){
   b.innerHTML=st==='granted'?`${svg('<path d="m5 12 5 5 9-10"/>')}Dossier connecté`:`${svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>')}${h?(isAdmin?'Réautoriser le dossier':'Accès au dossier : demandé à la 1re impression'):'Connecter le dossier'}`;
 }
 $('#conn').addEventListener('click',async()=>{ try{ await getDir('read'); toast('Dossier connecté, tout est prêt'); }catch(e){ const m=fsErr(e); m&&toast(m); } });
+/* Menu en icônes : l'état du dossier et la version vont dans la bande du haut, à côté de l'encadré vert */
+{ const br=$('.sidebar .brand'); if(br){ br.append($('#conn')); const sv=$('#sidever'); if(sv) br.append(sv); } }
 
 async function saveData(){
   if(SECOURS) throw new Error('Mode secours : le dossier de la structure ne répond pas, rien n’a été enregistré.');
