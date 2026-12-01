@@ -9,7 +9,10 @@ document.addEventListener('error',e=>{ const t=e.target; if(t.tagName==='IMG') t
 document.addEventListener('error',e=>{ const t=e.target; if(t.tagName!=='IMG'||!t.dataset.err) return;
   if(t.dataset.err==='ico'){ const sp=document.createElement('span'); sp.className='ico '+(t.dataset.k||''); sp.setAttribute('role','img'); sp.setAttribute('aria-label','Fichier '+(t.dataset.lab||'')); sp.textContent=t.dataset.lab||''; t.replaceWith(sp); }
   else if(t.dataset.err==='noimg'){ t.parentNode&&t.parentNode.classList.add('noimg'); t.remove(); }
+  else if(t.dataset.err==='fav'&&t.dataset.alt){ const a=t.dataset.alt; delete t.dataset.alt; t.src=a; }   // logo du site : 2e essai (favicon.ico)
   else t.remove(); },true);
+/* logo du site trop petit ou vide (image d'1 pixel) : on garde l'icône dessinée */
+document.addEventListener('load',e=>{ const t=e.target; if(t.tagName==='IMG'&&t.classList.contains('lv-fav')&&t.naturalWidth<12){ if(t.dataset.alt){ const a=t.dataset.alt; delete t.dataset.alt; t.src=a; } else t.remove(); } },true);
 /* ======================================================================
    Librejo — version locale (ordinateurs du bureau, sans internet).
    - La liste des documents, leurs descriptions et les formulaires sont dans
@@ -1243,7 +1246,7 @@ function renderDocs(){
   const catHead=c=>`<span class="cs-ic" aria-hidden="true">${c.id?catIcon(c):'📄'}</span><span>${esc(c.nom)}</span>`;
   /* Documents en dossiers (01/12/2026) : comme l'accueil, une rangée de dossiers (un par catégorie) ; un clic ouvre le dossier
      et montre tous ses documents dessous, rangés par sous-dossier. On peut toujours y glisser un document pour le ranger (admin). */
-  const fold=grp&&groups.length>1, gi=fold?Math.max(0,groups.findIndex(([c])=>(c.id||'_')===DOC_FOLD)):0, shownG=fold?[groups[gi]]:groups;
+  const fold=grp&&groups.length>1, gi=fold?Math.max(0,groups.findIndex(([c])=>(c.id||'_')===DOC_FOLD)):0, shownG=fold?[groups[gi]]:groups; DOC_CUR=fold?groups[gi][0].id:'';
   const folders=fold?`<section class="hf df" aria-label="Catégories de documents">${isAdmin?'<p class="hint df-tip">Glissez un document sur un dossier pour le ranger.</p>':''}<div class="hf-row df-row" role="tablist">${groups.map(([c,L],i)=>{ const col=c.id?(CAT_COL[DATA.categories.findIndex(x=>x.id===c.id)%CAT_COL.length]||CAT_COL[0])[0]:'#7d8a87', subs=[...new Set(L.map(d=>d.sous).filter(Boolean))].length;
       return `<button type="button" role="tab" class="hf-f df-f${i===gi?' on':''}" data-dfold="${esc(c.id||'_')}"${c.id?` data-dest="${esc(c.id)}"`:''} aria-selected="${i===gi}" style="--c:${col}">${uvFolder('dc'+i,c.id&&catEmoji(c)!=='📁'?catEmoji(c):'📄')}<span class="hf-l"><b>${esc(c.nom)}</b><small>${L.length} document${L.length>1?'s':''}${subs?` · ${subs} sous-dossier${subs>1?'s':''}`:''}</small></span></button>`; }).join('')}</div></section>`:'';
   const trayV=fold?(()=>{ const [c,L]=groups[gi], subs=[...new Set(L.map(d=>d.sous||''))].sort((a,b)=>a?(b?a.localeCompare(b,'fr'):1):-1);
@@ -1264,7 +1267,7 @@ function renderDocs(){
     <div class="panel"${home?' hidden':''}>
       <div class="listhead"><h2 class="sec">${title}</h2>${!isAdmin&&prCan()&&filter!=='kits'?`<button type="button" class="secondary pr-btn" data-propose="doc">${ICON.plus}Proposer un document</button>`:''}${ts.length?`<label class="check srch-txt"><input type="checkbox" id="qtxt" ${TXT_ON?'checked':''}> 📄 Chercher aussi dans le texte des documents <small>(plus lent)</small></label>`:''}${filter!=='kits'||ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
       ${bigCat?`<p class="bigcat">📂 <span><b>${docs().filter(d=>d.categorie===filter&&!d.sous).length} documents en vrac dans cette catégorie.</b> Au-delà d’une vingtaine, l’équipe doit beaucoup faire défiler : des sous-dossiers (2 à 4 suffisent) la rendent plus facile à parcourir. Bouton « Nouveau sous-dossier » ci-dessous, puis « Gérer » sur chaque document pour le ranger.</span></p>`:''}
-      ${!ts.length&&filter!=='recent'&&filter!=='kits'&&isAdmin?(filter.includes('/')?`<div class="row"><button class="ghost danger" data-a="delsous">Supprimer le sous-dossier</button></div>`:`<div class="row"><button class="ghost" data-a="addsous">${ICON.plus}Nouveau sous-dossier</button><button class="ghost" data-a="renamecat">Renommer la catégorie</button><button class="ghost" data-a="emojicat">Changer l’emoji</button><button class="ghost danger" data-a="delcat">Supprimer la catégorie</button></div>`):''}
+      ${!ts.length&&filter!=='recent'&&filter!=='kits'&&isAdmin&&catTarget()?(filter.includes('/')?`<div class="row"><button class="ghost danger" data-a="delsous">Supprimer le sous-dossier</button></div>`:`<div class="row cat-acts">${filter==='all'?`<span class="cat-acts-l">Dossier « ${esc(catTarget().nom)} » :</span>`:''}<button class="ghost" data-a="addsous">${ICON.plus}Nouveau sous-dossier</button><button class="ghost" data-a="renamecat">Renommer</button><button class="ghost" data-a="emojicat">Changer l’emoji</button><button class="ghost danger" data-a="delcat">Supprimer</button></div>`):''}
       ${!ts.length&&filter==='kits'?renderKits():view==='vignettes'&&list.some(x=>!x.kind)?(fold?folders+trayV:grp?chips+groups.map(([c,L],i)=>`<h3 class="catsec" id="catsec-${i}"${c.id?` data-dest="${esc(c.id)}"`:''} style="${c.id?catColVars(c.id):''}">${catHead(c)}<small>${L.length}</small></h3><div class="grid">${L.map(d=>gridCard(d,ts,false)).join('')}</div>`).join(''):`<div class="grid">${list.filter(x=>!x.kind).map(d=>gridCard(d,ts,showCat)).join('')}</div>`)+`${list.some(x=>x.kind)?`<div class="tablebox mt-m"><table class="docs"><tbody>${list.filter(x=>x.kind).map(rowOf).join('')}</tbody></table></div>`:''}`:`${chips}<div class="tablebox">${list.length?`<table class="docs"><thead><tr><th scope="col"><span class="sr">Type</span></th>${th('titre','Document')}${th('version','Version')}${th('date','Date')}<th class="right" scope="col">Actions</th></tr></thead><tbody>${rows}</tbody></table>`
         :(ts.length?illu('search','Rien trouvé pour cette recherche','Essayez un autre mot, ou moins de mots. La recherche regarde aussi les descriptions et les mots-clés.')
           :DATA.documents.length?illu('shelf','Rien ici pour l’instant',isAdmin?'Ajoutez un document avec le bouton « Ajouter un document », ou glissez un fichier sur la page.':'Les documents de cette catégorie apparaîtront ici.')
@@ -1963,8 +1966,11 @@ function addCat(){
     filter=id; renderDocs(); renderForms();
   });
 }
+/* Catégorie visée par les actions admin : celle filtrée, ou le dossier ouvert de la page Documents (01/12/2026) */
+function catTarget(){ return DATA.categories.find(x=>x.id===filter)||(filter==='all'&&DOC_CUR?DATA.categories.find(x=>x.id===DOC_CUR):null); }
+let DOC_CUR='';
 function addSous(){
-  const c=DATA.categories.find(x=>x.id===filter); if(!c) return;
+  const c=catTarget(); if(!c) return;
   askText('Nouveau sous-dossier',`Nom du sous-dossier dans « ${c.nom} » (ex. Cures)`,'',async nom=>{ const v=await createSous(c,nom); if(v){ filter=v; renderDocs(); } });
 }
 function delSous(){
@@ -1976,11 +1982,11 @@ function delSous(){
   });
 }
 function renameCat(){
-  const c=DATA.categories.find(x=>x.id===filter); if(!c) return;
+  const c=catTarget(); if(!c) return;
   askText('Renommer la catégorie','Nom affiché',c.nom,async nom=>{ const old=c.nom; c.nom=nom; if(!await run(saveData,'Catégorie renommée')) c.nom=old; else jlog('Catégorie renommée',nom,'avant : '+old); renderDocs(); });
 }
 function delCat(){
-  const c=DATA.categories.find(x=>x.id===filter); if(!c) return;
+  const c=catTarget(); if(!c) return;
   if(DATA.documents.some(d=>d.categorie===c.id)||DATA.formulaires.some(f=>f.categorie===c.id)){ toast('Archivez ou déplacez d’abord ses documents et formulaires.'); return; }
   askConfirm('Supprimer la catégorie ?',`« ${esc(c.nom)} » disparaîtra de Librejo. Son dossier reste dans le dossier (avec ses archives éventuelles).`,'Supprimer',async()=>{
     DATA.categories=DATA.categories.filter(x=>x!==c);
@@ -6604,7 +6610,10 @@ const linkById=id=>DATA.documents.find(d=>isLink(d)&&d.id===id);
 /* Vignette d'un lien sans miniature : une petite « page » dessinée avec le titre et le site, sans rien demander à Internet */
 function linkVignette(d){
   const host=linkHost(d.url), off=/(^|\.)(gouv\.fr|service-public\.(gouv\.)?fr|ameli\.fr|caf\.fr|has-sante\.fr|legifrance\.gouv\.fr)$/.test(host);
-  return `<span class="lvig${off?' off':''}"><span class="lvig-top">${off?'🏛️':ICON_LINK}<small>${esc(host)}</small></span><b>${esc(excerpt(d.titre,90))}</b>${d.description?`<span class="lvig-desc">${esc(excerpt(d.description,120))}</span>`:''}<span class="lvig-foot">${off?'Site officiel':'Page web'} · s’ouvre en ligne</span></span>`;
+  /* Logo du site (01/12/2026) : demandé au site lui-même, seulement quand la vignette s'affiche ; seule l'adresse du site circule.
+     Sans réponse (hors ligne, site sans logo), l'icône dessinée reste. */
+  const fav=/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(host)&&!SANS?`<img class="lv-fav" src="https://${esc(host)}/apple-touch-icon.png" data-alt="https://${esc(host)}/favicon.ico" data-err="fav" alt="" loading="lazy" referrerpolicy="no-referrer">`:'';
+  return `<span class="lvig${off?' off':''}"><span class="lvig-top"><span class="lv-ic">${fav}${off?'🏛️':ICON_LINK}</span><small>${esc(host)}</small></span><b>${esc(excerpt(d.titre,90))}</b>${d.description?`<span class="lvig-desc">${esc(excerpt(d.description,120))}</span>`:''}<span class="lvig-foot">${off?'Site officiel':'Page web'} · s’ouvre en ligne</span></span>`;
 }
 /* Miniature choisie par l'admin : image collée (capture d'écran) ou fichier */
 function linkThumb(d){
@@ -7293,7 +7302,7 @@ function homeHead(){
 /* Emoji d'une catégorie (admin) */
 const EMOJI_CHOIX=['📁','ℹ️','🧭','🗂️','💊','📒','🩺','🚐','🏠','🌿','📋','🤝','🧪','🗄️','🎓','🧾','✉️','📞','⚖️','🧠','❤️','🦷','👁️','💉','🩹','🧴','🍽️','🛏️','🚿','👕','🐕','👶','👩','🌍','🗣️','💶','🏛️','🚌','📅','⭐'];
 function emojiCat(){
-  const c=DATA.categories.find(x=>x.id===filter); if(!c) return;
+  const c=catTarget(); if(!c) return;
   let cur=catEmoji(c);
   openModal(`<h3 id="modal-title">Emoji de « ${esc(c.nom)} »</h3>
     <p class="hint">Il s'affiche sur le bouton de la catégorie, en page d'accueil.</p>
@@ -10134,7 +10143,7 @@ const AIDE={
       'Les sous-dossiers de la catégorie s’affichent dessous, dans le menu à gauche.'],
     admin:['<b>Ajouter un document</b>, ou glissez le fichier sur la page. Déposé sur la ligne d’un document, un fichier en devient la nouvelle version.',
       '<b>Gérer</b>, sur chaque ligne : description, mots-clés, version, épinglage, archive.',
-      'Sous le titre : <b>Nouveau sous-dossier</b>, <b>Renommer la catégorie</b>, <b>Changer l’emoji</b>, <b>Supprimer la catégorie</b>.']},
+      'Sous le titre : <b>Nouveau sous-dossier</b>, <b>Renommer</b>, <b>Changer l’emoji</b>, <b>Supprimer</b> (ils s’appliquent au dossier ouvert).']},
   kits:{titre:'Kits de documents',
     but:'Des lots de documents à imprimer ou à envoyer ensemble, en une fois.',
     etapes:['Repérez le kit voulu : la liste de ses documents est affichée.',

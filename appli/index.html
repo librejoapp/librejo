@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Politique de sécurité : seuls les scripts du site s'exécutent (jamais du code écrit dans la page ou venu du dossier) ;
      la liste des Cerfa et les PDF officiels sont les seules lectures hors du site. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://raw.githubusercontent.com https://*.service-public.fr https://*.gouv.fr https://api.open-meteo.com https://geocoding-api.open-meteo.com; worker-src 'self' blob:; frame-src 'self' blob: data:; object-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' data: blob: https://raw.githubusercontent.com https://*.service-public.fr https://*.gouv.fr https://api.open-meteo.com https://geocoding-api.open-meteo.com; worker-src 'self' blob:; frame-src 'self' blob: data:; object-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <title>Librejo</title>
 <meta name="theme-color" content="#1F6F6B">
 <link rel="manifest" href="manifest.webmanifest">
@@ -1604,7 +1604,8 @@ table.docs img.thumb{transition:transform .15s ease,box-shadow .15s ease;transfo
 .pp-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--sp-4);align-items:start}
 .pp-prev{display:flex;flex-direction:column;gap:8px;position:sticky;top:16px}
 @media (max-width:1100px){.pp-grid{grid-template-columns:1fr}}
-.gthumb.lien.auto{display:block;padding:0}
+.gthumb.lien.auto{display:block;padding:0;width:100%}
+#p-docs .gthumb.lien.auto,.gthumb.lien.auto:not(:has(img)){aspect-ratio:1/1.414;height:auto}
 .lvig{display:flex;flex-direction:column;gap:8px;height:100%;padding:14px 14px 12px;background:var(--surface);color:var(--text);text-align:left;border-top:6px solid var(--blue)}
 .lvig.off{border-top-color:var(--accent-line)}
 .lvig-top{display:flex;align-items:center;gap:6px;color:var(--blue)}
@@ -2640,6 +2641,13 @@ button.ad-k:hover,button.ad-k:focus-visible{transform:translateY(-2px);border-co
 .ph-cam{position:relative;border-radius:12px;overflow:hidden;background:#111;aspect-ratio:4/3}
 .ph-cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 .ph-frame{position:absolute;top:8%;bottom:8%;left:50%;aspect-ratio:35/45;transform:translateX(-50%);border:3px solid #fff;border-radius:8px;box-shadow:0 0 0 999px rgba(0,0,0,.45)}
+
+/* Logo du site sur la vignette d'un lien (01/12/2026) */
+.lv-ic{display:inline-grid;place-items:center;flex:0 0 auto}
+.lv-ic .lv-fav{width:22px;height:22px;border-radius:5px;object-fit:contain;background:#fff}
+.lv-ic:has(.lv-fav) > :not(.lv-fav){display:none}
+.cat-acts{align-items:center}
+.cat-acts-l{font-weight:700;color:var(--navy);font-size:var(--fs-3);margin-right:4px}
 </style>
 </head>
 <body>
