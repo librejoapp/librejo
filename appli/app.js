@@ -3390,7 +3390,7 @@ function usedItems(ty){ const all=ty==='f'?formItems():docs(), fav=new Set(favRe
 const HF_K='librejo-accueil-dossier';
 let HF=(()=>{ try{ return localStorage.getItem(HF_K)||'pin'; }catch(e){ return 'pin'; } })();
 function hfThumb(t,x){
-  if(t==='d'){ const s=thumbSrc(x); return s?`<img src="${s}" alt="" loading="lazy" data-err="remove">`:`<span class="hf-ph">${isLink(x)?'🔗':'📄'}<i>${esc(x.titre)}</i></span>`; }
+  if(t==='d'){ const s=thumbSrc(x); return s?`<img src="${s}" alt="" loading="lazy" data-err="remove">`:isLink(x)?`<span class="hf-lw">${linkVignette(x)}</span>`:`<span class="hf-ph">📄<i>${esc(x.titre)}</i></span>`; }
   if(t==='f'){ const d=(x.description||'').replace(/\s+/g,' ').trim(); return `<span class="hf-ph form">${esc(formEmoji(x))}<i>${esc(x.titre)}</i>${d?`<small class="hf-tx">${esc(d)}</small>`:''}</span>`; }
   return `<span class="hf-ph kit"><span class="badge accent m-0">Kit</span><i>${kitDocs(x).length} documents</i></span>`;
 }
@@ -6608,12 +6608,19 @@ const ICON_LINK=svg('<path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1
 const DOTS=svg('<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>');
 const linkById=id=>DATA.documents.find(d=>isLink(d)&&d.id===id);
 /* Vignette d'un lien sans miniature : une petite « page » dessinée avec le titre et le site, sans rien demander à Internet */
+/* Vignette d'un lien (01/12/2026) : une petite fenêtre de navigateur plutôt qu'une feuille de papier.
+   Barre d'adresse avec le nom du site ; une couleur propre à chaque site (la même partout) ; au centre le logo du site
+   (demandé au site lui-même, seulement à l'affichage ; seule l'adresse du site circule) ou, à défaut, ses initiales. */
+function linkHue(host){ let h=0; for(const c of host.replace(/^www\./,'')) h=(h*31+c.charCodeAt(0))%360; return h; }
 function linkVignette(d){
   const host=linkHost(d.url), off=/(^|\.)(gouv\.fr|service-public\.(gouv\.)?fr|ameli\.fr|caf\.fr|has-sante\.fr|legifrance\.gouv\.fr)$/.test(host);
-  /* Logo du site (01/12/2026) : demandé au site lui-même, seulement quand la vignette s'affiche ; seule l'adresse du site circule.
-     Sans réponse (hors ligne, site sans logo), l'icône dessinée reste. */
   const fav=/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(host)&&!SANS?`<img class="lv-fav" src="https://${esc(host)}/apple-touch-icon.png" data-alt="https://${esc(host)}/favicon.ico" data-err="fav" alt="" loading="lazy" referrerpolicy="no-referrer">`:'';
-  return `<span class="lvig${off?' off':''}"><span class="lvig-top"><span class="lv-ic">${fav}${off?'🏛️':ICON_LINK}</span><small>${esc(host)}</small></span><b>${esc(excerpt(d.titre,90))}</b>${d.description?`<span class="lvig-desc">${esc(excerpt(d.description,120))}</span>`:''}<span class="lvig-foot">${off?'Site officiel':'Page web'} · s’ouvre en ligne</span></span>`;
+  const name=host.replace(/^www\./,'').split('.')[0].replace(/[-_]+/g,' ').trim(), ini=name.split(' ').filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')||'🔗';
+  const lock=svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>');
+  return `<span class="lw${off?' off':''}" style="--h:${off?215:linkHue(host)}"><span class="lw-bar" aria-hidden="true"><i></i><i></i><i></i><span class="lw-url">${lock}<span>${esc(host)}</span></span></span>
+    <span class="lw-hero" aria-hidden="true"><span class="lw-logo">${off?'':fav}<span>${off?'🏛️':esc(ini)}</span></span></span>
+    <span class="lw-body"><b>${esc(excerpt(d.titre,90))}</b>${d.description?`<small>${esc(excerpt(d.description,120))}</small>`:''}</span>
+    <span class="lw-foot">↗ ${off?'Site officiel · s’ouvre sur internet':'S’ouvre sur internet'}</span></span>`;
 }
 /* Miniature choisie par l'admin : image collée (capture d'écran) ou fichier */
 function linkThumb(d){
