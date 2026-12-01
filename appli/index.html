@@ -2525,9 +2525,15 @@ button.ad-k:hover,button.ad-k:focus-visible{transform:translateY(-2px);border-co
 /* Revue d'interface (01/12/2026) */
 /* 4. l'étiquette du menu attend un instant avant de se dérouler (on ne fait que passer), se replie aussitôt */
 @media (min-width:600px){
-  :root .app .sidebar nav.top button{transition:max-width .22s cubic-bezier(.2,.8,.2,1) 0s,background-color .15s,box-shadow .15s}
-  :root .app .sidebar nav.top button:hover{transition:max-width .25s cubic-bezier(.2,.8,.2,1) .4s,background-color .15s .4s,box-shadow .15s .4s,color .15s .4s,border-color .15s .4s}
-  :root .app .sidefoot .adminbtn:hover{transition:max-width .25s cubic-bezier(.2,.8,.2,1) .4s,box-shadow .15s .4s}
+  /* 01/12/2026 : plus fluide. La pastille s'allonge en douceur (courbe qui ralentit à la fin), le nom glisse et apparaît
+     juste après ; délai court (0,12 s) pour ne pas s'ouvrir quand la souris ne fait que passer. Au départ, le nom s'efface d'abord. */
+  :root .app .sidebar nav.top button,:root .app .sidefoot .adminbtn{transition:max-width .26s cubic-bezier(.4,0,.2,1),padding .26s cubic-bezier(.4,0,.2,1),background-color .2s,border-color .2s,box-shadow .2s,color .2s}
+  :root .app .sidebar nav.top button:hover,:root .app .sidefoot .adminbtn:hover{transition:max-width .42s cubic-bezier(.22,1,.36,1) .12s,padding .42s cubic-bezier(.22,1,.36,1) .12s,background-color .2s .12s,border-color .2s .12s,box-shadow .25s .12s,color .2s .12s}
+  :root .app .sidebar .rl-l{display:inline-block;opacity:0;transform:translateX(-6px);transition:opacity .12s,transform .2s}
+  :root .app .sidebar button:hover .rl-l,:root .app .sidebar button:focus-visible .rl-l{opacity:1;transform:none;transition:opacity .25s .2s,transform .35s cubic-bezier(.22,1,.36,1) .16s}
+  :root .app .sidebar nav.top button svg,:root .app .sidefoot .adminbtn svg{transition:transform .25s cubic-bezier(.22,1,.36,1)}
+  :root .app .sidebar nav.top button:hover svg{transform:scale(1.08)}
+  @media (prefers-reduced-motion:reduce){ :root .app .sidebar nav.top button,:root .app .sidefoot .adminbtn,:root .app .sidebar .rl-l,:root .app .sidebar svg{transition:none!important} }
 }
 /* 5. écrans moyens : dossiers plus compacts, astuce raccourcie */
 @media (max-width:1150px){
@@ -2578,6 +2584,23 @@ button.ad-k:hover,button.ad-k:focus-visible{transform:translateY(-2px);border-co
 .qp-pilebtns .ghost{display:inline-flex;align-items:center;gap:6px}
 .qp-pilebtns svg{width:16px;height:16px}
 .qp-big{margin:8px 0;padding-left:20px;display:grid;gap:4px}
+
+/* ===== Accueil et formulaires (01/12/2026) ===== */
+/* Feuille de formulaire : le résumé écrit sur la page au lieu de traits gris */
+.fs-tx{position:absolute;left:11%;right:11%;top:47%;overflow:hidden;font-size:clamp(10.5px,.86vw,12.5px);line-height:1.38;color:#465150;text-align:left;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;hyphens:auto}
+.fs-em{top:22%}
+.fsheet:hover .fs-tx,.fs-pg:focus-visible .fs-tx{-webkit-line-clamp:5}
+.hf-ph .hf-tx{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;font-size:.62rem;line-height:1.35;color:var(--text-3);font-weight:400;padding:0 4px}
+/* Bas de l'accueil : déposer un fichier, créer ou proposer un formulaire */
+.home-add{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:26px 0 8px;padding:14px 18px;border:2px dashed var(--line-strong);border-radius:16px;background:color-mix(in srgb,var(--surface) 70%,transparent);transition:border-color .2s,background-color .2s,transform .2s}
+.home-add .ha-ic{display:grid;place-items:center;width:42px;height:42px;flex:0 0 auto;border-radius:12px;background:var(--accent-soft);color:var(--navy)}
+.home-add .ha-ic svg{width:22px;height:22px}
+.home-add p{flex:1 1 280px;margin:0;font-size:var(--fs-3);color:var(--text-3)}
+.home-add p b{color:var(--navy)}
+.home-add .ha-btns{display:flex;gap:8px;flex-wrap:wrap}
+.home-add.over{border-color:var(--accent);background:var(--accent-soft);transform:scale(1.01)}
+@media (prefers-reduced-motion:reduce){ .home-add{transition:none} }
 </style>
 </head>
 <body>

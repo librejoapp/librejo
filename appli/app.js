@@ -1053,6 +1053,9 @@ function nameGroups(root){ (root||document).querySelectorAll('.field>.choice:not
 new MutationObserver(ms=>{ if(ms.some(m=>m.addedNodes.length)) nameGroups(); }).observe(document.body,{subtree:true,childList:true});
 /* Menu principal : une navigation entre pages (pas des onglets). La page affichée porte aria-current="page" ;
    chaque entrée est atteinte par Tab, et les flèches passent aussi d'une entrée à l'autre (sans ouvrir la page). */
+/* Menu en icônes : le nom de chaque pastille est mis dans un <span class="rl-l"> pour qu'il apparaisse en fondu, après l'allongement (01/12/2026) */
+function railWrap(){ document.querySelectorAll('.sidebar nav.top button, .sidefoot .adminbtn').forEach(b=>{ [...b.childNodes].forEach(n=>{ if(n.nodeType===3&&n.textContent.trim()){ const sp=document.createElement('span'); sp.className='rl-l'; sp.textContent=n.textContent; n.replaceWith(sp); } }); const s=b.querySelector(':scope>span:not(.rl-l):not([class])'); if(s) s.classList.add('rl-l'); }); }
+{ const sb=document.querySelector('.sidebar'); if(sb){ railWrap(); new MutationObserver(()=>railWrap()).observe(sb,{subtree:true,childList:true}); } }
 const FORM_TABS=['deliv','relais','cmi','att','mt','cl','urg','cp','el','ccas'];
 /* Le surlignage de la page active glisse d'une entrée du menu à l'autre (un seul élément déplacé : léger) */
 function navGlide(){ const nav=document.querySelector('.sidebar nav.top'); if(!nav) return; let g=nav.querySelector('.navglide');
@@ -1249,7 +1252,7 @@ function renderDocs(){
       <div class="ab-acts"><button class="primary" data-a="adddocs">${ICON.plus}Ajouter un document</button><button class="secondary" data-a="addlink">${ICON.plus}Ajouter un lien</button><button class="secondary" data-a="addcat">${ICON.plus}Nouvelle catégorie</button>
       <button class="secondary ab-home" data-a="admhome">${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}Tableau de bord admin${SG_N+PR_N?`<span class="badge warn">${SG_N+PR_N}</span>`:''}</button></div></div>`:''}
     ${isAdmin&&CF_COPIES.length?cfNoticeHTML():''}
-    ${home?startHTML()+renderNews()+renderHomeTiles():''}
+    ${home?startHTML()+renderNews()+renderHomeTiles()+homeAddHTML():''}
     ${!ts.length&&filter==='all'?tilesSec('df','🧡 Mes documents favoris',favItems('d'),'',3)+tilesSec('du','Les plus utilisés sur ce poste',usedItems('d'),'',3):''}
     <div class="panel"${home?' hidden':''}>
       <div class="listhead"><h2 class="sec">${title}</h2>${!isAdmin&&prCan()&&filter!=='kits'?`<button type="button" class="secondary pr-btn" data-propose="doc">${ICON.plus}Proposer un document</button>`:''}${ts.length?`<label class="check srch-txt"><input type="checkbox" id="qtxt" ${TXT_ON?'checked':''}> 📄 Chercher aussi dans le texte des documents <small>(plus lent)</small></label>`:''}${filter!=='kits'||ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
@@ -3310,7 +3313,7 @@ const HF_K='librejo-accueil-dossier';
 let HF=(()=>{ try{ return localStorage.getItem(HF_K)||'pin'; }catch(e){ return 'pin'; } })();
 function hfThumb(t,x){
   if(t==='d'){ const s=thumbSrc(x); return s?`<img src="${s}" alt="" loading="lazy" data-err="remove">`:`<span class="hf-ph">${isLink(x)?'🔗':'📄'}<i>${esc(x.titre)}</i></span>`; }
-  if(t==='f') return `<span class="hf-ph form">${esc(formEmoji(x))}<i>${esc(x.titre)}</i></span>`;
+  if(t==='f'){ const d=(x.description||'').replace(/\s+/g,' ').trim(); return `<span class="hf-ph form">${esc(formEmoji(x))}<i>${esc(x.titre)}</i>${d?`<small class="hf-tx">${esc(d)}</small>`:''}</span>`; }
   return `<span class="hf-ph kit"><span class="badge accent m-0">Kit</span><i>${kitDocs(x).length} documents</i></span>`;
 }
 function hfItem(t,x,pin){
@@ -3337,6 +3340,18 @@ function uvFolder(id,ico){
   const D='M0 25C0 11.1929 11.1929 0 25 0H136.084C143.044 0 149.689 2.90139 154.42 8.00608L178.08 33.5343C182.811 38.639 189.456 41.5404 196.416 41.5404H296C309.807 41.5404 321 52.7333 321 66.5404V216C321 229.807 309.807 241 296 241H25C11.1929 241 0 229.807 0 216V25Z';
   return `<span class="uvf" aria-hidden="true"><span class="uvf-stage"><span class="uvf-back"></span><span class="uvf-cards">${card(3)}${card(2)}${card(1)}</span><span class="uvf-flap"><span class="uvf-blur"></span><svg width="321" height="241" viewBox="0 0 321 241" fill="none"><g filter="url(#uvf-${id}-f)"><path d="${D}" fill="var(--uvf-flap)" fill-opacity="var(--uvf-flap-op)"/><path d="M25 .5H136.084C142.905 .5 149.417 3.3431 154.054 8.3457L177.713 33.874C182.539 39.0808 189.317 42.04 196.416 42.04H296C309.531 42.04 320.5 53.0092 320.5 66.54V216C320.5 229.531 309.531 240.5 296 240.5H25C11.469 240.5 .5 229.531 .5 216V25C.5 11.469 11.469 .5 25 .5Z" stroke="var(--uvf-flap-stroke)"/></g><defs><filter id="uvf-${id}-f" x="-25.4" y="-25.4" width="371.8" height="291.8" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/><feOffset/><feGaussianBlur stdDeviation="2.65"/><feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.37 0"/><feBlend mode="normal" in2="shape" result="effect1_innerShadow_flap"/></filter></defs></svg><span class="uvf-ico">${ico}</span></span></span></span>`;
 }
+/* Bas de l'accueil (01/12/2026) : rappeler qu'on peut glisser un fichier pour le proposer (ou l'ajouter, en admin)
+   et créer ou proposer un formulaire. Toute la bande accepte aussi le dépôt. */
+function homeAddHTML(){
+  if(!isAdmin&&!prCan()) return '';
+  const up=svg('<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>');
+  return `<div class="home-add" id="home-add"><span class="ha-ic" aria-hidden="true">${up}</span>
+    <p><b>${isAdmin?'Un document à ajouter ?':'Un document utile à toute l’équipe ?'}</b> Glissez le fichier n’importe où sur cette page${isAdmin?'':', l’admin le relira avant de le publier'}.</p>
+    <div class="ha-btns"><button type="button" class="secondary" ${isAdmin?'data-a="adddocs"':'data-propose="doc"'}>${ICON.plus}${isAdmin?'Ajouter un document':'Proposer un document'}</button>
+    <button type="button" class="secondary" ${isAdmin?'data-homeform':'data-propose="form"'}>${ICON.pen}${isAdmin?'Créer un formulaire':'Proposer un formulaire'}</button></div></div>`;
+}
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-homeform]'); if(!b||!isAdmin) return;
+  setTab('admin'); asub='forms'; fdraft=null; renderAdmin(); editForm(null); });
 function renderHomeTiles(){
   const F=[['pin','#E9A23B','📌','Épinglés',pinItems(),isAdmin?'Rien d’épinglé pour l’instant : cochez « Épingler à l’accueil » dans <b>Gérer</b> d’un document, ou en haut d’un formulaire.':'Le coordinateur n’a encore rien épinglé.'],
     ['ff','#1F6F6B','✏️','Formulaires favoris',favItems('f'),'Cliquez sur ♡ à côté d’un formulaire, dans <b>Formulaires</b>, pour le retrouver ici.'],
@@ -4583,11 +4598,15 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 window.addEventListener('beforeunload',e=>{ if((isAdmin&&regDirty())||FORM_DIRTY){ e.preventDefault(); e.returnValue=''; } });
 /* Fichier lâché ailleurs que sur une zone prévue : le navigateur l'ouvrirait à la place de Librejo (formulaire perdu).
    On l'arrête partout. En administration (tableau de bord), le fichier lâché ouvre « Ajouter un document ». (01/12/2026) */
+const dropOk=()=>$('#modal').hidden&&((isAdmin&&tab==='admin')||(!isAdmin&&prCan()&&!SANS));
+let haT=null;
 window.addEventListener('dragover',e=>{ if(e.defaultPrevented||!hasFiles(e)) return; e.preventDefault();
-  e.dataTransfer.dropEffect=(isAdmin&&tab==='admin'&&$('#modal').hidden)?'copy':'none'; });
+  const ok=dropOk(); e.dataTransfer.dropEffect=ok?'copy':'none';
+  const ha=$('#home-add'); if(ha&&ok){ ha.classList.add('over'); clearTimeout(haT); haT=setTimeout(()=>ha.classList.remove('over'),250); } });
 window.addEventListener('drop',e=>{ if(e.defaultPrevented||!hasFiles(e)) return; e.preventDefault();
   const files=[...e.dataTransfer.files]; if(!files.length) return;
   if(isAdmin&&tab==='admin'&&$('#modal').hidden){ addDocs(files); return; }
+  if(!isAdmin&&prCan()&&!SANS&&$('#modal').hidden){ prDocOpen(files[0]); if(files.length>1) toast('Un seul fichier par proposition : le premier est repris'); return; }
   toast(isAdmin?'Fichier non ajouté : déposez-le dans Documents ou dans l’Administration':'Fichier non ouvert. Pour le partager : Documents › Proposer un document'); });
 /* Aperçu du papier à en-tête dans les réglages (avec les valeurs en cours de modification) */
 let ppTimer=null, ppUrl=null;
@@ -6397,7 +6416,7 @@ const guideSeen=()=>{ try{ return !!localStorage.getItem('docubus-guide'); }catc
 function guideInit(){
   const b=$('#guidebtn'); if(b) b.onclick=()=>openGuide(0);
   if(b&&!document.getElementById('askbtn')){ const q=document.createElement('button'); q.type='button'; q.className='adminbtn'; q.id='askbtn';
-    q.innerHTML=svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/>')+'<span>Une question pour l’admin</span>';
+    q.innerHTML=svg('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 9.5h.01M12 9.5h.01M15.5 9.5h.01" stroke-width="2.6"/>')+'<span>Une question pour l’admin</span>';
     q.onclick=askAdmin; b.parentNode.insertBefore(q,b.nextSibling); }
   // jamais par-dessus l'assistant de première installation : il est montré après « C’est parti »
   if(!guideSeen()&&!SANS&&!SECOURS) setTimeout(()=>{ const wz=document.getElementById('wiz'); if($('#modal').hidden&&!wizNeeded()&&!(wz&&!wz.hidden)) openGuide(0); },700);
@@ -8549,7 +8568,7 @@ const prWho=()=>{ try{ return localStorage.getItem(SG_WHO)||jrWho()||''; }catch(
 const prNoCan=()=>toast('Proposition impossible : le dossier de la structure n’est pas accessible sur ce poste. Passez par « Une question pour l’admin ».');
 
 /* ---------- Proposer un document ---------- */
-function prDocOpen(){
+function prDocOpen(initFile){
   if(!prCan()){ prNoCan(); return; }
   const C=cats(); let file=null, cat=(C[0]||{}).id||'', kws=[];
   openModal(`<h3 id="modal-title">Proposer un document</h3>
@@ -8574,6 +8593,7 @@ function prDocOpen(){
   ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{ e.preventDefault(); dz.classList.add('over'); }));
   ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{ e.preventDefault(); dz.classList.remove('over'); }));
   dz.addEventListener('drop',e=>setFile(e.dataTransfer.files[0]));
+  if(initFile) setTimeout(()=>setFile(initFile),0);
   $('#pr-t').oninput=ok;
   $('#pr-cat').onclick=e=>{ const b=e.target.closest('[data-prcat]'); if(!b) return; cat=b.dataset.prcat; $('#pr-cat').querySelectorAll('[data-prcat]').forEach(x=>x.setAttribute('aria-pressed',x===b)); };
   const drawKw=()=>{ $('#pr-kwl').innerHTML=kws.map((k,i)=>`<span class="pr-k">${esc(k)}<button type="button" data-kwx="${i}" aria-label="Retirer ${esc(k)}">×</button></span>`).join(''); };
@@ -9117,7 +9137,7 @@ const formGroup=f=>{ const b=BUILTIN_CARDS.find(x=>x[0]===f.id); if(b&&f.id==='_
 /* Formulaires (30/11/2026) : une feuille par formulaire, rangées par rubrique, « Remplir » au survol */
 function formSheet(f){
   const d=(f.description||'').replace(/\s+/g,' ').trim();
-  return `<div class="fsheet"><button type="button" class="fs-pg" data-fill="${esc(f.id)}" aria-label="Remplir ${esc(f.titre)}"${d?` title="${esc(d)}"`:''}><span class="fs-hd" aria-hidden="true"></span><span class="fs-em" aria-hidden="true">${esc(formEmoji(f))}</span><span class="fs-ln" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="fs-go" aria-hidden="true">${ICON.pen}Remplir</span><span class="sr">${esc(f.titre)}</span></button><span class="fs-t">${esc(f.titre)}${favBtn('f:'+f.id)}${guideBtn(f,'row')}</span></div>`;
+  return `<div class="fsheet"><button type="button" class="fs-pg" data-fill="${esc(f.id)}" aria-label="Remplir ${esc(f.titre)}"${d?` title="${esc(d)}"`:''}><span class="fs-hd" aria-hidden="true"></span><span class="fs-em" aria-hidden="true">${esc(formEmoji(f))}</span>${d?`<span class="fs-tx" aria-hidden="true">${esc(d)}</span>`:'<span class="fs-ln" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'}<span class="fs-go" aria-hidden="true">${ICON.pen}Remplir</span><span class="sr">${esc(f.titre)}</span></button><span class="fs-t">${esc(f.titre)}${favBtn('f:'+f.id)}${guideBtn(f,'row')}</span></div>`;
 }
 function formSheetSec(titre,l){ if(!l.length) return ''; return `<section class="fsec"><h3 class="fs-h">${titre}<small>${l.length}</small></h3><div class="fs-grid">${l.map(formSheet).join('')}</div></section>`; }
 function formsByGroupHTML(){
