@@ -2648,6 +2648,17 @@ button.ad-k:hover,button.ad-k:focus-visible{transform:translateY(-2px);border-co
 .lv-ic:has(.lv-fav) > :not(.lv-fav){display:none}
 .cat-acts{align-items:center}
 .cat-acts-l{font-weight:700;color:var(--navy);font-size:var(--fs-3);margin-right:4px}
+
+/* ===== Corrections du 01/12/2026 (après-midi) ===== */
+/* Vignettes : une adresse de site très longue ne doit pas élargir la carte (elle chevauchait la voisine) */
+#p-docs .gcard,#p-docs .gpgw,.lvig,.lvig-top{min-width:0}
+.lvig-top small{min-width:0;flex:1 1 auto}
+.gthumb.lien.auto>.lvig{width:100%;max-width:100%;box-sizing:border-box;position:static;transform:none}
+/* Barre de recherche : reste visible sous le bandeau du haut quand on descend, et sa bande colorée monte jusqu'au bandeau */
+@media (min-width:600px){
+  .bigsearch:has(> #q),.annu-tools,.stickhead{top:var(--topbar)}
+  body:not(:has(#sdbar)) .panel>.bigsearch:has(> #q):first-child,body:not(:has(#sdbar)) .panel>.stickhead:first-child{border-image-outset:48px 100vmax 0}
+}
 </style>
 </head>
 <body>
