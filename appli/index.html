@@ -2657,7 +2657,8 @@ button.ad-k:hover,button.ad-k:focus-visible{transform:translateY(-2px);border-co
 /* Barre de recherche : reste visible sous le bandeau du haut quand on descend, et sa bande colorée monte jusqu'au bandeau */
 @media (min-width:600px){
   .bigsearch:has(> #q),.annu-tools,.stickhead{top:var(--topbar)}
-  body:not(:has(#sdbar)) .panel>.bigsearch:has(> #q):first-child,body:not(:has(#sdbar)) .panel>.stickhead:first-child{border-image-outset:48px 100vmax 0}
+  body:not(:has(#sdbar)):not(.demo) .panel>.bigsearch:has(> #q):first-child,body:not(:has(#sdbar)):not(.demo) .panel>.stickhead:first-child{border-image-outset:48px 100vmax 0}
+  body.demo .panel>.bigsearch:has(> #q):first-child,body.demo .panel>.stickhead:first-child{border-image-outset:18px 100vmax 0}
 }
 
 /* ===== Liens en petite fenêtre de navigateur (01/12/2026) ===== */
@@ -2683,6 +2684,20 @@ button.ad-k:hover,button.ad-k:focus-visible{transform:translateY(-2px);border-co
 .hf-lw .lw-body small,.hf-lw .lw-foot{display:none}
 .hf-lw .lw-logo{width:34px;height:34px;font-size:14px;border-radius:9px}
 .hf-lw .lw-body b{font-size:.72rem}
+
+/* ===== Accueil plus chaleureux (01/12/2026, piste C + bandeau plus marqué) =====
+   Fond sable ; bandeau du haut (date, météo, recherche) ambre bien visible, tiré de la couleur d'accent de la structure ;
+   chaque dossier prend une teinte légère de sa couleur, le dossier ouvert un peu plus. Les textes restent foncés (lisibles). */
+body{--bg:#faf4e8;--line:#ecdfc9;--tb:color-mix(in srgb,var(--accent) 46%,#fff4e2);--tbl:color-mix(in srgb,var(--accent) 70%,#fff4e2)}
+.bigsearch:has(> #q),.todayrow,.annu-tools,.stickhead{box-shadow:none}
+.panel>.bigsearch:has(> #q):first-child,.todayrow~.bigsearch:has(> #q){border-bottom:0}
+.todayrow .meteo,.todayrow .fete{background:#fffaf2;border-color:color-mix(in srgb,var(--accent) 45%,#fff)}
+.bigsearch input{border-color:color-mix(in srgb,var(--accent) 55%,#fff);box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 30%,transparent)}
+.hf-f{background:color-mix(in srgb,var(--c,var(--accent)) 13%,#fff);border-color:color-mix(in srgb,var(--c,var(--accent)) 40%,#fff)}
+.hf-f.on{background:color-mix(in srgb,var(--c,var(--accent)) 22%,#fff)}
+.hf-f.empty,.hf-f[aria-disabled=true]{background:color-mix(in srgb,var(--c,var(--accent)) 7%,#fff)}
+.hf-tray,.df-tray{background:color-mix(in srgb,var(--c,var(--accent)) 8%,#fffdf8)}
+.home-add{background:#fff6e8}
 </style>
 </head>
 <body>
