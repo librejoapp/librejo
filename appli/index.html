@@ -1748,7 +1748,7 @@ footer .reassure svg{width:14px;height:14px;color:var(--ok-text)}
 /* Micro-animations */
 @keyframes lj-pop{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
 .dv-act.done svg{animation:lj-pop .45s ease-out}
-.dv-act.done::after{content:"c’est fait"}
+.dv-act.done::after{content:attr(data-done)}
 @keyframes lj-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
 /* ===== Corrections de la critique Impeccable (24/11/2026) ===== */
@@ -2547,6 +2547,37 @@ button.ad-k:hover,button.ad-k:focus-visible{transform:translateY(-2px);border-co
 }
 
 .panel{grid-template-columns:minmax(0,1fr)}
+
+/* ===== Revue d'interaction (01/12/2026) ===== */
+/* Bouton qui valide l'ajout de documents : rempli comme les autres actions principales */
+.ad-foot .primary:not(:disabled){--b-c:var(--navy);background:var(--navy);color:var(--on-color);box-shadow:2px 2px 0 var(--accent);border-color:var(--navy)}
+.ad-foot .primary:not(:disabled):hover{background:var(--accent);color:#2b1d05;box-shadow:3px 3px 0 var(--navy)}
+/* Astuce Outlook rangée dans la fenêtre d'envoi, repliée */
+.dv-tip{margin-top:8px;font-size:var(--fs-2);color:var(--text-3)}
+.dv-tip summary{cursor:pointer;font-weight:700;color:var(--navy);font-size:var(--fs-3)}
+.dv-tip ol{margin:6px 0;padding-left:20px;display:grid;gap:4px}
+.dv-tip p{margin:0 0 8px}
+.dv-tip .secondary{min-height:32px;padding:0 12px;font-size:var(--fs-2)}
+/* Message en bas : la barre d'annulation s'arrête tant que la souris est dessus */
+.toast.hold .tbar{animation-play-state:paused}
+.toast.held .tbar{display:none}
+/* Recherche : le premier résultat, ouvert par Entrée, est signalé tant qu'on tape */
+#p-docs:has(#q:focus) .kbfirst{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+#p-docs:has(#q:focus) td.t>a.kbfirst::after{content:"Entrée";margin-left:8px;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--navy);font-size:11px;font-weight:700;vertical-align:2px}
+#p-docs td.t>a:focus-visible,#p-docs .gcard a.gthumb:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+/* Impression rapide : piles gardées, kits, pages, garde-fou */
+.qp-presets{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}
+.qp-pl{font-size:var(--fs-2);font-weight:700;color:var(--text-3);margin-right:2px}
+.qp-pl:not(:first-child){margin-left:10px}
+.qp-chip{display:inline-flex;align-items:stretch;border:1.5px solid var(--navy);border-radius:999px;background:var(--surface);overflow:hidden}
+.qp-chip button{border:0;background:none;padding:5px 12px;font:inherit;font-weight:700;font-size:var(--fs-3);color:var(--navy);cursor:pointer;min-height:32px}
+.qp-chip button:hover{background:var(--accent-soft)}
+.qp-chip .qp-x{padding:0 10px;border-left:1px solid var(--line);color:var(--text-3)}
+.qp-pages{color:var(--text-3)}
+.qp-pilebtns{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.qp-pilebtns .ghost{display:inline-flex;align-items:center;gap:6px}
+.qp-pilebtns svg{width:16px;height:16px}
+.qp-big{margin:8px 0;padding-left:20px;display:grid;gap:4px}
 </style>
 </head>
 <body>
