@@ -3290,9 +3290,9 @@ function uvFolder(id,ico){
 }
 function renderHomeTiles(){
   const F=[['pin','#E9A23B','📌','Épinglés',pinItems(),isAdmin?'Rien d’épinglé pour l’instant : cochez « Épingler à l’accueil » dans <b>Gérer</b> d’un document, ou en haut d’un formulaire.':'Le coordinateur n’a encore rien épinglé.'],
-    ['ff','#1F6F6B','✏️','Formulaires favoris',favItems('f'),'Touchez ♡ à côté d’un formulaire, dans <b>Formulaires</b>, pour le retrouver ici.'],
-    ['fd','#4f74b0','📄','Documents favoris',favItems('d'),'Touchez ♡ à côté d’un document, dans <b>Documents</b>, pour le retrouver ici.']];
-  const nom=(k,n)=>k==='pin'?(n>1?`${n} éléments choisis par le coordinateur`:n?'1 élément choisi par le coordinateur':'Rien pour l’instant'):k==='ff'?(n>1?`${n} formulaires`:n?'1 formulaire':'Aucun pour l’instant : touchez ♡ sur un formulaire'):(n>1?`${n} documents`:n?'1 document':'Aucun pour l’instant : touchez ♡ sur un document');
+    ['ff','#1F6F6B','✏️','Formulaires favoris',favItems('f'),'Cliquez sur ♡ à côté d’un formulaire, dans <b>Formulaires</b>, pour le retrouver ici.'],
+    ['fd','#4f74b0','📄','Documents favoris',favItems('d'),'Cliquez sur ♡ à côté d’un document, dans <b>Documents</b>, pour le retrouver ici.']];
+  const nom=(k,n)=>k==='pin'?(n>1?`${n} éléments choisis par le coordinateur`:n?'1 élément choisi par le coordinateur':'Rien pour l’instant'):k==='ff'?(n>1?`${n} formulaires`:n?'1 formulaire':'Aucun pour l’instant<span class="hf-tip"> : cliquez sur ♡ à côté d’un formulaire</span>'):(n>1?`${n} documents`:n?'1 document':'Aucun pour l’instant<span class="hf-tip"> : cliquez sur ♡ à côté d’un document</span>');
   const cur=F.find(f=>f[0]===HF)||F[0], L=cur[4], all=TILE_ALL.has('hf'), shown=all||L.length<=6?L:L.slice(0,5);
   return `<section class="hf" aria-label="Mes raccourcis"><div class="hf-row" role="tablist">${F.map(([k,c,ico,t,l])=>`<button type="button" role="tab" class="hf-f${k===cur[0]?' on':''}${l.length?'':' empty'}" data-hf="${k}" aria-selected="${k===cur[0]}" style="--c:${c}">${uvFolder(k,ico)}<span class="hf-l"><b>${t}</b><small>${nom(k,l.length)}</small></span></button>`).join('')}</div>
     <div class="hf-tray" role="tabpanel">${L.length?shown.map(([t,x,p])=>hfItem(t,x,p)).join('')+(L.length>6?`<button type="button" class="hf-more" data-tall="hf" aria-expanded="${all}">${all?'Réduire':`Voir les ${L.length}`}</button>`:''):`<p class="tempty">${ILLU[cur[0]==='pin'?'pin':'heart']}<span>${cur[5]}</span></p>`}</div></section>`;
@@ -6197,13 +6197,13 @@ function guideSteps(){
   const exp=PAR.sansMail||!env.length?'':env.length===1?` L’adresse d’envoi de l’équipe est <b>${esc(env[0])}</b>.`:` Choisissez l’expéditeur parmi ${env.slice(0,-1).map(m=>`<b>${esc(m)}</b>`).join(', ')} et <b>${esc(env[env.length-1])}</b>.`;
   return [
   {ico:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',t:'Trouver un document',
-   p:[`Tapez ce que vous cherchez, même sans cliquer dans la barre${ex.length?' : '+ex.join(', ')+'…':'.'}`,'À gauche, les catégories. Cliquez sur le titre d’un document pour l’ouvrir ; dessous : <b>Imprimer</b>, <b>Envoyer</b> par mail, ou <b>Remplir</b> pour les modèles Word.']},
+   p:[`Tapez ce que vous cherchez, même sans cliquer dans la barre${ex.length?' : '+ex.join(', ')+'…':'.'}`,'Sur l’accueil, trois dossiers : <b>Épinglés</b>, vos <b>formulaires</b> et vos <b>documents favoris</b>. Passez la souris sur une page : elle grossit et propose <b>Ouvrir</b>, <b>Imprimer</b> ou <b>Envoyer</b>. Tous les documents, rangés par catégorie : l’icône dossier, à gauche.']},
   {ico:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/>',t:'Remplir un formulaire',
    p:[nF?`Page <b>Formulaires</b> : ${fl}.${C?` Et ${C>1?C+' Cerfa':'un Cerfa'} déjà rempli${C>1?'s':''} avec les infos de la structure.`:''}`:'Page <b>Formulaires</b> : l’admin y ajoute les formulaires de la structure.',
      `Librejo crée le PDF sur ce poste, puis efface le formulaire : <b>rien n’est enregistré</b>. ${mail}${exp}`]},
   {ico:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',t:'Et aussi',
-   p:['<b>Impression rapide</b> : les documents choisis par l’admin, le nombre d’exemplaires de chacun, puis un clic sur « Imprimer ».','<b>Annuaire</b> : les partenaires, pour écrire par exemple à tous les partenaires d’un même type d’un coup.',
-     'En bas à gauche, <b>Dossier connecté</b> indique que Librejo lit bien le dossier de la structure (sinon, cliquez dessus pour l’autoriser). L’<b>accès admin</b> sert à ajouter ou remplacer des documents.']},
+   p:['<b>Impression rapide</b> : cliquez sur les documents à imprimer (un clic = un exemplaire de plus), puis « Imprimer la pile ».','<b>Annuaire</b> : les partenaires, pour écrire par exemple à tous les partenaires d’un même type d’un coup.',
+     'En haut, à côté du nom de la structure, <b>Dossier connecté</b> indique que Librejo lit bien le dossier (sinon, cliquez dessus pour l’autoriser). Le cadenas, en bas à gauche, ouvre l’<b>accès admin</b>. Vous pouvez aussi <b>proposer</b> un document ou un formulaire : le coordinateur le relit avant de le publier.']},
   ]; }
 function openGuide(i=0){
   const GUIDE=guideSteps(), g=GUIDE[i], last=i===GUIDE.length-1;
@@ -6985,9 +6985,12 @@ function neige(){ const m=new Date().getMonth(); if(matchMedia('(prefers-reduced
   const c=$('.content'); if(!c) return; const z=document.createElement('div'); z.className='neige fx-'+kind; z.setAttribute('aria-hidden','true');
   const r=c.getBoundingClientRect(); z.style.left=r.left+'px'; z.style.width=r.width+'px';
   const COL={flocon:['#8fbdb7'],petale:['#e999b3','#f2b8ca','#f7cfdb','#de7f9f'],feuille:['#c27d1f','#e0a64a','#b45a3a','#9a6a2a','#d9922f']}[kind];
-  const N=kind==='feuille'?12:kind==='petale'?16:18;
+  /* 01/12/2026 : moins nombreux, et seulement sur les bords, pour ne jamais passer sur un texte */
+  const pn=[...c.querySelectorAll('.panel')].find(x=>!x.hidden&&x.offsetWidth)||c, inner=[...pn.children].reduce((m,x)=>Math.max(m,x.getBoundingClientRect().right),0), free0=Math.max(0,inner-r.left+12);
+  if(r.width-free0<70) return;
+  const N=kind==='feuille'?8:10;
   for(let i=0;i<N;i++){ const f=document.createElement('i'); if(kind==='flocon') f.textContent='❄';
-    f.style.left=(3+Math.random()*94)+'%'; const sz=kind==='flocon'?9+Math.random()*9:kind==='feuille'?11+Math.random()*8:7+Math.random()*5;
+    f.style.left=(free0+Math.random()*(r.width-free0-16))+'px'; const sz=kind==='flocon'?9+Math.random()*9:kind==='feuille'?11+Math.random()*8:7+Math.random()*5;
     if(kind==='flocon') f.style.fontSize=sz+'px'; else { f.style.width=sz+'px'; f.style.height=(kind==='feuille'?sz*.62:sz*.8)+'px'; f.style.background=COL[i%COL.length]; }
     f.style.animationDelay=(Math.random()*1.8)+'s'; f.style.animationDuration=(kind==='flocon'?3.2:3.8)+Math.random()*2+'s';
     f.style.setProperty('--dx',(Math.random()*60-30)+'px'); f.style.setProperty('--r',(Math.random()<.5?-1:1)*(200+Math.random()*260)+'deg'); z.appendChild(f); }
