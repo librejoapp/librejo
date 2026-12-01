@@ -2102,6 +2102,7 @@ function renderFill(){
     if(c.type==='equipe') return eqField(c,B);
     if(c.type==='choix') return `<div class="choice${B}">${kwParse(c.options).map(o=>`<button type="button" class="chip" data-choice="${c.id}" data-v="${esc(o)}" aria-pressed="${v===o}">${esc(o)}</button>`).join('')}</div>`;
     if(c.type==='montants') return mtField(c,B);
+    if(c.type==='photo') return photoField(c,B);
     if(c.type==='cases'){ const sel=new Set(String(v).split('\n')); return `<div class="choice cases${B}">${caseOpts(c.options).map(o=>`<button type="button" class="chip" data-case="${c.id}" data-v="${esc(o)}" aria-pressed="${sel.has(o)}">${esc(o)}</button>`).join('')}</div>`; }
     return `<input class="in${B}" data-f="${c.id}" value="${esc(v)}" autocomplete="off">`; };
   $('#p-forms').innerHTML=`<button class="backlink" data-back>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button>
@@ -2113,7 +2114,7 @@ function renderFill(){
             /* longues listes de cases (ordonnances…) : repliées, avec ce qui est coché visible sur la ligne du titre */
             const sel=String(FV[c.id]||'').split('\n').filter(Boolean), op=FOLD.has(c.id)||bad.has(c.id);
             return `<details class="field wide fold" data-fold="${esc(c.id)}"${op?' open':''}><summary><span class="fold-t">${esc(c.label)}${c.requis?'':' <small>(facultatif)</small>'}</span>${sel.length?`<span class="fold-n">${sel.length} coché${sel.length>1?'s':''}</span><span class="fold-s">${esc(sel.join(' · '))}</span>`:''}</summary>${input(c)}</details>`; }
-          const t=c.type==='equipe'||c.type==='cases'||c.type==='montants'?'div':'label'; return `<${t} class="field ${c.type==='long'||c.type==='equipe'||c.type==='cases'||c.type==='montants'?'wide':''}"><span>${esc(c.label)}${c.requis?'':' <small>(facultatif)</small>'}${fieldTip(f,c)}</span>${input(c)}</${t}>`; }).join('')}
+          const t=c.type==='equipe'||c.type==='cases'||c.type==='montants'||c.type==='photo'?'div':'label'; return `<${t} class="field ${c.type==='long'||c.type==='equipe'||c.type==='cases'||c.type==='montants'||c.type==='photo'?'wide':''}"><span>${esc(c.label)}${c.requis?'':' <small>(facultatif)</small>'}${fieldTip(f,c)}</span>${input(c)}</${t}>`; }).join('')}
         <label class="field"><span>Envoyer à <small>(adresses séparées par des virgules)</small></span><input class="in${bad.has('_to')?' bad" data-errk="_to':''}" data-f="_to" value="${esc(FV._to||'')}" spellcheck="false"></label>
         <label class="field"><span>Date du document</span><input class="in${bad.has('_date')?' bad" data-errk="_date':''}" type="date" data-f="_date" value="${esc(FV._date||'')}"></label>
       </div>
@@ -2158,15 +2159,70 @@ const fvTruthy=f=>k=>{ const c=(f.champs||[]).find(x=>norm(x.label)===norm(k)); 
 function fieldsShown(f){ const raw=String(f.modele||''); if(!/\[\[\s*si\s/i.test(raw)) return f.champs||[];
   const live=new Set([...tplCond(raw,fvTruthy(f)).matchAll(/\{([^{}]+)\}/g)].map(m=>norm(m[1].trim()))), all=new Set([...raw.matchAll(/\{([^{}]+)\}/g)].map(m=>norm(m[1].trim())));
   return (f.champs||[]).filter(c=>{ const n=norm(c.label); return live.has(n)||!all.has(n); }); }
+/* ---------- Photo dans les formulaires (01/12/2026) ----------
+   Champ « Photo » : l'admin choisit la taille (identité 35 × 45 mm, petite, moyenne, grande, toute la largeur) et la place.
+   La personne choisit une image, la glisse, ou la prend avec la webcam. L'image reste dans la mémoire du navigateur
+   le temps de créer le PDF : elle n'est jamais enregistrée ni envoyée ailleurs. */
+const PH_SIZES=[['identite','Identité (35 × 45 mm)',35,45],['petite','Petite (4 cm de large)',40,0],['moyenne','Moyenne (7 cm de large)',70,0],['grande','Grande (11 cm de large)',110,0],['pleine','Toute la largeur',0,0]];
+const PH_PLACES=[['droite','À droite'],['centre','Au centre'],['gauche','À gauche']];
+const PH_TOK=id=>`\u0001PH:${id}\u0001`, PH_RE=/\u0001PH:([\w-]+)\u0001/g;
+const phSize=c=>PH_SIZES.find(x=>x[0]===c.taille)||PH_SIZES[0];
+/* photos pour makeLetter : id → {data,w,h,taille,place} ; en aperçu (admin), un cadre « Photo » à la place */
+function photosOf(f,vals,apercu){ const P={}; (f.champs||[]).filter(c=>c.type==='photo').forEach(c=>{ const v=vals[c.id]; if(v&&v.data) P[c.id]={...v,taille:c.taille||'identite',place:c.place||'droite'}; else if(apercu) P[c.id]={ph:true,label:c.label,taille:c.taille||'identite',place:c.place||'droite'}; }); return P; }
+/* photo absente du texte du document : on la met en haut, avant le premier paragraphe */
+function withPhotos(f,paras,P){ const used=new Set(); paras.forEach(p=>p.replace(PH_RE,(m,id)=>{ used.add(id); return m; }));
+  const add=Object.keys(P).filter(id=>!used.has(id)).map(PH_TOK); return add.length?[...add,...paras]:paras; }
+async function phPrep(file,c){
+  const url=URL.createObjectURL(file); try{
+    const img=await new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=ko; i.src=url; });
+    let sw=img.naturalWidth, sh=img.naturalHeight, sx=0, sy=0; const [,,mw,mh]=phSize(c);
+    if(mw&&mh){ const r=mw/mh; if(sw/sh>r){ const nw=sh*r; sx=(sw-nw)/2; sw=nw; } else { const nh=sw/r; sy=(sh-nh)/2; sh=nh; } }   // identité : recadrée au centre en 35 × 45
+    const k=Math.min(1,1400/Math.max(sw,sh)), cv=document.createElement('canvas'); cv.width=Math.round(sw*k); cv.height=Math.round(sh*k);
+    const g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,cv.width,cv.height); g.drawImage(img,sx,sy,sw,sh,0,0,cv.width,cv.height);
+    return {data:cv.toDataURL('image/jpeg',.9),w:cv.width,h:cv.height,name:file.name||'photo.jpg'};
+  } finally { URL.revokeObjectURL(url); } }
+function photoField(c,B){ const v=FV[c.id], [,lab]=phSize(c), ident=(c.taille||'identite')==='identite';
+  const cam=navigator.mediaDevices&&navigator.mediaDevices.getUserMedia?`<button type="button" class="secondary sm" data-phcam="${esc(c.id)}">${svg('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')}Prendre avec la webcam</button>`:'';
+  if(v&&v.data) return `<div class="ph-f${B}"><img src="${v.data}" alt="Photo choisie" class="${ident?'ident':''}"><div><b>${esc(v.name)}</b><small>${esc(lab)} · ${esc((PH_PLACES.find(x=>x[0]===(c.place||'droite'))||PH_PLACES[0])[1].toLowerCase())} sur le document</small>
+      <div class="row"><button type="button" class="secondary sm" data-phpick="${esc(c.id)}">Changer</button>${cam}<button type="button" class="ghost sm" data-phdel="${esc(c.id)}">${ICON.trash}Retirer</button></div></div></div>`;
+  return `<div class="ph-drop${B}" data-phzone="${esc(c.id)}"><span class="ph-ic${ident?' ident':''}" aria-hidden="true">${svg('<circle cx="12" cy="9" r="3.5"/><path d="M5.5 19a6.5 6.5 0 0 1 13 0"/>')}</span>
+    <div><p>Glissez une photo ici, ou :</p><div class="row"><button type="button" class="secondary sm" data-phpick="${esc(c.id)}">${ICON.plus}Choisir une photo</button>${cam}</div>
+    <small>${esc(lab)}${ident?' : recadrée automatiquement':''}. La photo reste sur ce poste, le temps de créer le PDF.</small></div></div>`; }
+async function phSet(id,file){ const f=DATA.formulaires.find(x=>x.id===formView), c=f&&(f.champs||[]).find(x=>x.id===id); if(!c||!file) return;
+  if(!/^image\//.test(file.type)){ toast('Ce fichier n’est pas une image (JPG, PNG…)','err'); return; }
+  try{ FV[id]=await phPrep(file,c); FORM_DIRTY=true; renderFill(); }catch(e){ toast('Impossible de lire cette image','err'); } }
+function phCam(id){ const f=DATA.formulaires.find(x=>x.id===formView), c=f&&(f.champs||[]).find(x=>x.id===id); if(!c) return;
+  const ident=(c.taille||'identite')==='identite'; let stream=null;
+  openModal(`<h3 id="modal-title">Prendre une photo</h3>
+    <div class="ph-cam${ident?' ident':''}"><video id="ph-v" autoplay playsinline muted></video>${ident?'<i class="ph-frame" aria-hidden="true"></i>':''}</div>
+    <p class="hint" id="ph-msg">${ident?'Placez le visage dans le cadre.':'Cadrez puis prenez la photo.'} L’image n’est pas enregistrée.</p>
+    <div class="btns"><button class="ghost" data-close>Annuler</button><button class="primary" id="ph-shot" disabled>Prendre la photo</button></div>`,'ph-dlg');
+  const stop=()=>{ if(stream) stream.getTracks().forEach(t=>t.stop()); stream=null; };
+  const mo=new MutationObserver(()=>{ if($('#modal').hidden||!document.getElementById('ph-v')){ stop(); mo.disconnect(); } }); mo.observe($('#modal'),{attributes:true,childList:true,subtree:true});
+  navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:960}},audio:false}).then(st=>{ stream=st; const v=$('#ph-v'); if(!v){ stop(); return; } v.srcObject=st; $('#ph-shot').disabled=false; })
+    .catch(()=>{ const m=$('#ph-msg'); if(m) m.textContent='La webcam n’a pas pu s’ouvrir : vérifiez qu’elle est branchée et autorisée, ou choisissez une photo enregistrée.'; });
+  $('#ph-shot').onclick=()=>{ const v=$('#ph-v'), vw=v.videoWidth, vh=v.videoHeight; const cv=document.createElement('canvas');
+    if(ident){ const fh=vh*.84, fw=fh*35/45; cv.width=Math.round(fw); cv.height=Math.round(fh); cv.getContext('2d').drawImage(v,(vw-fw)/2,vh*.08,fw,fh,0,0,cv.width,cv.height); }   // exactement ce qui est dans le cadre
+    else { cv.width=vw; cv.height=vh; cv.getContext('2d').drawImage(v,0,0); }
+    cv.toBlob(b=>{ stop(); closeModal(); phSet(id,new File([b],'photo-webcam.jpg',{type:'image/jpeg'})); },'image/jpeg',.92); };
+}
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-phpick],[data-phcam],[data-phdel]'); if(!t) return;
+  if(t.dataset.phdel){ const id=t.dataset.phdel, o=FV[id]; delete FV[id]; renderFill(); toast('Photo retirée','ok',{annuler:()=>{ FV[id]=o; renderFill(); }}); return; }
+  if(t.dataset.phcam){ phCam(t.dataset.phcam); return; }
+  const id=t.dataset.phpick, inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.onchange=()=>phSet(id,inp.files[0]); inp.click(); });
+['dragover','drop'].forEach(ev=>document.addEventListener(ev,e=>{ const z=e.target.closest&&e.target.closest('[data-phzone]'); if(!z) return; e.preventDefault(); e.stopPropagation();
+  if(ev==='dragover'){ z.classList.add('over'); clearTimeout(z._t); z._t=setTimeout(()=>z.classList.remove('over'),200); return; }
+  phSet(z.dataset.phzone,e.dataTransfer.files[0]); },true));
 function fillTemplate(f,vals){
-  const map={}; Object.entries(AUTO_FIELDS).forEach(([k,fn])=>{ map[norm(k)]=fn()||''; }); (f.champs||[]).forEach(c=>{ let v=String(vals[c.id]??'').trim(); if(c.type==='date'&&v) v=frDate(v); map[norm(c.label)]=v; });
+  const map={}; Object.entries(AUTO_FIELDS).forEach(([k,fn])=>{ map[norm(k)]=fn()||''; }); (f.champs||[]).forEach(c=>{ if(c.type==='photo'){ map[norm(c.label)]=vals[c.id]?PH_TOK(c.id):''; return; } let v=String(vals[c.id]??'').trim(); if(c.type==='date'&&v) v=frDate(v); map[norm(c.label)]=v; });
   return tplCond(f.modele,k=>!!map[norm(String(k).trim())]).replace(/\{([^{}]+)\}/g,(m,k)=>{ const n=norm(k.trim()); return n in map?map[n]:m; })
     .split(/\n{2,}/).map(p=>p.trim()).filter(Boolean);
 }
 function formBlob(f,tp){
   let paras=fillTemplate(f,FV); const pl=poliOfForm(f);
   if(pl){ const i=paras.lastIndexOf(pl.line); if(i>=0){ const t=poliText('f:'+f.id,pl); if(t) paras[i]=t; else paras.splice(i,1); } }
-  return makeLetter({titre:f.titre,confidentiel:f.confidentiel&&(f.groupe==='med'||!f.groupe?true:'CONFIDENTIEL'),date:FV._date||today(),paras,signataire:f.signataire||structure.signataire,tp});
+  const photos=photosOf(f,FV); paras=withPhotos(f,paras,photos);
+  return makeLetter({titre:f.titre,confidentiel:f.confidentiel&&(f.groupe==='med'||!f.groupe?true:'CONFIDENTIEL'),date:FV._date||today(),paras,signataire:f.signataire||structure.signataire,tp,photos});
 }
 async function makeFormPdf(){
   const f=DATA.formulaires.find(x=>x.id===formView); if(!f) return;
@@ -2184,7 +2240,7 @@ async function makeFormPdf(){
     onDone:()=>{ const o=FV, id=formView; FV={_date:today(),_to:f.destinataires||''}; renderFill(); formClean(); return ()=>{ if(formView!==id) return; FV=o; renderFill(); FORM_DIRTY=true; }; }});
 }
 /* Courrier PDF à l'en-tête de l'association (formulaires créés par l'admin) */
-function makeLetter({titre,confidentiel,date,paras,signataire,tp}){
+function makeLetter({titre,confidentiel,date,paras,signataire,tp,photos}){
   const {jsPDF}=window.jspdf; const doc=new jsPDF({unit:'mm',format:'a4'}); const st=structure;
   const NAVY=pdfRGB('--navy'),ORANGE=pdfRGB('--accent'),GREY=[93,103,121],INK=[20,32,58]; const {L,R,W,PL}=GEO();
   doc.setProperties({title:titre,author:st.nom,creator:'Librejo'});
@@ -2201,7 +2257,16 @@ function makeLetter({titre,confidentiel,date,paras,signataire,tp}){
   const footTop=297-14-((st.pied||[]).length)*4-8;
   const room=n=>{ if(y+n>footTop){ doc.addPage(); y=25; doc.setFontSize(11.5); doc.setFont(PF(),'normal'); doc.setTextColor(...INK); } };
   /* un paragraphe « --- » seul trace un trait sur toute la largeur (ex. les deux zones d'une ordonnance bizone) */
-  paras.forEach(p=>{ if(p.trim()==='---'){ room(10); doc.setDrawColor(...INK); doc.setLineWidth(.5); doc.line(L,y-1,R,y-1); y+=7; return; }
+  /* photo (champ Photo) : dessinée à la taille choisie ; seule sur sa ligne ou dans une phrase (alors juste après) */
+  const drawPh=id=>{ const P=(photos||{})[id]; if(!P) return; const S=PH_SIZES.find(x=>x[0]===P.taille)||PH_SIZES[0];
+    let w=S[2]||W, h=S[3]||(P.ph?w*0.66:w*P.h/P.w); if(h>150){ w=w*150/h; h=150; }
+    const x=P.place==='gauche'?L:P.place==='centre'?L+(W-w)/2:R-w; room(h+4);
+    if(P.ph){ doc.setDrawColor(150,160,158); doc.setLineDashPattern([1.5,1.2],0); doc.setLineWidth(.4); doc.rect(x,y-3,w,h); doc.setLineDashPattern([],0); doc.setFontSize(9); doc.setTextColor(120,130,128); doc.text('Photo',x+w/2,y-3+h/2,{align:'center'}); doc.setFontSize(11.5); doc.setTextColor(...INK); }
+    else { try{ doc.addImage(P.data,'JPEG',x,y-3,w,h); }catch(e){} }
+    y+=h+5; };
+  paras=paras.map(p=>{ const ids=[]; const t=p.replace(PH_RE,(m,id)=>{ ids.push(id); return ''; }).replace(/[ \t]{2,}/g,' ').trim(); return {t,ids}; });
+  paras=paras.flatMap(({t,ids})=>{ const out=[]; if(t) out.push(t); ids.forEach(id=>out.push('\u0001'+id)); return out; });
+  paras.forEach(p=>{ if(p[0]==='\u0001'){ drawPh(p.slice(1)); return; } if(p.trim()==='---'){ room(10); doc.setDrawColor(...INK); doc.setLineWidth(.5); doc.line(L,y-1,R,y-1); y+=7; return; }
     p.split('\n').forEach(line=>{ const c=line.trim().match(/^>>\s*(.*?)\s*<<$/); /* « >> texte << » : centré, en gras */
       if(c){ doc.setFont(PF(),'bold'); let fs=10.5; doc.setFontSize(fs); while(fs>8&&doc.getTextWidth(c[1])>W){ fs-=.25; doc.setFontSize(fs); } /* plus petit plutôt que sur deux lignes */
         doc.splitTextToSize(c[1],W).forEach(l=>{ room(5.5); doc.text(l,L+W/2,y,{align:'center'}); y+=5.2; }); doc.setFontSize(11.5); doc.setFont(PF(),'normal'); return; }
@@ -4439,7 +4504,7 @@ function libEdit(m){ if(!m||!m.formulaire) return; closeModal();
   f.destinataires=f.destinataires||''; f.objet=f.objet||''; f.signataire=f.signataire||''; f.description=f.description||m.description||'';
   fdraft=f; fdraft._new=true; fdraft._lib=m.titre; asub='forms'; if(tab!=='admin') setTab('admin'); else renderAdmin(); window.scrollTo({top:0});
 }
-const TYPES=[['texte','Texte court'],['long','Texte long'],['date','Date'],['nombre','Nombre'],['choix','Choix'],['equipe','Professionnel(s) de l’équipe'],['cases','Cases à cocher'],['montants','Dépenses : lignes avec total automatique']];
+const TYPES=[['texte','Texte court'],['long','Texte long'],['date','Date'],['nombre','Nombre'],['choix','Choix'],['equipe','Professionnel(s) de l’équipe'],['cases','Cases à cocher'],['montants','Dépenses : lignes avec total automatique'],['photo','Photo (identité ou autre)']];
 function editForm(id){
   const f=id?DATA.formulaires.find(x=>x.id===id):null;
   fdraft=f?JSON.parse(JSON.stringify(f)):{id:'f'+rid(),titre:'',description:'',categorie:(cats()[0]||{}).id||'',confidentiel:false,destinataires:'',objet:'',signataire:'',
@@ -4459,6 +4524,7 @@ async function feRender(){
       if(c.type==='cases') return `<div class="field">${lab}<div class="choice">${caseOpts(c.options).map(o=>`<span class="chip">☐ ${esc(o)}</span>`).join('')||'<small class="hint">indiquez les cases, une par ligne</small>'}</div></div>`;
       if(c.type==='equipe') return `<div class="field">${lab}<div class="choice">${(equipe().length?equipe().slice(0,4).map(p=>p.nom):['(liste de l’équipe)']).map(n=>`<span class="chip">${esc(n)}</span>`).join('')}</div></div>`;
       if(c.type==='long') return `<label class="field">${lab}<textarea class="in" rows="2" disabled></textarea></label>`;
+      if(c.type==='photo') return `<div class="field">${lab}<div class="ph-drop"><span class="ph-ic${(c.taille||'identite')==='identite'?' ident':''}"></span><div><p>Glissez une photo ici, ou choisissez-la</p><small>${esc(phSize(c)[1])}</small></div></div></div>`;
       return `<label class="field">${lab}<input class="in" type="${c.type==='date'?'date':c.type==='nombre'?'number':'text'}" disabled></label>`; };
     box.innerHTML=`<div class="fe-mock"><div class="fe-mocktitle">${f.emoji?esc(f.emoji)+' ':''}${esc(f.titre||'Titre du formulaire')}</div>
       ${f.description?`<p class="hint m-0">${esc(f.description)}</p>`:''}
@@ -4471,7 +4537,7 @@ async function feRender(){
   let tp=null; try{ tp=await loadTampon(); }catch(_){}
   try{ await pdfReady(); }catch(_){ return; }
   try{
-    const blob=makeLetter({titre:f.titre||'Titre du formulaire',confidentiel:f.confidentiel&&(f.groupe==='med'||!f.groupe?true:'CONFIDENTIEL'),date:today(),paras:fillTemplate(f,vals),signataire:f.signataire||structure.signataire||'',tp});
+    const blob=makeLetter({titre:f.titre||'Titre du formulaire',confidentiel:f.confidentiel&&(f.groupe==='med'||!f.groupe?true:'CONFIDENTIEL'),date:today(),paras:withPhotos(f,fillTemplate(f,vals),photosOf(f,vals,true)),signataire:f.signataire||structure.signataire||'',tp,photos:photosOf(f,vals,true)});
     if(fePdfUrl) URL.revokeObjectURL(fePdfUrl); fePdfUrl=URL.createObjectURL(blob);
     const c=await thumbPdf(blob); if(fePv!=='pdf'||!document.getElementById('fe-pv')) return;
     c.className='fe-page'; c.setAttribute('role','img'); c.setAttribute('aria-label','Première page du PDF');
@@ -4500,6 +4566,7 @@ function drawFormEditor(){
       ${c.type==='equipe'?`<div class="fe-opt"><label class="chk"><input type="checkbox" data-ck="multi" ${c.multi?'checked':''}> Plusieurs personnes possibles</label>
         <div class="choice">${EQ_INFOS.map(([k,l])=>`<button type="button" class="chip sm" data-cinfo="${k}" aria-pressed="${(c.infos||['fonction','tel']).includes(k)}">${l}</button>`).join('')}</div></div>`
       :c.type==='cases'?`<div class="fe-opt"><textarea class="in" data-ck="options" rows="3" placeholder="Une case par ligne" aria-label="Cases proposées">${esc(c.options||'')}</textarea></div>`
+      :c.type==='photo'?`<div class="fe-opt fe-ph"><label><span>Taille</span><select class="in sm" data-ck="taille">${PH_SIZES.map(([k,l])=>`<option value="${k}"${(c.taille||'identite')===k?' selected':''}>${esc(l)}</option>`).join('')}</select></label><label><span>Place</span><select class="in sm" data-ck="place">${PH_PLACES.map(([k,l])=>`<option value="${k}"${(c.place||'droite')===k?' selected':''}>${esc(l)}</option>`).join('')}</select></label><small class="hint">Sans {${esc(c.label||'Photo')}} dans le texte, la photo se place en haut du document.</small></div>`
       :c.type==='choix'?`<div class="fe-opt"><input class="in" data-ck="options" value="${esc(c.options||'')}" placeholder="Les choix, séparés par des virgules" aria-label="Choix possibles"></div>`:''}
     </div>`).join('')}</div>
     <div><button class="secondary sm" data-cadd>${ICON.plus}Ajouter une ligne</button></div>
@@ -4542,7 +4609,7 @@ function drawFormEditor(){
       const vals={}; f.champs.forEach(c=>vals[c.id]=c.type==='date'?today():`[${c.label}]`);
       let tp=null; try{ tp=await loadTampon(); }catch(_){}
       try{ await pdfReady(); }catch(_){ return; }
-      const blob=makeLetter({titre:f.titre||'Titre du formulaire',confidentiel:f.confidentiel&&(f.groupe==='med'||!f.groupe?true:'CONFIDENTIEL'),date:today(),paras:fillTemplate(f,vals),signataire:f.signataire||structure.signataire,tp});
+      const blob=makeLetter({titre:f.titre||'Titre du formulaire',confidentiel:f.confidentiel&&(f.groupe==='med'||!f.groupe?true:'CONFIDENTIEL'),date:today(),paras:withPhotos(f,fillTemplate(f,vals),photosOf(f,vals,true)),signataire:f.signataire||structure.signataire,tp,photos:photosOf(f,vals,true)});
       previewUrl(URL.createObjectURL(blob),'Aperçu du formulaire'); return;
     }
     if(b.hasAttribute('data-fsave')){
