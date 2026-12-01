@@ -2502,6 +2502,25 @@ button.ad-k:hover,button.ad-k:focus-visible{transform:translateY(-2px);border-co
 .ap-sw .cdock-i,.ap-sw .cdock-i[aria-pressed=true]{width:32px;height:40px;border:0;border-radius:0;box-shadow:none;padding:0}
 .ap-sw,.cdock-row{flex-wrap:nowrap}
 .cdock-more{margin-left:6px;flex:none}
+
+/* ===== Critique de design (01/12/2026) ===== */
+/* 1. L'action principale de chaque écran est remplie (les autres boutons restent blancs) */
+.primary.big,.ad-quick .primary,.dialog .btns>.primary,.qp-pile .primary,.fl-bar .primary,.rsave.dirty .primary,.ad-k .primary{--b-c:var(--navy);background:var(--navy);color:var(--on-color);box-shadow:2px 2px 0 var(--accent);border-color:var(--navy)}
+.primary.big:hover:not(:disabled),.ad-quick .primary:hover,.dialog .btns>.primary:hover:not(:disabled),.qp-pile .primary:hover:not(:disabled),.fl-bar .primary:hover,.ad-k .primary:hover{background:var(--accent);color:#2b1d05;box-shadow:3px 3px 0 var(--navy)}
+.primary.big:disabled,.dialog .btns>.primary:disabled,.qp-pile .primary:disabled{background:var(--surface-2,#eee);color:var(--text-muted);border-color:var(--line-strong);box-shadow:none}
+.rsave.dirty .primary{background:var(--accent);color:var(--navy);border-color:var(--accent);box-shadow:none}
+/* 2. Menu : l'étiquette ne se déroule qu'au survol ; au clavier, un simple anneau */
+@media (min-width:901px){
+  :root .app .sidebar nav.top button:focus-visible:not(:hover){max-width:52px;padding-right:15px;background:transparent;color:var(--navy);border-color:transparent;box-shadow:none;outline:3px solid var(--accent);outline-offset:2px}
+  :root .app .sidebar nav.top button[aria-current="page"]:focus-visible:not(:hover){background:var(--navy);color:var(--on-color)}
+  :root .app .sidefoot .adminbtn:focus-visible:not(:hover){max-width:38px;padding-right:10px;box-shadow:none;outline:3px solid var(--accent);outline-offset:2px}
+}
+/* 3. Icônes SVG d'interface */
+.an-l>svg{width:14px;height:14px;flex:none;color:var(--text-muted)}
+.ad-ic svg{width:20px;height:20px;color:var(--navy)}
+.ad-k button svg,.ad-quick .linkbtn svg,.fl-bar svg{width:16px;height:16px;vertical-align:-3px;margin-right:6px}
+.ad-ok span{color:var(--text-2,#3d4a49)}
+.ad-ok{color:var(--ok-text)}
 </style>
 </head>
 <body>
