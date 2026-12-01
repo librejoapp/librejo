@@ -2601,6 +2601,21 @@ button.ad-k:hover,button.ad-k:focus-visible{transform:translateY(-2px);border-co
 .home-add .ha-btns{display:flex;gap:8px;flex-wrap:wrap}
 .home-add.over{border-color:var(--accent);background:var(--accent-soft);transform:scale(1.01)}
 @media (prefers-reduced-motion:reduce){ .home-add{transition:none} }
+
+/* ===== Documents en dossiers (01/12/2026) : mêmes dossiers que l'accueil, un par catégorie ===== */
+.df{margin:6px 0 0}
+.df-tip{margin:0 0 10px}
+.df-row{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.df-f{padding:10px 12px;gap:10px}
+.df-f .hf-l small{font-size:var(--fs-2)}
+.df-f .hf-l b{font-size:var(--fs-4,1rem)}
+.df-f.dropok,.df-f.over{border-color:var(--accent);background:var(--accent-soft);transform:translateY(-2px)}
+.df-tray{margin-top:20px;background:var(--surface);border:1.5px solid var(--navy);border-radius:18px;padding:22px;animation:hf-in .25s ease-out}
+.df-tray .grid{margin:0}
+.df-sub{display:flex;align-items:baseline;gap:8px;margin:18px 0 12px;padding-top:14px;border-top:1px dashed var(--line);font-size:var(--fs-4,1rem);color:var(--navy)}
+.df-sub:first-child{margin-top:0;padding-top:0;border-top:0}
+.df-sub small{color:var(--text-3);font-weight:600}
+@media (prefers-reduced-motion:reduce){ .df-tray{animation:none} }
 </style>
 </head>
 <body>
