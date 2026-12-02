@@ -1142,7 +1142,7 @@ function sortDocs(list){
   });
 }
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
-const FORM_EMOJI={__conges:'🏖️',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
+const FORM_EMOJI={__conges:'🏖️',__cartes:'🪪',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
 const DOCUBUS_VERSION='2026-11-27';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
@@ -1178,7 +1178,7 @@ function drawFormAdmin(t){
     ${f.sets.map(k=>`<button class="secondary" data-goset="${k}">${esc(SETTINGS[k].l)}</button>`).join('')}<button class="secondary" data-pinform="${f.id}">${DATA.formsEpingles.includes(f.id)?'★ Retirer de l’accueil':'☆ Épingler à l’accueil'}</button></div>`;
 }
 document.addEventListener('click',e=>{ const g=e.target.closest('[data-goset]'); if(g){ const k=g.dataset.goset; gotoSetting(k==='newdest'?'dest':k); if(k==='newdest') setTimeout(()=>{ const b=$('#add-dest'); b&&b.click(); const r=[...document.querySelectorAll('.dest-row [data-part]')].pop(); r&&r.focus(); },400); } });
-function formItems(){ return [{id:'__conges',titre:'Demande de congés',description:"Calendrier pour choisir ses dates de congés : congés payés, congés trimestriels de la convention 66, récupération. Compte les jours ouvrés et prépare la demande en PDF.",motscles:['congés','congé','vacances','CP','CT','congés trimestriels','congés payés','absence','récupération','RTT','calendrier','jours ouvrés'],kind:'form'},{id:'__ccas',titre:'Bon d’orientation CCAS',description:"Bon d'orientation vers le CCAS : motif (domiciliation, aide alimentaire ou financière, droits, accompagnement, hébergement), situation, pièces, contact dans la structure.",motscles:['CCAS','orientation','social','domiciliation','aide alimentaire','secours','droits','bon'],kind:'form'},{id:'__el',titre:'En-tête libre',description:"Page blanche à l'en-tête de la structure : titre, destinataire, objet, texte et signature libres, seule la date est fixe.",motscles:['en-tête','papier à en-tête','libre','lettre','courrier','note','attestation'],kind:'form'},{id:'__cp',titre:'Courrier à un partenaire',description:"Courrier type à l'en-tête de la structure pour écrire à un partenaire (structure, service, administration) : destinataire, objet, texte, signature.",motscles:['courrier','lettre','partenaire','structure','administration','en-tête'],kind:'form'},{id:'__urg',titre:'Orientation aux urgences',description:"Courrier d'orientation pour l'équipe des urgences : motif, constantes, antécédents, traitements, allergies, consommations récentes, contact dans la structure.",motscles:['urgences','hôpital','orientation','SAU','courrier','adressage','hospitalisation'],kind:'form'},
+function formItems(){ return [{id:'__cartes',titre:'Cartes d’équipe et de membre',description:'Carte professionnelle pour l’équipe ou carte de membre, au format carte bancaire, recto-verso, avec photo : planche A4 de 10 cartes ou une seule.',motscles:['carte','carte professionnelle','carte de membre','badge','adhérent','adhésion','identité','photo','plastifier'],kind:'form'},{id:'__conges',titre:'Demande de congés',description:"Calendrier pour choisir ses dates de congés : congés payés, congés trimestriels de la convention 66, récupération. Compte les jours ouvrés et prépare la demande en PDF.",motscles:['congés','congé','vacances','CP','CT','congés trimestriels','congés payés','absence','récupération','RTT','calendrier','jours ouvrés'],kind:'form'},{id:'__ccas',titre:'Bon d’orientation CCAS',description:"Bon d'orientation vers le CCAS : motif (domiciliation, aide alimentaire ou financière, droits, accompagnement, hébergement), situation, pièces, contact dans la structure.",motscles:['CCAS','orientation','social','domiciliation','aide alimentaire','secours','droits','bon'],kind:'form'},{id:'__el',titre:'En-tête libre',description:"Page blanche à l'en-tête de la structure : titre, destinataire, objet, texte et signature libres, seule la date est fixe.",motscles:['en-tête','papier à en-tête','libre','lettre','courrier','note','attestation'],kind:'form'},{id:'__cp',titre:'Courrier à un partenaire',description:"Courrier type à l'en-tête de la structure pour écrire à un partenaire (structure, service, administration) : destinataire, objet, texte, signature.",motscles:['courrier','lettre','partenaire','structure','administration','en-tête'],kind:'form'},{id:'__urg',titre:'Orientation aux urgences',description:"Courrier d'orientation pour l'équipe des urgences : motif, constantes, antécédents, traitements, allergies, consommations récentes, contact dans la structure.",motscles:['urgences','hôpital','orientation','SAU','courrier','adressage','hospitalisation'],kind:'form'},
   {id:'__cl',titre:'Certificat libre',description:"Certificat « Je soussigné(e), Dr X, certifie que… » : le médecin, la date, et le texte à écrire.",motscles:['certificat','certifie','soussigné','attestation médicale','sport'],kind:'form'},{id:'__att',titre:'Attestation de suivi',description:"Atteste qu'une personne est suivie (obligation de soins, injonction thérapeutique, SPIP, employeur), sans information médicale.",motscles:['attestation','suivi','obligation de soins','injonction','SPIP','juge','justice','présence','rendez-vous'],kind:'form'},
   {id:'__mt',titre:'Courrier au médecin traitant',description:"Courrier médical au médecin traitant : information de suivi, compte rendu, demande d'avis ou fin de suivi.",motscles:['courrier','lettre','médecin traitant','généraliste','confrère','compte rendu','liaison'],kind:'form'},{id:'__cmi',titre:'Certificat médical initial – violences',description:"Certificat pour une personne majeure victime de violences (modèle inspiré de l'Ordre des médecins) : dires, examen, lésions, ITT, photos datées en annexe.",motscles:['certificat','CMI','violences','coups','agression','ITT','constatation','photos','plainte','médecin légiste'],kind:'form'},{id:'__relais',titre:'Demande de relais TSO',description:"Adresser un patient à un autre CSAPA ou à un médecin qui prendra le relais de la prescription : posologie, antécédents, traitements associés.",motscles:['relais','orientation','méthadone','buprénorphine','CSAPA','médecin','prescription','TSO'],categorie:(DATA.categories.find(c=>/orientation/i.test(c.nom))||{}).id||'',kind:'form'},{id:'__deliv',titre:'Délivrance exceptionnelle de TSO',description:"Attestation envoyée au CSAPA de suivi quand un patient est venu chercher son traitement (méthadone, buprénorphine) chez nous.",motscles:['attestation','méthadone','buprénorphine','CSAPA','week-end'],categorie:(DATA.categories.find(c=>/d[ée]livrance/i.test(c.nom))||{}).id||'',kind:'form'}]
   .filter(x=>!formsOff().includes(x.id)).concat(DATA.formulaires.map(f=>({...f,kind:'form'})))
@@ -2032,8 +2032,339 @@ async function rescan(){
    3. FORMULAIRES : délivrance exceptionnelle + formulaires créés par l'admin
    ====================================================================== */
 let formView=null, FV={}, fShowErr=false;
+/* ================= Cartes (02/12/2026) =================
+   Éditeur de cartes au format carte bancaire (85,6 × 54 mm), recto et verso, deux sortes :
+   « Carte d'équipe » (salariés, bénévoles : nom et fonction repris de la liste Équipe) et « Carte de membre »
+   (personnes accompagnées). L'admin règle le modèle (mise en page, couleurs, police, fond, image de fond,
+   place des textes) ; l'équipe remplit et imprime. Le dessin se fait sur un canevas : ce qu'on voit est
+   exactement ce qui est imprimé, avec les polices installées sur le poste.
+   Rien sur la personne n'est enregistré (nom, photo, dates) : seulement le modèle et le compteur de numéros. */
+const CK_W=85.6, CK_H=54;
+const CK_FONTS=[['Asap','Asap (Librejo)'],['Arial','Arial'],['Arial Black','Arial Black'],['Bahnschrift','Bahnschrift'],['Calibri','Calibri'],['Cambria','Cambria'],['Candara','Candara'],['Century Gothic','Century Gothic'],['Comic Sans MS','Comic Sans'],['Constantia','Constantia'],['Corbel','Corbel'],['Franklin Gothic Medium','Franklin Gothic'],['Gabriola','Gabriola'],['Georgia','Georgia'],['Impact','Impact'],['Ink Free','Ink Free (manuscrite)'],['Lucida Sans Unicode','Lucida Sans'],['Palatino Linotype','Palatino'],['Segoe Print','Segoe Print (manuscrite)'],['Segoe Script','Segoe Script (manuscrite)'],['Segoe UI','Segoe UI'],['Sitka Text','Sitka'],['Tahoma','Tahoma'],['Times New Roman','Times New Roman'],['Trebuchet MS','Trebuchet'],['Verdana','Verdana'],['Courier New','Courier'],['DejaVu Sans','DejaVu Sans'],['DejaVu Serif','DejaVu Serif'],['Liberation Sans','Liberation Sans'],['Liberation Serif','Liberation Serif'],['Ubuntu','Ubuntu']];
+const CK_COLORS=['#174f4c','#1F6F6B','#2e7d6f','#3a7d44','#6a8f2f','#E9A23B','#d4762c','#c0392b','#a8324a','#d1567d','#7b4fa0','#4b3f8f','#2f6fb3','#1d8fb5','#13a39a','#5b6b73','#1f2a2e','#8a5a3b','#c9a227','#f2d4a4','#f6f1e7','#ffffff'];
+const CK_MODELES=[['bandeau','Bandeau'],['gauche','Colonne photo'],['arrondi','Vague'],['diagonale','Diagonale'],['badge','Nom en bas'],['epure','Épuré'],['cadre','Cadre'],['verticale','Verticale']];
+const CK_MOTIFS=[['points','Points'],['lignes','Rayures'],['vagues','Vagues'],['carreaux','Carreaux'],['cercles','Cercles'],['triangles','Triangles']];
+const CK_FIELDS={eq:[['fonction','Fonction'],['tel','Téléphone'],['mail','Mail'],['num','N° de carte'],['valid','Validité']],
+                 mb:[['num','N° de membre'],['adh','Dates d’adhésion'],['acces','Accès / services'],['naiss','Date de naissance']]};
+const CK_DEF=t=>({modele:t==='eq'?'bandeau':'gauche',c1:t==='eq'?'#174f4c':'#E9A23B',c2:t==='eq'?'#E9A23B':'#d4762c',txt:'#1f2a2e',police:'Asap',fond:'degrade',motif:'points',
+  coins:3,logo:1,els:{recto:{},verso:{}},img:{},champs:t==='eq'?{fonction:1,tel:1,mail:1,num:0,valid:1}:{num:1,adh:1,acces:1,naiss:0},
+  numMode:t==='eq'?'aucun':'auto',prefixe:t==='eq'?'EQ-':new Date().getFullYear()+'-',
+  acces:t==='mb'?'Accueil de jour':'',
+  versoTitre:t==='eq'?'':'En cas de perte',
+  versoTexte:t==='eq'?'Le porteur de cette carte intervient au nom de la structure.':'Merci de rapporter cette carte à la structure.'});
+const ckM=t=>{ DATA.cartes=DATA.cartes||{}; const m=DATA.cartes[t]||{}; const d=CK_DEF(t); return {...d,...m,els:{recto:{...(m.els||{}).recto},verso:{...(m.els||{}).verso}},img:{...(m.img||{})},champs:{...d.champs,...(m.champs||{})}}; };
+let CKT='eq', CKM=null, CK_DIRTY=false, CK_SEL=null, CK_SIDE_SEL='recto';
+const CKD={eq:{},mb:{}};          // contenu de la carte en cours (mémoire seulement)
+let CKQ=[];                       // planche : cartes différentes ajoutées une à une (mémoire seulement)
+const CK_IMG={};                  // images chargées : logo, photo, fonds, tampon
+const ckToday=()=>{ const d=new Date(); return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`; };
+/* compteur des numéros automatiques : un petit fichier à part (app/cartes/compteurs.json), relu juste avant de s'en servir,
+   pour que deux postes ne donnent pas le même numéro et qu'un poste n'écrase pas les réglages d'un autre */
+const CK_CNT_F='app/cartes/compteurs.json'; let CK_CNT={eq:1,mb:1};
+async function ckCntRead(){ try{ const f=await readRel(CK_CNT_F); const j=JSON.parse(await f.text()); CK_CNT={eq:+j.eq||1,mb:+j.mb||1}; }catch(e){} return CK_CNT; }
+async function ckCntWrite(){ try{ await writeRel(CK_CNT_F,new Blob([JSON.stringify(CK_CNT)],{type:'application/json'})); }catch(e){} }
+const ckNext=()=>(CKM.prefixe||'')+String(CK_CNT[CKT]||1).padStart(4,'0');
+/* police installée sur ce poste ? (mesure du texte par rapport aux polices de repli) */
+const CK_FOK=new Map();
+function ckFontOk(f){ if(CK_FOK.has(f)) return CK_FOK.get(f); const c=document.createElement('canvas').getContext('2d'), s='mmmmmmmmmmlliWWQ@ 1234', r=[];
+  for(const b of ['monospace','serif','sans-serif']){ c.font=`40px ${b}`; const w0=c.measureText(s).width; c.font=`40px "${f}", ${b}`; r.push(c.measureText(s).width!==w0); }
+  const ok=r.some(Boolean)||(document.fonts&&document.fonts.check(`12px "${f}"`)&&f==='Asap'); CK_FOK.set(f,ok); return ok; }
+function ckLoadImg(src){ return new Promise(ok=>{ if(!src){ ok(null); return; } const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ok(null); i.src=src; }); }
+async function ckAssets(){
+  if(!('logo' in CK_IMG)) CK_IMG.logo=await ckLoadImg(window.DOCUBUS_LOGO_ASSO);
+  if(!('tampon' in CK_IMG)) CK_IMG.tampon=await ckLoadImg(PAR.tampon);
+  for(const s of ['recto','verso']){ const rel=CKM.img[s], key='bg:'+CKT+':'+s;
+    if(!rel){ CK_IMG[key]=null; continue; }
+    if(CK_IMG[key]&&CK_IMG[key]._rel===rel) continue;
+    try{ const f=await readRel(rel), u=URL.createObjectURL(f), im=await ckLoadImg(u); if(im) im._rel=rel; CK_IMG[key]=im; }catch(e){ CK_IMG[key]=null; } }
+  const ph=CKD[CKT].photo; if(ph&&(!CK_IMG['ph:'+CKT]||CK_IMG['ph:'+CKT]._src!==ph.data)){ const im=await ckLoadImg(ph.data); if(im) im._src=ph.data; CK_IMG['ph:'+CKT]=im; }
+  if(!ph) CK_IMG['ph:'+CKT]=null;
+}
+/* ---------- textes de la carte ---------- */
+function ckLines(t,M,D){ const C=M.champs, L=[];
+  if(t==='eq'){ if(C.fonction&&D.fonction) L.push(['fonction',D.fonction,'accent']);
+    if(C.tel&&D.tel) L.push(['tel','☎ '+D.tel]); if(C.mail&&D.mail) L.push(['mail','✉ '+D.mail]);
+    if(C.num&&M.numMode!=='aucun'&&D.num) L.push(['num','N° '+D.num]); if(C.valid&&D.valid) L.push(['valid','Valable jusqu’au '+D.valid]); }
+  else { if(C.num&&M.numMode!=='aucun'&&D.num) L.push(['num','N° de membre : '+D.num,'accent']);
+    if(C.adh&&(D.adh1||D.adh2)) L.push(['adh','Adhésion : '+[D.adh1&&'du '+D.adh1,D.adh2&&'au '+D.adh2].filter(Boolean).join(' ')]);
+    if(C.acces&&(D.acces??M.acces)) L.push(['acces',D.acces??M.acces]);
+    if(C.naiss&&D.naiss) L.push(['naiss','Né(e) le '+D.naiss]); }
+  return L; }
+const ckKind=t=>t==='eq'?'Carte professionnelle':'Carte de membre';
+/* ---------- mise en page par modèle (mm) ---------- */
+function ckSlots(M,W,H){
+  const m=M.modele;
+  const S={ // x,y : coin haut-gauche ; w : largeur ; s : taille du texte (mm) ; a : alignement ; on : texte sur la couleur
+    bandeau:{zone:[[0,0,W,17]],logo:[4,3,11],org:[17.5,6.6,W-21,3.4,'l',1],sub:[17.5,11,W-21,2.2,'l',1],photo:[4,20.5,18,23,0],nom:[25.5,24,W-29,4.4],lines:[25.5,30,W-29,2.5,3.6],kind:[4,H-3.2,W-8,2,'l',0]},
+    gauche:{zone:[[0,0,30,H]],logo:[33,4,8],org:[43,6,W-46,3,'l',0],sub:[43,9.8,W-46,2,'l',0],photo:[5,9,20,26,0],nom:[33,18,W-36,4.4],lines:[33,24.5,W-36,2.5,3.6],kind:[2,H-5,26,2,'c',1]},
+    arrondi:{zone:'arc',logo:[W-14,3.5,10],org:[37,6.5,W-53,3,'l',0],sub:[37,10.4,W-53,2,'l',0],photo:[6,13,22,22,1],nom:[37,20,W-40,4.4],lines:[37,26.5,W-40,2.5,3.6],kind:[5,H-6,26,2,'c',1]},
+    diagonale:{zone:'diag',logo:[4,3.5,10],org:[16,6.6,W-20,3.2,'l',1],sub:[16,10.6,W-20,2.1,'l',1],photo:[W-25,16,20,25,0],nom:[5,24,W-33,4.4],lines:[5,30.5,W-33,2.5,3.6],kind:[5,H-3.4,40,2,'l',0]},
+    badge:{zone:[[0,H-15,W,15]],logo:[4,4,10],org:[16,7,W-20,3.2,'l',0],sub:[16,11,W-20,2.1,'l',0],photo:[W-22,4,17,21,0],nom:[5,H-11.5,W-10,4.6,'l',1],lines:[5,18,W-30,2.5,3.6],kind:[5,H-4.2,W-10,2.1,'l',1]},
+    epure:{zone:[[0,0,2.2,H]],logo:[W-15,4,11],org:[7,6,W-25,3,'l',0],sub:[7,9.8,W-25,2,'l',0],photo:[7,15,17,22,0],nom:[28,18,W-32,4.4],lines:[28,24.5,W-32,2.5,3.6],kind:[7,H-3.6,W-14,2,'l',0]},
+    cadre:{zone:'cadre',logo:[W/2-5,4,10],org:[6,16,W-12,3,'c',0],sub:[6,19.6,W-12,2,'c',0],photo:[7,23,15,19,0],nom:[25,26,W-31,4.2],lines:[25,32,W-31,2.4,3.4],kind:[6,H-4.5,W-12,2,'c',0]},
+    verticale:{zone:[[0,0,W,18]],logo:[W/2-5.5,2.5,11],org:[3,15.6,W-6,2.6,'c',1],sub:[3,H-3,W-6,1.9,'c',0],photo:[W/2-11,22,22,22,1],nom:[3,48,W-6,4,'c',0],lines:[3,54,W-6,2.4,3.4,'c'],kind:[3,H-6.5,W-6,2.1,'c',0]}
+  }[m]||null;
+  return S; }
+const ckHex2=(h,a)=>{ const n=parseInt(String(h).slice(1),16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; };
+/* mélange de deux couleurs (le dégradé va vers la 2e couleur sans tourner au gris-vert) */
+function ckMix(a,b,t){ const p=h=>{ const n=parseInt(String(h).slice(1),16); return [n>>16&255,n>>8&255,n&255]; }, A=p(a), B=p(b); return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join(''); }
+function ckLight(h){ const n=parseInt(String(h).slice(1),16), r=n>>16&255, g=n>>8&255, b=n&255; return (0.299*r+0.587*g+0.114*b)>165; }
+function ckWrap(ctx,t,w){ const out=[]; String(t||'').split('\n').forEach(par=>{ let line=''; par.split(' ').forEach(word=>{ const tst=line?line+' '+word:word; if(ctx.measureText(tst).width>w&&line){ out.push(line); line=word; } else line=tst; }); out.push(line); }); return out; }
+/* dessin d'une face. k = pixels par mm. Renvoie les zones cliquables (mm) pour l'éditeur. */
+function ckDraw(cv,t,side,M,D,k,opt){
+  opt=opt||{}; const vert=M.modele==='verticale', W=vert?CK_H:CK_W, H=vert?CK_W:CK_H;
+  cv.width=Math.round(W*k); cv.height=Math.round(H*k); const c=cv.getContext('2d'); c.setTransform(k,0,0,k,0,0);
+  const S=ckSlots(M,W,H), boxes=[], F=`"${M.police}", "Segoe UI", Arial, sans-serif`;
+  const light=ckLight(M.c1), onC=light?'#1f2a2e':'#ffffff', txt=M.txt||'#1f2a2e';
+  // fond de carte
+  c.save(); const r=+M.coins||0; c.beginPath(); c.roundRect?c.roundRect(0,0,W,H,r):c.rect(0,0,W,H); c.clip();
+  c.fillStyle=side==='recto'?'#ffffff':'#ffffff'; c.fillRect(0,0,W,H);
+  const bg=CK_IMG['bg:'+t+':'+side];
+  const paint=(path)=>{ c.save(); path(); c.clip();
+    if(M.fond==='image'&&bg){ /* l'image remplace la couleur */ }
+    else { if(M.fond==='degrade'){ const g=c.createLinearGradient(0,0,W,H); g.addColorStop(0,M.c1); g.addColorStop(1,ckMix(M.c1,M.c2,.5)); c.fillStyle=g; } else c.fillStyle=M.c1; c.fillRect(0,0,W,H);
+      if(M.fond==='motif') ckMotif(c,M.motif,W,H,light); }
+    c.restore(); };
+  if(M.fond==='image'&&bg){ const ir=bg.width/bg.height, cr=W/H; let sw=bg.width, sh=bg.height, sx=0, sy=0; if(ir>cr){ sw=bg.height*cr; sx=(bg.width-sw)/2; } else { sh=bg.width/cr; sy=(bg.height-sh)/2; } c.drawImage(bg,sx,sy,sw,sh,0,0,W,H); }
+  else if(side==='recto'){ c.fillStyle=ckHex2(M.c2,.08); c.fillRect(0,0,W,H); }
+  if(side==='recto'&&!(M.fond==='image'&&bg)){
+    if(Array.isArray(S.zone)) S.zone.forEach(([x,y,w,h])=>paint(()=>{ c.beginPath(); c.rect(x,y,w,h); }));
+    else if(S.zone==='arc') paint(()=>{ c.beginPath(); c.moveTo(0,0); c.lineTo(28,0); c.bezierCurveTo(40,H*.3,24,H*.7,34,H); c.lineTo(0,H); c.closePath(); });
+    else if(S.zone==='diag') paint(()=>{ c.beginPath(); c.moveTo(0,0); c.lineTo(W,0); c.lineTo(W,12); c.lineTo(0,21); c.closePath(); });
+    else if(S.zone==='cadre'){ c.strokeStyle=M.c1; c.lineWidth=1.4; c.strokeRect(2.2,2.2,W-4.4,H-4.4); c.strokeStyle=M.c2; c.lineWidth=.4; c.strokeRect(3.6,3.6,W-7.2,H-7.2); }
+  }
+  if(side==='verso'&&!(M.fond==='image'&&bg)){ paint(()=>{ c.beginPath(); vert?c.rect(0,0,W,6):c.rect(0,0,4,H); }); c.fillStyle=ckHex2(M.c1,.06); c.fillRect(0,0,W,H); }
+  const ov=(k2,x,y,w,h)=>{ const o=(M.els[side]||{})[k2]||{}; return {x:x+(+o.dx||0),y:y+(+o.dy||0),s:+o.s||1,w,h}; };
+  const text=(k2,str,slot,col,weight)=>{ if(!str) return; const [x0,y0,w0,s0,al='l',on]=slot; const p=ov(k2,x0,y0,w0,0), size=s0*p.s*(k2==='nom'?1:1);
+    c.font=`${weight||400} ${size}px ${F}`; c.fillStyle=col||((on&&!(M.fond==='image'&&bg))?onC:txt); c.textBaseline='alphabetic';
+    const lines=ckWrap(c,str,w0).slice(0,k2==='texte'?9:k2==='nom'?2:2), lh=size*1.18;
+    lines.forEach((ln,i)=>{ const tw=c.measureText(ln).width, x=al==='c'?p.x+(w0-tw)/2:al==='r'?p.x+w0-tw:p.x; c.fillText(ln,x,p.y+size*.82+i*lh); });
+    boxes.push({k:k2,x:p.x,y:p.y,w:w0,h:lines.length*lh}); };
+  if(side==='recto'){
+    // logo
+    if(CK_IMG.logo){ const [lx,ly,ls]=S.logo; const p=ov('logo',lx,ly,ls,ls), s=ls*(+M.logo||1)*p.s, ir=CK_IMG.logo.width/CK_IMG.logo.height, w=ir>=1?s:s*ir, h=ir>=1?s/ir:s;
+      c.save(); c.fillStyle='#fff'; c.beginPath(); c.roundRect?c.roundRect(p.x-.8,p.y-.8,w+1.6,h+1.6,1.6):c.rect(p.x-.8,p.y-.8,w+1.6,h+1.6); c.fill(); c.restore();
+      c.drawImage(CK_IMG.logo,p.x,p.y,w,h); boxes.push({k:'logo',x:p.x,y:p.y,w,h}); }
+    text('org',structure.nom||'Nom de la structure',S.org,null,800);
+    text('sub',structure.ville||'',S.sub,null,500);
+    // photo
+    { const [px,py,pw,ph,round]=S.photo; const p=ov('photo',px,py,pw,ph), w=pw*p.s, h=ph*p.s, im=CK_IMG['ph:'+t];
+      c.save(); c.beginPath(); if(round){ c.arc(p.x+w/2,p.y+h/2,Math.min(w,h)/2,0,Math.PI*2); } else if(c.roundRect) c.roundRect(p.x,p.y,w,h,1.6); else c.rect(p.x,p.y,w,h);
+      c.fillStyle='#ffffff'; c.fill(); c.lineWidth=.9; c.strokeStyle='#ffffff'; c.stroke(); c.clip();
+      if(im){ const ir=im.width/im.height, cr=w/h; let sw=im.width, sh=im.height, sx=0, sy=0; if(ir>cr){ sw=im.height*cr; sx=(im.width-sw)/2; } else { sh=im.width/cr; sy=(im.height-sh)/2; } c.drawImage(im,sx,sy,sw,sh,p.x,p.y,w,h); }
+      else if(!opt.print){ c.fillStyle=ckHex2(M.c1,.15); c.fillRect(p.x,p.y,w,h); c.fillStyle=ckHex2(M.c1,.35); c.beginPath(); c.arc(p.x+w/2,p.y+h*.38,Math.min(w,h)*.2,0,Math.PI*2); c.fill(); c.beginPath(); c.ellipse(p.x+w/2,p.y+h*1.02,w*.38,h*.38,0,0,Math.PI*2); c.fill(); }
+      c.restore(); boxes.push({k:'photo',x:p.x,y:p.y,w,h}); }
+    const nomTxt=D.nom||(opt.print?'':t==='eq'?'Prénom Nom':'Prénom NOM');
+    { const sl=[...S.nom]; text('nom',nomTxt,sl,(sl[5]&&!(M.fond==='image'&&bg))?onC:M.modele==='epure'||M.modele==='cadre'?M.c1:(ckLight(M.c1)?txt:M.c1),800); }
+    const L=ckLines(t,M,D), [lx,ly,lw,ls,lg,la='l']=S.lines;
+    L.forEach(([k2,str,acc],i)=>text(k2,str,[lx,ly+i*lg,lw,ls*(acc?1.06:1),la,0],acc?(ckLight(M.c2)?M.c1:M.c2):null,acc?700:500));
+    text('kind',ckKind(t),S.kind,null,700);
+  } else {
+    const titre=M.versoTitre||structure.nom||'', adr=(structure.entete||[]).filter(Boolean).join('\n');
+    const x0=vert?4:8, y0=vert?10:5, w0=W-x0-5;
+    text('titre',titre,[x0,y0,w0,3.2,'l',0],M.c1,800);
+    text('texte',[M.versoTexte,adr].filter(Boolean).join('\n'),[x0,y0+6,w0,2.3,'l',0],null,400);
+    if(CK_IMG.tampon){ const p=ov('tampon',W-27,H-19,22,15), im=CK_IMG.tampon, ir=im.width/im.height, w=Math.min(22*p.s,15*p.s*ir), h=w/ir; c.drawImage(im,p.x,p.y,w,h); boxes.push({k:'tampon',x:p.x,y:p.y,w,h}); }
+  }
+  c.restore();
+  if(opt.edge){ c.save(); c.strokeStyle='rgba(0,0,0,.12)'; c.lineWidth=.25; c.beginPath(); c.roundRect?c.roundRect(0,0,W,H,r):c.rect(0,0,W,H); c.stroke(); c.restore(); }
+  return {boxes,W,H};
+}
+function ckMotif(c,m,W,H,light){ c.save(); c.strokeStyle=c.fillStyle=light?'rgba(0,0,0,.09)':'rgba(255,255,255,.16)'; c.lineWidth=.5;
+  if(m==='points') for(let x=1.5;x<W;x+=3.2) for(let y=1.5;y<H;y+=3.2){ c.beginPath(); c.arc(x,y,.45,0,Math.PI*2); c.fill(); }
+  if(m==='lignes') for(let x=-H;x<W;x+=3){ c.beginPath(); c.moveTo(x,0); c.lineTo(x+H,H); c.stroke(); }
+  if(m==='vagues') for(let y=2;y<H+4;y+=3.4){ c.beginPath(); for(let x=0;x<=W;x+=1) c.lineTo(x,y+Math.sin(x/2.6)*.9); c.stroke(); }
+  if(m==='carreaux'){ for(let x=0;x<W;x+=4){ c.beginPath(); c.moveTo(x,0); c.lineTo(x,H); c.stroke(); } for(let y=0;y<H;y+=4){ c.beginPath(); c.moveTo(0,y); c.lineTo(W,y); c.stroke(); } }
+  if(m==='cercles') for(let i=0;i<9;i++){ c.beginPath(); c.arc(W*.9,H*.1,4+i*4.5,0,Math.PI*2); c.stroke(); }
+  if(m==='triangles') for(let x=0;x<W+6;x+=6) for(let y=0;y<H+6;y+=6){ c.beginPath(); c.moveTo(x,y); c.lineTo(x+3,y+5); c.lineTo(x-3,y+5); c.closePath(); c.fill(); }
+  c.restore(); }
+/* ---------- écran ---------- */
+const CK_K=5.2;   // pixels par mm à l'écran
+let CK_BOX={recto:[],verso:[]};
+function ckPaint(){ ['recto','verso'].forEach(s=>{ const cv=document.querySelector(`#ck-${s}`); if(!cv) return; const r=ckDraw(cv,CKT,s,CKM,CKD[CKT],CK_K*(window.devicePixelRatio||1),{edge:1});
+    cv.style.width=(r.W*CK_K)+'px'; cv.style.height=(r.H*CK_K)+'px'; CK_BOX[s]=r.boxes; });
+  ckSelBox(); const q=$('#ck-qn'); if(q) q.textContent=CKQ.length; }
+function ckSelBox(){ document.querySelectorAll('.ck-sel').forEach(e=>e.remove()); if(!CK_SEL||!isAdmin) return;
+  const b=(CK_BOX[CK_SIDE_SEL]||[]).find(x=>x.k===CK_SEL), host=document.querySelector(`.ck-cv[data-side="${CK_SIDE_SEL}"]`); if(!b||!host) return;
+  const i=document.createElement('i'); i.className='ck-sel'; i.style.cssText=`left:${b.x*CK_K-3}px;top:${b.y*CK_K-3}px;width:${b.w*CK_K+6}px;height:${b.h*CK_K+6}px`; host.appendChild(i); }
+function ckDirty(){ CK_DIRTY=true; const b=$('#ck-save'); if(b){ b.disabled=false; b.classList.add('dirty'); } }
+const CK_ELNAMES={logo:'Logo',org:'Nom de la structure',sub:'Ville',photo:'Photo',nom:'Nom',fonction:'Fonction',tel:'Téléphone',mail:'Mail',num:'Numéro',valid:'Validité',adh:'Adhésion',acces:'Accès',naiss:'Date de naissance',kind:'Mention',titre:'Titre du verso',texte:'Texte du verso',tampon:'Tampon'};
+function renderCartes(){
+  const p=$('#p-forms'); if(!CKM) CKM=ckM(CKT);
+  if(!renderCartes._cnt){ renderCartes._cnt=1; ckCntRead().then(()=>{ if(CKM.numMode==='auto'&&!CKD[CKT]._numEdit){ CKD.eq.num=undefined; CKD.mb.num=undefined; } renderCartes(); }); } const D=CKD[CKT], M=CKM, A=isAdmin;
+  if(D.num===undefined&&M.numMode==='auto') D.num=ckNext();
+  if(CKT==='eq'&&D.valid===undefined) D.valid=`31/12/${new Date().getFullYear()+1}`;
+  if(CKT==='mb'&&D.adh1===undefined){ D.adh1=ckToday(); const d=new Date(); d.setFullYear(d.getFullYear()+1); d.setDate(d.getDate()-1); D.adh2=`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`; }
+  const eqL=(PAR.equipe||[]).filter(x=>(x.nom||'').trim());
+  const fld=(k,l,ph,v)=>`<label class="ck-f"><span>${l}</span><input class="in" data-ckd="${k}" value="${esc(v??D[k]??'')}" placeholder="${esc(ph||'')}" autocomplete="off"></label>`;
+  const sw=(k,list)=>`<div class="ck-sws">${list.map(h=>`<button type="button" class="ck-sw${M[k]===h?' on':''}" style="--c:${h}" data-cks="${k}" data-v="${h}" aria-label="Couleur ${h}" aria-pressed="${M[k]===h}"></button>`).join('')}<label class="ck-swc" title="Autre couleur"><input type="color" data-ckc="${k}" value="${M[k]}"><span>+</span></label></div>`;
+  const pills=(k,list)=>`<div class="ck-pills">${list.map(([v,l])=>`<button type="button" class="ck-pill${M[k]===v?' on':''}" data-ckp="${k}" data-v="${v}" aria-pressed="${M[k]===v}">${esc(l)}</button>`).join('')}</div>`;
+  const content=CKT==='eq'?`
+      ${eqL.length?`<label class="ck-f"><span>Personne de l’équipe</span><select class="in" data-ckeq><option value="">Choisir dans la liste Équipe…</option>${eqL.map((x,i)=>`<option value="${i}">${esc(x.nom)}${x.fonction?' · '+esc(x.fonction):''}</option>`).join('')}</select></label>`:''}
+      ${fld('nom','Prénom et nom','Prénom Nom')}${M.champs.fonction?fld('fonction','Fonction','ex. éducatrice spécialisée'):''}
+      <div class="ck-2">${M.champs.tel?fld('tel','Téléphone',''):''}${M.champs.mail?fld('mail','Mail',''):''}</div>
+      <div class="ck-2">${M.champs.num&&M.numMode!=='aucun'?fld('num','N° de carte',''):''}${M.champs.valid?fld('valid','Valable jusqu’au','31/12/2027'):''}</div>`
+    :`${fld('nom','Prénom et NOM','Prénom NOM')}
+      <div class="ck-2">${M.champs.num&&M.numMode!=='aucun'?fld('num','N° de membre',''):''}${M.champs.naiss?fld('naiss','Date de naissance','JJ/MM/AAAA'):''}</div>
+      ${M.champs.adh?`<div class="ck-2">${fld('adh1','Adhésion du','')}${fld('adh2','au','')}</div>`:''}
+      ${M.champs.acces?fld('acces','Accès / services','',D.acces??M.acces):''}
+      <p class="ck-note">Le nom, la photo et les dates restent sur ce poste le temps de l’impression : rien n’est enregistré.</p>`;
+  const ph=D.photo;
+  p.innerHTML=`<div class="stickhead"><h2 class="sec"><span class="temoji" aria-hidden="true">🪪</span>Cartes</h2><button type="button" class="ghost" data-ckback>${ICON.back||'←'} Tous les formulaires</button></div>
+  <div class="ck-tabs" role="tablist"><button type="button" role="tab" class="${CKT==='eq'?'on':''}" aria-selected="${CKT==='eq'}" data-ckt="eq">👥 Carte d’équipe</button><button type="button" role="tab" class="${CKT==='mb'?'on':''}" aria-selected="${CKT==='mb'}" data-ckt="mb">🪪 Carte de membre</button></div>
+  <div class="ck-wrap">
+   <div class="ck-stage">
+     <span class="ck-lab">Recto${A?' · glissez un texte, le logo ou la photo pour le déplacer':''}</span><div class="ck-cv" data-side="recto"><canvas id="ck-recto" aria-label="Recto de la carte"></canvas></div>
+     <span class="ck-lab">Verso</span><div class="ck-cv" data-side="verso"><canvas id="ck-verso" aria-label="Verso de la carte"></canvas></div>
+     ${A&&CK_SEL?`<div class="ck-elbar"><b>${esc(CK_ELNAMES[CK_SEL]||CK_SEL)}</b><button type="button" class="secondary sm" data-ckz="-1" aria-label="Plus petit">A−</button><button type="button" class="secondary sm" data-ckz="1" aria-label="Plus grand">A+</button><button type="button" class="ghost sm" data-ckz="0">Remettre en place</button></div>`:''}
+     <div class="ck-print">
+       <div class="ck-pq"><label>Exemplaires de cette carte <select class="in sm" id="ck-n">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option${n===1?' selected':''}>${n}</option>`).join('')}</select></label>
+         <button type="button" class="secondary" data-ckadd>${ICON.plus}Ajouter à la planche</button><span class="ck-qn"><b id="ck-qn">${CKQ.length}</b> carte${CKQ.length>1?'s':''} sur la planche${CKQ.length?` · <button type="button" class="linkbtn" data-ckqclear>vider</button>`:''}</span></div>
+       <div class="ck-pa"><button type="button" class="primary big" data-ckprint>Imprimer (planche A4, recto-verso)</button><button type="button" class="secondary" data-ckpdf>PDF d’une seule carte</button></div>
+       <p class="hint">Sans rien ajouter à la planche, Librejo imprime cette carte en autant d’exemplaires que choisi (1 pour remplacer une carte perdue). Pour des cartes différentes, préparez-les une à une avec « Ajouter à la planche ». Imprimez en recto-verso, retournement bord long, sur papier cartonné A4.</p>
+     </div>
+   </div>
+   <aside class="ck-panel">
+     <section><h4>Contenu</h4>${content}</section>
+     <section><h4>Photo</h4>${ph?`<div class="ck-ph"><img src="${ph.data}" alt="Photo choisie"><button type="button" class="ghost sm" data-ckphdel>${ICON.trash}Retirer</button></div>`:''}
+       <div class="ck-row"><button type="button" class="secondary sm" data-ckph>${ph?'Changer':'Choisir une photo'}</button>${navigator.mediaDevices&&navigator.mediaDevices.getUserMedia?`<button type="button" class="secondary sm" data-ckcam>Webcam</button>`:''}</div></section>
+     ${A?`<div class="ck-admin"><p class="ck-adm-t">Modèle de la carte <small>(admin)</small></p>
+     <section><h4>Mise en page</h4><div class="ck-models">${CK_MODELES.map(([v,l])=>`<button type="button" class="${M.modele===v?'on':''}" data-ckp="modele" data-v="${v}" aria-pressed="${M.modele===v}"><i class="ckm-${v}" style="--c1:${M.c1};--c2:${M.c2}"></i>${l}</button>`).join('')}</div></section>
+     <section><h4>Couleur principale</h4>${sw('c1',CK_COLORS)}<h4>Deuxième couleur</h4>${sw('c2',CK_COLORS)}<h4>Couleur du texte</h4>${sw('txt',['#1f2a2e','#174f4c','#3d2a0c','#2b2b5c','#5b6b73','#ffffff'])}</section>
+     <section><h4>Police</h4><select class="in" data-ckf>${CK_FONTS.filter(([f])=>f===M.police||ckFontOk(f)).map(([f,l])=>`<option value="${esc(f)}" style="font-family:'${esc(f)}'"${M.police===f?' selected':''}>${esc(l)}</option>`).join('')}</select></section>
+     <section><h4>Fond</h4>${pills('fond',[['uni','Uni'],['degrade','Dégradé'],['motif','Motif'],['image','Image']])}
+       ${M.fond==='motif'?pills('motif',CK_MOTIFS):''}
+       ${M.fond==='image'?`<div class="ck-imgs">${['recto','verso'].map(s=>`<div><b>${s==='recto'?'Recto':'Verso'}</b>${M.img[s]?' · image choisie':''}<div class="ck-row"><button type="button" class="secondary sm" data-ckbg="${s}">${M.img[s]?'Changer':'Choisir une image'}</button>${M.img[s]?`<button type="button" class="ghost sm" data-ckbgdel="${s}">Retirer</button>`:''}</div></div>`).join('')}
+         <button type="button" class="linkbtn" data-ckgab>Télécharger le gabarit (${M.modele==='verticale'?'638 × 1011':'1011 × 638'} px, à la taille de la carte)</button><small class="hint">Faites votre fond dans le logiciel de votre choix à partir du gabarit, puis choisissez-le ici.</small></div>`:''}
+       <div class="ck-row ck-rg"><label>Coins</label><input type="range" min="0" max="6" step=".5" value="${M.coins}" data-ckr="coins"></div>
+       <div class="ck-row ck-rg"><label>Logo</label><input type="range" min=".5" max="1.8" step=".05" value="${M.logo}" data-ckr="logo"></div></section>
+     <section><h4>Informations sur la carte</h4><div class="ck-pills">${CK_FIELDS[CKT].map(([k,l])=>`<button type="button" class="ck-pill${M.champs[k]?' on':''}" data-ckch="${k}" aria-pressed="${!!M.champs[k]}">${esc(l)}</button>`).join('')}</div>
+       ${M.champs.num?`<h4>Numéro</h4>${pills('numMode',[['auto','Automatique'],['ecrit','Écrit à la main'],['aucun','Aucun']])}
+       ${M.numMode==='auto'?`<div class="ck-2"><label class="ck-f"><span>Début du numéro</span><input class="in" data-ckm="prefixe" value="${esc(M.prefixe)}"></label><label class="ck-f"><span>Prochain numéro</span><input class="in" type="number" min="1" data-ckcnt value="${CK_CNT[CKT]||1}"></label></div><small class="hint">Le compteur avance à chaque carte imprimée, sur tous les postes.</small>`:''}`:''}
+       ${CKT==='mb'&&M.champs.acces?`<label class="ck-f"><span>Accès / services proposés par défaut</span><input class="in" data-ckm="acces" value="${esc(M.acces)}"></label>`:''}</section>
+     <section><h4>Verso</h4><label class="ck-f"><span>Titre</span><input class="in" data-ckm="versoTitre" value="${esc(M.versoTitre)}" placeholder="${esc(structure.nom||'')}"></label>
+       <label class="ck-f"><span>Texte</span><textarea class="in" rows="3" data-ckm="versoTexte">${esc(M.versoTexte)}</textarea></label><small class="hint">L’adresse de l’en-tête et le tampon (Réglages › Mes courriers) s’ajoutent tout seuls.</small></section>
+     <div class="ck-save"><button type="button" class="primary" id="ck-save" ${CK_DIRTY?'':'disabled'}>${UI_IC.save||''}Enregistrer le modèle</button><button type="button" class="ghost sm" data-ckreset>Modèle de départ</button></div>
+     </div>`:''}
+   </aside>
+  </div>`;
+  ckAssets().then(ckPaint); ckPaint();
+}
+/* ---------- interactions ---------- */
+function ckPhoto(file){ if(!file||!/^image\//.test(file.type)){ toast('Ce fichier n’est pas une image (JPG, PNG…)','err'); return; }
+  phPrep(file,{taille:'identite'}).then(v=>{ CKD[CKT].photo=v; FORM_DIRTY=true; renderCartes(); }).catch(()=>toast('Impossible de lire cette image','err')); }
+function ckGabarit(){ const vert=CKM.modele==='verticale', W=vert?638:1011, H=vert?1011:638, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const c=cv.getContext('2d');
+  c.fillStyle='#ffffff'; c.fillRect(0,0,W,H); c.strokeStyle='#e9a23b'; c.setLineDash([12,8]); c.lineWidth=3; c.strokeRect(35,35,W-70,H-70);
+  c.setLineDash([]); c.fillStyle='#9aa4a2'; c.font='bold 26px Arial'; c.textAlign='center'; c.fillText(`Fond de carte : ${vert?'54 × 85,6':'85,6 × 54'} mm (${W} × ${H} px, 300 ppp)`,W/2,H/2-10);
+  c.font='22px Arial'; c.fillText('Gardez les éléments importants à l’intérieur du pointillé',W/2,H/2+26);
+  cv.toBlob(b=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`gabarit-carte-${vert?'verticale':'horizontale'}.png`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); },'image/png'); }
+async function ckBg(side,file){ if(!file||!/^image\//.test(file.type)){ toast('Ce fichier n’est pas une image','err'); return; }
+  try{ const v=await phPrep(file,{taille:'pleine'}); const b=await (await fetch(v.data)).blob(); const rel=`app/cartes/fond-${CKT}-${side}-${rid()}.jpg`;
+    await writeRel(rel,b); CKM.img[side]=rel; ckDirty(); renderCartes(); toast('Image de fond prête : enregistrez le modèle'); }
+  catch(e){ toast('Impossible d’enregistrer l’image dans le dossier','err'); } }
+async function ckSave(){ DATA.cartes=DATA.cartes||{}; const keep=DATA.cartes[CKT]; DATA.cartes[CKT]=JSON.parse(JSON.stringify(CKM));
+  if(await run(saveData,'Modèle de carte enregistré')){ CK_DIRTY=false; renderCartes(); } else DATA.cartes[CKT]=keep; }
+/* ---------- impression ---------- */
+async function ckRender(t,M,D,side){ const cv=document.createElement('canvas'); const r=ckDraw(cv,t,side,M,D,12,{print:1}); return {url:cv.toDataURL('image/jpeg',.92),W:r.W,H:r.H}; }
+async function ckPdf(single){
+  await ckAssets(); await needLib('jspdf'); const {jsPDF}=window.jspdf;
+  const n=+(($('#ck-n')||{}).value||1);
+  const items=CKQ.length&&!single?CKQ:Array.from({length:single?1:n},()=>({t:CKT,M:CKM,D:{...CKD[CKT]},img:CK_IMG['ph:'+CKT]}));
+  const vert=items[0].M.modele==='verticale', W=vert?CK_H:CK_W, H=vert?CK_W:CK_H;
+  let doc;
+  const draw=async(it,side)=>{ const keep=CK_IMG['ph:'+it.t], keepB=[CK_IMG['bg:'+it.t+':recto'],CK_IMG['bg:'+it.t+':verso']]; CK_IMG['ph:'+it.t]=it.img||null; const r=await ckRender(it.t,it.M,it.D,side); CK_IMG['ph:'+it.t]=keep; return r; };
+  if(single){ doc=new jsPDF({unit:'mm',format:[W,H],orientation:W>H?'landscape':'portrait'});
+    for(const [i,s] of ['recto','verso'].entries()){ if(i) doc.addPage([W,H],W>H?'landscape':'portrait'); const r=await draw(items[0],s); doc.addImage(r.url,'JPEG',0,0,W,H); } }
+  else {
+    const cols=vert?3:2, rows=vert?3:5, cap=cols*rows, x0=(210-cols*W)/2, y0=(297-rows*H)/2;
+    doc=new jsPDF({unit:'mm',format:'a4'});
+    const marks=()=>{ doc.setDrawColor(150); doc.setLineWidth(.15); for(let i=0;i<=cols;i++){ const x=x0+i*W; doc.line(x,y0-6,x,y0-1.5); doc.line(x,y0+rows*H+1.5,x,y0+rows*H+6); } for(let j=0;j<=rows;j++){ const y=y0+j*H; doc.line(x0-6,y,x0-1.5,y); doc.line(x0+cols*W+1.5,y,x0+cols*W+6,y); } };
+    const L=items.slice(0,cap);
+    for(const side of ['recto','verso']){ if(side==='verso') doc.addPage(); marks();
+      for(let i=0;i<L.length;i++){ const col=i%cols, row=Math.floor(i/cols), cx=side==='recto'?col:cols-1-col;   // verso en miroir : retournement bord long
+        const r=await draw(L[i],side); doc.addImage(r.url,'JPEG',x0+cx*W,y0+row*H,W,H); } }
+    if(items.length>cap) toast(`${cap} cartes par planche : les ${items.length-cap} suivantes seront sur une autre impression`);
+  }
+  // compteur automatique : relu, puis avancé au-delà du plus grand numéro imprimé
+  const nums=items.filter(it=>it.M.numMode==='auto'&&it.M.champs.num&&it.D.num).map(it=>parseInt(String(it.D.num).replace(/^.*?(\d+)$/,'$1'),10)).filter(x=>!isNaN(x));
+  if(nums.length){ const t=items[0].t; await ckCntRead(); CK_CNT[t]=Math.max(+CK_CNT[t]||1,Math.max(...nums)+1); await ckCntWrite(); }
+  return doc.output('blob');
+}
+async function ckPrint(single){
+  try{ toast('Préparation des cartes…'); const blob=await ckPdf(single);
+    if(single){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`carte-${CKT==='eq'?'equipe':'membre'}.pdf`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); toast('PDF de la carte téléchargé','ok'); }
+    else { printBlob(blob,true); toast('Impression lancée : choisissez « Recto verso » et « Retourner sur le bord long »','ok',{ms:6000}); }
+    if(CKM.numMode==='auto'){ CKD[CKT].num=ckNext(); delete CKD[CKT]._numEdit; }
+    renderCartes();
+  }catch(e){ console.error(e); toast('Les cartes n’ont pas pu être préparées','err'); } }
+$('#p-forms').addEventListener('click',e=>{ if(formView!=='__cartes') return; const t=e.target;
+  const g=(s)=>t.closest(s);
+  if(g('[data-ckback]')){ formView=null; renderForms(); return; }
+  const tb=g('[data-ckt]'); if(tb){ if(CK_DIRTY&&!window.confirm('Le modèle a été modifié sans être enregistré. Changer de carte quand même ?')) return; CKT=tb.dataset.ckt; CKM=ckM(CKT); CK_DIRTY=false; CK_SEL=null; renderCartes(); return; }
+  const sw=g('[data-cks]'); if(sw){ CKM[sw.dataset.cks]=sw.dataset.v; ckDirty(); renderCartes(); return; }
+  const pl=g('[data-ckp]'); if(pl){ const k=pl.dataset.ckp; CKM[k]=pl.dataset.v; if(k==='modele'){ CKM.els={recto:{},verso:{}}; CK_SEL=null; } if(k==='numMode'&&CKM.numMode==='auto') CKD[CKT].num=ckNext(); if(k==='numMode'&&CKM.numMode!=='auto') CKD[CKT].num=''; ckDirty(); renderCartes(); return; }
+  const ch=g('[data-ckch]'); if(ch){ const k=ch.dataset.ckch; CKM.champs[k]=CKM.champs[k]?0:1; ckDirty(); renderCartes(); return; }
+  if(g('[data-ckph]')){ const i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.onchange=()=>ckPhoto(i.files[0]); i.click(); return; }
+  if(g('[data-ckphdel]')){ const o=CKD[CKT].photo; delete CKD[CKT].photo; renderCartes(); toast('Photo retirée','ok',{annuler:()=>{ CKD[CKT].photo=o; renderCartes(); }}); return; }
+  if(g('[data-ckcam]')){ ckCam(); return; }
+  const bg=g('[data-ckbg]'); if(bg){ const i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.onchange=()=>ckBg(bg.dataset.ckbg,i.files[0]); i.click(); return; }
+  const bd=g('[data-ckbgdel]'); if(bd){ delete CKM.img[bd.dataset.ckbgdel]; ckDirty(); renderCartes(); return; }
+  if(g('[data-ckgab]')){ ckGabarit(); return; }
+  const z=g('[data-ckz]'); if(z&&CK_SEL){ const E=CKM.els[CK_SIDE_SEL]=CKM.els[CK_SIDE_SEL]||{}, o=E[CK_SEL]=E[CK_SEL]||{}, v=+z.dataset.ckz;
+    if(v===0) delete E[CK_SEL]; else o.s=Math.max(.5,Math.min(2.5,(+o.s||1)+v*.1)); ckDirty(); ckPaint(); return; }
+  if(g('[data-ckadd]')){ const D=CKD[CKT]; if(!(D.nom||'').trim()){ toast('Écrivez d’abord le nom sur la carte'); $('[data-ckd="nom"]')&&$('[data-ckd="nom"]').focus(); return; }
+    const n=+(($('#ck-n')||{}).value||1); for(let i=0;i<n;i++) CKQ.push({t:CKT,M:JSON.parse(JSON.stringify(CKM)),D:{...D},img:CK_IMG['ph:'+CKT]});
+    if(CKQ.length&&CKQ.some(q=>q.M.modele==='verticale')!==CKQ.every(q=>q.M.modele==='verticale')) toast('Cartes verticales et horizontales mélangées : la planche prend la mise en page de la première');
+    toast(`Ajoutée à la planche (${CKQ.length})`,'ok'); const keepNom=CKM.numMode==='auto'; CKD[CKT]={...(CKT==='mb'?{adh1:D.adh1,adh2:D.adh2,acces:D.acces}:{valid:D.valid})}; if(keepNom){ const last=parseInt(String(D.num||'').replace(/^.*?(\d+)$/,'$1'),10); CKD[CKT].num=(CKM.prefixe||'')+String((isNaN(last)?CK_CNT[CKT]:last+1)).padStart(4,'0'); }
+    renderCartes(); return; }
+  if(g('[data-ckqclear]')){ const o=CKQ; CKQ=[]; renderCartes(); toast('Planche vidée','ok',{annuler:()=>{ CKQ=o; renderCartes(); }}); return; }
+  if(g('[data-ckprint]')){ if(!CKQ.length&&!(CKD[CKT].nom||'').trim()){ toast('Écrivez d’abord le nom sur la carte'); return; } ckPrint(false); return; }
+  if(g('[data-ckpdf]')){ if(!(CKD[CKT].nom||'').trim()){ toast('Écrivez d’abord le nom sur la carte'); return; } ckPrint(true); return; }
+  if(t.closest('#ck-save')){ ckSave(); return; }
+  if(g('[data-ckreset]')){ askConfirm('Revenir au modèle de départ ?','Couleurs, mise en page, police et places des textes reviennent à ceux de départ. Il faudra enregistrer pour garder ce choix.','Revenir au départ',()=>{ CKM=CK_DEF(CKT); ckDirty(); renderCartes(); }); return; }
+});
+$('#p-forms').addEventListener('input',e=>{ if(formView!=='__cartes') return; const t=e.target;
+  if(t.dataset.ckd){ CKD[CKT][t.dataset.ckd]=t.value; if(t.dataset.ckd==='num') CKD[CKT]._numEdit=1; FORM_DIRTY=true; ckPaint(); return; }
+  if(t.matches('[data-ckcnt]')){ CK_CNT[CKT]=Math.max(1,parseInt(t.value,10)||1); if(CKM.numMode==='auto') CKD[CKT].num=ckNext(); clearTimeout(ckCntWrite._t); ckCntWrite._t=setTimeout(ckCntWrite,600); ckPaint(); return; }
+  if(t.dataset.ckm){ CKM[t.dataset.ckm]=t.value; if(t.dataset.ckm==='prefixe'&&CKM.numMode==='auto') CKD[CKT].num=ckNext(); ckDirty(); ckPaint(); return; }
+  if(t.dataset.ckr){ CKM[t.dataset.ckr]=+t.value; ckDirty(); ckPaint(); return; }
+  if(t.dataset.ckc){ CKM[t.dataset.ckc]=t.value; ckDirty(); ckPaint(); return; }
+});
+$('#p-forms').addEventListener('change',e=>{ if(formView!=='__cartes') return; const t=e.target;
+  if(t.matches('[data-ckf]')){ CKM.police=t.value; ckDirty(); ckPaint(); if(document.fonts&&document.fonts.load) document.fonts.load(`20px "${t.value}"`).then(ckPaint).catch(()=>{}); return; }
+  if(t.matches('[data-ckc]')){ renderCartes(); return; }
+  if(t.matches('[data-ckeq]')&&t.value!==''){ const x=(PAR.equipe||[]).filter(p=>(p.nom||'').trim())[+t.value]; if(x){ Object.assign(CKD.eq,{nom:x.nom||'',fonction:x.fonction||'',tel:x.tel||'',mail:x.mail||''}); renderCartes(); } }
+});
+/* glisser un élément de la carte (admin) ; double-clic sur un texte : va au champ correspondant */
+let CK_DRAG=null;
+document.addEventListener('pointerdown',e=>{ const host=e.target.closest&&e.target.closest('.ck-cv'); if(!host||formView!=='__cartes') return;
+  const side=host.dataset.side, r=host.querySelector('canvas').getBoundingClientRect(), mx=(e.clientX-r.left)/CK_K, my=(e.clientY-r.top)/CK_K;
+  const b=[...(CK_BOX[side]||[])].reverse().find(b=>mx>=b.x-1&&mx<=b.x+b.w+1&&my>=b.y-1&&my<=b.y+b.h+1);
+  if(!b){ if(CK_SEL){ CK_SEL=null; renderCartes(); } return; }
+  if(!isAdmin){ const inp=$(`[data-ckd="${b.k==='fonction'||b.k==='tel'||b.k==='mail'||b.k==='num'||b.k==='valid'||b.k==='naiss'||b.k==='acces'?b.k:b.k==='adh'?'adh1':b.k==='photo'?'':'nom'}"]`); if(b.k==='photo'){ $('[data-ckph]')&&$('[data-ckph]').click(); } else if(inp){ inp.focus(); inp.select(); } return; }
+  const changed=CK_SEL!==b.k||CK_SIDE_SEL!==side; CK_SEL=b.k; CK_SIDE_SEL=side;
+  const E=CKM.els[side]=CKM.els[side]||{}, o=E[b.k]=E[b.k]||{}; CK_DRAG={o,x:e.clientX,y:e.clientY,dx:+o.dx||0,dy:+o.dy||0,moved:false};
+  host.setPointerCapture&&host.setPointerCapture(e.pointerId); if(changed) renderCartes(); e.preventDefault(); });
+document.addEventListener('pointermove',e=>{ if(!CK_DRAG) return; const D=CK_DRAG; D.o.dx=+(D.dx+(e.clientX-D.x)/CK_K).toFixed(2); D.o.dy=+(D.dy+(e.clientY-D.y)/CK_K).toFixed(2); D.moved=true; ckPaint(); });
+document.addEventListener('pointerup',()=>{ if(CK_DRAG&&CK_DRAG.moved) ckDirty(); CK_DRAG=null; });
+document.addEventListener('keydown',e=>{ if(formView!=='__cartes'||!CK_SEL||!isAdmin) return; if(/INPUT|TEXTAREA|SELECT/.test((e.target.tagName||''))) return;
+  const m={ArrowLeft:[-.5,0],ArrowRight:[.5,0],ArrowUp:[0,-.5],ArrowDown:[0,.5]}[e.key]; if(!m) return; e.preventDefault();
+  const E=CKM.els[CK_SIDE_SEL]=CKM.els[CK_SIDE_SEL]||{}, o=E[CK_SEL]=E[CK_SEL]||{}; o.dx=(+o.dx||0)+m[0]; o.dy=(+o.dy||0)+m[1]; ckDirty(); ckPaint(); });
+function ckCam(){ let stream=null;
+  openModal(`<h3 id="modal-title">Prendre une photo</h3><div class="ph-cam ident"><video id="ph-v" autoplay playsinline muted></video><i class="ph-frame" aria-hidden="true"></i></div>
+    <p class="hint" id="ph-msg">Placez le visage dans le cadre. L’image n’est pas enregistrée.</p>
+    <div class="btns"><button class="ghost" data-close>Annuler</button><button class="primary" id="ph-shot" disabled>Prendre la photo</button></div>`,'ph-dlg');
+  const stop=()=>{ if(stream) stream.getTracks().forEach(t=>t.stop()); stream=null; };
+  const mo=new MutationObserver(()=>{ if($('#modal').hidden||!document.getElementById('ph-v')){ stop(); mo.disconnect(); } }); mo.observe($('#modal'),{attributes:true,childList:true,subtree:true});
+  navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:960}},audio:false}).then(st=>{ stream=st; const v=$('#ph-v'); if(!v){ stop(); return; } v.srcObject=st; $('#ph-shot').disabled=false; })
+    .catch(()=>{ const m=$('#ph-msg'); if(m) m.textContent='La webcam n’a pas pu s’ouvrir : vérifiez qu’elle est branchée et autorisée, ou choisissez une photo enregistrée.'; });
+  $('#ph-shot').onclick=()=>{ const v=$('#ph-v'), vw=v.videoWidth, vh=v.videoHeight, cv=document.createElement('canvas'), fh=vh*.84, fw=fh*35/45; cv.width=Math.round(fw); cv.height=Math.round(fh);
+    cv.getContext('2d').drawImage(v,(vw-fw)/2,vh*.08,fw,fh,0,0,cv.width,cv.height); cv.toBlob(b=>{ stop(); closeModal(); ckPhoto(new File([b],'photo-webcam.jpg',{type:'image/jpeg'})); },'image/jpeg',.92); };
+}
+
 function renderForms(){
   const p=$('#p-forms');
+  if(formView==='__cartes') return renderCartes();
   if(formView&&formView!=='__deliv'){ return renderFill(); }
   p.innerHTML=`<div class="stickhead"><h2 class="sec">Formulaires</h2>${!isAdmin&&prCan()?`<button type="button" class="secondary pr-btn" data-propose="form">${ICON.plus}Proposer un formulaire</button>`:''}</div>
     <p class="hint">Remplissez, Librejo crée le PDF à l'en-tête de la structure, puis prépare le mail.</p>
@@ -2049,6 +2380,7 @@ $('#p-forms').addEventListener('click',e=>{
 });
 function openForm(id){
   if(id==='__conges'){ formView='__conges'; setTab('forms'); window.scrollTo({top:0}); return; }
+  if(id==='__cartes'){ formView='__cartes'; setTab('forms'); window.scrollTo({top:0}); return; }
   if(id==='__deliv'){ formView='__deliv'; setTab('deliv'); window.scrollTo({top:0}); return; }
   if(id==='__ccas'){ ccErr=false; formView='__ccas'; setTab('ccas'); window.scrollTo({top:0}); return; }
   if(id==='__el'){ elErr=false; formView='__el'; setTab('el'); window.scrollTo({top:0}); return; }
@@ -4682,7 +5014,7 @@ const CLR={
 };
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{ if(e.target&&e.target.id!=='q'&&formPanel(e.target)) FORM_DIRTY=true; },true));
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('button[aria-pressed],[data-ac],[data-choice],[data-case]'); if(b&&formPanel(b)) FORM_DIRTY=true; },true);
-window.addEventListener('beforeunload',e=>{ if((isAdmin&&regDirty())||FORM_DIRTY){ e.preventDefault(); e.returnValue=''; } });
+window.addEventListener('beforeunload',e=>{ if((isAdmin&&regDirty())||FORM_DIRTY||(isAdmin&&CK_DIRTY)){ e.preventDefault(); e.returnValue=''; } });
 /* Fichier lâché ailleurs que sur une zone prévue : le navigateur l'ouvrirait à la place de Librejo (formulaire perdu).
    On l'arrête partout. En administration (tableau de bord), le fichier lâché ouvre « Ajouter un document ». (01/12/2026) */
 const dropOk=()=>$('#modal').hidden&&((isAdmin&&tab==='admin')||(!isAdmin&&prCan()&&!SANS));
@@ -9227,6 +9559,7 @@ const BUILTIN_CARDS=[ // [id, rubrique, titre de la carte, sous-titre]
   ['__ccas','social','Bon d’orientation CCAS','Domiciliation, aide alimentaire ou financière, droits, accompagnement, hébergement'],
   ['__el','mixte','En-tête libre','Page à l’en-tête de la structure, texte entièrement libre (seule la date est fixe)'],
   ['__cp','mixte','Courrier à un partenaire','Lettre à l’en-tête de la structure : partenaire, service, administration'],
+  ['__cartes','admin','Cartes d’équipe et de membre','Carte professionnelle ou carte de membre, recto-verso, avec photo'],
   ['__conges','admin','Demande de congés','Calendrier pour choisir ses dates : congés payés, congés trimestriels (CCN 66), récupération, avec le nombre de jours ouvrés'],
 ];
 const formGroup=f=>{ const b=BUILTIN_CARDS.find(x=>x[0]===f.id); if(b&&f.id==='__urg'&&!meds().length) return 'mixte'; // sans médecin : rangés avec le médico-social
