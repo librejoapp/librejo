@@ -52,14 +52,17 @@ const TOAST_OK=/enregistr|ajouté|créé|copié|supprimé|connecté|prêt|effac�
 /* Coche verte dessinée : la même partout (notifications, « c'est fait », fin de l'anneau de progression) */
 const CK_SVG='<svg class="ckdraw" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.2 3.2L17 9"/></svg>';
 /* toast(message, genre, {annuler: fonction}) : avec « annuler », un bouton Annuler et une barre qui se vide en 5 s */
-function toast(msg,kind,o){ const t=$('#toast'); o=o||{}; kind=kind||(TOAST_ERR.test(msg)?'err':TOAST_OK.test(msg)?'ok':'');
+function toast(msg,kind,o){ const t=$('#toast'); o=o||{}; const kErr=kind==='err'; kind=kind||(TOAST_ERR.test(msg)?'err':TOAST_OK.test(msg)?'ok':'');
   /* o.annuler : bouton « Annuler » (7 s) ; o.action = {label, fn} : un bouton qui fait autre chose (ex. « Voir »).
      La souris sur le message le garde affiché (01/12/2026). */
   const btn=o.annuler?'Annuler':o.action?o.action.label:'';
-  t.className='toast'+(kind?' '+kind:'')+(kind==='ok'?' ck-on':'')+(btn?' undo':''); t.onmouseenter=t.onmouseleave=null;
-  t.innerHTML=(kind==='ok'?CK_SVG:'')+`<span class="tmsg">${esc(msg)}</span>`+(btn?`<button type="button" class="tundo">${esc(btn)}</button>`+(o.annuler?'<i class="tbar" aria-hidden="true"></i>':''):'');
+  /* Une erreur reste affichée jusqu'à ce qu'on la ferme (×) : on a le temps de la lire (03/12/2026) */
+  const sticky=kind==='err'&&!o.ms&&(kErr||/impossible|introuvable|erreur|échec|refus|n['’]a pas|n['’]ont pas/i.test(msg));
+  t.className='toast'+(kind?' '+kind:'')+(kind==='ok'?' ck-on':'')+(btn||sticky?' undo':''); t.onmouseenter=t.onmouseleave=null;
+  t.innerHTML=(kind==='ok'?CK_SVG:'')+`<span class="tmsg">${esc(msg)}</span>`+(btn?`<button type="button" class="tundo">${esc(btn)}</button>`+(o.annuler?'<i class="tbar" aria-hidden="true"></i>':''):'')+(sticky?'<button type="button" class="tclose" aria-label="Fermer le message">×</button>':'');
   t.hidden=false; t.classList.remove('out'); clearTimeout(toast._t); clearTimeout(toast._o); const ms=o.ms||(o.annuler?7000:o.action?6000:3000);
   const arm=d=>{ toast._o=setTimeout(()=>t.classList.add('out'),d-220); toast._t=setTimeout(()=>{ t.hidden=true; t.classList.remove('out'); },d); };
+  if(sticky){ t.querySelector('.tclose').onclick=()=>{ t.classList.add('out'); setTimeout(()=>{ t.hidden=true; t.classList.remove('out'); },220); }; return; }
   arm(ms); t.onmouseenter=()=>{ clearTimeout(toast._t); clearTimeout(toast._o); t.classList.remove('out'); t.classList.add('hold'); }; t.onmouseleave=()=>{ t.classList.remove('hold'); t.classList.add('held'); arm(2500); };
   if(o.annuler){ t.querySelector('.tbar').style.animationDuration=ms+'ms'; t.querySelector('.tundo').onclick=()=>{ clearTimeout(toast._t); t.hidden=true; o.annuler(); toast('Annulé : tout est revenu','ok'); }; }
   else if(o.action){ t.querySelector('.tundo').onclick=()=>{ clearTimeout(toast._t); t.hidden=true; o.action.fn(); }; } }
@@ -352,7 +355,7 @@ $('#p-deliv').addEventListener('click',e=>{
   if(a==='deldate'){ const row=b.closest('.daterow'); pt.dates=pt.dates.filter(x=>x.id!==+row.dataset.d); renderDeliv(); }
   if(a==='addpat'){ const np=newPatient(); const prev=F.patients[F.patients.length-1]; np.dates=[{...newDate(),d:prev.dates[0].d}]; F.patients.push(np); renderDeliv();
     const c=document.querySelector(`.patient[data-p="${np.id}"]`); c&&c.scrollIntoView({behavior:smooth(),block:'start'}); }
-  if(a==='delpat') askConfirm('Retirer ce patient ?','Ses informations seront effacées.','Retirer',()=>{ F.patients=F.patients.filter(x=>x!==pt); renderDeliv(); });
+  if(a==='delpat'){ const i=F.patients.indexOf(pt); F.patients=F.patients.filter(x=>x!==pt); renderDeliv(); toast('Patient retiré','ok',{annuler:()=>{ F.patients.splice(Math.min(i,F.patients.length),0,pt); renderDeliv(); }}); }
   if(a==='clear') clearUndo(CLR.deliv);
   if(a==='prepare') prepare();
 });
@@ -992,7 +995,19 @@ function setAdmin(v){
   if(typeof drawFormAdmin==='function') drawFormAdmin(tab);
   showAdminFlag();
   if(v) setTimeout(()=>{ if(typeof sgNotify==='function') sgNotify(); },600); else SG_PENDING=new Set();
+  admArm();
 }
+/* Mode admin : fermé tout seul après 20 minutes sans activité sur ce poste (poste partagé), avec un message 1 minute avant.
+   Il reste ouvert tant que des changements ne sont pas enregistrés (y compris une saisie commencée dans une fenêtre). (03/12/2026) */
+function admArm(){ const A=admArm, IDLE=20*60e3; clearTimeout(A.t); clearTimeout(A.w); if(!isAdmin) return;
+  A.w=setTimeout(()=>{ if(isAdmin) toast('Le mode admin se fermera dans 1 minute, faute d’activité','',{ms:58000,action:{label:'Rester en mode admin',fn:admArm}}); },IDLE-60e3);
+  A.t=setTimeout(admIdleQuit,IDLE); }
+function admIdleQuit(){ if(!isAdmin) return;
+  const mb=$('#modal-box'), modalDirty=!$('#modal').hidden&&[...mb.querySelectorAll('input,textarea,select')].some(el=>el.type==='checkbox'||el.type==='radio'?el.checked!==el.defaultChecked:el.tagName==='SELECT'?[...el.options].some(o=>o.selected!==o.defaultSelected):el.value!==el.defaultValue);
+  const busy=(typeof regDirty==='function'&&regDirty())||(typeof CK_DIRTY!=='undefined'&&CK_DIRTY)||modalDirty;
+  if(busy){ admArm(); return; }
+  closeModal(); setAdmin(false); toast('Mode admin fermé après 20 minutes sans activité. Rien n’a été perdu.','',{ms:20000}); }
+['pointerdown','pointermove','keydown','wheel'].forEach(ev=>addEventListener(ev,()=>{ if(!isAdmin||admArm.q) return; admArm.q=1; setTimeout(()=>{ admArm.q=0; admArm(); },3000); },{passive:true,capture:true}));
 $('#adminbtn').addEventListener('click',()=>{
   if(isAdmin){ const out=()=>{ setAdmin(false); toast('Vous avez quitté le mode admin'); }; if(regDirty()) regAsk(()=>{ regReset(); out(); }); else out(); return; }
   openModal(`<h3 id="modal-title">Accès admin</h3><label class="field"><span>Mot de passe</span><input class="in" id="pw" type="password" data-autofocus autocomplete="off"></label>
@@ -1010,12 +1025,15 @@ $('#adminbtn').addEventListener('click',()=>{
 });
 
 /* ---------- Onglets ---------- */
-let tab=({'#formulaires':'forms','#annuaire':'annu','#partenaires':'annu','#semaine':'semaine'})[location.hash]||'docs';
+let tab=({'#formulaires':'forms','#annuaire':'annu','#partenaires':'annu','#semaine':'semaine'})[location.hash.replace(/^(#formulaires)\/.*$/,'$1')]||'docs';
 /* Historique : chaque page de Librejo est une étape du navigateur. Le bouton Retour (ou celui de la souris)
    revient à la page précédente de Librejo au lieu de quitter l'appli et de perdre un formulaire en cours. (01/12/2026) */
 const TAB_HASH={docs:'#documents',forms:'#formulaires',deliv:'#delivrance',admin:'#admin',annu:'#annuaire',semaine:'#semaine',relais:'#relais',cmi:'#certificat',att:'#attestation',mt:'#courrier',cl:'#certificat-libre',urg:'#urgences',cp:'#courrier-partenaire',el:'#en-tete-libre',ccas:'#orientation-ccas'};
 let TAB_POP=false, TAB_READY=false;
 window.addEventListener('popstate',()=>{
+  const fm=location.hash.match(/^#formulaires\/(.+)$/);
+  if(fm&&$('#modal').hidden){ const id=decodeURIComponent(fm[1]); if(formView!==id||tab!=='forms'){ TAB_POP=true; try{ openForm(id); } finally{ TAB_POP=false; } } return; }
+  if(location.hash==='#formulaires'&&$('#modal').hidden&&formView){ formView=null; if(tab==='forms'){ renderForms(); window.scrollTo({top:0}); return; } }
   const t=Object.keys(TAB_HASH).find(k=>TAB_HASH[k]===location.hash)||(location.hash==='#partenaires'?'annu':null);
   if(!$('#modal').hidden){ history.pushState(null,'',TAB_HASH[tab]||location.hash); closeAsked(); return; }   // une fenêtre ouverte : Retour la ferme
   if(!t||t===tab) return;
@@ -1030,7 +1048,7 @@ function setTab(t){
   navCurrent(t);
   if(t==='forms'||t==='admin'||FORM_TABS.includes(t)) pdfReady().catch(()=>{});   // formulaires, administration : bibliothèques PDF
   document.querySelectorAll('main>section.panel').forEach(sec=>{ sec.hidden=sec.id!=='p-'+t; if(!sec.hidden&&prevTab!==t){ sec.classList.remove('pfade'); void sec.offsetWidth; sec.classList.add('pfade'); } });
-  { const h=TAB_HASH[t]; if(h&&location.hash!==h){ if(TAB_POP||!TAB_READY) history.replaceState(null,'',h); else history.pushState(null,'',h); } TAB_READY=true; }
+  { const h=TAB_HASH[t]; if(h&&location.hash!==h&&!(t==='forms'&&formView&&location.hash.startsWith('#formulaires/'))){ if(TAB_POP||!TAB_READY) history.replaceState(null,'',h); else history.pushState(null,'',h); } TAB_READY=true; }
   const pt=$('#pagetitle'); if(pt){ pt.textContent={docs:'Documents',forms:'Formulaires',semaine:'Impression rapide',annu:'Annuaire',admin:'Administration'}[t]||'Formulaires'; pt.hidden=t==='docs'&&filter==='recent'&&!query; }
   drawFormAdmin(t);
   liveSoon(60);
@@ -1081,7 +1099,7 @@ document.addEventListener('keydown',e=>{ const t=e.target.closest&&e.target.clos
   const k=e.key, n=k==='ArrowDown'||k==='ArrowRight'?i+1:k==='ArrowUp'||k==='ArrowLeft'?i-1:k==='Home'?0:k==='End'?tabs.length-1:null; if(n===null) return;
   e.preventDefault(); const nx=tabs[(n+tabs.length)%tabs.length]; nx.click(); setTimeout(()=>{ const again=list.querySelector(`[role=tab][data-tab="${nx.dataset.tab}"],[role=tab][data-rsecgo="${nx.dataset.rsecgo}"]`)||nx; rovingTabs(list); again.focus(); },0); });
 new MutationObserver(()=>{ rovingTabs(document.querySelector('.rsec-nav')); }).observe(document.querySelector('.app'),{subtree:true,attributes:true,attributeFilter:['aria-selected','hidden'],childList:true});
-document.querySelector('nav.top').addEventListener('click',e=>{ const b=e.target.closest('button[data-tab]'); if(b){ if(b.dataset.tab==='forms') formView=null; if(b.dataset.tab==='docs'){ filter=b.hasAttribute('data-all')?'all':'recent'; query=''; } setTab(b.dataset.tab); if(b.dataset.tab==='docs') renderDocs(); window.scrollTo({top:0}); } });
+document.querySelector('nav.top').addEventListener('click',e=>{ const b=e.target.closest('button[data-tab]'); if(b){ if(b.dataset.tab==='forms'){ const away=!(tab==='forms'||FORM_TABS.includes(tab)); if(away&&formView&&FORM_DIRTY){ openForm(formView); return; } formView=null; } if(b.dataset.tab==='docs'){ filter=b.hasAttribute('data-all')?'all':'recent'; query=''; } setTab(b.dataset.tab); if(b.dataset.tab==='docs') renderDocs(); window.scrollTo({top:0}); } });
 
 /* ======================================================================
    1. DOCUMENTS : recherche, impression, copie modifiable, envoi
@@ -1269,7 +1287,8 @@ function renderDocs(){
       ${bigCat?`<p class="bigcat">📂 <span><b>${docs().filter(d=>d.categorie===filter&&!d.sous).length} documents en vrac dans cette catégorie.</b> Au-delà d’une vingtaine, l’équipe doit beaucoup faire défiler : des sous-dossiers (2 à 4 suffisent) la rendent plus facile à parcourir. Bouton « Nouveau sous-dossier » ci-dessous, puis « Gérer » sur chaque document pour le ranger.</span></p>`:''}
       ${!ts.length&&filter!=='recent'&&filter!=='kits'&&isAdmin&&catTarget()?(filter.includes('/')?`<div class="row"><button class="ghost danger" data-a="delsous">Supprimer le sous-dossier</button></div>`:`<div class="row cat-acts">${filter==='all'?`<span class="cat-acts-l">Dossier « ${esc(catTarget().nom)} » :</span>`:''}<button class="ghost" data-a="addsous">${ICON.plus}Nouveau sous-dossier</button><button class="ghost" data-a="renamecat">Renommer</button><button class="ghost" data-a="emojicat">Changer l’emoji</button><button class="ghost danger" data-a="delcat">Supprimer</button></div>`):''}
       ${!ts.length&&filter==='kits'?renderKits():view==='vignettes'&&list.some(x=>!x.kind)?(fold?folders+trayV:grp?chips+groups.map(([c,L],i)=>`<h3 class="catsec" id="catsec-${i}"${c.id?` data-dest="${esc(c.id)}"`:''} style="${c.id?catColVars(c.id):''}">${catHead(c)}<small>${L.length}</small></h3><div class="grid">${L.map(d=>gridCard(d,ts,false)).join('')}</div>`).join(''):`<div class="grid">${list.filter(x=>!x.kind).map(d=>gridCard(d,ts,showCat)).join('')}</div>`)+`${list.some(x=>x.kind)?`<div class="tablebox mt-m"><table class="docs"><tbody>${list.filter(x=>x.kind).map(rowOf).join('')}</tbody></table></div>`:''}`:`${chips}<div class="tablebox">${list.length?`<table class="docs"><thead><tr><th scope="col"><span class="sr">Type</span></th>${th('titre','Document')}${th('version','Version')}${th('date','Date')}<th class="right" scope="col">Actions</th></tr></thead><tbody>${rows}</tbody></table>`
-        :(ts.length?illu('search','Rien trouvé pour cette recherche','Essayez un autre mot, ou moins de mots. La recherche regarde aussi les descriptions et les mots-clés.')
+        :(ts.length?illu('search','Rien trouvé pour cette recherche','Essayez un autre mot, ou moins de mots. La recherche regarde aussi les descriptions et les mots-clés.',
+          (TXT_ON?'':`<button type="button" class="primary" data-txton>📄 Chercher aussi dans le texte des documents</button>`)+(isAdmin?'':`<button type="button" class="secondary" data-askfor>${ICON.mail}Demander ce document à l’admin</button>`)+`<button type="button" class="linkbtn" data-qclear>Effacer la recherche</button>`)
           :DATA.documents.length?illu('shelf','Rien ici pour l’instant',isAdmin?'Ajoutez un document avec le bouton « Ajouter un document », ou glissez un fichier sur la page.':'Les documents de cette catégorie apparaîtront ici.')
           :illu('shelf','Votre bibliothèque est encore vide',isAdmin?'Commencez par « Ajouter un document ».':'Un admin peut ajouter les premiers documents (bouton « Accès admin »).'))}</div>`}
     </div>`;
@@ -1310,6 +1329,11 @@ function renderSide(){
 }
 $('#sidecats').addEventListener('click',e=>{ const f=e.target.closest('[data-filter]'); if(!f) return;
   filter=f.dataset.filter; query=''; if(tab!=='docs') setTab('docs'); renderDocs(); window.scrollTo({top:0}); });
+$('#p-docs').addEventListener('click',e=>{
+  if(e.target.closest('[data-txton]')){ const c=$('#qtxt'); if(c){ c.checked=true; c.dispatchEvent(new Event('change',{bubbles:true})); } return; }
+  if(e.target.closest('[data-askfor]')){ askAdmin(`Je ne trouve pas de document pour « ${query} ».`); return; }
+  if(e.target.closest('[data-qclear]')){ const q=$('#q'); if(q){ q.value=''; q.dispatchEvent(new Event('input',{bubbles:true})); q.focus(); } return; }
+});
 $('#p-docs').addEventListener('change',async e=>{ if(e.target.id!=='qtxt') return; TXT_ON=e.target.checked;
   if(TXT_ON){ await txLoad(); if(!Object.keys(TXT).length){ toast(isAdmin?'Préparez d’abord la recherche dans le texte (Outils)':'La recherche dans le texte n’est pas encore préparée : demandez à l’admin'); } }
   renderDocs(); const qi=$('#q'); if(qi){ qi.focus(); const n=qi.value.length; try{ qi.setSelectionRange(n,n); }catch(_){} } });
@@ -2339,7 +2363,7 @@ async function ckPrint(single,useQ){
   }catch(e){ console.error(e); CK_BUSY=false; toast('Les cartes n’ont pas pu être préparées','err'); renderCartes(); } }
 $('#p-forms').addEventListener('click',e=>{ if(formView!=='__cartes') return; const t=e.target;
   const g=(s)=>t.closest(s);
-  if(g('[data-ckback]')){ formView=null; renderForms(); return; }
+  if(g('[data-ckback]')){ formBack(); return; }
   const tb=g('[data-ckt]'); if(tb){ CKT=tb.dataset.ckt; CKM=ckM(CKT); CK_DIRTY=false; CK_SEL=null; renderCartes(); return; }
   const sw=g('[data-cks]'); if(sw){ CKM[sw.dataset.cks]=sw.dataset.v; ckDirty(); renderCartes(); return; }
   const pl=g('[data-ckp]'); if(pl){ const k=pl.dataset.ckp; if(k==='modele'&&CKM.modele!==pl.dataset.v){ const om=CKM.modele, oe=JSON.parse(JSON.stringify(CKM.els)); const moved=Object.keys(oe.recto||{}).length+Object.keys(oe.verso||{}).length; CKM.modele=pl.dataset.v; CKM.els={recto:{},verso:{}}; CK_SEL=null; ckDirty(); renderCartes(); toast(moved?'Mise en page changée : les textes déplacés reprennent leur place':'Mise en page changée','ok',{annuler:()=>{ CKM.modele=om; CKM.els=oe; ckDirty(); renderCartes(); }}); return; }
@@ -2427,18 +2451,20 @@ function renderForms(){
   p.innerHTML=`<div class="stickhead"><h2 class="sec">Formulaires</h2>${!isAdmin&&prCan()?`<button type="button" class="secondary pr-btn" data-propose="form">${ICON.plus}Proposer un formulaire</button>`:''}</div>
     <p class="hint">Remplissez, Librejo crée le PDF à l'en-tête de la structure, puis prépare le mail.</p>
     ${SANS?sdEnteteHTML():''}
-    ${formSheetSec('🧡 Mes favoris',favItems('f').map(x=>x[1]))+formSheetSec('Les plus utilisés sur ce poste',usedItems('f').map(x=>x[1]).slice(0,6))}
+    ${draftsHTML()}${formSheetSec('🧡 Mes favoris',favItems('f').map(x=>x[1]))+formSheetSec('Les plus utilisés sur ce poste',usedItems('f').map(x=>x[1]).slice(0,6))}
     ${formsByGroupHTML()}${SANS?sdPacksHTML():''}
     ${isAdmin?`<div class="adminbar"><b>Mode admin</b><button class="secondary" data-newform>${ICON.plus}Créer un formulaire</button>${cerfaDocs().length?`<button class="secondary" data-czcheck>Vérifier les Cerfa${cerfaDocs().some(d=>czAge(d)>CZ_DAYS)?' (à faire)':''}</button>`:''}<span class="hint">Les formulaires se modifient dans l'onglet Administration.</span></div>`:''}`;
 }
 $('#p-forms').addEventListener('click',e=>{
   const f=e.target.closest('[data-fill]'); if(f){ openForm(f.dataset.fill); return; }
+  const dr=e.target.closest('[data-fdrop]'); if(dr){ const id=dr.dataset.fdrop, old=id===FV_ID?FV:DRAFTS[id]; if(id===FV_ID) FV_ID=null; delete DRAFTS[id]; if(!draftIds().length) formClean(); renderForms();
+    toast('Formulaire en cours effacé','ok',{annuler:()=>{ DRAFTS[id]=old; FORM_DIRTY=true; renderForms(); }}); return; }
   if(e.target.closest('[data-newform]')){ setTab('admin'); asub='forms'; editForm(null); }
   if(e.target.closest('[data-czcheck]')&&!formView) cerfaCheck();
 });
 function openForm(id){
-  if(id==='__conges'){ formView='__conges'; setTab('forms'); window.scrollTo({top:0}); return; }
-  if(id==='__cartes'){ formView='__cartes'; setTab('forms'); window.scrollTo({top:0}); return; }
+  if(id==='__conges'){ formView='__conges'; setTab('forms'); formHash(id); window.scrollTo({top:0}); return; }
+  if(id==='__cartes'){ formView='__cartes'; setTab('forms'); formHash(id); window.scrollTo({top:0}); return; }
   if(id==='__deliv'){ formView='__deliv'; setTab('deliv'); window.scrollTo({top:0}); return; }
   if(id==='__ccas'){ ccErr=false; formView='__ccas'; setTab('ccas'); window.scrollTo({top:0}); return; }
   if(id==='__el'){ elErr=false; formView='__el'; setTab('el'); window.scrollTo({top:0}); return; }
@@ -2449,10 +2475,24 @@ function openForm(id){
   if(id==='__mt'){ mtErr=false; formView='__mt'; setTab('mt'); window.scrollTo({top:0}); return; }
   if(id==='__cmi'){ cmErr=false; formView='__cmi'; setTab('cmi'); window.scrollTo({top:0}); return; }
   if(id==='__relais'){ rlErr=false; formView='__relais'; setTab('relais'); window.scrollTo({top:0}); return; }
-  if(String(id).startsWith('cerfa:')||String(id).startsWith('pdf:')){ formView=id; setTab('forms'); window.scrollTo({top:0}); return; }
+  if(String(id).startsWith('cerfa:')||String(id).startsWith('pdf:')){ formView=id; setTab('forms'); formHash(id); window.scrollTo({top:0}); return; }
   const f=DATA.formulaires.find(x=>x.id===id); if(!f) return;
-  formView=id; FV={_date:today(),_to:f.destinataires||''}; fShowErr=false; setTab('forms'); window.scrollTo({top:0});
+  if(FV_ID&&FV_ID!==id&&fvHasInput(FV)) DRAFTS[FV_ID]=FV;   // le formulaire qu'on quitte reste en cours
+  if(FV_ID!==id) FV=DRAFTS[id]||{_date:today(),_to:f.destinataires||''};
+  delete DRAFTS[id]; FV_ID=id; if(fvHasInput(FV)) FORM_DIRTY=true;
+  formView=id; fShowErr=false; setTab('forms'); formHash(id); window.scrollTo({top:0});
 }
+/* Formulaires en cours : gardés en mémoire seulement (jamais écrits dans le dossier), jusqu'à la fermeture de Librejo.
+   On peut aller voir l'annuaire ou un document, puis revenir : rien n'est perdu. (03/12/2026) */
+let FV_ID=null; const DRAFTS={};
+function fvHasInput(o){ return !!o&&Object.keys(o).some(k=>!k.startsWith('_')&&o[k]!=null&&(typeof o[k]==='string'?!!o[k].trim():typeof o[k]==='object'?Object.keys(o[k]).length>0:!!o[k])); }
+function draftIds(){ const r=Object.keys(DRAFTS).filter(id=>fvHasInput(DRAFTS[id])); if(FV_ID&&formView!==FV_ID&&fvHasInput(FV)&&!r.includes(FV_ID)) r.unshift(FV_ID); return r.filter(id=>DATA.formulaires.some(f=>f.id===id)); }
+function draftsHTML(){ const L=draftIds(); if(!L.length) return '';
+  return `<div class="fdraft" role="region" aria-label="Formulaires en cours">${L.map(id=>{ const f=DATA.formulaires.find(x=>x.id===id);
+    return `<div class="fd-row"><span class="fd-ic" aria-hidden="true">${ICON.pen}</span><span class="fd-t"><b>En cours : ${esc(f.titre)}</b><small>Gardé sur ce poste jusqu’à la fermeture de Librejo</small></span><button type="button" class="primary" data-fill="${esc(id)}">Reprendre</button><button type="button" class="secondary" data-fdrop="${esc(id)}">Effacer</button></div>`; }).join('')}</div>`; }
+/* Historique : un formulaire ouvert est une étape du navigateur ; Retour revient à la liste des formulaires */
+function formBack(){ if(formHash.prev==='#formulaires'&&location.hash.startsWith('#formulaires/')){ history.back(); return; } formView=null; renderForms(); if(location.hash!=='#formulaires') history.pushState(null,'','#formulaires'); window.scrollTo({top:0}); }
+function formHash(id){ const h='#formulaires/'+encodeURIComponent(id); if(location.hash===h) return; formHash.prev=location.hash; if(TAB_POP) history.replaceState(null,'',h); else history.pushState(null,'',h); }
 const fieldKey=c=>c.id;
 /* Champ « montants » : des lignes libellé + montant, le total se calcule tout seul (note de frais, devis, caisse…).
    Dans le PDF, {Champ} donne les lignes puis « Total : … € ». */
@@ -2531,7 +2571,7 @@ function validateFill(f){
 $('#p-forms').addEventListener('change',e=>{ const q=e.target.dataset.eqi; if(!q) return; const st=FV['_eq'+q]; if(!st) return; const I=new Set(st.infos); e.target.checked?I.add(e.target.dataset.k):I.delete(e.target.dataset.k); st.infos=EQ_INFOS.map(x=>x[0]).filter(x=>I.has(x)); FV[q]=eqText(st); renderFill(); });
 $('#p-forms').addEventListener('input',e=>{ const k=e.target.dataset.f; if(!k) return; FV[k]=e.target.value; });
 $('#p-forms').addEventListener('click',e=>{
-  if(e.target.closest('[data-back]')){ formView=null; renderForms(); return; }
+  if(e.target.closest('[data-back]')){ formBack(); return; }
   const cs=e.target.closest('[data-case]'); if(cs){ const f=DATA.formulaires.find(x=>x.id===formView), c=f&&f.champs.find(x=>x.id===cs.dataset.case); if(!c) return;
     const sel=new Set(String(FV[c.id]||'').split('\n')); sel.has(cs.dataset.v)?sel.delete(cs.dataset.v):sel.add(cs.dataset.v);
     FV[c.id]=caseOpts(c.options).filter(o=>sel.has(o)).join('\n'); renderFill(); return; }
@@ -2635,9 +2675,37 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
 ['dragover','drop'].forEach(ev=>document.addEventListener(ev,e=>{ const z=e.target.closest&&e.target.closest('[data-phzone]'); if(!z) return; e.preventDefault(); e.stopPropagation();
   if(ev==='dragover'){ z.classList.add('over'); clearTimeout(z._t); z._t=setTimeout(()=>z.classList.remove('over'),200); return; }
   phSet(z.dataset.phzone,e.dataTransfer.files[0]); },true));
+/* Case laissée vide : la mention disparaît du document au lieu de laisser un trou (« né le . »). (03/12/2026)
+   - ligne qui ne garde qu'un libellé (« Téléphone : {Tél} », « Fait à {Ville} ») : la ligne entière ;
+   - courte incise (« …, née le {Date}, … », « ({Tél}) ») : l'incise et sa virgule ;
+   - sinon : le champ et le petit mot qui l'annonce (« le », « à », « du »…), la phrase reste. */
+const DROP_LEAD=/(?:^|\s+)(?:(?:est|sont)\s+)?(?:(?:né|née|nés|nées|né\(e\))\s+)?(?:le|la|les|l['’]|du|de|des|d['’]|à|au|aux|en|par|pour|sur|avec|chez|depuis|jusqu['’]au|n°|:)?\s*$/i;
+const dropWords=x=>(String(x).replace(/\{[^{}]*\}/g,' ').match(/[0-9A-Za-zÀ-ÿ]+/g)||[]).length;
+function dropEmpty(txt,empty){
+  let t=String(txt||''), g=0; const re=/\{([^{}]+)\}/g;
+  const next=()=>{ re.lastIndex=0; let x; while((x=re.exec(t))) if(empty(x[1])) return x; return null; };
+  const tidy=x=>x.replace(/[ \t]{2,}/g,' ').replace(/[ \t]+([.,;:)])/g,'$1').replace(/\(\s*\)/g,'').replace(/,\s*([.;])/g,'$1').replace(/^[ \t]*[,;][ \t]*/,'').replace(/[ \t]+$/,'');
+  let m; while((m=next())&&g++<300){
+    const a=m.index, b=a+m[0].length, ls=t.lastIndexOf('\n',a-1)+1, e0=t.indexOf('\n',b), le=e0<0?t.length:e0, L=t.slice(ls,le), ai=a-ls, bi=b-ls;
+    const rest=L.replace(/\{([^{}]+)\}/g,(x,k)=>empty(k)?'':x).trim();
+    if(!/\{/.test(rest)&&(!rest||/:$/.test(rest)||(rest.length<=40&&!/[.!?;,]/.test(rest)))){ t=t.slice(0,ls)+t.slice(e0<0?le:le+1); continue; }
+    let s0=0; for(let i=ai-1;i>=0;i--){ if('.!?'.includes(L[i])&&/\s/.test(L[i+1]||'')&&/[A-ZÀ-Ý«"0-9]/.test(L[i+2]||'')){ s0=i+1; break; } }
+    let s1=L.length; for(let i=bi;i<L.length;i++){ if('.!?'.includes(L[i])&&!/\w/.test(L[i+1]||' ')){ s1=i; break; } }
+    let c0=-1; for(let i=ai-1;i>=s0;i--){ if(',;('.includes(L[i])){ c0=i; break; } }
+    let c1=-1; for(let i=bi;i<s1;i++){ if(',;)'.includes(L[i])){ c1=i; break; } }
+    let nl;
+    if(c0>=0&&L[c0]==='('&&c1>=0&&L[c1]===')'&&dropWords(L.slice(c0+1,c1))<=4) nl=L.slice(0,c0)+L.slice(c1+1);
+    else if(c0>=0&&L[c0]!=='('&&dropWords(L.slice(c0+1,c1>=0?c1:s1))<=4) nl=L.slice(0,c0)+(c1<0?L.slice(s1):L[c1]===','&&L[c0]===','?' '+L.slice(c1+1):L.slice(c1));
+    else if(c0<0&&c1>=0&&L[c1]===','&&dropWords(L.slice(s0,c1))<=4){ const tail=L.slice(c1+1).replace(/^\s+/,''); nl=L.slice(0,s0)+(s0?' ':'')+tail.charAt(0).toUpperCase()+tail.slice(1); }
+    else nl=L.slice(0,ai).replace(DROP_LEAD,'')+L.slice(bi);
+    t=t.slice(0,ls)+tidy(nl)+t.slice(le);
+  }
+  return t;
+}
 function fillTemplate(f,vals){
   const map={}; Object.entries(AUTO_FIELDS).forEach(([k,fn])=>{ map[norm(k)]=fn()||''; }); (f.champs||[]).forEach(c=>{ if(c.type==='photo'){ map[norm(c.label)]=vals[c.id]?PH_TOK(c.id):''; return; } let v=String(vals[c.id]??'').trim(); if(c.type==='date'&&v) v=frDate(v); map[norm(c.label)]=v; });
-  return tplCond(f.modele,k=>!!map[norm(String(k).trim())]).replace(/\{([^{}]+)\}/g,(m,k)=>{ const n=norm(k.trim()); return n in map?map[n]:m; })
+  Object.keys(map).forEach(k=>{ if(map[k]===BLANK) map[k]=''; });   // « Continuer quand même » : la case vide n'apparaît pas non plus
+  return dropEmpty(tplCond(f.modele,k=>!!map[norm(String(k).trim())]),k=>{ const n=norm(String(k).trim()); return n in map&&!map[n]; }).replace(/\{([^{}]+)\}/g,(m,k)=>{ const n=norm(k.trim()); return n in map?map[n]:m; })
     .split(/\n{2,}/).map(p=>p.trim()).filter(Boolean);
 }
 function formBlob(f,tp){
@@ -2975,7 +3043,8 @@ function editKit(id){
     const keep=DATA.kits.slice(), i=DATA.kits.findIndex(x=>x.id===kd.id); if(i>=0) DATA.kits[i]=kd; else DATA.kits.push(kd);
     if(await run(saveData,'Kit enregistré')){ closeModal(); renderDocs(); } else DATA.kits=keep;
   };
-  const del=$('#k-del'); if(del) del.onclick=()=>askConfirm('Supprimer ce kit ?','Les documents eux-mêmes ne sont pas touchés.','Supprimer',async()=>{ const keep=DATA.kits; DATA.kits=keep.filter(x=>x.id!==kd.id); if(!await run(saveData,'Kit supprimé')) DATA.kits=keep; renderDocs(); });
+  const del=$('#k-del'); if(del) del.onclick=async()=>{ closeModal(); const keep=DATA.kits; DATA.kits=keep.filter(x=>x.id!==kd.id); if(!await run(saveData)){ DATA.kits=keep; renderDocs(); return; } renderDocs();
+    toast('Kit supprimé (les documents ne sont pas touchés)','ok',{annuler:async()=>{ DATA.kits=keep; await run(saveData); renderDocs(); }}); };
 }
 
 document.addEventListener('click',e=>{ const g=e.target.closest('[data-gotab]'); if(g){ setTab(g.dataset.gotab); window.scrollTo({top:0}); } });
@@ -5775,11 +5844,14 @@ function renderAnnu(){
           ${x.notes?`<div class="an-note">${esc(x.notes)}</div>`:''}</div>
         <div class="an-acts">${m0?`<button type="button" class="main" data-write="${esc(m0)}" title="Écrire un mail" aria-label="Écrire à ${esc(x.nom)}">${ICON.mail}</button><button type="button" data-copy="${esc(x.emails.join('; '))}" title="Copier ${x.emails.length>1?'les adresses':'l’adresse'}" aria-label="Copier le mail de ${esc(x.nom)}">${ICON_COPY}</button>`:''}${x.tel?`<button type="button" data-copy="${esc(x.tel)}" title="Copier le téléphone" aria-label="Copier le téléphone de ${esc(x.nom)}">${svg('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>')}</button>`:''}${isAdmin?`<button type="button" data-pedit="${esc(x.id)}" title="Modifier" aria-label="Modifier ${esc(x.nom)}">${ICON.pen}</button>`:''}</div></article>`; }).join('')}
       </div>${list.length>shown.length?`<p class="hint pad">${list.length-shown.length} autres : précisez la recherche.</p>`:''}`
-      :ANNU.partenaires.length?illu('search','Aucune fiche ne correspond','Essayez un autre mot, ou choisissez « Tous les types ».'):illu('people','L’annuaire est vide pour l’instant',isAdmin?'Ajoutez une fiche, ou importez vos contacts depuis Outlook, Gmail ou un tableau Excel.':'Le coordinateur peut y ajouter les partenaires de la structure.')}</div>`;
+      :ANNU.partenaires.length?illu('search','Aucune fiche ne correspond',atype||aOnlyMail?'Essayez un autre mot, ou retirez le filtre.':'Essayez un autre mot, ou un morceau du nom.',
+        (aq?`<button type="button" class="secondary" data-anclear>Effacer la recherche</button>`:'')+(atype||aOnlyMail?`<button type="button" class="secondary" data-anall>Voir toutes les fiches</button>`:'')):illu('people','L’annuaire est vide pour l’instant',isAdmin?'Ajoutez une fiche, ou importez vos contacts depuis Outlook, Gmail ou un tableau Excel.':'Le coordinateur peut y ajouter les partenaires de la structure.')}</div>`;
   const qi=$('#an-q'); qi.oninput=()=>{ aq=qi.value; const pos=qi.selectionStart; renderAnnu(); const n=$('#an-q'); n.focus(); try{ n.setSelectionRange(pos,pos); }catch(_){} };
   $('#an-mail').onchange=e=>{ aOnlyMail=e.target.checked; renderAnnu(); };
   p.onclick=async e=>{
     const ap=e.target.closest('[data-atype]'); if(ap){ atype=ap.dataset.atype; renderAnnu(); return; }
+    if(e.target.closest('[data-anclear]')){ aq=''; renderAnnu(); const n=$('#an-q'); n&&n.focus(); return; }
+    if(e.target.closest('[data-anall]')){ atype=''; aOnlyMail=false; renderAnnu(); return; }
     const w=e.target.closest('[data-write]'); if(w){ mailCompose({to:[w.dataset.write],subject:'',body:'Bonjour,\n\n\n\nCordialement,\n'+structure.signataire,files:[]}); return; }
     const c=e.target.closest('[data-copy]'); if(c){ copiedOn(c,await copyText(c.dataset.copy)); return; }
     const ed=e.target.closest('[data-pedit]'); if(ed){ editPartner(ANNU.partenaires.find(x=>x.id===ed.dataset.pedit)); return; }
@@ -5836,8 +5908,9 @@ function editPartner(x){
     if(await run(saveAnnu,'Fiche enregistrée')){ closeModal(); renderAnnu(); if(chg) pmAfterPartner(t); }
     else{ if(x) Object.keys(x).forEach(k=>delete x[k]), Object.assign(x,before); else ANNU.partenaires.pop(); }
   };
-  if(x) $('#pa-del').onclick=()=>askConfirm('Supprimer cette fiche ?',`« ${esc(x.nom)} » sera retirée de l'annuaire de Librejo.`,'Supprimer',async()=>{
-    const keep=ANNU.partenaires; ANNU.partenaires=keep.filter(y=>y!==x); if(!await run(saveAnnu,'Fiche supprimée')) ANNU.partenaires=keep; renderAnnu(); });
+  if(x) $('#pa-del').onclick=async()=>{ closeModal();
+    const keep=ANNU.partenaires; ANNU.partenaires=keep.filter(y=>y!==x); if(!await run(saveAnnu)){ ANNU.partenaires=keep; renderAnnu(); return; } renderAnnu();
+    toast(`Fiche « ${x.nom} » supprimée`,'ok',{annuler:async()=>{ ANNU.partenaires=keep; await run(saveAnnu); renderAnnu(); }}); };
 }
 
 /* ======================================================================
@@ -5899,12 +5972,15 @@ function renderSemaine(){
         <div class="qp-stack" aria-hidden="true">${sel.length?sel.slice(-3).map(({d},i,a)=>{ const r=[-6,4,-1][i+3-a.length], src=thumbSrc(d); return src?`<img src="${src}" alt="" style="transform:rotate(${r}deg)">`:`<span class="qp-ph" style="transform:rotate(${r}deg)">${esc((d.ext||'').toUpperCase())}</span>`; }).join(''):'<span class="qp-empty"></span>'}</div>
         <p>${total?`<b>${total} exemplaire${total>1?'s':''}</b> · ${sel.length} document${sel.length>1?'s':''}<br><small id="qp-pages" class="qp-pages"></small>`:'Choisissez des exemplaires à gauche.'}</p>
         ${sel.length?`<ul>${sel.map(({d})=>`<li><span>${esc(d.titre)}</span><b>×${qpQte[d.id]}</b></li>`).join('')}</ul>`:''}
-        <button class="primary big" data-sw="print"${total?'':' disabled'}>${ICON.print}Imprimer la pile</button>
+        ${QP_DONE&&total?`<p class="qp-done" role="status">${CK_SVG}<span>Envoyée à l’imprimante à ${QP_DONE}.</span><button type="button" class="linkbtn" data-sw="zero">Vider la pile</button></p>`:''}
+        <button class="primary big" data-sw="print"${total?'':' disabled'}>${ICON.print}${QP_DONE&&total?'Imprimer à nouveau':'Imprimer la pile'}</button>
         ${total?`<div class="qp-pilebtns"><button class="ghost" data-sw="keep">${UI_IC.save||''}Garder cette pile</button><button class="ghost" data-sw="zero">Tout remettre à 0</button></div>`:''}</aside></div>`; })(); })()
     :`<div class="empty">Aucun document pour l'instant.${isAdmin?' Cliquez sur « Choisir les documents ».':' Un admin peut choisir les documents proposés ici.'}</div>`}`;
   qpSheets();
 }
-function setQ(id,v){ v=Math.round(+v||0); if(v>QP_MAX) toast(`${QP_MAX} exemplaires au maximum par document : nombre ramené à ${QP_MAX}`); v=Math.max(0,Math.min(QP_MAX,v)); if(v) qpQte[id]=v; else delete qpQte[id]; }
+/* Après « Imprimer la pile » : la pile le dit et propose de la vider, pour que la personne suivante ne réimprime pas tout (03/12/2026) */
+let QP_DONE='';
+function setQ(id,v){ QP_DONE=''; v=Math.round(+v||0); if(v>QP_MAX) toast(`${QP_MAX} exemplaires au maximum par document : nombre ramené à ${QP_MAX}`); v=Math.max(0,Math.min(QP_MAX,v)); if(v) qpQte[id]=v; else delete qpQte[id]; }
 function bindSemaine(){
   const p=$('#p-semaine'); if(!p) return;
   p.addEventListener('click',e=>{
@@ -5916,7 +5992,7 @@ function bindSemaine(){
     const m=e.target.closest('[data-qm]'), pl=e.target.closest('[data-qp]');
     if(m||pl){ const id=(m||pl).dataset[m?'qm':'qp']; setQ(id,(qpQte[id]||0)+(m?-1:1)); renderSemaine(); const b=$(`#p-semaine [data-${m?'qm':'qp'}="${CSS.escape(id)}"]`); b&&b.focus(); return; }
     const a=e.target.closest('[data-sw]'); if(!a) return;
-    if(a.dataset.sw==='zero'){ const o=qpQte; qpQte={}; renderSemaine(); toast('Pile remise à 0','ok',{annuler:()=>{ qpQte=o; renderSemaine(); }}); }
+    if(a.dataset.sw==='zero'){ const o=qpQte; qpQte={}; QP_DONE=''; renderSemaine(); toast('Pile remise à 0','ok',{annuler:()=>{ qpQte=o; renderSemaine(); }}); }
     if(a.dataset.sw==='keep') pileKeep();
     if(a.dataset.sw==='print') semPrintCheck();
     if(a.dataset.sw==='edit') editSemList(quickList());
@@ -5960,6 +6036,7 @@ async function semPrint(l){
     toast('Préparation de l’impression…');
     const parts=[]; for(const {d,n} of pr) parts.push({file:await readRel(d.chemin),ext:d.ext,n,titre:d.titre});
     await printPack(parts);
+    { const n=new Date(); QP_DONE=`${n.getHours()} h ${pad(n.getMinutes())}`; renderSemaine(); }
     if(other.length) setTimeout(()=>othersModal(false),1500);
   }catch(e){ if(e instanceof Cancel) return; console.error(e); const m=fsErr(e); m&&toast(m); }
 }
@@ -7142,12 +7219,12 @@ function editLink(d){
   };
 }
 function delLink(d){
-  askConfirm('Retirer ce lien ?',`« ${esc(d.titre)} » ne sera plus proposé dans Librejo. La page internet n'est pas touchée.`,'Retirer',async()=>{
+  { closeModal();
     const before=DATA.documents.slice();
     DATA.documents=DATA.documents.filter(x=>x!==d);
-    if(!await run(()=>saveData(),'Lien retiré')) DATA.documents=before;
-    renderDocs();
-  });
+    (async()=>{ if(!await run(()=>saveData())){ DATA.documents=before; renderDocs(); return; } renderDocs();
+      toast(`Lien « ${d.titre} » retiré`,'ok',{annuler:async()=>{ DATA.documents=before; await run(()=>saveData()); renderDocs(); }}); })();
+  }
 }
 
 /* ======================================================================
@@ -7613,7 +7690,7 @@ function showAdminFlag(){
   f.querySelector('button').onclick=()=>$('#adminbtn').click();
   document.body.appendChild(f);
 }
-showAdminFlag();
+showAdminFlag(); admArm();
 
 /* ======================================================================
    16. AMBIANCE : saison discrète, messages des fêtes et journées
@@ -7649,7 +7726,7 @@ const ILLU={
   star:`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="12" width="34" height="42" rx="5" fill="#e4efed"/><rect x="14" y="22" width="20" height="4" rx="2" fill="#cfe1de"/><rect x="14" y="31" width="16" height="4" rx="2" fill="#cfe1de"/><path d="M45 20l4.6 9.4 10.4 1.5-7.5 7.3 1.8 10.3L45 43.6l-9.3 4.9 1.8-10.3-7.5-7.3 10.4-1.5z" fill="#f2cf93" stroke="#e0a64a" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
   heart:`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="12" width="34" height="42" rx="5" fill="#e4efed"/><rect x="14" y="22" width="20" height="4" rx="2" fill="#cfe1de"/><rect x="14" y="31" width="16" height="4" rx="2" fill="#cfe1de"/><path d="M46 47l-9.5-9.5a6 6 0 0 1 9.5-7.2 6 6 0 0 1 9.5 7.2z" fill="#f2cf93" stroke="#e0a64a" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
   pin:`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="14" width="40" height="40" rx="5" fill="#e4efed"/><rect x="17" y="30" width="24" height="4" rx="2" fill="#cfe1de"/><rect x="17" y="39" width="18" height="4" rx="2" fill="#cfe1de"/><circle cx="44" cy="16" r="8" fill="#f2cf93" stroke="#e0a64a" stroke-width="2.5"/><path d="M44 24v12" stroke="#e0a64a" stroke-width="3" stroke-linecap="round"/></svg>`};
-const illu=(k,t,s)=>`<div class="empty illu">${ILLU[k]}<b>${t}</b>${s?`<span>${s}</span>`:''}</div>`;
+const illu=(k,t,s,acts)=>`<div class="empty illu">${ILLU[k]}<b>${t}</b>${s?`<span>${s}</span>`:''}${acts?`<div class="illu-acts">${acts}</div>`:''}</div>`;
 /* Clin d'œil de saison : une fois par jour et par poste, à l'ouverture de l'accueil, quelques éléments tombent sur le haut de la page
    puis disparaissent. Décembre à février : flocons ; mars à mai : pétales ; septembre à novembre : feuilles. Rien l'été. */
 function neige(){ const m=new Date().getMonth(); if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
@@ -7872,6 +7949,7 @@ function liveBox(){
   b=document.createElement('aside'); b.id='livepv'; b.setAttribute('aria-label','Aperçu du document en cours');
   b.innerHTML=`<div class="lp-head"><b>Aperçu</b><span class="lp-pg"></span><button type="button" class="lp-big" data-lpbig aria-pressed="false">Agrandir</button><button type="button" class="lp-big" data-lppdf title="Ouvrir le PDF tel qu’il sera envoyé">PDF</button><button type="button" class="lp-x" data-lpoff title="Masquer l’aperçu" aria-label="Masquer l’aperçu">×</button></div>
     <button type="button" class="lp-page" data-lpzoom title="Voir la page en grand" aria-label="Voir l’aperçu en grand"><canvas role="img" aria-label="Première page du document (son texte est sous l’image)"></canvas><span class="lp-wait">L’aperçu apparaît ici.</span></button>
+    <p class="lp-skip" hidden></p>
     <details class="lp-txt"><summary>Lire le texte de la page</summary><div class="lp-tx" aria-live="off"></div></details>
     <p class="lp-note">Se met à jour pendant la saisie. Rien n’est enregistré.</p>`;
   try{ if(localStorage.getItem('librejo-apercu-grand')==='1'){ b.classList.add('big'); b.querySelector('[data-lpbig]').setAttribute('aria-pressed','true'); b.querySelector('[data-lpbig]').textContent='Réduire'; } }catch(e){}
@@ -7911,6 +7989,10 @@ function liveSet(off){ LIVE.off=off; try{ localStorage.setItem('librejo-miniatur
 const LIVE_TYPE_MS=700;
 function liveSoon(ms){ clearTimeout(LIVE.timer); if(LIVE.idle&&window.cancelIdleCallback) cancelIdleCallback(LIVE.idle); LIVE.idle=0;
   LIVE.timer=setTimeout(()=>{ if(window.requestIdleCallback) LIVE.idle=requestIdleCallback(()=>{ LIVE.idle=0; liveRefresh(); },{timeout:500}); else liveRefresh(); },ms==null?LIVE_TYPE_MS:ms); }
+/* Aperçu : ce qui est vide n'apparaît pas sur le document ; la liste le dit sous l'aperçu (03/12/2026) */
+function liveSkipped(){ if(tab!=='forms') return []; const f=DATA.formulaires.find(x=>x.id===formView); if(!f||!f.modele) return [];
+  const used=new Set([...tplCond(f.modele,fvTruthy(f)).matchAll(/\{([^{}]+)\}/g)].map(m=>norm(m[1].trim())));
+  return fieldsShown(f).filter(c=>used.has(norm(c.label))&&!(c.type==='photo'?FV[c.id]:String(FV[c.id]??'').trim())).map(c=>c.label); }
 async function liveRefresh(){
   const on=liveActive(), box=document.getElementById('livepv'), tb=document.getElementById('livepv-tab');
   const narrow=LIVE_NARROW.matches, off=narrow?!LIVE.peek:LIVE.off;
@@ -7927,6 +8009,7 @@ async function liveRefresh(){
   const seq=++LIVE.seq;
   if(LIVE.tp===undefined){ try{ LIVE.tp=await loadTampon(); }catch(e){ LIVE.tp=null; } if(seq!==LIVE.seq) return; }
   const file=liveBuild(), cv=b.querySelector('canvas'), wait=b.querySelector('.lp-wait');
+  { const sk=b.querySelector('.lp-skip'), L=liveSkipped(); if(sk){ sk.hidden=!L.length; sk.innerHTML=L.length?`<b>Pas sur le document, car vide :</b> ${L.map(esc).join(', ')}`:''; } }
   if(file){ await new Promise(r=>setTimeout(r)); if(seq!==LIVE.seq) return; }   // rend la main entre la fabrication du PDF et son dessin
   if(!file){ wait.hidden=false; wait.textContent='L’aperçu apparaîtra dès que le formulaire sera commencé.'; cv.hidden=true; b.querySelector('.lp-pg').textContent=''; return; }
   try{
@@ -9006,12 +9089,12 @@ function mailAdmin(subject,body){ const to=String(PAR.adminMail||'').split(/[\s,
   if((PAR.mail||'outlook')==='web') window.open(composeUrl(to,subject,body),'_blank','noopener'); else openMailto(mailtoUrl({to,subject,body})); return true; }
 const mailBox=()=>PAR.adminMail?`<label class="check"><input type="checkbox" class="sw" id="sg-mail" checked> Prévenir aussi l’admin par mail <small class="muted">(${esc(PAR.adminMail)})</small></label>`:'';
 /* « Une question pour l'admin » : le message attend dans le tableau de bord admin, et part aussi par mail si l'adresse est réglée */
-function askAdmin(){
-  let who=''; try{ who=localStorage.getItem(SG_WHO)||jrWho()||''; }catch(e){}
+function askAdmin(pre){
+  pre=typeof pre==='string'?pre:''; let who=''; try{ who=localStorage.getItem(SG_WHO)||jrWho()||''; }catch(e){}
   const canStore=FSA&&!SANS&&!SECOURS;
   if(!canStore&&!PAR.adminMail){ toast('Pour l’instant, posez votre question directement à l’admin : le dossier de la structure n’est pas accessible.'); return; }
   openModal(`<h3 id="modal-title">💬 Une question pour l’admin</h3>
-    <label class="field"><span>Votre question ou votre remarque</span><textarea class="in" id="ask-n" rows="4" maxlength="800" placeholder="Ex. : il manque le formulaire de…, je ne trouve pas…, le document … n’est plus à jour"></textarea></label>
+    <label class="field"><span>Votre question ou votre remarque</span><textarea class="in" id="ask-n" rows="4" maxlength="800" placeholder="Ex. : il manque le formulaire de…, je ne trouve pas…, le document … n’est plus à jour">${esc(pre)}</textarea></label>
     <p class="hint m-0">🔒 Jamais de nom ni d’information sur une personne accompagnée.</p>
     <label class="field"><span>Votre prénom <small>(pour que l’admin puisse vous répondre)</small></span><input class="in" id="ask-w" value="${esc(who)}" maxlength="60"></label>
     ${mailBox()}
@@ -9651,7 +9734,7 @@ const formGroup=f=>{ const b=BUILTIN_CARDS.find(x=>x[0]===f.id); if(b&&f.id==='_
 /* Formulaires (30/11/2026) : une feuille par formulaire, rangées par rubrique, « Remplir » au survol */
 function formSheet(f){
   const d=(f.description||'').replace(/\s+/g,' ').trim();
-  return `<div class="fsheet"><button type="button" class="fs-pg" data-fill="${esc(f.id)}" aria-label="Remplir ${esc(f.titre)}"${d?` title="${esc(d)}"`:''}><span class="fs-hd" aria-hidden="true"></span><span class="fs-em" aria-hidden="true">${esc(formEmoji(f))}</span>${d?`<span class="fs-tx" aria-hidden="true">${esc(d)}</span>`:'<span class="fs-ln" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'}<span class="fs-go" aria-hidden="true">${ICON.pen}Remplir</span><span class="sr">${esc(f.titre)}</span></button><span class="fs-t">${esc(f.titre)}${favBtn('f:'+f.id)}${guideBtn(f,'row')}</span></div>`;
+  return `<div class="fsheet"><button type="button" class="fs-pg" data-fill="${esc(f.id)}" aria-label="Remplir ${esc(f.titre)}"${d?` title="${esc(d)}"`:''}><span class="fs-hd" aria-hidden="true"></span><span class="fs-em" aria-hidden="true">${esc(formEmoji(f))}</span>${d?`<span class="fs-tx" aria-hidden="true">${esc(d)}</span>`:'<span class="fs-ln" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'}<span class="fs-go" aria-hidden="true">${ICON.pen}Remplir</span><span class="sr">${esc(f.titre)}</span></button><span class="fs-t"><span class="fs-tt">${esc(f.titre)}</span>${favBtn('f:'+f.id)}${guideBtn(f,'row')}</span></div>`;
 }
 function formSheetSec(titre,l){ if(!l.length) return ''; return `<section class="fsec"><h3 class="fs-h">${titre}<small>${l.length}</small></h3><div class="fs-grid">${l.map(formSheet).join('')}</div></section>`; }
 function formsByGroupHTML(){
@@ -9936,7 +10019,7 @@ function missingStop(errs,sel,render,again,state){
   const L=errs.map(x=>Array.isArray(x)?{k:x[0],m:x[1]}:typeof x==='string'?{k:'',m:x}:{k:x.k,m:x.m});
   openModal(`<h3 id="modal-title">Il manque des informations</h3>
     <ul class="errors dm-list" aria-label="À corriger">${L.map(x=>`<li>${x.k?`<button type="button" class="errgo" data-msgo="${esc(x.k)}">${esc(x.m)}</button>`:esc(x.m)}</li>`).join('')}</ul>
-    <p class="hint">Si vous continuez, les cases vides sont laissées en pointillés sur le PDF, à compléter à la main.</p>
+    <p class="hint">${sel==='#p-forms'?'Si vous continuez, ce qui n’est pas rempli n’apparaît pas sur le document.':'Si vous continuez, les cases vides sont laissées en pointillés sur le PDF, à compléter à la main.'}</p>
     <div class="btns"><button class="primary" id="ms-back" data-autofocus>Revenir compléter</button><button class="secondary" id="ms-go">Continuer quand même</button></div>`);
   const focusK=k=>{ const panel=$(sel); const el=panel&&(k?panel.querySelector(`[data-errk="${CSS.escape(k)}"]:not(li)`):panel.querySelector('.bad')); if(!el) return;
     const f=(el.matches('input,select,textarea')?el:el.querySelector('input:not([type=hidden]),select,textarea,button:not(:disabled)'))||el;

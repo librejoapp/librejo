@@ -2812,6 +2812,35 @@ body:not(.isadmin) .ck-cv canvas{cursor:text}
 .ck-cap.full{color:#9a5b00}
 .ck-pbox button[aria-busy=true]{opacity:.6;cursor:progress}
 .ck-last{margin:0;font-size:var(--fs-2);color:var(--text-3);background:var(--accent-soft);border-radius:8px;padding:6px 8px}
+
+/* Revue d'interaction du logiciel (03/12/2026) */
+/* Formulaires en cours (gardés en mémoire jusqu'à la fermeture) */
+.fdraft{display:grid;gap:8px;margin:0 0 var(--sp-5)}
+.fd-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border:2px solid var(--accent);border-radius:var(--r-lg,14px);background:color-mix(in srgb,var(--accent) 12%,var(--surface,#fff))}
+.fd-ic{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--accent-ink,#2b1d05)}
+.fd-ic svg{width:18px;height:18px}
+.fd-t{flex:1;min-width:0;display:grid;gap:2px}.fd-t b{color:var(--navy)}.fd-t small{color:var(--text-muted)}
+.fd-row .primary,.fd-row .secondary{flex:none;min-height:40px}
+/* Erreur : reste affichée, bouton × pour fermer */
+.toast .tclose{margin-left:var(--sp-2);width:32px;height:32px;flex:none;border:1px solid color-mix(in srgb,var(--on-color,#fff) 45%,transparent);border-radius:50%;background:transparent;color:inherit;font-size:20px;line-height:1;cursor:pointer}
+.toast .tclose:hover{background:color-mix(in srgb,var(--on-color,#fff) 18%,transparent)}
+/* Impression rapide : pile envoyée */
+.qp-done{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 8px;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#2e7d4f 12%,var(--surface,#fff));color:#1f5a38;font-size:var(--fs-1);font-weight:600}
+.qp-done svg{width:16px;height:16px;flex:none}
+.qp-done .linkbtn{font-weight:700;grid-column:2;justify-self:start}
+/* Impression rapide : les compteurs restent alignés, que le titre tienne sur 1 ou 2 lignes */
+.qp-i{grid-template-rows:auto 1fr auto;align-content:stretch}
+.qp-i .qp-t{align-self:start}.qp-i .stepper{align-self:end}
+/* Recherche sans résultat : des actions, pas une impasse */
+.illu-acts{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 12px;margin-top:14px}
+/* Aperçu : ce qui n'apparaît pas, car vide */
+.lp-skip{margin:8px 2px 0;font-size:var(--fs-1);color:var(--text-muted);line-height:1.4}
+.lp-skip b{color:var(--navy);font-weight:600}
+/* Cœur des favoris : zone de clic plus grande, et il reste à droite du titre */
+.favbtn::after{content:'';position:absolute;inset:-7px -6px}
+.fs-t{flex-wrap:nowrap}.fs-tt{min-width:0}
+#p-docs .gbody b{display:flex;justify-content:center;align-items:flex-start;gap:2px}
+#p-docs .gbody b .gtitle{min-width:0}
 </style>
 </head>
 <body>
