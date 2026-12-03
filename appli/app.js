@@ -67,7 +67,9 @@ function toast(msg,kind,o){ const t=$('#toast'); o=o||{}; const kErr=kind==='err
   if(o.annuler){ t.querySelector('.tbar').style.animationDuration=ms+'ms'; t.querySelector('.tundo').onclick=()=>{ clearTimeout(toast._t); t.hidden=true; o.annuler(); toast('Annulé : tout est revenu','ok'); }; }
   else if(o.action){ t.querySelector('.tundo').onclick=()=>{ clearTimeout(toast._t); t.hidden=true; o.action.fn(); }; } }
 const pad=n=>String(n).padStart(2,'0');
-const BLANK='………………'; // case laissée vide sur le PDF, à compléter à la main
+/* Case laissée vide avec « Continuer quand même ». Repère invisible autour des pointillés : le PDF retire la mention
+   (noBlank), sans toucher aux pointillés qu'un modèle écrit volontairement. (03/12/2026) */
+const BLANK='\u2060………………\u2060';
 let MISS_OK=false;  // « Continuer quand même » en cours (voir missingStop)
 function frDate(iso){ if(!iso) return ''; if(iso===BLANK) return BLANK; const [y,m,d]=String(iso).slice(0,10).split('-'); return `${d}/${m}/${y}`; }
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -374,7 +376,7 @@ async function loadLogo(){ return window.DOCUBUS_LOGO_ASSO; }
 function makePdf(pt,logo,tp){
   const {jsPDF}=window.jspdf;
   const doc=new jsPDF({unit:'mm',format:'a4'});
-  const st=structure, D=dest()||{structure:'',adresses:[]}, BL='………………';
+  const st=structure, D=dest()||{structure:'',adresses:[]}, BL=BLANK;
   const NAVY=pdfRGB('--navy'),ORANGE=pdfRGB('--accent'),GREY=[93,103,121],INK=[20,32,58];
   doc.setProperties({title:'Attestation de délivrance exceptionnelle',subject:'Délivrance exceptionnelle de TSO',author:st.nom,creator:'Librejo'});
   const {L,R,W,PL}=GEO();
@@ -598,7 +600,7 @@ const LJ_WINANSI=new Set([...Array(95)].map((_,i)=>32+i).concat([...Array(96)].m
   [0x20AC,0x201A,0x192,0x201E,0x2026,0x2020,0x2021,0x2C6,0x2030,0x160,0x2039,0x152,0x17D,0x2018,0x2019,0x201C,0x201D,0x2022,0x2013,0x2014,0x2DC,0x2122,0x161,0x203A,0x153,0x17E,0x178]));
 const LJ_AR=/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFC]/, LJ_KA=/[\u10A0-\u10FF\u1C90-\u1CBF\u2D00-\u2D2F]/;
 const LJ_INVISIBLE=/[\u00AD\u200B\u2060\uFE00-\uFE0F\uFEFF]/g, LJ_JOIN=/[\u200C-\u200F]/g, LJ_BIDI_CTRL=/[\u200C-\u200F\u202A-\u202E\u2066-\u2069]/g;   // ZWNJ, ZWJ, LRM, RLM : utiles à l'arabe, retirés ailleurs
-const ljPdfStr=s=>{ s=String(s??'').normalize('NFC').replace(LJ_INVISIBLE,''); return LJ_AR.test(s)?s:s.replace(LJ_JOIN,''); };
+const ljPdfStr=s=>{ s=String(s??''); if(s.includes(BLANK)) s=noBlank(s); s=s.normalize('NFC').replace(LJ_INVISIBLE,''); return LJ_AR.test(s)?s:s.replace(LJ_JOIN,''); };
 const LJ_REPLIS={repli:{f:'app/polices-pdf/repli.js'},georgien:{f:'app/polices-pdf/georgien.js',re:LJ_KA},arabe:{f:'app/polices-pdf/arabe.js',re:LJ_AR,lib:'app/lib/bidi.min.js'}};
 let LJ_REPLI=null, LJ_ARABE=null, LJ_BIDI=null;
 function loadPdfRepli(k='repli'){ const R=LJ_REPLIS[k];
@@ -658,6 +660,8 @@ function ljVisual(s,lvl){
 const ljParaLevel=p=>{ try{ return LJ_BIDI.getEmbeddingLevels(p).paragraphs[0].level&1; }catch(e){ return 0; } };
 /* Caractères qu'aucune police n'a su dessiner pendant la dernière production de PDF */
 const LJ_PDF_MISS=new Set(); let LJ_PDF_T0=0;
+/* Tout texte du PDF qui contient une case vide (BLANK) perd la mention correspondante (« né le … » disparaît) ; appliqué par ljPdfStr */
+function noBlank(s){ s=String(s??''); if(!s.includes(BLANK)) return s; return dropEmpty(s.split(BLANK).join('{∅}'),k=>k==='∅').replace(/\{∅\}/g,'').trim(); }
 function ljHookTxt(){ if(!window.jspdf||window.__ljTxt) return; window.__ljTxt=true;
   /* jsPDF met en forme l'arabe et réordonne chaque texte lui-même, mais sa mise en forme refait des ligatures
      lam-alif sur un texte déjà réordonné (« سالم » deviendrait « سلام ») : Librejo s'en charge ci-dessus. */
@@ -2679,12 +2683,12 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
    - ligne qui ne garde qu'un libellé (« Téléphone : {Tél} », « Fait à {Ville} ») : la ligne entière ;
    - courte incise (« …, née le {Date}, … », « ({Tél}) ») : l'incise et sa virgule ;
    - sinon : le champ et le petit mot qui l'annonce (« le », « à », « du »…), la phrase reste. */
-const DROP_LEAD=/(?:^|\s+)(?:(?:est|sont)\s+)?(?:(?:né|née|nés|nées|né\(e\))\s+)?(?:le|la|les|l['’]|du|de|des|d['’]|à|au|aux|en|par|pour|sur|avec|chez|depuis|jusqu['’]au|n°|:)?\s*$/i;
+const DROP_LEAD=/(?:^|\s+)(?:(?:est|sont)\s+)?(?:(?:né|née|nés|nées|né\(e\))\s+)?(?:(?:depuis|à partir|à compter|en date|daté|datée)\s+)?(?:le|la|les|l['’]|du|de|des|d['’]|à|au|aux|en|par|pour|sur|avec|chez|depuis|jusqu['’]au|n°|:|M\.|Mme|Mlle|Madame|Monsieur|Dr)?\s*$/i;
 const dropWords=x=>(String(x).replace(/\{[^{}]*\}/g,' ').match(/[0-9A-Za-zÀ-ÿ]+/g)||[]).length;
 function dropEmpty(txt,empty){
   let t=String(txt||''), g=0; const re=/\{([^{}]+)\}/g;
   const next=()=>{ re.lastIndex=0; let x; while((x=re.exec(t))) if(empty(x[1])) return x; return null; };
-  const tidy=x=>x.replace(/[ \t]{2,}/g,' ').replace(/[ \t]+([.,;:)])/g,'$1').replace(/\(\s*\)/g,'').replace(/,\s*([.;])/g,'$1').replace(/^[ \t]*[,;][ \t]*/,'').replace(/[ \t]+$/,'');
+  const tidy=x=>x.replace(/[ \t]{2,}/g,' ').replace(/[ \t]+([.,)])/g,'$1').replace(/\(\s*\)/g,'').replace(/,\s*([.;])/g,'$1').replace(/^[ \t]*[,;][ \t]*/,'').replace(/[ \t]+$/,'');
   let m; while((m=next())&&g++<300){
     const a=m.index, b=a+m[0].length, ls=t.lastIndexOf('\n',a-1)+1, e0=t.indexOf('\n',b), le=e0<0?t.length:e0, L=t.slice(ls,le), ai=a-ls, bi=b-ls;
     const rest=L.replace(/\{([^{}]+)\}/g,(x,k)=>empty(k)?'':x).trim();
@@ -2695,8 +2699,9 @@ function dropEmpty(txt,empty){
     let c1=-1; for(let i=bi;i<s1;i++){ if(',;)'.includes(L[i])){ c1=i; break; } }
     let nl;
     if(c0>=0&&L[c0]==='('&&c1>=0&&L[c1]===')'&&dropWords(L.slice(c0+1,c1))<=4) nl=L.slice(0,c0)+L.slice(c1+1);
-    else if(c0>=0&&L[c0]!=='('&&dropWords(L.slice(c0+1,c1>=0?c1:s1))<=4) nl=L.slice(0,c0)+(c1<0?L.slice(s1):L[c1]===','&&L[c0]===','?' '+L.slice(c1+1):L.slice(c1));
-    else if(c0<0&&c1>=0&&L[c1]===','&&dropWords(L.slice(s0,c1))<=4){ const tail=L.slice(c1+1).replace(/^\s+/,''); nl=L.slice(0,s0)+(s0?' ':'')+tail.charAt(0).toUpperCase()+tail.slice(1); }
+    else if(c0>=0&&L[c0]!=='('&&dropWords(L.slice(c0+1,c1>=0?c1:s1))<=4) nl=L.slice(0,c0)+(c1<0?L.slice(s1):L[c1]===','&&L[c0]===','&&!/^\s*(?:qui|que|qu['’]|dont|où|lequel|laquelle)\b/i.test(L.slice(c1+1))?' '+L.slice(c1+1):L.slice(c1));
+    else if(/:\s*$/.test(L.slice(s0,ai))&&!L.slice(bi,s1).replace(/\{[^{}]*\}/g,'').trim()&&dropWords(L.slice(s0,ai))<=4) nl=L.slice(0,s0)+L.slice(Math.min(L.length,s1+1));   // « Interlocuteur : … . » : la phrase entière
+    else if(c0<0&&c1>=0&&L[c1]===','&&dropWords(L.slice(s0,ai))<=2&&dropWords(L.slice(s0,c1))<=4){ const tail=L.slice(c1+1).replace(/^\s+/,''); nl=L.slice(0,s0)+(s0?' ':'')+tail.charAt(0).toUpperCase()+tail.slice(1); }
     else nl=L.slice(0,ai).replace(DROP_LEAD,'')+L.slice(bi);
     t=t.slice(0,ls)+tidy(nl)+t.slice(le);
   }
@@ -6267,7 +6272,7 @@ function relaisPdf(){
   doc.setFontSize(10.5); doc.splitTextToSize(intro,W).forEach(l=>{ room(6); doc.text(l,L,y); y+=5; }); y+=2;
   if(RL.motif.trim()){ doc.splitTextToSize('Motif : '+RL.motif.trim(),W).forEach(l=>{ room(6); doc.text(l,L,y); y+=5; }); y+=1; }
   const section=t=>{ room(16); y+=3; doc.setFillColor(...SOFT); doc.rect(L,y-4.6,W,6.6,'F'); doc.setFont(PF(),'bold'); doc.setFontSize(10); doc.setTextColor(...NAVY); doc.text(t.toUpperCase(),L+2.5,y); y+=6.2; doc.setTextColor(...INK); doc.setFontSize(10); };
-  const row=(label,val)=>{ val=String(val||'').trim(); if(!val) return; const lines=doc.splitTextToSize(val,W-52); room(4.8*lines.length+1);
+  const row=(label,val)=>{ val=noBlank(String(val||'')).trim(); if(!val) return; const lines=doc.splitTextToSize(val,W-52); room(4.8*lines.length+1);
     doc.setFont(PF(),'bold'); doc.setTextColor(...GREY); doc.text(label,L+2.5,y); doc.setFont(PF(),'normal'); doc.setTextColor(...INK);
     lines.forEach((l,i)=>doc.text(l,L+52,y+i*4.7)); y+=4.7*lines.length+1.2; };
   section('Traitement de substitution');
@@ -9998,7 +10003,7 @@ function delivMissing(errs,go,keys){
   /* chaque message est un bouton qui ferme la fenêtre et mène au champ, comme la liste « À corriger » des autres formulaires */
   openModal(`<h3 id="modal-title">Il manque des informations</h3>
     <ul class="errors dm-list" aria-label="À corriger">${errs.map((x,i)=>`<li>${keys&&keys[i]?`<button type="button" class="errgo" data-dmgo="${esc(keys[i])}">${esc(x)}</button>`:esc(x)}</li>`).join('')}</ul>
-    <p class="hint">Si vous continuez, les cases vides sont laissées en pointillés sur le PDF, à compléter à la main.</p>
+    <p class="hint">Si vous continuez, ce qui n’est pas rempli n’apparaît pas sur le document.</p>
     <div class="btns"><button class="primary" id="dm-back" data-autofocus>Revenir compléter</button><button class="secondary" id="dm-go">Continuer quand même</button></div>`);
   $('#dm-back').onclick=()=>{ closeModal(); const el=$('#p-deliv .bad'); if(el){ el.scrollIntoView({behavior:smooth(),block:'center'}); const f=el.matches('input,textarea,select')?el:el.querySelector('input,button'); f&&f.focus({preventScroll:true}); } };
   $('#dm-go').onclick=()=>{ closeModal(); go(); };
@@ -10019,7 +10024,7 @@ function missingStop(errs,sel,render,again,state){
   const L=errs.map(x=>Array.isArray(x)?{k:x[0],m:x[1]}:typeof x==='string'?{k:'',m:x}:{k:x.k,m:x.m});
   openModal(`<h3 id="modal-title">Il manque des informations</h3>
     <ul class="errors dm-list" aria-label="À corriger">${L.map(x=>`<li>${x.k?`<button type="button" class="errgo" data-msgo="${esc(x.k)}">${esc(x.m)}</button>`:esc(x.m)}</li>`).join('')}</ul>
-    <p class="hint">${sel==='#p-forms'?'Si vous continuez, ce qui n’est pas rempli n’apparaît pas sur le document.':'Si vous continuez, les cases vides sont laissées en pointillés sur le PDF, à compléter à la main.'}</p>
+    <p class="hint">Si vous continuez, ce qui n’est pas rempli n’apparaît pas sur le document.</p>
     <div class="btns"><button class="primary" id="ms-back" data-autofocus>Revenir compléter</button><button class="secondary" id="ms-go">Continuer quand même</button></div>`);
   const focusK=k=>{ const panel=$(sel); const el=panel&&(k?panel.querySelector(`[data-errk="${CSS.escape(k)}"]:not(li)`):panel.querySelector('.bad')); if(!el) return;
     const f=(el.matches('input,select,textarea')?el:el.querySelector('input:not([type=hidden]),select,textarea,button:not(:disabled)'))||el;
