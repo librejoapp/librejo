@@ -999,7 +999,7 @@ function setAdmin(v){
   if(typeof drawFormAdmin==='function') drawFormAdmin(tab);
   showAdminFlag();
   if(v) setTimeout(()=>{ if(typeof sgNotify==='function') sgNotify(); },600); else SG_PENDING=new Set();
-  admArm();
+  admArm(); if(!v&&typeof CKP_KEY!=='undefined'&&CKP_KEY) ckpLock();
 }
 /* Mode admin : fermé tout seul après 20 minutes sans activité sur ce poste (poste partagé), avec un message 1 minute avant.
    Il reste ouvert tant que des changements ne sont pas enregistrés (y compris une saisie commencée dans une fenêtre). (03/12/2026) */
@@ -2104,7 +2104,7 @@ function ckFontOk(f){ if(CK_FOK.has(f)) return CK_FOK.get(f); const c=document.c
 function ckLoadImg(src){ return new Promise(ok=>{ if(!src){ ok(null); return; } const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ok(null); i.src=src; }); }
 async function ckAssets(){
   if(!('logo' in CK_IMG)) CK_IMG.logo=await ckLoadImg(window.DOCUBUS_LOGO_ASSO);
-  if(!('tampon' in CK_IMG)) CK_IMG.tampon=await ckLoadImg(PAR.tampon);
+  if(!('tampon' in CK_IMG)) CK_IMG.tampon=await ckLoadImg((await ckpTampon())||PAR.tampon);   // tampon chiffré des cartes, sinon tampon général
   for(const s of ['recto','verso']){ const rel=CKM.img[s], key='bg:'+CKT+':'+s;
     if(!rel){ CK_IMG[key]=null; continue; }
     if(CK_IMG[key]&&CK_IMG[key]._rel===rel) continue;
@@ -2300,7 +2300,11 @@ function renderCartes(){
        <label class="ck-f"><span>Mention sur la carte</span><input class="in" data-ckm="mention" value="${esc(ckKind(CKT,M))}"></label>
        ${CKT==='mb'&&M.champs.acces?`<label class="ck-f"><span>Accès / services proposés par défaut</span><input class="in" data-ckm="acces" value="${esc(M.acces)}"></label>`:''}</section>
      <section><h4>Verso</h4><label class="ck-f"><span>Titre</span><input class="in" data-ckm="versoTitre" value="${esc(M.versoTitre)}" placeholder="${esc(structure.nom||'')}"></label>
-       <label class="ck-f"><span>Texte</span><textarea class="in" rows="3" data-ckm="versoTexte">${esc(M.versoTexte)}</textarea></label><small class="hint">L’adresse de l’en-tête et le tampon (Réglages › Mes courriers) s’ajoutent tout seuls.</small></section>
+       <label class="ck-f"><span>Texte</span><textarea class="in" rows="3" data-ckm="versoTexte">${esc(M.versoTexte)}</textarea></label><small class="hint">L’adresse de l’en-tête et le tampon s’ajoutent tout seuls.</small></section>
+     <section class="ckp-sec"><h4>🔒 Tampon et signature des cartes</h4>
+       <p class="hint">${CKP_HAS?'<b>Enregistré, chiffré</b> avec le mot de passe des cartes : il n’est lisible que dans cet éditeur.':'Aucun pour l’instant : le tampon général de la structure est utilisé. Pour plus de sûreté, ajoutez un tampon réservé aux cartes (PNG à fond transparent), enregistré chiffré.'}</p>
+       <div class="ck-row"><label class="secondary sm ck-file">${CKP_HAS?'Remplacer':'Choisir une image'}<input type="file" accept="image/png,image/jpeg,image/webp" data-ckpt hidden></label>${CKP_HAS?'<button type="button" class="secondary sm" data-ckptdel>Retirer</button>':''}</div>
+       <button type="button" class="linkbtn" data-ckpchg>Changer le mot de passe des cartes</button></section>
      <div class="ck-save"><button type="button" class="secondary sm" data-ckplace>${svg('<path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/>')}Remettre les textes en place</button><button type="button" class="secondary sm" data-ckreset>${svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>')}Revenir au modèle de départ</button><small class="hint">Chaque changement est enregistré tout seul et sera là au prochain lancement.</small></div>
      </div>`:''}
    </aside>
@@ -2325,6 +2329,89 @@ async function ckSave(){ DATA.cartes=DATA.cartes||{}; const keep=DATA.cartes[CKT
   if(await run(saveData,'Modèle de carte enregistré')){ CK_DIRTY=false; renderCartes(); } else DATA.cartes[CKT]=keep; }
 /* ---------- impression ---------- */
 async function ckRender(t,M,D,side){ const cv=document.createElement('canvas'); const r=ckDraw(cv,t,side,M,D,12,{print:1}); return {url:cv.toDataURL('image/jpeg',.92),W:r.W,H:r.H}; }
+/* ===== Cartes : mot de passe propre, tampon chiffré, registre des impressions (03/12/2026) =====
+   - mot de passe distinct de celui de l'admin (10 caractères au moins), redemandé à chaque ouverture, éditeur refermé après
+     5 minutes sans activité, 1 minute d'attente après 5 erreurs ; empreinte PBKDF2 600 000 tours ;
+   - le tampon (et la signature) des cartes est enregistré chiffré (AES-GCM, clé tirée du mot de passe) : sans le mot de passe,
+     les fichiers du dossier ne permettent pas de fabriquer une carte qui a l'air vraie ;
+   - registre : date, poste, type, numéros. Jamais de nom. Visible dans Outils › Journal › Cartes. */
+const CKP_ITER=600000, CKP_TAMPON='app/cartes/tampon-cartes.chiffre', CKP_REG='app/cartes/registre.json', CKP_IDLE=5*60e3;
+let CKP_KEY=null, CKP_FAIL=0, CKP_WAIT=0;
+async function ckpKey(pw,sel){ const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(pw)),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:bytesOf(sel),iterations:CKP_ITER,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']); }
+async function ckpCheck(pw){ const m=PAR.cartesMdp; if(!m||!(window.crypto&&crypto.subtle)) return false; const h=await pwHash(pw,m.sel,m.iter||CKP_ITER);
+  let d=0; for(let i=0;i<Math.max(h.empreinte.length,m.empreinte.length);i++) d|=(h.empreinte.charCodeAt(i)||0)^(m.empreinte.charCodeAt(i)||0); return d===0; }
+function ckpLock(why){ CKP_KEY=null; clearTimeout(ckpArm.t); delete CK_IMG.tampon; if(formView==='__cartes'){ formBack(); if(why) toast(why,'',{ms:12000}); } }
+function ckpArm(){ clearTimeout(ckpArm.t); if(CKP_KEY) ckpArm.t=setTimeout(()=>ckpLock('Éditeur des cartes refermé après 5 minutes sans activité'),CKP_IDLE); }
+['pointerdown','pointermove','keydown','wheel'].forEach(ev=>addEventListener(ev,()=>{ if(!CKP_KEY||formView!=='__cartes'||ckpArm.q) return; ckpArm.q=1; setTimeout(()=>{ ckpArm.q=0; ckpArm(); },3000); },{passive:true,capture:true}));
+async function ckpEnc(obj,key){ const iv=crypto.getRandomValues(new Uint8Array(12)), c=await crypto.subtle.encrypt({name:'AES-GCM',iv},key||CKP_KEY,new TextEncoder().encode(JSON.stringify(obj)));
+  return new Blob([JSON.stringify({librejo:'tampon-cartes',v:1,iv:hexOf(iv),data:hexOf(c)})],{type:'application/json'}); }
+async function ckpDec(key){ let f; try{ f=await readRel(CKP_TAMPON); }catch(e){ return null; }
+  const j=JSON.parse(await f.text()), b=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytesOf(j.iv)},key||CKP_KEY,bytesOf(j.data)); return JSON.parse(new TextDecoder().decode(b)); }
+let CKP_HAS=null;   // tampon chiffré présent ? (null : pas encore regardé)
+async function ckpTampon(){ if(!CKP_KEY) return null; try{ const o=await ckpDec(); CKP_HAS=!!o; return o?o.data:null; }catch(e){ CKP_HAS=false; return null; } }
+async function ckReg(e){ const r={quand:new Date().toISOString(),qui:jrWho()||'Admin',poste:stPoste(),...e};
+  try{ let J=[]; try{ J=JSON.parse(await (await readRel(CKP_REG)).text()); if(!Array.isArray(J)) J=[]; }catch(x){}
+    J.push(r); await writeRel(CKP_REG,new Blob([JSON.stringify(J)],{type:'application/json'})); }catch(x){ console.warn('registre cartes',x); } }
+async function ckRegRead(){ try{ const J=JSON.parse(await (await readRel(CKP_REG)).text()); return Array.isArray(J)?J:[]; }catch(e){ return []; } }
+function ckpPwForm(title,intro,go,extra){
+  openModal(`<h3 id="modal-title">${title}</h3><p class="hint">${intro}</p>
+    <label class="field"><span>Mot de passe des cartes</span><input class="in" id="ckp1" type="password" autocomplete="new-password"></label>
+    <label class="field"><span>Encore une fois</span><input class="in" id="ckp2" type="password" autocomplete="new-password"></label>
+    <p class="hint">10 caractères au moins, différent du mot de passe admin. Une phrase courte se retient mieux : « Carte-bleue-du-bus-31 ».</p>
+    <p class="ckp-err" id="ckp-err" role="alert" hidden></p>${extra||''}
+    <div class="btns"><button type="button" class="secondary" id="ckp-x">Annuler</button><button type="button" class="primary" id="ckp-ok">Enregistrer</button></div>`);
+  const err=m=>{ const e=$('#ckp-err'); e.textContent=m; e.hidden=!m; };
+  $('#ckp-x').onclick=closeModal; setTimeout(()=>$('#ckp1').focus(),50);
+  $('#ckp2').onkeydown=e=>{ if(e.key==='Enter') $('#ckp-ok').click(); };
+  $('#ckp-ok').onclick=async()=>{ const a=$('#ckp1').value, b=$('#ckp2').value;
+    if(a.length<10) return err('Il faut 10 caractères au moins.');
+    if(a!==b) return err('Les deux mots de passe ne sont pas identiques.');
+    if(await pwCheck(a)) return err('Choisissez un mot de passe différent de celui de l’admin.');
+    if(pwLikeName(a,structure.nom||'')) return err('Il ressemble trop au nom de la structure.');
+    const ok=$('#ckp-ok'); ok.disabled=true; ok.textContent='Chiffrement…';
+    try{ await go(a); }catch(e){ console.error(e); ok.disabled=false; ok.textContent='Enregistrer'; err('Le mot de passe n’a pas pu être enregistré. Réessayez.'); } };
+}
+async function ckpNew(pw){ const h=await pwHash(pw,null,CKP_ITER), selCle=hexOf(crypto.getRandomValues(new Uint8Array(16))); return {m:{...h,selCle},key:await ckpKey(pw,selCle)}; }
+function ckpSetup(next){
+  ckpPwForm('🔒 Mot de passe des cartes','Les cartes d’équipe et de membre ont leur propre mot de passe, en plus de celui de l’admin. Il sera demandé à chaque ouverture de l’éditeur.',async pw=>{
+    const {m,key}=await ckpNew(pw); PAR={...PAR,cartesMdp:m}; await saveParams(); CKP_KEY=key; CKP_HAS=false; jlog('Cartes','Mot de passe des cartes choisi');
+    closeModal(); ckpArm(); toast('Mot de passe des cartes enregistré','ok'); next&&next(); }); }
+function ckpChange(){
+  if(!CKP_KEY) return;
+  ckpPwForm('🔒 Changer le mot de passe des cartes','Le tampon des cartes est chiffré à nouveau avec le nouveau mot de passe.',async pw=>{
+    const old=await ckpDec().catch(()=>null), {m,key}=await ckpNew(pw);
+    if(old) await writeRel(CKP_TAMPON,await ckpEnc(old,key));
+    PAR={...PAR,cartesMdp:m}; await saveParams(); CKP_KEY=key; jlog('Cartes','Mot de passe des cartes changé');
+    closeModal(); ckpArm(); toast('Mot de passe des cartes changé','ok'); }); }
+function ckpUnlock(next){
+  if(!(window.crypto&&crypto.subtle)){ toast('Ce navigateur ne permet pas de protéger les cartes : ouvrez Librejo dans Edge ou Chrome','err'); return; }
+  if(!PAR.cartesMdp){ ckpSetup(next); return; }
+  openModal(`<h3 id="modal-title">🔒 Cartes d’équipe et de membre</h3><p class="hint">Mot de passe des cartes, distinct de celui de l’admin.</p>
+    <label class="field"><span>Mot de passe des cartes</span><input class="in" id="ckp-pw" type="password" autocomplete="current-password"></label>
+    <p class="ckp-err" id="ckp-err" role="alert" hidden></p>
+    <details class="ckp-lost"><summary>Mot de passe oublié ?</summary><p class="hint">Vous pouvez en choisir un nouveau. Le tampon des cartes, chiffré avec l’ancien, sera effacé : il faudra le recharger.</p><button type="button" class="secondary sm" id="ckp-reset">Choisir un nouveau mot de passe</button></details>
+    <div class="btns"><button type="button" class="secondary" id="ckp-x">Annuler</button><button type="button" class="primary" id="ckp-ok">Ouvrir les cartes</button></div>`);
+  const err=m=>{ const e=$('#ckp-err'); e.textContent=m; e.hidden=!m; };
+  $('#ckp-x').onclick=closeModal; setTimeout(()=>$('#ckp-pw').focus(),50);
+  $('#ckp-pw').onkeydown=e=>{ if(e.key==='Enter') $('#ckp-ok').click(); };
+  $('#ckp-reset').onclick=()=>askConfirm('Remplacer le mot de passe des cartes ?','Le tampon des cartes enregistré avec l’ancien mot de passe sera effacé.','Remplacer',async()=>{
+    try{ await removeRel(CKP_TAMPON); }catch(e){} const P={...PAR}; delete P.cartesMdp; PAR=P; await saveParams(); jlog('Cartes','Mot de passe des cartes remplacé (oublié)','tampon des cartes effacé'); ckpSetup(next); });
+  $('#ckp-ok').onclick=async()=>{ const w=CKP_WAIT-Date.now(); if(w>0) return err(`Trop d’essais : attendez ${Math.ceil(w/1000)} secondes.`);
+    const pw=$('#ckp-pw').value; if(!pw) return err('Écrivez le mot de passe des cartes.');
+    const ok=$('#ckp-ok'); ok.disabled=true; ok.textContent='Vérification…';
+    const good=await ckpCheck(pw);
+    if(!good){ ok.disabled=false; ok.textContent='Ouvrir les cartes'; CKP_FAIL++;
+      if(CKP_FAIL>=5){ CKP_FAIL=0; CKP_WAIT=Date.now()+60e3; return err('5 erreurs de suite : attendez 1 minute avant de réessayer.'); }
+      $('#ckp-pw').select(); return err(`Ce n’est pas le bon mot de passe (essai ${CKP_FAIL} sur 5).`); }
+    CKP_FAIL=0; CKP_KEY=await ckpKey(pw,PAR.cartesMdp.selCle); delete CK_IMG.tampon; closeModal(); ckpArm(); next&&next(); };
+}
+async function ckpSetTampon(file){
+  if(!CKP_KEY) return; if(!/^image\/(png|jpeg|webp)$/.test(file.type)){ toast('Choisissez une image PNG ou JPEG (PNG à fond transparent de préférence)','err'); return; }
+  if(file.size>3e6){ toast('Image trop lourde : 3 Mo au plus','err'); return; }
+  const data=await new Promise((ok,ko)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=ko; r.readAsDataURL(file); });
+  await writeRel(CKP_TAMPON,await ckpEnc({type:file.type,data})); CKP_HAS=true; delete CK_IMG.tampon; jlog('Cartes','Tampon des cartes enregistré (chiffré)');
+  renderCartes(); toast('Tampon des cartes enregistré, chiffré','ok'); }
 async function ckPdf(single,useQ){
   await ckAssets(); await needLib('jspdf'); const {jsPDF}=window.jspdf;
   const n=+(($('#ck-n')||{}).value||1);
@@ -2346,14 +2433,14 @@ async function ckPdf(single,useQ){
   }
   // compteur automatique : relu, puis avancé au-delà du plus grand numéro imprimé
   const nums=items.filter(it=>it.M.numMode==='auto'&&it.M.champs.num&&it.D.num).map(it=>parseInt(String(it.D.num).replace(/^.*?(\d+)$/,'$1'),10)).filter(x=>!isNaN(x));
-  CK_LASTN=null;
+  CK_LASTN=null; CK_LASTITEMS=(single?items.slice(0,1):items).map(it=>({num:String(it.D.num||'')}));
   if(nums.length){ const t=items[0].t; await ckCntRead(); const before=+CK_CNT[t]||1; CK_CNT[t]=Math.max(before,Math.max(...nums)+1); await ckCntWrite();
     if(CK_CNT[t]!==before) CK_LASTN={t,before,after:CK_CNT[t],used:items.map(it=>it.D.num).filter(Boolean)}; }
   return doc.output('blob');
 }
 /* impression : boutons grisés pendant la préparation (pas de double impression), puis possibilité de rendre
    les numéros si la carte n'est finalement pas sortie de l'imprimante */
-let CK_BUSY=false, CK_LASTN=null;
+let CK_BUSY=false, CK_LASTN=null, CK_LASTITEMS=null;
 async function ckPrint(single,useQ){
   if(CK_BUSY) return; CK_BUSY=true;
   const bs=[...document.querySelectorAll('[data-ckprint],[data-ckpdf],[data-ckprintq],[data-ckadd]')]; bs.forEach(b=>{ b.disabled=true; b.setAttribute('aria-busy','true'); });
@@ -2363,6 +2450,7 @@ async function ckPrint(single,useQ){
     const undoNum={ms:6000};   // « Rendre le numéro » reste affiché dans l'encadré (la fenêtre d'impression masquerait un message temporaire)
     if(single){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`carte-${CKT==='eq'?'equipe':'membre'}.pdf`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); toast(`PDF de la carte téléchargé${numTxt?' · '+numTxt:''}`,'ok',undoNum); }
     else { printBlob(blob,true); toast(`Impression lancée${numTxt?' · '+numTxt:''} : recto verso, bord long`,'ok',undoNum); }
+    { const its=CK_LASTITEMS||[]; ckReg({action:single?'PDF d’une carte':'Impression',type:CKT==='eq'?'Équipe':'Membre',nb:its.length,nums:its.map(x=>x.num).filter(Boolean)}); }
     if(CKM.numMode==='auto'){ CKD[CKT].num=ckNext(); delete CKD[CKT]._numEdit; }
     CK_BUSY=false; renderCartes();
   }catch(e){ console.error(e); CK_BUSY=false; toast('Les cartes n’ont pas pu être préparées','err'); renderCartes(); } }
@@ -2384,7 +2472,9 @@ $('#p-forms').addEventListener('click',e=>{ if(formView!=='__cartes') return; co
   const bg=g('[data-ckbg]'); if(bg){ const i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.onchange=()=>ckBg(bg.dataset.ckbg,i.files[0]); i.click(); return; }
   const bd=g('[data-ckbgdel]'); if(bd){ delete CKM.img[bd.dataset.ckbgdel]; ckDirty(); renderCartes(); return; }
   if(g('[data-ckgab]')){ ckGabarit(); return; }
-  if(g('[data-ckrendre]')){ const nn=CK_LASTN; if(!nn) return; (async()=>{ await ckCntRead(); if(CK_CNT[nn.t]===nn.after){ CK_CNT[nn.t]=nn.before; await ckCntWrite(); if(CKM.numMode==='auto'&&!CKD[nn.t]._numEdit) CKD[nn.t].num=(CKM.prefixe||'')+String(nn.before).padStart(4,'0'); CK_LASTN=null; renderCartes(); toast('Numéro rendu : il servira pour la prochaine carte','ok'); }
+  if(g('[data-ckpchg]')){ ckpChange(); return; }
+  if(g('[data-ckptdel]')){ askConfirm('Retirer le tampon des cartes ?','Les prochaines cartes porteront le tampon général de la structure.','Retirer',async()=>{ try{ await removeRel(CKP_TAMPON); }catch(e){} CKP_HAS=false; delete CK_IMG.tampon; jlog('Cartes','Tampon des cartes retiré'); renderCartes(); toast('Tampon des cartes retiré','ok'); }); return; }
+  if(g('[data-ckrendre]')){ const nn=CK_LASTN; if(!nn) return; (async()=>{ await ckCntRead(); if(CK_CNT[nn.t]===nn.after){ CK_CNT[nn.t]=nn.before; await ckCntWrite(); if(CKM.numMode==='auto'&&!CKD[nn.t]._numEdit) CKD[nn.t].num=(CKM.prefixe||'')+String(nn.before).padStart(4,'0'); CK_LASTN=null; ckReg({action:'Numéro rendu',type:nn.t==='eq'?'Équipe':'Membre',nb:0,nums:nn.used}); renderCartes(); toast('Numéro rendu : il servira pour la prochaine carte','ok'); }
       else { CK_LASTN=null; renderCartes(); toast('Une autre carte a été imprimée depuis : le numéro ne peut plus être rendu'); } })(); return; }
   const mv=g('[data-ckmv]'); if(mv&&CK_SEL){ const [dx,dy]=mv.dataset.ckmv.split(',').map(Number), E=CKM.els[CK_SIDE_SEL]=CKM.els[CK_SIDE_SEL]||{}, o=E[CK_SEL]=E[CK_SEL]||{}; o.dx=(+o.dx||0)+dx*.5; o.dy=(+o.dy||0)+dy*.5; ckDirty(); ckPaint(); ckClamp(); return; }
   const z=g('[data-ckz]'); if(z&&CK_SEL){ const E=CKM.els[CK_SIDE_SEL]=CKM.els[CK_SIDE_SEL]||{}, o=E[CK_SEL]=E[CK_SEL]||{}, v=+z.dataset.ckz;
@@ -2408,6 +2498,7 @@ $('#p-forms').addEventListener('input',e=>{ if(formView!=='__cartes') return; co
   if(t.dataset.ckc){ CKM[t.dataset.ckc]=t.value; ckDirty(); ckPaint(); return; }
 });
 $('#p-forms').addEventListener('change',e=>{ if(formView!=='__cartes') return; const t=e.target;
+  if(t.matches('[data-ckpt]')){ const f=t.files&&t.files[0]; t.value=''; if(f) ckpSetTampon(f).catch(err=>{ console.error(err); toast('Le tampon n’a pas pu être enregistré','err'); }); return; }
   if(t.matches('[data-ckf]')){ CKM.police=t.value; ckDirty(); ckPaint(); if(document.fonts&&document.fonts.load) document.fonts.load(`20px "${t.value}"`).then(ckPaint).catch(()=>{}); return; }
   if(t.matches('[data-ckc]')){ renderCartes(); return; }
   if(t.matches('[data-cksel]')){ const [sd,k]=t.value.split(':'); CK_SEL=k||null; CK_SIDE_SEL=sd||'recto'; renderCartes(); const s2=$('[data-cksel]'); s2&&s2.focus(); return; }
@@ -2451,7 +2542,7 @@ function ckCam(){ let stream=null;
 
 function renderForms(){
   const p=$('#p-forms');
-  if(formView==='__cartes'&&!isAdmin){ formView=null; if(location.hash.startsWith('#formulaires/')) history.replaceState(null,'','#formulaires'); }   // cartes : réservé à l'admin (03/12/2026)
+  if(formView==='__cartes'&&(!isAdmin||!CKP_KEY)){ formView=null; if(location.hash.startsWith('#formulaires/')) history.replaceState(null,'','#formulaires'); }   // cartes : réservé à l'admin (03/12/2026)
   if(formView==='__cartes') return renderCartes();
   if(formView&&formView!=='__deliv'){ return renderFill(); }
   p.innerHTML=`<div class="stickhead"><h2 class="sec">Formulaires</h2>${!isAdmin&&prCan()?`<button type="button" class="secondary pr-btn" data-propose="form">${ICON.plus}Proposer un formulaire</button>`:''}</div>
@@ -2471,6 +2562,7 @@ $('#p-forms').addEventListener('click',e=>{
 function openForm(id){
   if(id==='__conges'){ formView='__conges'; setTab('forms'); formHash(id); window.scrollTo({top:0}); return; }
   if(id==='__cartes'&&!isAdmin){ toast('Les cartes sont réservées à l’admin','',{action:{label:'Mot de passe admin',fn:()=>$('#adminbtn').click()}}); return; }
+  if(id==='__cartes'&&!CKP_KEY){ ckpUnlock(()=>openForm('__cartes')); return; }
   if(id==='__cartes'){ formView='__cartes'; setTab('forms'); formHash(id); window.scrollTo({top:0}); return; }
   if(id==='__deliv'){ formView='__deliv'; setTab('deliv'); window.scrollTo({top:0}); return; }
   if(id==='__ccas'){ ccErr=false; formView='__ccas'; setTab('ccas'); window.scrollTo({top:0}); return; }
@@ -8849,9 +8941,31 @@ function jlog(action,objet,detail){
     await writeRel(JR_REL,new Blob([JSON.stringify(J,null,0)],{type:'application/json'})); }).catch(err=>console.warn('journal',err));
   return jrQ;
 }
-const JR_ICON={Ajout:'➕','Nouvelle version':'🆕',Correction:'✏️',Marquage:'🏷️',Archivage:'🗄️',Restauration:'♻️','Infos modifiées':'📝','Formulaire créé':'🧩','Formulaire modifié':'🧩','Formulaire supprimé':'🧩','Formulaire ajouté':'🧩','Catégorie créée':'📁','Catégorie renommée':'📁','Catégorie supprimée':'📁','Réglages enregistrés':'⚙️','Actualisation':'🔄','Recherche dans le texte':'🔎'};
+const JR_ICON={Cartes:'🪪',Ajout:'➕','Nouvelle version':'🆕',Correction:'✏️',Marquage:'🏷️',Archivage:'🗄️',Restauration:'♻️','Infos modifiées':'📝','Formulaire créé':'🧩','Formulaire modifié':'🧩','Formulaire supprimé':'🧩','Formulaire ajouté':'🧩','Catégorie créée':'📁','Catégorie renommée':'📁','Catégorie supprimée':'📁','Réglages enregistrés':'⚙️','Actualisation':'🔄','Recherche dans le texte':'🔎'};
+/* Journal : deux parties, les modifications et les cartes imprimées (03/12/2026) */
+const jrTabs=on=>`<div class="jr-tabs" role="tablist"><button type="button" role="tab" class="pill${on==='mod'?' on':''}" aria-selected="${on==='mod'}" data-jrt="mod">📜 Modifications</button><button type="button" role="tab" class="pill${on==='cartes'?' on':''}" aria-selected="${on==='cartes'}" data-jrt="cartes">🪪 Cartes imprimées</button></div>`;
+function jrTabsWire(){ document.querySelectorAll('[data-jrt]').forEach(b=>b.onclick=()=>b.dataset.jrt==='cartes'?jrCartes():journal()); }
+async function jrCartes(){
+  openModal(`<h3 id="modal-title">📜 Journal</h3>${jrTabs('cartes')}<p class="hint">Chaque impression de cartes d’équipe ou de membre : date, poste, type et numéros. Aucun nom n’y figure.</p><div id="jr-b"><p class="hint">Lecture…</p></div>`,'wide jrdlg'); jrTabsWire();
+  const J=(await ckRegRead()).reverse(), b=$('#jr-b'); if(!b) return;
+  if(!J.length){ b.innerHTML=illu('inbox','Aucune carte imprimée pour l’instant','Chaque impression sera notée ici.'); return; }
+  const fdt=s=>{ const d=new Date(s); return d.toLocaleDateString('fr-FR')+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); };
+  const numsTxt=a=>!a||!a.length?'':a.length===1?'n° '+a[0]:a.length<=4?'n° '+a.join(', '):`n° ${a[0]} à ${a[a.length-1]} (${a.length})`;
+  b.innerHTML=`<div class="jr-tools"><input class="in" id="jr-q" type="search" placeholder="Chercher un numéro, un poste, une personne…"><select class="in" id="jr-ty"><option value="">Équipe et membres</option><option>Équipe</option><option>Membre</option></select><button type="button" class="secondary" id="jr-csv">${ICON.down||''}Exporter (tableur)</button></div><p class="hint" id="jr-n"></p><div class="jr-list" id="jr-list"></div>`;
+  let rows=J;
+  const draw=()=>{ const q=terms($('#jr-q').value), ty=$('#jr-ty').value;
+    rows=J.filter(e=>(!ty||e.type===ty)&&(!q.length||q.every(t=>norm(`${e.action} ${e.type} ${(e.nums||[]).join(' ')} ${e.qui} ${e.poste}`).includes(t))));
+    const tot=rows.filter(e=>e.action!=='Numéro rendu').reduce((n,e)=>n+(+e.nb||0),0);
+    $('#jr-n').textContent=`${rows.length} ligne${rows.length>1?'s':''} · ${tot} carte${tot>1?'s':''} imprimée${tot>1?'s':''}`;
+    $('#jr-list').innerHTML=rows.slice(0,400).map(e=>`<div class="jr-row"><span class="jr-ic" aria-hidden="true">${e.action==='Numéro rendu'?'↩️':e.type==='Équipe'?'👥':'🪪'}</span><span class="jr-t"><b>${esc(e.action)} · ${esc(e.type)}${e.nb?` · ${e.nb} carte${e.nb>1?'s':''}`:''}</b>${e.nums&&e.nums.length?' · '+esc(numsTxt(e.nums)):''}<small>${esc(fdt(e.quand))} · ${esc(e.qui||'Admin')} · poste ${esc(String(e.poste||'').slice(-5))}</small></span></div>`).join(''); };
+  ['jr-q','jr-ty'].forEach(id=>$('#'+id).addEventListener('input',draw));
+  $('#jr-csv').onclick=()=>{ const c=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+    const L=[['Date','Heure','Qui','Poste','Action','Type','Nombre de cartes','Numéros'].map(c).join(';'),...rows.map(e=>{ const d=new Date(e.quand); return [d.toLocaleDateString('fr-FR'),d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),e.qui,e.poste,e.action,e.type,e.nb,(e.nums||[]).join(' ')].map(c).join(';'); })];
+    downloadBlob(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv;charset=utf-8'}),`Cartes-imprimees_${fileSafe(structure.nom||'structure')}_${today()}.csv`); toast('Registre des cartes téléchargé'); };
+  draw();
+}
 async function journal(){
-  openModal(`<h3 id="modal-title">📜 Journal des modifications</h3><p class="hint">Ce que les admins ont ajouté, modifié ou archivé dans Librejo. Aucune donnée de personne accompagnée n’y figure.</p><div id="jr-b"><p class="hint">Lecture…</p></div>`,'wide jrdlg');
+  openModal(`<h3 id="modal-title">📜 Journal</h3>${jrTabs('mod')}<p class="hint">Ce que les admins ont ajouté, modifié ou archivé dans Librejo. Aucune donnée de personne accompagnée n’y figure.</p><div id="jr-b"><p class="hint">Lecture…</p></div>`,'wide jrdlg'); jrTabsWire();
   const J=(await jrRead()).reverse(); const b=$('#jr-b'); if(!b) return;
   const acts=[...new Set(J.map(e=>e.action))].sort((a,b)=>a.localeCompare(b,'fr')), whos=[...new Set(J.map(e=>e.qui))].sort();
   const fdt=s=>{ const d=new Date(s); return d.toLocaleDateString('fr-FR')+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); };
