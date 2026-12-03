@@ -2769,6 +2769,37 @@ body:not(.isadmin) .ck-cv canvas{cursor:text}
 .ck-st{font-size:var(--fs-2);color:var(--text-3)}
 .ck-st.ok{color:#2e7d5b;font-weight:600}
 .ck-st.err{color:var(--danger,#b3261e);font-weight:600}
+
+/* Cartes : revue d'interface (03/12/2026) */
+.ck-tip{margin:0;font-size:var(--fs-2);color:var(--text-3)}
+.ck-faces{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:100%;justify-items:center;align-items:start}
+.ck-faces figure{margin:0;display:grid;gap:6px;justify-items:center}
+.ck-faces figcaption{font-size:var(--fs-2);font-weight:700;color:var(--text-3)}
+.ck-print{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:0;padding-top:4px}
+.ck-pbox{background:var(--surface);border:1.5px solid var(--line-strong);border-radius:14px;padding:12px 14px;display:grid;gap:8px;align-content:start}
+.ck-pbox h4{margin:0;font-size:var(--fs-3);color:var(--navy)}
+.ck-pbox .hint{margin:0;text-align:left}
+.ck-pa{justify-content:flex-start}
+.ck-n{display:flex;align-items:center;gap:6px;font-size:var(--fs-2);font-weight:600;color:var(--navy)}
+.ck-n select{width:auto}
+.ck-q{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:5px}
+.ck-q li{display:inline-flex;align-items:center;border:1.5px solid var(--line-strong);border-radius:999px;background:#fff;font-size:var(--fs-2);font-weight:600;color:var(--navy);overflow:hidden}
+.ck-q span{padding:3px 4px 3px 10px;max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ck-qx{border:0;background:none;padding:0 9px;min-height:26px;color:var(--text-3);cursor:pointer;font-size:15px}
+.ck-qx:hover{color:var(--danger,#b3261e)}
+.ck-stage{position:sticky;top:calc(var(--topbar,64px) + 84px)}
+@media (max-width:1100px){ .ck-stage{position:static} }
+@media (max-width:760px){ .ck-faces,.ck-print{grid-template-columns:1fr} }
+.ck-adm-t{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.ck-adm-t .ck-st{margin-left:auto}
+.ck-save{position:static;flex-direction:column;align-items:flex-start;gap:6px;border-top:1px dashed var(--line-strong);padding-top:10px}
+.ck-save .secondary{display:inline-flex;align-items:center;gap:6px}
+.ck-save svg{width:15px;height:15px}
+.ck-sws{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.ck-sws .ck-sw,.ck-sws .ck-swc{width:100%;max-width:24px;height:auto;aspect-ratio:1}
+.ck-panel{min-width:0}.ck-panel *{min-width:0}
+.ck-pbox .primary{background:var(--navy);color:var(--on-color,#fff);border-color:var(--navy);box-shadow:2px 2px 0 var(--accent)}
+.ck-pbox .primary:hover{background:var(--accent);color:#2b1d05;box-shadow:3px 3px 0 var(--navy)}
 </style>
 </head>
 <body>

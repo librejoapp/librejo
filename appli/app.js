@@ -2042,12 +2042,13 @@ let formView=null, FV={}, fShowErr=false;
 const CK_W=85.6, CK_H=54;
 const CK_FONTS=[['Asap','Asap (Librejo)'],['Arial','Arial'],['Arial Black','Arial Black'],['Bahnschrift','Bahnschrift'],['Calibri','Calibri'],['Cambria','Cambria'],['Candara','Candara'],['Century Gothic','Century Gothic'],['Comic Sans MS','Comic Sans'],['Constantia','Constantia'],['Corbel','Corbel'],['Franklin Gothic Medium','Franklin Gothic'],['Gabriola','Gabriola'],['Georgia','Georgia'],['Impact','Impact'],['Ink Free','Ink Free (manuscrite)'],['Lucida Sans Unicode','Lucida Sans'],['Palatino Linotype','Palatino'],['Segoe Print','Segoe Print (manuscrite)'],['Segoe Script','Segoe Script (manuscrite)'],['Segoe UI','Segoe UI'],['Sitka Text','Sitka'],['Tahoma','Tahoma'],['Times New Roman','Times New Roman'],['Trebuchet MS','Trebuchet'],['Verdana','Verdana'],['Courier New','Courier'],['DejaVu Sans','DejaVu Sans'],['DejaVu Serif','DejaVu Serif'],['Liberation Sans','Liberation Sans'],['Liberation Serif','Liberation Serif'],['Ubuntu','Ubuntu']];
 const CK_COLORS=['#174f4c','#1F6F6B','#2e7d6f','#3a7d44','#6a8f2f','#E9A23B','#d4762c','#c0392b','#a8324a','#d1567d','#7b4fa0','#4b3f8f','#2f6fb3','#1d8fb5','#13a39a','#5b6b73','#1f2a2e','#8a5a3b','#c9a227','#f2d4a4','#f6f1e7','#ffffff'];
+const CK_CNAMES={'#174f4c':'vert sapin','#1F6F6B':'vert Librejo','#2e7d6f':'vert d’eau foncé','#3a7d44':'vert prairie','#6a8f2f':'vert olive','#E9A23B':'ambre','#d4762c':'orange','#c0392b':'rouge','#a8324a':'framboise','#d1567d':'rose','#7b4fa0':'violet','#4b3f8f':'indigo','#2f6fb3':'bleu','#1d8fb5':'bleu ciel','#13a39a':'turquoise','#5b6b73':'gris ardoise','#1f2a2e':'presque noir','#8a5a3b':'brun','#c9a227':'jaune moutarde','#f2d4a4':'sable','#f6f1e7':'crème','#ffffff':'blanc','#3d2a0c':'brun foncé','#2b2b5c':'bleu nuit'};
 const CK_MODELES=[['bandeau','Bandeau'],['gauche','Colonne photo'],['arrondi','Vague'],['diagonale','Diagonale'],['badge','Nom en bas'],['epure','Épuré'],['cadre','Cadre'],['verticale','Verticale']];
 const CK_MOTIFS=[['points','Points'],['lignes','Rayures'],['vagues','Vagues'],['carreaux','Carreaux'],['cercles','Cercles'],['triangles','Triangles']];
 const CK_FIELDS={eq:[['fonction','Fonction'],['tel','Téléphone'],['mail','Mail'],['num','N° de carte'],['valid','Validité']],
                  mb:[['num','N° de membre'],['adh','Dates d’adhésion'],['acces','Accès / services'],['naiss','Date de naissance']]};
 const CK_DEF=t=>({modele:t==='eq'?'bandeau':'gauche',c1:t==='eq'?'#174f4c':'#E9A23B',c2:t==='eq'?'#E9A23B':'#d4762c',txt:'#1f2a2e',police:'Asap',fond:'degrade',motif:'points',
-  coins:3,logo:1,els:{recto:{},verso:{}},img:{},champs:t==='eq'?{fonction:1,tel:1,mail:1,num:0,valid:1}:{num:1,adh:1,acces:1,naiss:0},
+  coins:3,logo:1,phVide:1,els:{recto:{},verso:{}},img:{},champs:t==='eq'?{fonction:1,tel:1,mail:1,num:0,valid:1}:{num:1,adh:1,acces:1,naiss:0},
   numMode:t==='eq'?'aucun':'auto',prefixe:t==='eq'?'EQ-':new Date().getFullYear()+'-',
   acces:t==='mb'?'Accueil de jour':'',
   versoTitre:t==='eq'?'':'En cas de perte',
@@ -2102,7 +2103,7 @@ function ckSlots(M,W,H){
     badge:{zone:[[0,H-15,W,15]],logo:[4,4,10],org:[16,7,W-20,3.2,'l',0],sub:[16,11,W-20,2.1,'l',0],photo:[W-22,4,17,21,0],nom:[5,H-11.5,W-10,4.6,'l',1],lines:[5,18,W-30,2.5,3.6],kind:[5,H-4.2,W-10,2.1,'l',1]},
     epure:{zone:[[0,0,2.2,H]],logo:[W-15,4,11],org:[7,6,W-25,3,'l',0],sub:[7,9.8,W-25,2,'l',0],photo:[7,15,17,22,0],nom:[28,18,W-32,4.4],lines:[28,24.5,W-32,2.5,3.6],kind:[7,H-3.6,W-14,2,'l',0]},
     cadre:{zone:'cadre',logo:[W/2-5,4,10],org:[6,16,W-12,3,'c',0],sub:[6,19.6,W-12,2,'c',0],photo:[7,23,15,19,0],nom:[25,26,W-31,4.2],lines:[25,32,W-31,2.4,3.4],kind:[6,H-4.5,W-12,2,'c',0]},
-    verticale:{zone:[[0,0,W,18]],logo:[W/2-5.5,2.5,11],org:[3,15.6,W-6,2.6,'c',1],sub:[3,H-3,W-6,1.9,'c',0],photo:[W/2-11,22,22,22,1],nom:[3,48,W-6,4,'c',0],lines:[3,54,W-6,2.4,3.4,'c'],kind:[3,H-6.5,W-6,2.1,'c',0]}
+    verticale:{zone:[[0,0,W,23]],logo:[W/2-5,2.4,10],org:[3,13.8,W-6,2.7,'c',1],sub:[3,17.6,W-6,2,'c',1],photo:[W/2-11,27,22,22,1],nom:[3,52,W-6,4,'c',0],lines:[3,58,W-6,2.4,3.4,'c'],kind:[3,H-5,W-6,2.1,'c',0]}
   }[m]||null;
   return S; }
 const ckHex2=(h,a)=>{ const n=parseInt(String(h).slice(1),16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; };
@@ -2135,11 +2136,16 @@ function ckDraw(cv,t,side,M,D,k,opt){
   }
   if(side==='verso'&&!(M.fond==='image'&&bg)){ paint(()=>{ c.beginPath(); vert?c.rect(0,0,W,6):c.rect(0,0,4,H); }); c.fillStyle=ckHex2(M.c1,.06); c.fillRect(0,0,W,H); }
   const ov=(k2,x,y,w,h)=>{ const o=(M.els[side]||{})[k2]||{}; return {x:x+(+o.dx||0),y:y+(+o.dy||0),s:+o.s||1,w,h}; };
-  const text=(k2,str,slot,col,weight)=>{ if(!str) return; const [x0,y0,w0,s0,al='l',on]=slot; const p=ov(k2,x0,y0,w0,0), size=s0*p.s*(k2==='nom'?1:1);
-    c.font=`${weight||400} ${size}px ${F}`; c.fillStyle=col||((on&&!(M.fond==='image'&&bg))?onC:txt); c.textBaseline='alphabetic';
-    const lines=ckWrap(c,str,w0).slice(0,k2==='texte'?9:k2==='nom'?2:2), lh=size*1.18;
+  /* un texte : renvoie sa hauteur (mm). Le nom et les textes d'une ligne rapetissent (jusqu'à 70 %) pour tenir sur une ligne,
+     sinon ils passent à la ligne ; ce qui suit descend d'autant (plus de chevauchement). */
+  const text=(k2,str,slot,col,weight,dyExtra)=>{ if(!str) return 0; const [x0,y0,w0,s0,al='l',on]=slot; const p=ov(k2,x0,y0+(dyExtra||0),w0,0); let size=s0*p.s;
+    const fnt=sz=>`${weight||400} ${sz}px ${F}`; c.font=fnt(size);
+    if(k2!=='texte'){ const tw=c.measureText(str).width; if(tw>w0) size=Math.max(size*(k2==='nom'?.75:.88),size*w0/tw); c.font=fnt(size); }
+    c.fillStyle=col||((on&&!(M.fond==='image'&&bg))?onC:txt); c.textBaseline='alphabetic';
+    const max=k2==='texte'?12:2, all=ckWrap(c,str,w0), lines=all.slice(0,max), lh=size*1.2;
+    if(all.length>max){ let l=lines[max-1]; while(l&&c.measureText(l+'…').width>w0) l=l.slice(0,-1); lines[max-1]=l+'…'; }
     lines.forEach((ln,i)=>{ const tw=c.measureText(ln).width, x=al==='c'?p.x+(w0-tw)/2:al==='r'?p.x+w0-tw:p.x; c.fillText(ln,x,p.y+size*.82+i*lh); });
-    boxes.push({k:k2,x:p.x,y:p.y,w:w0,h:lines.length*lh}); };
+    const h=lines.length*lh; boxes.push({k:k2,x:p.x,y:p.y,w:w0,h}); return h; };
   if(side==='recto'){
     // logo
     if(CK_IMG.logo){ const [lx,ly,ls]=S.logo; const p=ov('logo',lx,ly,ls,ls), s=ls*(+M.logo||1)*p.s, ir=CK_IMG.logo.width/CK_IMG.logo.height, w=ir>=1?s:s*ir, h=ir>=1?s/ir:s;
@@ -2149,21 +2155,24 @@ function ckDraw(cv,t,side,M,D,k,opt){
     text('sub',structure.ville||'',S.sub,null,500);
     // photo
     { const [px,py,pw,ph,round]=S.photo; const p=ov('photo',px,py,pw,ph), w=pw*p.s, h=ph*p.s, im=CK_IMG['ph:'+t];
-      c.save(); c.beginPath(); if(round){ c.arc(p.x+w/2,p.y+h/2,Math.min(w,h)/2,0,Math.PI*2); } else if(c.roundRect) c.roundRect(p.x,p.y,w,h,1.6); else c.rect(p.x,p.y,w,h);
-      c.fillStyle='#ffffff'; c.fill(); c.lineWidth=.9; c.strokeStyle='#ffffff'; c.stroke(); c.clip();
-      if(im){ const ir=im.width/im.height, cr=w/h; let sw=im.width, sh=im.height, sx=0, sy=0; if(ir>cr){ sw=im.height*cr; sx=(im.width-sw)/2; } else { sh=im.width/cr; sy=(im.height-sh)/2; } c.drawImage(im,sx,sy,sw,sh,p.x,p.y,w,h); }
-      else if(!opt.print){ c.fillStyle=ckHex2(M.c1,.15); c.fillRect(p.x,p.y,w,h); c.fillStyle=ckHex2(M.c1,.35); c.beginPath(); c.arc(p.x+w/2,p.y+h*.38,Math.min(w,h)*.2,0,Math.PI*2); c.fill(); c.beginPath(); c.ellipse(p.x+w/2,p.y+h*1.02,w*.38,h*.38,0,0,Math.PI*2); c.fill(); }
-      c.restore(); boxes.push({k:'photo',x:p.x,y:p.y,w,h}); }
+      const shape=()=>{ c.beginPath(); if(round) c.arc(p.x+w/2,p.y+h/2,Math.min(w,h)/2,0,Math.PI*2); else if(c.roundRect) c.roundRect(p.x,p.y,w,h,1.6); else c.rect(p.x,p.y,w,h); };
+      if(im){ c.save(); shape(); c.fillStyle='#fff'; c.fill(); c.lineWidth=.9; c.strokeStyle='#fff'; c.stroke(); c.clip();
+        const ir=im.width/im.height, cr=w/h; let sw=im.width, sh=im.height, sx=0, sy=0; if(ir>cr){ sw=im.height*cr; sx=(im.width-sw)/2; } else { sh=im.width/cr; sy=(im.height-sh)/2; } c.drawImage(im,sx,sy,sw,sh,p.x,p.y,w,h); c.restore(); }
+      else if(opt.print){ if(M.phVide){ c.save(); shape(); c.fillStyle='#fff'; c.fill(); c.setLineDash([1,.8]); c.lineWidth=.3; c.strokeStyle=ckHex2(M.c1,.55); c.stroke(); c.restore(); } }   // carte imprimée sans photo : cadre pour en coller une, ou rien
+      else { c.save(); shape(); c.fillStyle='#fff'; c.fill(); c.lineWidth=.9; c.strokeStyle='#fff'; c.stroke(); c.clip(); c.fillStyle=ckHex2(M.c1,.15); c.fillRect(p.x,p.y,w,h); c.fillStyle=ckHex2(M.c1,.35); c.beginPath(); c.arc(p.x+w/2,p.y+h*.38,Math.min(w,h)*.2,0,Math.PI*2); c.fill(); c.beginPath(); c.ellipse(p.x+w/2,p.y+h*1.02,w*.38,h*.38,0,0,Math.PI*2); c.fill(); c.restore(); }
+      boxes.push({k:'photo',x:p.x,y:p.y,w,h}); }
     const nomTxt=D.nom||(opt.print?'':t==='eq'?'Prénom Nom':'Prénom NOM');
-    { const sl=[...S.nom]; text('nom',nomTxt,sl,(sl[5]&&!(M.fond==='image'&&bg))?onC:M.modele==='epure'||M.modele==='cadre'?M.c1:(ckLight(M.c1)?txt:M.c1),800); }
+    const sl=[...S.nom], nh=text('nom',nomTxt,sl,(sl[5]&&!(M.fond==='image'&&bg))?onC:M.modele==='epure'||M.modele==='cadre'?M.c1:(ckLight(M.c1)?txt:M.c1),800);
     const L=ckLines(t,M,D), [lx,ly,lw,ls,lg,la='l']=S.lines;
-    L.forEach(([k2,str,acc],i)=>text(k2,str,[lx,ly+i*lg,lw,ls*(acc?1.06:1),la,0],acc?(ckLight(M.c2)?M.c1:M.c2):null,acc?700:500));
+    // les lignes suivent le nom : si le nom prend deux lignes, tout descend (sauf pour la mise en page « nom en bas »)
+    let push=M.modele==='badge'?0:Math.max(0,(sl[1]+nh+1.2)-ly);
+    L.forEach(([k2,str,acc],i)=>{ const h=text(k2,str,[lx,ly+i*lg,lw,ls*(acc?1.06:1),la,0],acc?(ckLight(M.c2)?M.c1:M.c2):null,acc?700:500,push); const one=ls*(acc?1.06:1)*1.2; if(h>one+.1) push+=h-one; });
     text('kind',ckKind(t,M),S.kind,null,700);
   } else {
     const titre=M.versoTitre||structure.nom||'', adr=(structure.entete||[]).filter(Boolean).join('\n');
-    const x0=vert?4:8, y0=vert?10:5, w0=W-x0-5;
-    text('titre',titre,[x0,y0,w0,3.2,'l',0],M.c1,800);
-    text('texte',[M.versoTexte,adr].filter(Boolean).join('\n'),[x0,y0+6,w0,2.3,'l',0],null,400);
+    const x0=vert?4:9, y0=vert?11:6, w0=W-x0-(vert?4:6);
+    const th=text('titre',titre,[x0,y0,w0,3.8,'l',0],M.c1,800);
+    text('texte',[M.versoTexte,adr].filter(Boolean).join('\n'),[x0,y0+th+2,w0-(CK_IMG.tampon&&!vert?0:0),2.75,'l',0],null,400);
     if(CK_IMG.tampon){ const p=ov('tampon',W-27,H-19,22,15), im=CK_IMG.tampon, ir=im.width/im.height, w=Math.min(22*p.s,15*p.s*ir), h=w/ir; c.drawImage(im,p.x,p.y,w,h); boxes.push({k:'tampon',x:p.x,y:p.y,w,h}); }
   }
   c.restore();
@@ -2179,9 +2188,10 @@ function ckMotif(c,m,W,H,light){ c.save(); c.strokeStyle=c.fillStyle=light?'rgba
   if(m==='triangles') for(let x=0;x<W+6;x+=6) for(let y=0;y<H+6;y+=6){ c.beginPath(); c.moveTo(x,y); c.lineTo(x+3,y+5); c.lineTo(x-3,y+5); c.closePath(); c.fill(); }
   c.restore(); }
 /* ---------- écran ---------- */
-const CK_K=5.2;   // pixels par mm à l'écran
+let CK_K=4.6;   // pixels par mm à l'écran (recalculé selon la place)
 let CK_BOX={recto:[],verso:[]};
-function ckPaint(){ ['recto','verso'].forEach(s=>{ const cv=document.querySelector(`#ck-${s}`); if(!cv) return; const r=ckDraw(cv,CKT,s,CKM,CKD[CKT],CK_K*(window.devicePixelRatio||1),{edge:1});
+function ckPaint(){ const fc=document.querySelector('.ck-faces'); if(fc){ const vert=CKM.modele==='verticale', W=vert?CK_H:CK_W, H=vert?CK_W:CK_H, avail=fc.clientWidth-24; CK_K=Math.max(3,Math.min(5.4,avail/2/W,(innerHeight*.42)/H)); }
+  ['recto','verso'].forEach(s=>{ const cv=document.querySelector(`#ck-${s}`); if(!cv) return; const r=ckDraw(cv,CKT,s,CKM,CKD[CKT],CK_K*(window.devicePixelRatio||1),{edge:1});
     cv.style.width=(r.W*CK_K)+'px'; cv.style.height=(r.H*CK_K)+'px'; CK_BOX[s]=r.boxes; });
   ckSelBox(); const q=$('#ck-qn'); if(q) q.textContent=CKQ.length; }
 function ckSelBox(){ document.querySelectorAll('.ck-sel').forEach(e=>e.remove()); if(!CK_SEL||!isAdmin) return;
@@ -2190,7 +2200,7 @@ function ckSelBox(){ document.querySelectorAll('.ck-sel').forEach(e=>e.remove())
 /* le modèle s'enregistre tout seul (1 s après le dernier changement) : on retrouve ses derniers réglages au prochain lancement */
 function ckDirty(){ CK_DIRTY=true; const st=$('#ck-st'); if(st){ st.textContent='Enregistrement…'; st.className='ck-st'; }
   clearTimeout(ckDirty._t); const t=CKT, M=CKM; ckDirty._t=setTimeout(async()=>{ DATA.cartes=DATA.cartes||{}; DATA.cartes[t]=JSON.parse(JSON.stringify(M));
-    try{ await saveData(); CK_DIRTY=false; const s2=$('#ck-st'); if(s2){ s2.textContent='✓ Modèle enregistré : il sera là au prochain lancement'; s2.className='ck-st ok'; } }
+    try{ await saveData(); CK_DIRTY=false; const s2=$('#ck-st'); if(s2){ s2.textContent='✓ Enregistré'; s2.className='ck-st ok'; } }
     catch(e){ const s2=$('#ck-st'); if(s2){ s2.textContent='Le modèle n’a pas pu être enregistré (dossier injoignable ?)'; s2.className='ck-st err'; } } },1000); }
 const CK_ELNAMES={logo:'Logo',org:'Nom de la structure',sub:'Ville',photo:'Photo',nom:'Nom',fonction:'Fonction',tel:'Téléphone',mail:'Mail',num:'Numéro',valid:'Validité',adh:'Adhésion',acces:'Accès',naiss:'Date de naissance',kind:'Mention',titre:'Titre du verso',texte:'Texte du verso',tampon:'Tampon'};
 function renderCartes(){
@@ -2201,7 +2211,7 @@ function renderCartes(){
   if(CKT==='mb'&&D.adh1===undefined){ D.adh1=ckToday(); const d=new Date(); d.setFullYear(d.getFullYear()+1); d.setDate(d.getDate()-1); D.adh2=`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`; }
   const eqL=(PAR.equipe||[]).filter(x=>(x.nom||'').trim());
   const fld=(k,l,ph,v)=>`<label class="ck-f"><span>${l}</span><input class="in" data-ckd="${k}" value="${esc(v??D[k]??'')}" placeholder="${esc(ph||'')}" autocomplete="off"></label>`;
-  const sw=(k,list)=>`<div class="ck-sws">${list.map(h=>`<button type="button" class="ck-sw${M[k]===h?' on':''}" style="--c:${h}" data-cks="${k}" data-v="${h}" aria-label="Couleur ${h}" aria-pressed="${M[k]===h}"></button>`).join('')}<label class="ck-swc" title="Autre couleur"><input type="color" data-ckc="${k}" value="${M[k]}"><span>+</span></label></div>`;
+  const sw=(k,list)=>`<div class="ck-sws">${list.map(h=>`<button type="button" class="ck-sw${M[k]===h?' on':''}" style="--c:${h}" data-cks="${k}" data-v="${h}" aria-label="${esc(CK_CNAMES[h]||h)}" title="${esc(CK_CNAMES[h]||h)}" aria-pressed="${M[k]===h}"></button>`).join('')}<label class="ck-swc" title="Autre couleur"><input type="color" data-ckc="${k}" value="${M[k]}" aria-label="Choisir une autre couleur"><span aria-hidden="true">+</span></label></div>`;
   const pills=(k,list)=>`<div class="ck-pills">${list.map(([v,l])=>`<button type="button" class="ck-pill${M[k]===v?' on':''}" data-ckp="${k}" data-v="${v}" aria-pressed="${M[k]===v}">${esc(l)}</button>`).join('')}</div>`;
   const content=CKT==='eq'?`
       ${eqL.length?`<label class="ck-f"><span>Personne de l’équipe</span><select class="in" data-ckeq><option value="">Choisir dans la liste Équipe…</option>${eqL.map((x,i)=>`<option value="${i}">${esc(x.nom)}${x.fonction?' · '+esc(x.fonction):''}</option>`).join('')}</select></label>`:''}
@@ -2218,21 +2228,25 @@ function renderCartes(){
   <div class="ck-tabs" role="tablist"><button type="button" role="tab" class="${CKT==='eq'?'on':''}" aria-selected="${CKT==='eq'}" data-ckt="eq">👥 Carte d’équipe</button><button type="button" role="tab" class="${CKT==='mb'?'on':''}" aria-selected="${CKT==='mb'}" data-ckt="mb">🪪 Carte usager·e (membre)</button></div>
   <div class="ck-wrap">
    <div class="ck-stage">
-     <span class="ck-lab">Recto${A?' · glissez un texte, le logo ou la photo pour le déplacer':''}</span><div class="ck-cv" data-side="recto"><canvas id="ck-recto" aria-label="Recto de la carte"></canvas></div>
-     <span class="ck-lab">Verso</span><div class="ck-cv" data-side="verso"><canvas id="ck-verso" aria-label="Verso de la carte"></canvas></div>
+     ${A?'<p class="ck-tip">Glissez un texte, le logo ou la photo pour le déplacer.</p>':'<p class="ck-tip">Cliquez sur un texte de la carte pour le modifier.</p>'}
+     <div class="ck-faces${M.modele==='verticale'?' vert':''}"><figure><figcaption>Recto</figcaption><div class="ck-cv" data-side="recto"><canvas id="ck-recto" aria-label="Recto de la carte"></canvas></div></figure>
+       <figure><figcaption>Verso</figcaption><div class="ck-cv" data-side="verso"><canvas id="ck-verso" aria-label="Verso de la carte"></canvas></div></figure></div>
      ${A&&CK_SEL?`<div class="ck-elbar"><b>${esc(CK_ELNAMES[CK_SEL]||CK_SEL)}</b><button type="button" class="secondary sm" data-ckz="-1" aria-label="Plus petit">A−</button><button type="button" class="secondary sm" data-ckz="1" aria-label="Plus grand">A+</button><button type="button" class="ghost sm" data-ckz="0">Remettre en place</button></div>`:''}
      <div class="ck-print">
-       <div class="ck-pq"><label>Exemplaires de cette carte <select class="in sm" id="ck-n">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option${n===1?' selected':''}>${n}</option>`).join('')}</select></label>
-         <button type="button" class="secondary" data-ckadd>${ICON.plus}Ajouter à la planche</button><span class="ck-qn"><b id="ck-qn">${CKQ.length}</b> carte${CKQ.length>1?'s':''} sur la planche${CKQ.length?` · <button type="button" class="linkbtn" data-ckqclear>vider</button>`:''}</span></div>
-       <div class="ck-pa"><button type="button" class="primary big" data-ckprint>Imprimer (planche A4, recto-verso)</button><button type="button" class="secondary" data-ckpdf>PDF d’une seule carte</button></div>
-       <p class="hint">Sans rien ajouter à la planche, Librejo imprime cette carte en autant d’exemplaires que choisi (1 pour remplacer une carte perdue). Pour des cartes différentes, préparez-les une à une avec « Ajouter à la planche ». Imprimez en recto-verso, retournement bord long, sur papier cartonné A4.</p>
+       <div class="ck-pbox"><h4>Imprimer cette carte</h4>
+         <div class="ck-pa"><label class="ck-n">Exemplaires <select class="in sm" id="ck-n">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option${n===1?' selected':''}>${n}</option>`).join('')}</select></label>
+           <button type="button" class="primary" data-ckprint>Imprimer</button><button type="button" class="secondary" data-ckpdf>PDF</button></div>
+         <small class="hint">1 exemplaire pour remplacer une carte perdue. Recto-verso, bord long, papier cartonné A4.</small></div>
+       <div class="ck-pbox"><h4>Plusieurs cartes différentes</h4>
+         ${CKQ.length?`<ul class="ck-q">${CKQ.map((q,i)=>`<li><span>${esc(q.D.nom||'Sans nom')}</span><button type="button" class="ck-qx" data-ckqx="${i}" aria-label="Retirer ${esc(q.D.nom||'cette carte')} de la planche">×</button></li>`).join('')}</ul>`:'<p class="hint">Remplissez une carte, ajoutez-la, puis passez à la suivante.</p>'}
+         <div class="ck-pa"><button type="button" class="secondary" data-ckadd>${ICON.plus}Ajouter cette carte</button>${CKQ.length?`<button type="button" class="primary" data-ckprintq>Imprimer la planche (${CKQ.length})</button><button type="button" class="linkbtn" data-ckqclear>Vider</button>`:''}</div></div>
      </div>
    </div>
    <aside class="ck-panel">
      <section><h4>Contenu</h4>${content}</section>
      <section><h4>Photo</h4>${ph?`<div class="ck-ph"><img src="${ph.data}" alt="Photo choisie"><button type="button" class="secondary sm" data-ckcrop>Rogner</button><button type="button" class="ghost sm" data-ckphdel>${ICON.trash}Retirer</button></div>`:''}
        <div class="ck-row"><button type="button" class="secondary sm" data-ckph>${ph?'Changer':'Choisir une photo'}</button>${navigator.mediaDevices&&navigator.mediaDevices.getUserMedia?`<button type="button" class="secondary sm" data-ckcam>Webcam</button>`:''}</div></section>
-     ${A?`<div class="ck-admin"><p class="ck-adm-t">Modèle de la carte <small>(admin)</small></p>
+     ${A?`<div class="ck-admin"><p class="ck-adm-t">Modèle de la carte <small>(admin)</small><span id="ck-st" class="ck-st${CK_DIRTY?'':' ok'}">${CK_DIRTY?'Enregistrement…':'✓ Enregistré'}</span></p>
      <section><h4>Mise en page</h4><div class="ck-models">${CK_MODELES.map(([v,l])=>`<button type="button" class="${M.modele===v?'on':''}" data-ckp="modele" data-v="${v}" aria-pressed="${M.modele===v}"><i class="ckm-${v}" style="--c1:${M.c1};--c2:${M.c2}"></i>${l}</button>`).join('')}</div></section>
      <section><h4>Couleur principale</h4>${sw('c1',CK_COLORS)}<h4>Deuxième couleur</h4>${sw('c2',CK_COLORS)}<h4>Couleur du texte</h4>${sw('txt',['#1f2a2e','#174f4c','#3d2a0c','#2b2b5c','#5b6b73','#ffffff'])}</section>
      <section><h4>Police</h4><select class="in" data-ckf>${CK_FONTS.filter(([f])=>f===M.police||ckFontOk(f)).map(([f,l])=>`<option value="${esc(f)}" style="font-family:'${esc(f)}'"${M.police===f?' selected':''}>${esc(l)}</option>`).join('')}</select></section>
@@ -2243,13 +2257,14 @@ function renderCartes(){
        <div class="ck-row ck-rg"><label>Coins</label><input type="range" min="0" max="6" step=".5" value="${M.coins}" data-ckr="coins"></div>
        <div class="ck-row ck-rg"><label>Logo</label><input type="range" min=".5" max="1.8" step=".05" value="${M.logo}" data-ckr="logo"></div></section>
      <section><h4>Informations sur la carte</h4><div class="ck-pills">${CK_FIELDS[CKT].map(([k,l])=>`<button type="button" class="ck-pill${M.champs[k]?' on':''}" data-ckch="${k}" aria-pressed="${!!M.champs[k]}">${esc(l)}</button>`).join('')}</div>
+       <button type="button" class="ck-pill${M.phVide?' on':''}" data-ckpv aria-pressed="${!!M.phVide}">Sans photo : laisser un cadre pour en coller une</button>
        ${M.champs.num?`<h4>Numéro</h4>${pills('numMode',[['auto','Automatique'],['ecrit','Écrit à la main'],['aucun','Aucun']])}
        ${M.numMode==='auto'?`<div class="ck-2"><label class="ck-f"><span>Début du numéro</span><input class="in" data-ckm="prefixe" value="${esc(M.prefixe)}"></label><label class="ck-f"><span>Prochain numéro</span><input class="in" type="number" min="1" data-ckcnt value="${CK_CNT[CKT]||1}"></label></div><small class="hint">Le compteur avance à chaque carte imprimée, sur tous les postes.</small>`:''}`:''}
        <label class="ck-f"><span>Mention sur la carte</span><input class="in" data-ckm="mention" value="${esc(ckKind(CKT,M))}"></label>
        ${CKT==='mb'&&M.champs.acces?`<label class="ck-f"><span>Accès / services proposés par défaut</span><input class="in" data-ckm="acces" value="${esc(M.acces)}"></label>`:''}</section>
      <section><h4>Verso</h4><label class="ck-f"><span>Titre</span><input class="in" data-ckm="versoTitre" value="${esc(M.versoTitre)}" placeholder="${esc(structure.nom||'')}"></label>
        <label class="ck-f"><span>Texte</span><textarea class="in" rows="3" data-ckm="versoTexte">${esc(M.versoTexte)}</textarea></label><small class="hint">L’adresse de l’en-tête et le tampon (Réglages › Mes courriers) s’ajoutent tout seuls.</small></section>
-     <div class="ck-save"><span id="ck-st" class="ck-st${CK_DIRTY?'':' ok'}">${CK_DIRTY?'Enregistrement…':'✓ Modèle enregistré : il sera là au prochain lancement'}</span><button type="button" class="ghost sm" data-ckreset>Modèle de départ</button></div>
+     <div class="ck-save"><button type="button" class="secondary sm" data-ckreset>${svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>')}Revenir au modèle de départ</button><small class="hint">Chaque changement est enregistré tout seul et sera là au prochain lancement.</small></div>
      </div>`:''}
    </aside>
   </div>`;
@@ -2273,10 +2288,10 @@ async function ckSave(){ DATA.cartes=DATA.cartes||{}; const keep=DATA.cartes[CKT
   if(await run(saveData,'Modèle de carte enregistré')){ CK_DIRTY=false; renderCartes(); } else DATA.cartes[CKT]=keep; }
 /* ---------- impression ---------- */
 async function ckRender(t,M,D,side){ const cv=document.createElement('canvas'); const r=ckDraw(cv,t,side,M,D,12,{print:1}); return {url:cv.toDataURL('image/jpeg',.92),W:r.W,H:r.H}; }
-async function ckPdf(single){
+async function ckPdf(single,useQ){
   await ckAssets(); await needLib('jspdf'); const {jsPDF}=window.jspdf;
   const n=+(($('#ck-n')||{}).value||1);
-  const items=CKQ.length&&!single?CKQ:Array.from({length:single?1:n},()=>({t:CKT,M:CKM,D:{...CKD[CKT]},img:CK_IMG['ph:'+CKT]}));
+  const items=useQ&&CKQ.length?CKQ:Array.from({length:single?1:n},()=>({t:CKT,M:CKM,D:{...CKD[CKT]},img:CK_IMG['ph:'+CKT]}));
   const vert=items[0].M.modele==='verticale', W=vert?CK_H:CK_W, H=vert?CK_W:CK_H;
   let doc;
   const draw=async(it,side)=>{ const keep=CK_IMG['ph:'+it.t], keepB=[CK_IMG['bg:'+it.t+':recto'],CK_IMG['bg:'+it.t+':verso']]; CK_IMG['ph:'+it.t]=it.img||null; const r=await ckRender(it.t,it.M,it.D,side); CK_IMG['ph:'+it.t]=keep; return r; };
@@ -2297,8 +2312,8 @@ async function ckPdf(single){
   if(nums.length){ const t=items[0].t; await ckCntRead(); CK_CNT[t]=Math.max(+CK_CNT[t]||1,Math.max(...nums)+1); await ckCntWrite(); }
   return doc.output('blob');
 }
-async function ckPrint(single){
-  try{ toast('Préparation des cartes…'); const blob=await ckPdf(single);
+async function ckPrint(single,useQ){
+  try{ toast('Préparation des cartes…'); const blob=await ckPdf(single,useQ);
     if(single){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`carte-${CKT==='eq'?'equipe':'membre'}.pdf`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); toast('PDF de la carte téléchargé','ok'); }
     else { printBlob(blob,true); toast('Impression lancée : choisissez « Recto verso » et « Retourner sur le bord long »','ok',{ms:6000}); }
     if(CKM.numMode==='auto'){ CKD[CKT].num=ckNext(); delete CKD[CKT]._numEdit; }
@@ -2310,6 +2325,9 @@ $('#p-forms').addEventListener('click',e=>{ if(formView!=='__cartes') return; co
   const tb=g('[data-ckt]'); if(tb){ CKT=tb.dataset.ckt; CKM=ckM(CKT); CK_DIRTY=false; CK_SEL=null; renderCartes(); return; }
   const sw=g('[data-cks]'); if(sw){ CKM[sw.dataset.cks]=sw.dataset.v; ckDirty(); renderCartes(); return; }
   const pl=g('[data-ckp]'); if(pl){ const k=pl.dataset.ckp; CKM[k]=pl.dataset.v; if(k==='modele'){ CKM.els={recto:{},verso:{}}; CK_SEL=null; } if(k==='numMode'&&CKM.numMode==='auto') CKD[CKT].num=ckNext(); if(k==='numMode'&&CKM.numMode!=='auto') CKD[CKT].num=''; ckDirty(); renderCartes(); return; }
+  if(g('[data-ckpv]')){ CKM.phVide=CKM.phVide?0:1; ckDirty(); renderCartes(); return; }
+  const qx=g('[data-ckqx]'); if(qx){ const i=+qx.dataset.ckqx, o=CKQ[i]; CKQ.splice(i,1); renderCartes(); toast(`${o.D.nom||'Carte'} retirée de la planche`,'ok',{annuler:()=>{ CKQ.splice(i,0,o); renderCartes(); }}); return; }
+  if(g('[data-ckprintq]')){ ckPrint(false,true); return; }
   const ch=g('[data-ckch]'); if(ch){ const k=ch.dataset.ckch; CKM.champs[k]=CKM.champs[k]?0:1; ckDirty(); renderCartes(); return; }
   if(g('[data-ckph]')){ const i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.onchange=()=>ckPhoto(i.files[0]); i.click(); return; }
   if(g('[data-ckphdel]')){ const o=CKD[CKT].photo; delete CKD[CKT].photo; renderCartes(); toast('Photo retirée','ok',{annuler:()=>{ CKD[CKT].photo=o; renderCartes(); }}); return; }
@@ -2321,12 +2339,12 @@ $('#p-forms').addEventListener('click',e=>{ if(formView!=='__cartes') return; co
   const z=g('[data-ckz]'); if(z&&CK_SEL){ const E=CKM.els[CK_SIDE_SEL]=CKM.els[CK_SIDE_SEL]||{}, o=E[CK_SEL]=E[CK_SEL]||{}, v=+z.dataset.ckz;
     if(v===0) delete E[CK_SEL]; else o.s=Math.max(.5,Math.min(2.5,(+o.s||1)+v*.1)); ckDirty(); ckPaint(); return; }
   if(g('[data-ckadd]')){ const D=CKD[CKT]; if(!(D.nom||'').trim()){ toast('Écrivez d’abord le nom sur la carte'); $('[data-ckd="nom"]')&&$('[data-ckd="nom"]').focus(); return; }
-    const n=+(($('#ck-n')||{}).value||1); for(let i=0;i<n;i++) CKQ.push({t:CKT,M:JSON.parse(JSON.stringify(CKM)),D:{...D},img:CK_IMG['ph:'+CKT]});
+    CKQ.push({t:CKT,M:JSON.parse(JSON.stringify(CKM)),D:{...D},img:CK_IMG['ph:'+CKT]});
     if(CKQ.length&&CKQ.some(q=>q.M.modele==='verticale')!==CKQ.every(q=>q.M.modele==='verticale')) toast('Cartes verticales et horizontales mélangées : la planche prend la mise en page de la première');
     toast(`Ajoutée à la planche (${CKQ.length})`,'ok'); const keepNom=CKM.numMode==='auto'; CKD[CKT]={...(CKT==='mb'?{adh1:D.adh1,adh2:D.adh2,acces:D.acces}:{valid:D.valid})}; if(keepNom){ const last=parseInt(String(D.num||'').replace(/^.*?(\d+)$/,'$1'),10); CKD[CKT].num=(CKM.prefixe||'')+String((isNaN(last)?CK_CNT[CKT]:last+1)).padStart(4,'0'); }
     renderCartes(); return; }
   if(g('[data-ckqclear]')){ const o=CKQ; CKQ=[]; renderCartes(); toast('Planche vidée','ok',{annuler:()=>{ CKQ=o; renderCartes(); }}); return; }
-  if(g('[data-ckprint]')){ if(!CKQ.length&&!(CKD[CKT].nom||'').trim()){ toast('Écrivez d’abord le nom sur la carte'); return; } ckPrint(false); return; }
+  if(g('[data-ckprint]')){ if(!(CKD[CKT].nom||'').trim()){ toast('Écrivez d’abord le nom sur la carte'); return; } ckPrint(false); return; }
   if(g('[data-ckpdf]')){ if(!(CKD[CKT].nom||'').trim()){ toast('Écrivez d’abord le nom sur la carte'); return; } ckPrint(true); return; }
   if(g('[data-ckreset]')){ const o=CKM; CKM=CK_DEF(CKT); ckDirty(); renderCartes(); toast('Modèle de départ remis','ok',{annuler:()=>{ CKM=o; ckDirty(); renderCartes(); }}); return; }
 });
@@ -2348,7 +2366,7 @@ document.addEventListener('pointerdown',e=>{ const host=e.target.closest&&e.targ
   const side=host.dataset.side, r=host.querySelector('canvas').getBoundingClientRect(), mx=(e.clientX-r.left)/CK_K, my=(e.clientY-r.top)/CK_K;
   const b=[...(CK_BOX[side]||[])].reverse().find(b=>mx>=b.x-1&&mx<=b.x+b.w+1&&my>=b.y-1&&my<=b.y+b.h+1);
   if(!b){ if(CK_SEL){ CK_SEL=null; renderCartes(); } return; }
-  if(!isAdmin){ const inp=$(`[data-ckd="${b.k==='fonction'||b.k==='tel'||b.k==='mail'||b.k==='num'||b.k==='valid'||b.k==='naiss'||b.k==='acces'?b.k:b.k==='adh'?'adh1':b.k==='photo'?'':'nom'}"]`); if(b.k==='photo'){ $('[data-ckph]')&&$('[data-ckph]').click(); } else if(inp){ inp.focus(); inp.select(); } return; }
+  if(!isAdmin){ e.preventDefault(); const inp=$(`[data-ckd="${b.k==='fonction'||b.k==='tel'||b.k==='mail'||b.k==='num'||b.k==='valid'||b.k==='naiss'||b.k==='acces'?b.k:b.k==='adh'?'adh1':b.k==='photo'?'':'nom'}"]`); if(b.k==='photo'){ $('[data-ckph]')&&$('[data-ckph]').click(); } else if(inp){ inp.focus(); inp.select(); } return; }
   const changed=CK_SEL!==b.k||CK_SIDE_SEL!==side; CK_SEL=b.k; CK_SIDE_SEL=side;
   const E=CKM.els[side]=CKM.els[side]||{}, o=E[b.k]=E[b.k]||{}; CK_DRAG={o,x:e.clientX,y:e.clientY,dx:+o.dx||0,dy:+o.dy||0,moved:false};
   host.setPointerCapture&&host.setPointerCapture(e.pointerId); if(changed) renderCartes(); e.preventDefault(); });
