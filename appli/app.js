@@ -4733,7 +4733,12 @@ function getPdfjs(){
     const lib=window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc='app/lib/pdf.worker.min.js';
     // réglages imposés à chaque ouverture : jamais de code exécuté depuis un PDF
     const open=lib.getDocument.bind(lib);
-    return Object.assign(Object.create(lib),{getDocument:o=>open({...o,isEvalSupported:false,enableScripting:false,wasmUrl:self.LJ_PDFJS_BASE+'pdfjs-wasm/'})});
+    /* Polices standard des PDF (Helvetica, Times… non incluses dans le fichier) : pdf.js prend celles livrées avec Librejo
+       (app/lib/pdfjs-polices/) au lieu de chercher sur l'ordinateur une police du même nom, qui donnait parfois des
+       caractères illisibles (en-tête en gras italique sous Windows). En version fichier (file://), le navigateur
+       interdit de les lire : pdf.js garde alors les polices de l'ordinateur. (03/12/2026) */
+    const fontsOk=/^https?:$/.test(location.protocol), std=fontsOk?{standardFontDataUrl:self.LJ_PDFJS_BASE+'pdfjs-polices/',useSystemFonts:false}:{};
+    return Object.assign(Object.create(lib),{getDocument:o=>open({...o,...std,isEvalSupported:false,enableScripting:false,wasmUrl:self.LJ_PDFJS_BASE+'pdfjs-wasm/'})});
   })();
   return pdfjsReady;
 }
