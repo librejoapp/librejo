@@ -1164,7 +1164,7 @@ function sortDocs(list){
   });
 }
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
-const FORM_EMOJI={__conges:'🏖️',__cartes:'🪪',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
+const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'🪪',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
 const DOCUBUS_VERSION='2026-11-27';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
@@ -1203,6 +1203,7 @@ document.addEventListener('click',e=>{ const g=e.target.closest('[data-goset]');
 function formItems(){ return [{id:'__cartes',titre:'Cartes d’équipe et de membre',description:'Carte professionnelle pour l’équipe ou carte de membre, au format carte bancaire, recto-verso, avec photo : planche A4 de 10 cartes ou une seule.',motscles:['carte','carte professionnelle','carte de membre','badge','adhérent','adhésion','identité','photo','plastifier'],kind:'form'},{id:'__conges',titre:'Demande de congés',description:"Calendrier pour choisir ses dates de congés : congés payés, congés trimestriels de la convention 66, récupération. Compte les jours ouvrés et prépare la demande en PDF.",motscles:['congés','congé','vacances','CP','CT','congés trimestriels','congés payés','absence','récupération','RTT','calendrier','jours ouvrés'],kind:'form'},{id:'__ccas',titre:'Bon d’orientation CCAS',description:"Bon d'orientation vers le CCAS : motif (domiciliation, aide alimentaire ou financière, droits, accompagnement, hébergement), situation, pièces, contact dans la structure.",motscles:['CCAS','orientation','social','domiciliation','aide alimentaire','secours','droits','bon'],kind:'form'},{id:'__el',titre:'En-tête libre',description:"Page blanche à l'en-tête de la structure : titre, destinataire, objet, texte et signature libres, seule la date est fixe.",motscles:['en-tête','papier à en-tête','libre','lettre','courrier','note','attestation'],kind:'form'},{id:'__cp',titre:'Courrier à un partenaire',description:"Courrier type à l'en-tête de la structure pour écrire à un partenaire (structure, service, administration) : destinataire, objet, texte, signature.",motscles:['courrier','lettre','partenaire','structure','administration','en-tête'],kind:'form'},{id:'__urg',titre:'Orientation aux urgences',description:"Courrier d'orientation pour l'équipe des urgences : motif, constantes, antécédents, traitements, allergies, consommations récentes, contact dans la structure.",motscles:['urgences','hôpital','orientation','SAU','courrier','adressage','hospitalisation'],kind:'form'},
   {id:'__cl',titre:'Certificat libre',description:"Certificat « Je soussigné(e), Dr X, certifie que… » : le médecin, la date, et le texte à écrire.",motscles:['certificat','certifie','soussigné','attestation médicale','sport'],kind:'form'},{id:'__att',titre:'Attestation de suivi',description:"Atteste qu'une personne est suivie (obligation de soins, injonction thérapeutique, SPIP, employeur), sans information médicale.",motscles:['attestation','suivi','obligation de soins','injonction','SPIP','juge','justice','présence','rendez-vous'],kind:'form'},
   {id:'__mt',titre:'Courrier au médecin traitant',description:"Courrier médical au médecin traitant : information de suivi, compte rendu, demande d'avis ou fin de suivi.",motscles:['courrier','lettre','médecin traitant','généraliste','confrère','compte rendu','liaison'],kind:'form'},{id:'__cmi',titre:'Certificat médical initial – violences',description:"Certificat pour une personne majeure victime de violences (modèle inspiré de l'Ordre des médecins) : dires, examen, lésions, ITT, photos datées en annexe.",motscles:['certificat','CMI','violences','coups','agression','ITT','constatation','photos','plainte','médecin légiste'],kind:'form'},{id:'__relais',titre:'Demande de relais TSO',description:"Adresser un patient à un autre CSAPA ou à un médecin qui prendra le relais de la prescription : posologie, antécédents, traitements associés.",motscles:['relais','orientation','méthadone','buprénorphine','CSAPA','médecin','prescription','TSO'],categorie:(DATA.categories.find(c=>/orientation/i.test(c.nom))||{}).id||'',kind:'form'},{id:'__deliv',titre:'Délivrance exceptionnelle de TSO',description:"Attestation envoyée au CSAPA de suivi quand un patient est venu chercher son traitement (méthadone, buprénorphine) chez nous.",motscles:['attestation','méthadone','buprénorphine','CSAPA','week-end'],categorie:(DATA.categories.find(c=>/d[ée]livrance/i.test(c.nom))||{}).id||'',kind:'form'}]
+  .concat(Object.entries(PT).map(([id,T])=>({id,titre:T.titre,description:T.desc,motscles:T.motscles,kind:'form'})))
   .filter(x=>!formsOff().includes(x.id)&&(x.id!=='__cartes'||isAdmin)).concat(DATA.formulaires.map(f=>({...f,kind:'form'})))
   .concat(zoneDocs().map(d=>({id:'pdf:'+d.id,titre:d.titre,description:'Votre document habituel, à remplir à l’écran'+(d.description?' · '+d.description:''),motscles:[...(d.motscles||[]),'remplir','formulaire'],kind:'form',groupe:d.zonesGroupe||'mixte',emoji:'🖊️'})))
   .concat(cerfaDocs().map(d=>({id:'cerfa:'+d.id,titre:d.titre,description:(d.cerfa.numero?'Cerfa '+d.cerfa.numero+', ':'Cerfa ')+'pré-rempli avec les infos de la structure'+(d.cerfa.pieces?', avec la liste des pièces':''),motscles:[...(d.motscles||[]),'cerfa',d.cerfa.numero||''],kind:'form',groupe:d.cerfa.rubrique||'social',emoji:'🧾'}))); }
@@ -1307,14 +1308,14 @@ function srchReveal(p,on){ if(query===SR_Q) return; SR_Q=query; const now=Date.n
   p.querySelectorAll('[data-row],.gcard').forEach((r,i)=>{ if(i<14) r.style.setProperty('--i',i); }); void p.offsetWidth; p.classList.add('cascade');
   SR_T=setTimeout(()=>p.classList.remove('cascade'),1100); }
 /* Actions de l'administration (barre des documents, tableau de bord admin) */
-function admAct(k){ const m={cartes:()=>openForm('__cartes'),hasprep:()=>hasPrep(),dashboard:()=>dashboard(),backup:()=>backup(),journal:()=>journal(),archives:()=>archives(),txsetup:()=>txSetup(),dico:()=>dicoEdit(),compare:()=>comparer(),inventaire:()=>inventaire(),wizard:()=>wizOpen(),checks:()=>openChecks(),adddocs:()=>addDocs(),addlink:()=>editLink(null),addcat:addCat,emojicat:emojiCat,rescan:rescan,renamecat:renameCat,delcat:delCat,addsous:addSous,delsous:delSous,thumbs:makeAllThumbs,rethumbs:()=>askConfirm('Refaire toutes les miniatures ?','Librejo relit chaque document du dossier pour refaire sa miniature. Cela peut prendre une minute.','Refaire',()=>makeAllThumbs(false,true))}; if(k==='admhome'){ asub='tdb'; fdraft=null; setTab('admin'); window.scrollTo({top:0}); return; } m[k]&&m[k](); }
+function admAct(k){ const m={cartes:()=>openForm('__cartes'),accueil:()=>{ formView=null; setTab('forms'); setTimeout(()=>{ const h=[...document.querySelectorAll('#p-forms .fs-h')].find(x=>/accueil et l/.test(x.textContent)); h&&h.scrollIntoView({behavior:smooth(),block:'start'}); },80); },hasprep:()=>hasPrep(),dashboard:()=>dashboard(),backup:()=>backup(),journal:()=>journal(),archives:()=>archives(),txsetup:()=>txSetup(),dico:()=>dicoEdit(),compare:()=>comparer(),inventaire:()=>inventaire(),wizard:()=>wizOpen(),checks:()=>openChecks(),adddocs:()=>addDocs(),addlink:()=>editLink(null),addcat:addCat,emojicat:emojiCat,rescan:rescan,renamecat:renameCat,delcat:delCat,addsous:addSous,delsous:delSous,thumbs:makeAllThumbs,rethumbs:()=>askConfirm('Refaire toutes les miniatures ?','Librejo relit chaque document du dossier pour refaire sa miniature. Cela peut prendre une minute.','Refaire',()=>makeAllThumbs(false,true))}; if(k==='admhome'){ asub='tdb'; fdraft=null; setTab('admin'); window.scrollTo({top:0}); return; } m[k]&&m[k](); }
 /* Menu « Outils » de l'administration : trois groupes, une icône par ligne, une description courte sur une ligne */
 function abMenu(home){
   const SKIP=home?['hasprep','backup','inventaire']:[];
   const it=(a,ic,t,d)=>SKIP.includes(a)?'':home?`<button data-a="${a}" title="${d}"><span class="abi" aria-hidden="true">${ic}</span><span class="abt"><b>${t}</b></span></button>`:`<button data-a="${a}"><span class="abi" aria-hidden="true">${ic}</span><span class="abt"><b>${t}</b><small>${d}</small></span></button>`;
   const th=DATA.documents.some(needThumb)?it('thumbs','🖼️','Créer les miniatures','Pour les documents sans image'):it('rethumbs','🖼️','Refaire les miniatures','Si les images ne correspondent plus');
   return `<div class="ab-grp"><h4>Qualité et suivi</h4>${it('hasprep','🏅','Évaluation HAS','Relier documents et critères')}${it('dashboard','📈','Statistiques d’utilisation','Les plus utilisés, par mois')}${it('inventaire','📋','Exporter l’inventaire','Liste complète, tableur ou PDF')}${it('compare','🔀','Comparer deux documents','Deux versions, laquelle garder')}</div>
-    <div class="ab-grp"><h4>Créer</h4>${it('cartes','🪪','Générateur de cartes','Cartes d’équipe et de membre')}</div>
+    <div class="ab-grp"><h4>Créer</h4>${it('cartes','🪪','Générateur de cartes','Cartes d’équipe et de membre')}${it('accueil','📌','Pour l’accueil et l’affichage','Numéros utiles, tickets, affichettes, feuilles, CVS, menu')}</div>
     <div class="ab-grp"><h4>Historique et sécurité</h4>${it('backup','💾','Sauvegarde','Télécharger ou restaurer')}${it('journal','📜','Journal des modifications','Qui a fait quoi, et quand')}${it('archives','🗄️','Archives','Anciennes versions, restaurer')}</div>
     <div class="ab-grp"><h4>Entretien</h4>${it('rescan','🔄','Actualiser depuis le dossier','Fichiers ajoutés à la main')}${th}${it('txsetup','🔎','Recherche dans le texte','Chercher dans le contenu')}${it('dico','📖','Dictionnaire du correcteur','Jargon, noms de dispositifs')}${it('checks','🩺','Vérifications du poste','Tester, copier pour l’informatique')}${it('wizard','🧭','Assistant de démarrage','Structure, équipe, catégories')}</div>`; }
 /* Menu latéral : catégories */
@@ -2544,6 +2545,7 @@ function renderForms(){
   const p=$('#p-forms');
   if(formView==='__cartes'&&(!isAdmin||!CKP_KEY)){ formView=null; if(location.hash.startsWith('#formulaires/')) history.replaceState(null,'','#formulaires'); }   // cartes : réservé à l'admin (03/12/2026)
   if(formView==='__cartes') return renderCartes();
+  if(PT[formView]) return renderPT();
   if(formView&&formView!=='__deliv'){ return renderFill(); }
   p.innerHTML=`<div class="stickhead"><h2 class="sec">Formulaires</h2>${!isAdmin&&prCan()?`<button type="button" class="secondary pr-btn" data-propose="form">${ICON.plus}Proposer un formulaire</button>`:''}</div>
     <p class="hint">Remplissez, Librejo crée le PDF à l'en-tête de la structure, puis prépare le mail.</p>
@@ -2560,6 +2562,7 @@ $('#p-forms').addEventListener('click',e=>{
   if(e.target.closest('[data-czcheck]')&&!formView) cerfaCheck();
 });
 function openForm(id){
+  if(PT[id]){ formView=id; setTab('forms'); formHash(id); window.scrollTo({top:0}); return; }   // outils pour l'accueil et l'affichage
   if(id==='__conges'){ formView='__conges'; setTab('forms'); formHash(id); window.scrollTo({top:0}); return; }
   if(id==='__cartes'&&!isAdmin){ toast('Les cartes sont réservées à l’admin','',{action:{label:'Mot de passe admin',fn:()=>$('#adminbtn').click()}}); return; }
   if(id==='__cartes'&&!CKP_KEY){ ckpUnlock(()=>openForm('__cartes')); return; }
@@ -9841,7 +9844,314 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-eqsign]')
    19. FORMULAIRES RANGÉS EN TROIS RUBRIQUES : médical, social, mixte.
    Les formulaires créés par l'admin choisissent leur rubrique dans l'éditeur.
    ====================================================================== */
-const FORM_GROUPS=[['mixte','Médico-social','🧩'],['med','Médical','🩺'],['social','Social','🤝'],['admin','Administration et vie d’équipe','🗂️']];
+const FORM_GROUPS=[['mixte','Médico-social','🧩'],['med','Médical','🩺'],['social','Social','🤝'],['accueil','Pour l’accueil et l’affichage','📌'],['admin','Administration et vie d’équipe','🗂️']];
+/* ======================================================================
+   21. POUR L'ACCUEIL ET L'AFFICHAGE (03/12/2026)
+   Six outils d'impression ouverts à toute l'équipe : affiche des numéros utiles, tickets numérotés, affichettes,
+   feuilles à remplir à la main, conseil de la vie sociale, menu de la semaine.
+   Rien sur les personnes accompagnées : les feuilles s'impriment vierges, les tickets ne portent aucun nom.
+   Les réglages (dernières affichettes, colonnes, menu, numéro des tickets) sont partagés : app/impressions.json.
+   ====================================================================== */
+const PT_FILE='app/impressions.json';
+let PTS=null, PT_FILE_T=0;
+async function ptLoad(){ if(PTS) return PTS; try{ const j=JSON.parse(await (await readRel(PT_FILE)).text()); PTS=j&&typeof j==='object'?j:{}; }catch(e){ PTS={}; } return PTS; }
+function ptSave(){ clearTimeout(PT_FILE_T); PT_FILE_T=setTimeout(()=>{ writeRel(PT_FILE,new Blob([JSON.stringify(PTS)],{type:'application/json'})).catch(e=>console.warn('impressions',e)); },900); }
+const PT_GET=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
+function PT_SET(o,p,v){ const k=p.split('.'); let a=o; k.slice(0,-1).forEach(x=>{ if(!a[x]||typeof a[x]!=='object') a[x]={}; a=a[x]; }); a[k[k.length-1]]=v; }
+const ptLines=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const ptPill=(key,v,lab,cur)=>`<button type="button" class="pill${String(cur)===String(v)?' on':''}" data-ptset="${key}" data-v="${esc(v)}" aria-pressed="${String(cur)===String(v)}">${lab}</button>`;
+const ptChk=(key,lab,on,extra)=>`<label class="pt-chk"><input type="checkbox" data-pt="${key}"${on?' checked':''}>${lab}${extra||''}</label>`;
+const ptIn=(key,lab,val,ph,type)=>`<label class="field"><span>${lab}</span><input class="in" data-pt="${key}" value="${esc(val||'')}"${ph?` placeholder="${esc(ph)}"`:''}${type?` type="${type}"`:''}></label>`;
+const ptTa=(key,lab,val,ph,rows)=>`<label class="field"><span>${lab}</span><textarea class="in" rows="${rows||3}" data-pt="${key}"${ph?` placeholder="${esc(ph)}"`:''}>${esc(val||'')}</textarea></label>`;
+const ptLong=iso=>{ if(!iso) return ''; const d=new Date(iso+'T12:00'); if(isNaN(d)) return iso; const s=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); return s.charAt(0).toUpperCase()+s.slice(1); };
+
+/* --- dessin commun --- */
+function ptDoc(fmt,land){ const {jsPDF}=window.jspdf; return new jsPDF({unit:'mm',format:({A3:'a3',A5:'a5'})[fmt]||'a4',orientation:land?'landscape':'portrait'}); }
+const ptW=doc=>doc.internal.pageSize.getWidth(), ptH=doc=>doc.internal.pageSize.getHeight();
+/* bandeau du haut : logo, nom de la structure, et une date à droite */
+function ptBand(doc,right){ const W=ptW(doc), C=pdfRGB('--navy'); let x=14;
+  if(window.DOCUBUS_LOGO_ASSO&&MISE().logo!=='aucun'){ try{ doc.addImage(window.DOCUBUS_LOGO_ASSO,'JPEG',14,9,13,12.2); x=30; }catch(e){} }
+  doc.setFont(PF(),'bold'); doc.setFontSize(10); doc.setTextColor(...C); doc.text(String(structure.nom||''),x,15.5);
+  if(right){ doc.setFont(PF(),'normal'); doc.setFontSize(8.5); doc.setTextColor(93,103,121); doc.text(right,W-14,15.5,{align:'right'}); }
+  doc.setDrawColor(...pdfRGB('--accent')); doc.setLineWidth(.8); doc.line(14,24,W-14,24); return 34; }
+function ptFoot(doc,txt){ const W=ptW(doc), H=ptH(doc); doc.setFont(PF(),'normal'); doc.setFontSize(7.5); doc.setTextColor(120,128,140); doc.text(txt||'',W/2,H-7,{align:'center'}); }
+function ptFile(doc,name){ return new File([doc.output('blob')],name,{type:'application/pdf'}); }
+/* tableau à remplir à la main */
+function ptTable(doc,x,y,cols,rows,rh,o={}){ const W=cols.reduce((a,c)=>a+c.w,0), N=pdfRGB('--navy');
+  doc.setFillColor(...(o.head||[234,240,238])); doc.rect(x,y,W,8,'F'); doc.setFont(PF(),'bold'); doc.setFontSize(o.fs||8.5); doc.setTextColor(...N);
+  let cx=x; cols.forEach(c=>{ doc.text(doc.splitTextToSize(c.t,c.w-3)[0]||'',cx+1.6,y+5.4); cx+=c.w; });
+  doc.setDrawColor(170,180,178); doc.setLineWidth(.25);
+  for(let r=0;r<=rows;r++){ const yy=y+8+r*rh; doc.line(x,yy,x+W,yy); }
+  doc.rect(x,y,W,8+rows*rh); cx=x; cols.slice(0,-1).forEach(c=>{ cx+=c.w; doc.line(cx,y,cx,y+8+rows*rh); });
+  if(o.num){ doc.setFont(PF(),'normal'); doc.setFontSize(7.5); doc.setTextColor(140,148,150); for(let r=0;r<rows;r++) doc.text(String(r+1),x+cols[0].w/2,y+8+r*rh+rh/2+1.2,{align:'center'}); }
+  return y+8+rows*rh; }
+
+/* --- 1. Affiche des numéros utiles --- */
+const PT_NAT={
+  urg:['Urgences',[['SAMU','15'],['Police secours','17'],['Pompiers','18'],['Numéro d’urgence européen','112'],['Urgence par SMS (sourds, malentendants)','114']]],
+  soc:['Social',[['Hébergement d’urgence (Samu social)','115'],['Enfance en danger','119'],['Violences femmes info','3919'],['Aide aux victimes (France Victimes)','116 006']]],
+  add:['Addictions',[['Drogues info service','0 800 23 13 13'],['Alcool info service','0 980 980 930'],['Écoute cannabis','0 980 980 940'],['Tabac info service','39 89'],['Joueurs info service','09 74 75 13 13']]],
+  sm:['Santé mentale',[['Prévention du suicide','3114'],['SOS Amitié','09 72 39 40 50']]]};
+const PT_SECCOL=[[181,48,42],[46,125,79],[122,79,160],[192,118,28],[23,79,76]];
+const ptPartners=()=>(ANNU.partenaires||[]).filter(p=>String(p.tel||'').trim()&&String(p.nom||'').trim());
+
+/* --- liste des outils --- */
+const PT={
+ __pt_num:{titre:'Affiche des numéros utiles',emoji:'☎️',groupe:'accueil',
+  desc:'Affiche A4 ou A3 : numéros d’urgence et nationaux, et les partenaires choisis dans l’annuaire.',
+  intro:'Les partenaires viennent de l’annuaire : si un numéro y change, la prochaine affiche est à jour.',
+  motscles:['affiche','numéros','téléphone','urgence','115','119','3919','annuaire','affichage'],
+  def:()=>({titre:'Numéros utiles',nat:{urg:true,soc:true,add:false,sm:false},part:[],autres:'',format:'A4',gros:false}),
+  controls(S){ const P=ptPartners();
+    return `${ptIn('titre','Titre de l’affiche',S.titre)}
+     <fieldset class="pt-fs"><legend>Numéros nationaux</legend>${Object.entries(PT_NAT).map(([k,[n,l]])=>ptChk('nat.'+k,`${n} <small>(${l.map(x=>x[1]).join(', ')})</small>`,S.nat[k])).join('')}</fieldset>
+     <fieldset class="pt-fs"><legend>Partenaires de l’annuaire</legend>${P.length?`<div class="pt-scroll">${P.map(p=>`<label class="pt-chk"><input type="checkbox" data-ptpart="${esc(p.id||p.nom)}"${S.part.includes(p.id||p.nom)?' checked':''}>${esc(p.nom)} <small>${esc(p.tel)}</small></label>`).join('')}</div>`:'<p class="hint">Aucune fiche avec un numéro de téléphone dans l’annuaire.</p>'}</fieldset>
+     ${ptTa('autres','Autres numéros (un par ligne : nom, puis numéro)',S.autres,'Pharmacie de garde : 32 37',3)}
+     <div class="pt-row"><span class="pt-lab">Format</span>${ptPill('format','A4','A4',S.format)}${ptPill('format','A3','A3',S.format)}</div>
+     ${ptChk('gros','Gros caractères',S.gros)}`; },
+  name:S=>`Numeros-utiles_${today()}.pdf`,
+  pdf(S){ const doc=ptDoc(S.format), W=ptW(doc), H=ptH(doc), z=S.format==='A3'?1.41:1, g=S.gros?1.18:1;
+    let y=ptBand(doc,'À jour le '+frDate(today()))*z;
+    doc.setFont(PF(),'bold'); doc.setFontSize(26*z*g); doc.setTextColor(...pdfRGB('--navy')); doc.text(S.titre||'Numéros utiles',W/2,y+4*z,{align:'center'}); y+=16*z;
+    const secs=[]; Object.entries(PT_NAT).forEach(([k,[n,l]])=>{ if(S.nat[k]) secs.push([n,l]); });
+    const P=ptPartners().filter(p=>S.part.includes(p.id||p.nom)).map(p=>[p.nom,p.tel]); if(P.length) secs.push(['Nos partenaires',P]);
+    const O=ptLines(S.autres).map(l=>{ const m=l.match(/^(.*?)[\s:–-]+([+0-9][0-9 .]{1,20})$/); return m?[m[1].trim(),m[2].trim()]:[l,'']; }); if(O.length) secs.push(['Autres numéros',O]);
+    const rows=secs.reduce((a,s)=>a+s[1].length+1.6,0), avail=H-y-16*z, rh=Math.min(11*z*g,avail/Math.max(rows,1)), fs=Math.min(14*z*g,rh*2.1);
+    const L=18*z, R=W-18*z;
+    secs.forEach(([n,l],i)=>{ const col=n==='Nos partenaires'?PT_SECCOL[4]:PT_SECCOL[i%4];
+      doc.setFillColor(...col); doc.roundedRect(L,y,R-L,rh*.95,1.5,1.5,'F'); doc.setFont(PF(),'bold'); doc.setFontSize(fs*.8); doc.setTextColor(255,255,255); doc.text(n.toUpperCase(),L+3*z,y+rh*.64); y+=rh*1.25;
+      l.forEach(([a,b])=>{ doc.setFont(PF(),'normal'); doc.setFontSize(fs); doc.setTextColor(30,40,45); const lab=doc.splitTextToSize(a,(R-L)*.62)[0]; doc.text(lab,L+2*z,y+rh*.55);
+        doc.setFont(PF(),'bold'); doc.setFontSize(fs*1.15); doc.setTextColor(...col); doc.text(b,R-2*z,y+rh*.58,{align:'right'});
+        const bw=doc.getTextWidth(b); doc.setFont(PF(),'normal'); doc.setFontSize(fs); const lw=doc.getTextWidth(lab);
+        if(R-2*z-bw-2>L+2*z+lw+2){ doc.setDrawColor(205,210,212); doc.setLineWidth(.2); doc.setLineDashPattern([.6,.9],0); doc.line(L+2*z+lw+2,y+rh*.55,R-2*z-bw-2,y+rh*.55); doc.setLineDashPattern([],0); }
+        y+=rh; }); y+=rh*.35; });
+    if(!secs.length){ doc.setFont(PF(),'normal'); doc.setFontSize(12); doc.setTextColor(120,128,140); doc.text('Cochez des numéros à gauche.',W/2,H/2,{align:'center'}); }
+    ptFoot(doc,'En cas de danger immédiat : 15, 17, 18 ou 112. Appels gratuits.');
+    return ptFile(doc,this.name(S)); }},
+
+ __pt_tk:{titre:'Tickets numérotés',emoji:'🎟️',groupe:'accueil',
+  desc:'Planche de tickets à découper : douche, laverie, colis, permanence… Sans aucun nom.',
+  intro:'Les tickets ne portent aucun nom. Librejo retient où la dernière planche s’est arrêtée, pour chaque usage.',
+  motscles:['ticket','numéro','douche','laverie','colis','file d’attente','passage','accueil de jour','épicerie'],
+  def:()=>({pour:'Douche',n:20,debut:1,date:true,suite:false,couleur:'vert'}),
+  controls(S){ const last=(PTS.tickets||{})[norm(S.pour)];
+    return `${ptIn('pour','Pour',S.pour,'Douche')}
+     <div class="pt-row">${['Douche','Laverie','Colis','Permanence','Café','Consigne'].map(v=>ptPill('pour',v,v,S.pour)).join('')}</div>
+     <div class="pt-row"><span class="pt-lab">Tickets par planche</span>${[8,12,20,40].map(v=>ptPill('n',v,v,S.n)).join('')}</div>
+     ${ptChk('suite',`Reprendre où la dernière planche s’est arrêtée${last?` <small>(n° ${last.n}, le ${frDate(last.d)})</small>`:''}`,S.suite)}
+     ${S.suite?'':ptIn('debut','Premier numéro',S.debut,'1','number')}
+     ${ptChk('date','Date du jour sur chaque ticket',S.date)}
+     <div class="pt-row"><span class="pt-lab">Couleur</span>${[['vert','vert'],['bleu','bleu'],['orange','orange'],['violet','violet']].map(([v,l])=>ptPill('couleur',v,l,S.couleur)).join('')}</div>`; },
+  start(S){ const last=(PTS.tickets||{})[norm(S.pour)]; return S.suite&&last?last.n+1:Math.max(1,Math.round(+S.debut||1)); },
+  note(S){ const a=this.start(S); return `Cette planche : n° ${a} à ${a+(+S.n)-1}.`; },
+  name:S=>`Tickets-${fileSafe(S.pour||'tickets')}_${today()}.pdf`,
+  after(S){ const a=this.start(S); PTS.tickets={...(PTS.tickets||{}),[norm(S.pour)]:{n:a+(+S.n)-1,d:today()}}; ptSave(); },
+  pdf(S){ const doc=ptDoc('A4'), W=ptW(doc), H=ptH(doc), n=+S.n||20, [c,r]=({8:[2,4],12:[3,4],20:[4,5],40:[5,8]})[n]||[4,5];
+    const col=({vert:[46,125,79],bleu:[35,90,160],orange:[200,110,20],violet:[122,79,160]})[S.couleur]||[46,125,79];
+    const M=10, cw=(W-2*M)/c, ch=(H-2*M)/r, a=this.start(S), d=frDate(today()).slice(0,5);
+    doc.setLineDashPattern([1.5,1.5],0); doc.setDrawColor(160,160,160); doc.setLineWidth(.2);
+    for(let i=0;i<=c;i++) doc.line(M+i*cw,M,M+i*cw,H-M); for(let j=0;j<=r;j++) doc.line(M,M+j*ch,W-M,M+j*ch); doc.setLineDashPattern([],0);
+    for(let k=0;k<n;k++){ const x=M+(k%c)*cw, y=M+Math.floor(k/c)*ch, cx=x+cw/2, s=Math.min(cw,ch);
+      doc.setFillColor(...col); doc.rect(x+2,y+2,cw-4,s*.17,'F');
+      doc.setFont(PF(),'bold'); doc.setFontSize(Math.max(7,s*.28)); doc.setTextColor(255,255,255); doc.text(String(S.pour||'').toUpperCase().slice(0,18),cx,y+2+s*.12,{align:'center'});
+      doc.setTextColor(...col); doc.setFontSize(s*1.25); doc.text(String(a+k),cx,y+ch*.62,{align:'center'});
+      doc.setFont(PF(),'normal'); doc.setFontSize(Math.max(6,s*.22)); doc.setTextColor(90,100,110);
+      let ft=[S.date?d:'',String(structure.nom||'')].filter(Boolean).join(' · '); if(doc.getTextWidth(ft)>cw-4) ft=S.date?d:''; while(ft&&doc.getTextWidth(ft)>cw-4) ft=ft.slice(0,-1);
+      doc.text(ft,cx,y+ch-3.2,{align:'center'}); }
+    return ptFile(doc,this.name(S)); }},
+
+ __pt_af:{titre:'Affichettes',emoji:'📌',groupe:'accueil',
+  desc:'Fermeture exceptionnelle, horaires, changement, information, consigne : A4 ou A5, prête à afficher.',
+  intro:'Les dernières affichettes sont gardées : un clic pour les reprendre et les réimprimer.',
+  motscles:['affiche','affichette','fermeture','horaires','information','consigne','vacances','férié','affichage'],
+  def:()=>({modele:'fermeture',titre:'Fermeture exceptionnelle',quand:'',texte:'',urgence:true,format:'A5'}),
+  models:{fermeture:['Fermeture','Fermeture exceptionnelle',[181,48,42]],horaires:['Horaires','Nos horaires',[23,79,76]],changement:['Changement','Changement de permanence',[192,118,28]],information:['Information','Information',[35,90,160]],consigne:['Consigne','Consigne',[150,100,10]]},
+  controls(S){ const R=PTS.affichettes||[];
+    return `<div class="pt-row"><span class="pt-lab">Modèle</span>${Object.entries(this.models).map(([k,[l]])=>ptPill('modele',k,l,S.modele)).join('')}</div>
+     ${ptIn('titre','Titre',S.titre)}${ptIn('quand',S.modele==='horaires'?'À partir de (facultatif)':'Quand',S.quand,S.modele==='fermeture'?'Vendredi 25 décembre':'')}
+     ${ptTa('texte',S.modele==='horaires'?'Horaires (une ligne par jour)':'Texte',S.texte,S.modele==='horaires'?'Lundi : 9 h – 17 h\nMardi : 9 h – 12 h':'L’accueil rouvre lundi 28 à 9 h.',S.modele==='horaires'?6:3)}
+     ${ptChk('urgence','Ajouter « En cas d’urgence : 115 »',S.urgence)}
+     <div class="pt-row"><span class="pt-lab">Format</span>${ptPill('format','A5','A5 paysage',S.format)}${ptPill('format','A4','A4 portrait',S.format)}</div>
+     ${R.length?`<fieldset class="pt-fs"><legend>Dernières affichettes</legend><div class="pt-recent">${R.map((a,i)=>`<button type="button" class="secondary sm" data-ptrecent="${i}">${esc(a.titre||'Sans titre')}${a.quand?` <small>${esc(a.quand)}</small>`:''}</button>`).join('')}</div></fieldset>`:''}`; },
+  setModel(S,k){ const m=this.models[k]; if(!m) return; if(!S.titre||Object.values(this.models).some(x=>x[1]===S.titre)) S.titre=m[1]; },
+  name:S=>`Affichette-${fileSafe(S.titre||'affichette')}_${today()}.pdf`,
+  after(S){ const a={modele:S.modele,titre:S.titre,quand:S.quand,texte:S.texte,urgence:S.urgence,format:S.format};
+    PTS.affichettes=[a,...(PTS.affichettes||[]).filter(x=>!(x.titre===a.titre&&x.quand===a.quand&&x.texte===a.texte))].slice(0,8); ptSave(); },
+  pdf(S){ const land=S.format==='A5', doc=ptDoc(S.format,land), W=ptW(doc), H=ptH(doc), col=(this.models[S.modele]||this.models.information)[2], k=land?1:1.3;
+    doc.setFillColor(255,250,240); doc.rect(0,0,W,H,'F'); doc.setFillColor(...col); doc.rect(0,0,W,9*k,'F');
+    let y=26*k; doc.setFont(PF(),'bold'); doc.setFontSize(30*k); doc.setTextColor(...col);
+    doc.splitTextToSize(S.titre||'',W-30).forEach(l=>{ doc.text(l,W/2,y,{align:'center'}); y+=12*k; });
+    if(S.quand){ y+=2; doc.setFontSize(20*k); doc.setTextColor(...pdfRGB('--navy')); doc.splitTextToSize(S.quand,W-30).forEach(l=>{ doc.text(l,W/2,y,{align:'center'}); y+=9*k; }); }
+    const tx=ptLines(S.texte); if(tx.length){ y+=4*k; doc.setFont(PF(),'normal'); doc.setFontSize((S.modele==='horaires'?15:14)*k); doc.setTextColor(30,40,45);
+      tx.forEach(t=>doc.splitTextToSize(t,W-36).forEach(l=>{ doc.text(l,W/2,y,{align:'center'}); y+=7*k; })); }
+    if(S.urgence){ y+=5*k; doc.setFont(PF(),'bold'); doc.setFontSize(14*k); doc.setTextColor(...col); doc.text('En cas d’urgence : 115',W/2,y,{align:'center'}); }
+    doc.setFont(PF(),'normal'); doc.setFontSize(8.5); doc.setTextColor(110,118,128); doc.text(String(structure.nom||''),14,H-8); doc.text('Affiché le '+frDate(today()),W-14,H-8,{align:'right'});
+    return ptFile(doc,this.name(S)); }},
+
+ __pt_fe:{titre:'Feuilles à remplir à la main',emoji:'📝',groupe:'accueil',
+  desc:'Émargement d’atelier, registre des visites, feuille de présence : papier vierge à l’en-tête de la structure.',
+  intro:'Papier vierge : rien n’est rempli dans Librejo. Les colonnes choisies sont retenues pour la fois suivante.',
+  motscles:['émargement','feuille de présence','registre','visites','atelier','signature','tableau','liste'],
+  types:{emargement:['Émargement d’atelier',['Prénom ou initiales','Heure d’arrivée','Heure de départ','Signature']],
+   visites:['Registre des visites',['Date','Heure','Nom du visiteur ou de la visiteuse','Personne visitée','Motif','Signature']],
+   presence:['Feuille de présence',['Prénom ou initiales','Lundi','Mardi','Mercredi','Jeudi','Vendredi']],
+   libre:['Libre',['Colonne 1','Colonne 2','Colonne 3']]},
+  def:()=>({type:'emargement',titre:'Atelier',cols:{},extra:'',lignes:20,anime:true}),
+  colsOf(S){ const base=this.types[S.type]||this.types.emargement, off=(S.cols[S.type]||{});
+    const l=base[1].filter(c=>off[c]!==false); ptLines(String(S.extra||'').replace(/[,;]/g,'\n')).forEach(c=>l.push(c)); return l; },
+  controls(S){ const T=this.types[S.type]||this.types.emargement, off=S.cols[S.type]||{};
+    return `<div class="pt-row"><span class="pt-lab">Type</span>${Object.entries(this.types).map(([k,[l]])=>ptPill('type',k,l,S.type)).join('')}</div>
+     ${ptIn('titre','Titre',S.titre,'Atelier cuisine')}
+     <fieldset class="pt-fs"><legend>Colonnes</legend>${T[1].map(c=>ptChk(`cols.${S.type}.${c}`,esc(c),off[c]!==false)).join('')}
+     ${ptIn('extra','Colonnes en plus (séparées par une virgule)',S.extra,'Téléphone, Remarque')}</fieldset>
+     ${ptIn('lignes','Nombre de lignes',S.lignes,'20','number')}
+     ${S.type==='emargement'?ptChk('anime','Ligne « Animé par »',S.anime):''}`; },
+  name:S=>`Feuille-${fileSafe(S.titre||'feuille')}_${today()}.pdf`,
+  pdf(S){ const cols=this.colsOf(S), land=cols.length>5, doc=ptDoc('A4',land), W=ptW(doc), H=ptH(doc), N=pdfRGB('--navy');
+    const T=this.types[S.type]||this.types.emargement; let y=ptBand(doc,'Date : ____ / ____ / ________');
+    doc.setFont(PF(),'bold'); doc.setFontSize(15); doc.setTextColor(...N); doc.text(S.titre||T[0],14,y); y+=6; if(S.titre&&S.type!=='libre'&&S.titre!==T[0]){ doc.setFont(PF(),'normal'); doc.setFontSize(10); doc.setTextColor(93,103,121); doc.text(T[0],14,y); y+=5; }
+    if(S.type==='emargement'&&S.anime){ doc.setFont(PF(),'normal'); doc.setFontSize(9.5); doc.setTextColor(80,90,100); doc.text('Animé par : ______________________________',14,y+2); y+=7; }
+    y+=2; const nw=8, rest=W-28-nw, wide=c=>/signature|nom|motif|personne|remarque/i.test(c)?1.5:/heure|date|lundi|mardi|mercredi|jeudi|vendredi/i.test(c)?.8:1.15;
+    const tot=cols.reduce((a,c)=>a+wide(c),0), C=[{t:'N°',w:nw},...cols.map(c=>({t:c,w:rest*wide(c)/tot}))];
+    const n=Math.max(1,Math.min(60,Math.round(+S.lignes||20))), per=Math.max(1,Math.floor((H-y-22)/9)), rh=Math.min(10,(H-y-22)/Math.min(n,per));
+    let done=0; while(done<n){ const k=Math.min(per,n-done); ptTable(doc,14,y,C,k,rh,{num:false});
+      doc.setFont(PF(),'normal'); doc.setFontSize(7.5); doc.setTextColor(140,148,150); for(let r=0;r<k;r++) doc.text(String(done+r+1),14+nw/2,y+8+r*rh+rh/2+1.2,{align:'center'});
+      done+=k; if(done<n){ doc.addPage(); y=ptBand(doc,'Date : ____ / ____ / ________'); } }
+    ptFoot(doc,'Ces informations restent sur papier, dans la structure.');
+    return ptFile(doc,this.name(S)); }},
+
+ __pt_cvs:{titre:'Conseil de la vie sociale',emoji:'🗳️',groupe:'accueil',
+  desc:'Kit du CVS : convocation, ordre du jour à afficher, compte rendu, appel à candidatures, résultats de l’élection.',
+  intro:'Les points saisis une fois remplissent les cinq documents. Aucun nom de personne accompagnée n’est enregistré : les noms s’écrivent à la main.',
+  motscles:['CVS','conseil de la vie sociale','convocation','ordre du jour','compte rendu','élection','candidature','résidents','usagers'],
+  docs:{convocation:'✉️ Convocation',odj:'📋 Ordre du jour (affiche)',cr:'🖊️ Compte rendu',cand:'🗳️ Appel à candidatures',res:'🏆 Résultats de l’élection'},
+  def:()=>({doc:'convocation',date:'',heure:'14 h',lieu:'',points:'Menus\nTravaux\nFêtes de fin d’année',limite:'',election:''}),
+  controls(S){ return `<div class="pt-docs">${Object.entries(this.docs).map(([k,l])=>`<button type="button" class="pt-doc${S.doc===k?' on':''}" data-ptset="doc" data-v="${k}" aria-pressed="${S.doc===k}">${l}</button>`).join('')}</div>
+     ${S.doc==='cand'||S.doc==='res'?`${ptIn('election','Date de l’élection',S.election,'','date')}${S.doc==='cand'?ptIn('limite','Candidatures jusqu’au',S.limite,'','date'):''}`:
+      `${ptIn('date','Date de la séance',S.date,'','date')}${ptIn('heure','Heure',S.heure,'14 h')}${ptIn('lieu','Lieu',S.lieu,'Salle commune')}
+       ${ptTa('points','Points à l’ordre du jour (un par ligne)',S.points,'',4)}`}
+     <button type="button" class="secondary" data-ptall>Préparer les 5 documents en un PDF</button>`; },
+  name:S=>`CVS-${S.doc}_${today()}.pdf`,
+  pts(S){ return ['Approbation du compte rendu de la dernière séance',...ptLines(S.points),'Questions diverses']; },
+  page(doc,S,k){ const W=ptW(doc), H=ptH(doc), N=pdfRGB('--navy'), A=pdfRGB('--accent'), INK=[30,40,45];
+    const quand=S.date?[ptLong(S.date).replace(/^./,c=>k==='odj'?c:c.toLowerCase()),S.heure?'à '+S.heure:''].filter(Boolean).join(' '):'(date à préciser)';
+    let y=ptBand(doc,'Conseil de la vie sociale');
+    const h1=(t,fs)=>{ doc.setFont(PF(),'bold'); doc.setFontSize(fs||17); doc.setTextColor(...N); doc.splitTextToSize(t,W-28).forEach(l=>{ doc.text(l,14,y); y+=fs?fs*.45:8; }); y+=3; };
+    const p=(t,o={})=>{ doc.setFont(PF(),o.b?'bold':'normal'); doc.setFontSize(o.fs||11); doc.setTextColor(...INK); doc.splitTextToSize(t,W-28-(o.i||0)).forEach(l=>{ doc.text(l,14+(o.i||0),y); y+=(o.fs||11)*.48; }); y+=o.after??2.5; };
+    const lines=(n,gap)=>{ doc.setDrawColor(190,196,198); doc.setLineWidth(.2); for(let i=0;i<n;i++){ y+=gap||7; doc.line(14,y,W-14,y); } y+=4; };
+    if(k==='convocation'){ h1('Convocation au conseil de la vie sociale');
+      p('Madame, Monsieur,'); p(`Vous êtes invité·e à la prochaine séance du conseil de la vie sociale, le ${quand}${S.lieu?', '+S.lieu:''}.`);
+      p('Ordre du jour',{b:true,after:1}); this.pts(S).forEach((t,i)=>p(`${i+1}. ${t}`,{i:4,after:.6})); y+=3;
+      p('Les documents utiles sont joints à cette convocation. Si vous ne pouvez pas venir, merci de prévenir la personne qui vous remplace.');
+      y+=8; p('Le ou la président·e du conseil'); doc.setDrawColor(150,150,150); doc.line(14,y+12,80,y+12); }
+    if(k==='odj'){ y+=6; doc.setFont(PF(),'bold'); doc.setFontSize(28); doc.setTextColor(...N); doc.text('Conseil de la vie sociale',W/2,y,{align:'center'}); y+=12;
+      doc.setFontSize(18); doc.setTextColor(...A); doc.text(quand,W/2,y,{align:'center'}); y+=9; if(S.lieu){ doc.setFontSize(15); doc.setTextColor(...INK); doc.text(S.lieu,W/2,y,{align:'center'}); y+=8; }
+      y+=8; doc.setFont(PF(),'bold'); doc.setFontSize(16); doc.setTextColor(...N); doc.text('Ordre du jour',30,y); y+=10;
+      this.pts(S).forEach((t,i)=>{ doc.setFillColor(...A); doc.circle(34,y-1.8,3.6,'F'); doc.setFontSize(10); doc.setTextColor(255,255,255); doc.text(String(i+1),34,y-.5,{align:'center'});
+        doc.setFont(PF(),'normal'); doc.setFontSize(15); doc.setTextColor(...INK); doc.splitTextToSize(t,W-70).forEach(l=>{ doc.text(l,42,y); y+=7.5; }); y+=3; doc.setFont(PF(),'bold'); });
+      y+=8; doc.setFont(PF(),'normal'); doc.setFontSize(12); doc.setTextColor(80,90,100); doc.text('Vous avez une question ou une idée ? Parlez-en à vos représentant·es.',W/2,Math.max(y,H-30),{align:'center'}); }
+    if(k==='cr'){ h1('Compte rendu du conseil de la vie sociale'); p(`Séance du ${quand}${S.lieu?', '+S.lieu:''}.`);
+      p('Présent·es :',{b:true,after:0}); lines(2); p('Excusé·es :',{b:true,after:0}); lines(1);
+      this.pts(S).forEach((t,i)=>{ if(y>H-50){ doc.addPage(); y=ptBand(doc,'Conseil de la vie sociale'); } p(`${i+1}. ${t}`,{b:true,after:0}); doc.setFont(PF(),'normal'); doc.setFontSize(9); doc.setTextColor(110,118,128); doc.text('Échanges et décisions :',14,y+3); y+=1; lines(3); });
+      if(y>H-40){ doc.addPage(); y=ptBand(doc,'Conseil de la vie sociale'); }
+      p(`Prochaine séance : ____________________`); y+=4; p('Le ou la président·e du conseil                                       Le ou la secrétaire de séance'); }
+    if(k==='cand'){ y+=6; doc.setFont(PF(),'bold'); doc.setFontSize(26); doc.setTextColor(...N); doc.text('Élection du conseil',W/2,y,{align:'center'}); y+=11; doc.text('de la vie sociale',W/2,y,{align:'center'}); y+=14;
+      doc.setFontSize(16); doc.setTextColor(...A); doc.text(S.election?'Le '+ptLong(S.election).replace(/^./,c=>c.toLowerCase()):'Date à préciser',W/2,y,{align:'center'}); y+=16;
+      p('Vous voulez donner votre avis sur la vie de la structure, les repas, les activités, les travaux ? Présentez-vous !',{fs:14}); y+=2;
+      p(S.limite?`Déposez votre candidature avant le ${ptLong(S.limite).replace(/^./,c=>c.toLowerCase())}, à l’accueil ou auprès de l’équipe.`:'Déposez votre candidature à l’accueil ou auprès de l’équipe.',{fs:14,b:true});
+      y+=10; doc.setDrawColor(...N); doc.setLineWidth(.4); doc.roundedRect(14,y,W-28,58,3,3); y+=9; p('Bulletin de candidature',{b:true,fs:13}); p('Nom et prénom : ______________________________________________',{fs:11}); y+=3; p('Je me présente comme représentant·e : ☐ des personnes accompagnées   ☐ des familles   ☐ autre : ________',{fs:11}); y+=3; p('Date et signature :',{fs:11}); }
+    if(k==='res'){ y+=6; doc.setFont(PF(),'bold'); doc.setFontSize(26); doc.setTextColor(...N); doc.text('Résultats de l’élection',W/2,y,{align:'center'}); y+=11; doc.setFontSize(18); doc.text('du conseil de la vie sociale',W/2,y,{align:'center'}); y+=12;
+      if(S.election){ doc.setFontSize(14); doc.setTextColor(...A); doc.text('Élection du '+ptLong(S.election).replace(/^./,c=>c.toLowerCase()),W/2,y,{align:'center'}); y+=12; }
+      p('Votants : ________     Bulletins exprimés : ________',{fs:13}); y+=6; p('Sont élu·es :',{b:true,fs:15}); lines(6,11);
+      p('Merci à toutes et à tous pour votre participation !',{fs:14,b:true}); }
+    ptFoot(doc,String(structure.nom||'')+' · conseil de la vie sociale'); },
+  pdf(S,all){ const doc=ptDoc('A4'); const L=all?Object.keys(this.docs):[S.doc]; L.forEach((k,i)=>{ if(i) doc.addPage(); this.page(doc,S,k); }); return ptFile(doc,all?`CVS-kit_${today()}.pdf`:this.name(S)); }},
+
+ __pt_menu:{titre:'Menu de la semaine',emoji:'🍽️',groupe:'accueil',
+  desc:'Menu de la semaine à afficher, avec les 14 allergènes et les mentions végétarien, sans porc.',
+  intro:'Le menu est gardé : la semaine suivante, il suffit de le modifier.',
+  motscles:['menu','repas','cuisine','allergènes','semaine','affichage','foyer','EHPAD','CHRS'],
+  jours:[['lun','Lundi'],['mar','Mardi'],['mer','Mercredi'],['jeu','Jeudi'],['ven','Vendredi'],['sam','Samedi'],['dim','Dimanche']],
+  repas:[['pdj','Petit-déjeuner'],['midi','Midi'],['soir','Soir']],
+  AL:['Gluten','Crustacés','Œufs','Poisson','Arachides','Soja','Lait','Fruits à coque','Céleri','Moutarde','Sésame','Sulfites','Lupin','Mollusques'],
+  TAGS:['Végétarien','Sans porc'],
+  def:()=>({semaine:'',rep:{pdj:false,midi:true,soir:true},we:true,p:{}}),
+  controls(S){ const R=this.repas.filter(([k])=>S.rep[k]), J=this.jours.filter(([k])=>S.we||!['sam','dim'].includes(k));
+    return `${ptIn('semaine','Semaine',S.semaine,'du 7 au 13 décembre')}
+     <div class="pt-row"><span class="pt-lab">Repas</span>${this.repas.map(([k,l])=>ptChk('rep.'+k,l,S.rep[k])).join('')}</div>
+     ${ptChk('we','Samedi et dimanche',S.we)}
+     <div class="pt-menu">${J.map(([j,jl])=>`<fieldset class="pt-fs pt-day"><legend>${jl}</legend>${R.map(([r,rl])=>{ const c=PT_GET(S.p,j+'.'+r)||{};
+       const al=c.al||[]; return `<div class="pt-dish"><label class="field"><span>${rl}</span><textarea class="in" rows="2" data-pt="p.${j}.${r}.t" placeholder="Plat, accompagnement…">${esc(c.t||'')}</textarea></label>
+       <details class="pt-al"><summary>Allergènes et mentions${al.length?` <b>(${al.length})</b>`:''}</summary><div>${[...this.TAGS,...this.AL].map(a=>`<label class="pt-chk sm"><input type="checkbox" data-ptal="${j}.${r}" value="${esc(a)}"${al.includes(a)?' checked':''}>${esc(a)}</label>`).join('')}</div></details></div>`; }).join('')}</fieldset>`).join('')}</div>
+     <button type="button" class="linkbtn" data-ptmenuclear>Vider les plats</button>`; },
+  name:S=>`Menu_${today()}.pdf`,
+  pdf(S){ const doc=ptDoc('A4',true), W=ptW(doc), H=ptH(doc), N=pdfRGB('--navy');
+    const R=this.repas.filter(([k])=>S.rep[k]), J=this.jours.filter(([k])=>S.we||!['sam','dim'].includes(k));
+    let y=ptBand(doc,'');
+    doc.setFont(PF(),'bold'); doc.setFontSize(20); doc.setTextColor(...N); doc.text(`Menu${S.semaine?' '+S.semaine:' de la semaine'}`,14,y); y+=7;
+    const lw=26, cw=(W-28-lw)/J.length, hh=8, rh=Math.min(52,(H-y-hh-24)/Math.max(1,R.length));
+    doc.setFillColor(234,240,238); doc.rect(14,y,W-28,hh,'F'); doc.setFontSize(10); doc.setTextColor(...N);
+    J.forEach(([,l],i)=>doc.text(l,14+lw+i*cw+cw/2,y+5.5,{align:'center'}));
+    doc.setDrawColor(170,180,178); doc.setLineWidth(.25);
+    R.forEach(([r,rl],ri)=>{ const yy=y+hh+ri*rh; doc.setFont(PF(),'bold'); doc.setFontSize(10); doc.setTextColor(...N); doc.text(doc.splitTextToSize(rl,lw-3),15.5,yy+6);
+      J.forEach(([j],i)=>{ const c=PT_GET(S.p,j+'.'+r)||{}, x=14+lw+i*cw; let ty=yy+5.5;
+        doc.setFont(PF(),'normal'); doc.setFontSize(9); doc.setTextColor(30,40,45);
+        ptLines(c.t).forEach(t=>doc.splitTextToSize(t,cw-4).forEach(l=>{ if(ty<yy+rh-7){ doc.text(l,x+2,ty); ty+=4; } }));
+        const al=(c.al||[]); if(al.length){ doc.setFontSize(6.8); let tx=x+2, tyy=Math.max(ty+1,yy+rh-9.5);
+          al.forEach(a=>{ const w=doc.getTextWidth(a)+2.4; if(tx+w>x+cw-1){ tx=x+2; tyy+=3.8; } const tag=this.TAGS.includes(a);
+            doc.setFillColor(...(tag?[222,240,228]:[253,231,197])); doc.roundedRect(tx,tyy-2.6,w,3.4,.8,.8,'F'); doc.setTextColor(...(tag?[31,90,56]:[122,75,6])); doc.text(a,tx+1.2,tyy); tx+=w+1; }); } }); });
+    const bot=y+hh+R.length*rh; doc.rect(14,y,W-28,bot-y); doc.line(14+lw,y,14+lw,bot); J.forEach((_,i)=>{ if(i) doc.line(14+lw+i*cw,y,14+lw+i*cw,bot); });
+    R.forEach((_,ri)=>{ doc.line(14,y+hh+ri*rh,W-14,y+hh+ri*rh); });
+    doc.setFont(PF(),'normal'); doc.setFontSize(7.5); doc.setTextColor(100,108,118);
+    doc.text(doc.splitTextToSize('Les 14 allergènes à déclarer : '+this.AL.join(', ')+'. Une question sur un plat ? Demandez à l’équipe.',W-28),14,bot+6);
+    return ptFile(doc,this.name(S)); }},
+};
+function ptState(id){ const T=PT[id]; PTS=PTS||{}; PTS.etat=PTS.etat||{}; const d=T.def(), s=PTS.etat[id]||{};
+  const S={...d,...s}; Object.keys(d).forEach(k=>{ if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k])) S[k]={...d[k],...(s[k]||{})}; }); PTS.etat[id]=S; return S; }
+let PT_PREV_T=0, PT_SEQ=0;
+async function renderPT(){
+  const id=formView, T=PT[id], p=$('#p-forms'); if(!T) return; await ptLoad(); if(formView!==id) return; const S=ptState(id);
+  p.innerHTML=`<div class="stickhead"><button type="button" class="linkbtn" data-back>${ICON.back||'←'} Tous les formulaires</button><h2 class="sec">${T.emoji} ${esc(T.titre)}</h2></div>
+    <p class="hint">${T.intro}</p>
+    <div class="pt-wrap"><form class="pt-ctl" onsubmit="return false" aria-label="Réglages">${T.controls(S)}
+      <div class="pt-acts"><button type="button" class="primary big" data-ptprint>${ICON.print}Imprimer</button><button type="button" class="secondary" data-ptpdf>${ICON.dl||''}Télécharger le PDF</button></div></form>
+    <div class="pt-prev" aria-live="polite"><div class="pt-paper"><canvas aria-label="Aperçu de la page"></canvas><span class="pt-wait">Aperçu…</span></div><p class="hint pt-note">${T.note?esc(T.note(S)):''}</p></div></div>`;
+  ptPreview(0);
+}
+function ptPreview(ms){ clearTimeout(PT_PREV_T); PT_PREV_T=setTimeout(async()=>{ const id=formView, T=PT[id]; if(!T) return; const seq=++PT_SEQ;
+  try{ await pdfReady(); const f=await T.pdf(ptState(id)); if(seq!==PT_SEQ||formView!==id) return;
+    const lib=await getPdfjs(), pdf=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise, pg=await pdf.getPage(1);
+    const cv=$('#p-forms .pt-paper canvas'); if(!cv||seq!==PT_SEQ){ pdf.destroy(); return; }
+    const box=cv.parentElement, v0=pg.getViewport({scale:1}), wmax=Math.min(box.clientWidth||520,620), sc=wmax/v0.width*(window.devicePixelRatio||1), vp=pg.getViewport({scale:sc});
+    cv.width=vp.width; cv.height=vp.height; cv.style.width=wmax+'px'; await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise; pdf.destroy();
+    const w=box.querySelector('.pt-wait'); w&&(w.hidden=true); const n=$('#p-forms .pt-note'); if(n) n.textContent=(T.note?T.note(ptState(id)):'')+(pdf.numPages>1?` Le PDF fait ${pdf.numPages} pages.`:'');
+  }catch(e){ console.warn('aperçu',e); } },ms??350); }
+async function ptOut(how,all){ const id=formView, T=PT[id]; if(!T) return; const b=$(how==='print'?'[data-ptprint]':all?'[data-ptall]':'[data-ptpdf]');
+  if(b){ if(b.disabled) return; b.disabled=true; }
+  try{ await pdfReady(); const S=ptState(id), f=await T.pdf(S,all);
+    if(how==='print') printBlob(f,true); else downloadBlob(f,f.name);
+    T.after&&T.after(S); ptSave();
+    toast(how==='print'?'Envoyé à l’imprimante':'PDF téléchargé','ok'); if(T.controls&&T.after) setTimeout(()=>{ if(formView===id){ const y=scrollY; renderPT().then(()=>scrollTo(0,y)); } },400);
+  }catch(e){ console.error(e); toast('Le PDF n’a pas pu être créé. Réessayez.','err'); }
+  finally{ if(b) b.disabled=false; } }
+$('#p-forms').addEventListener('click',e=>{ const id=formView, T=PT[id]; if(!T) return; const g=s=>e.target.closest(s);
+  const ps=g('[data-ptset]'); if(ps){ const S=ptState(id), k=ps.dataset.ptset; let v=ps.dataset.v; if(/^\d+$/.test(v)&&k!=='pour') v=+v;
+    if(id==='__pt_af'&&k==='modele') T.setModel(S,v); PT_SET(S,k,v); ptSave(); const y=scrollY; renderPT().then(()=>scrollTo(0,y)); return; }
+  if(g('[data-ptprint]')){ ptOut('print'); return; }
+  if(g('[data-ptpdf]')){ ptOut('pdf'); return; }
+  if(g('[data-ptall]')){ ptOut('pdf',true); return; }
+  const rc=g('[data-ptrecent]'); if(rc){ const a=(PTS.affichettes||[])[+rc.dataset.ptrecent]; if(a){ Object.assign(ptState(id),a); ptSave(); renderPT(); } return; }
+  if(g('[data-ptmenuclear]')){ const S=ptState(id), old=JSON.parse(JSON.stringify(S.p)); S.p={}; ptSave(); renderPT(); toast('Plats vidés','ok',{annuler:()=>{ ptState(id).p=old; ptSave(); renderPT(); }}); return; }
+});
+$('#p-forms').addEventListener('input',e=>{ const id=formView, T=PT[id]; if(!T) return; const t=e.target, S=ptState(id);
+  if(t.matches('[data-pt]')){ if(t.type==='checkbox') return; PT_SET(S,t.dataset.pt,t.value); ptSave(); ptPreview(); if(T.note){ const n=$('#p-forms .pt-note'); if(n) n.textContent=T.note(S); } } });
+$('#p-forms').addEventListener('change',e=>{ const id=formView, T=PT[id]; if(!T) return; const t=e.target, S=ptState(id);
+  if(t.matches('[data-pt][type=checkbox]')){ PT_SET(S,t.dataset.pt,t.checked); ptSave(); if(/^(suite|rep\.|we$|nat\.)/.test(t.dataset.pt)||t.dataset.pt==='suite'){ const y=scrollY; renderPT().then(()=>scrollTo(0,y)); } else ptPreview(); return; }
+  if(t.matches('[data-ptpart]')){ const v=t.dataset.ptpart; S.part=t.checked?[...new Set([...S.part,v])]:S.part.filter(x=>x!==v); ptSave(); ptPreview(); return; }
+  if(t.matches('[data-ptal]')){ const path='p.'+t.dataset.ptal+'.al', cur=PT_GET(S,path)||[]; PT_SET(S,path,t.checked?[...new Set([...cur,t.value])]:cur.filter(x=>x!==t.value)); ptSave(); ptPreview();
+    const sm=t.closest('details')?.querySelector('summary'); if(sm){ const n=(PT_GET(S,path)||[]).length; sm.innerHTML=`Allergènes et mentions${n?` <b>(${n})</b>`:''}`; } return; }
+});
+
 const BUILTIN_CARDS=[ // [id, rubrique, titre de la carte, sous-titre]
   ['__cl','med','Certificat libre','« Je soussigné(e), Dr X, certifie que… »'],
   ['__cmi','med','Certificat médical initial','Personne majeure victime de violences, avec photos datées'],
@@ -9854,6 +10164,7 @@ const BUILTIN_CARDS=[ // [id, rubrique, titre de la carte, sous-titre]
   ['__el','mixte','En-tête libre','Page à l’en-tête de la structure, texte entièrement libre (seule la date est fixe)'],
   ['__cp','mixte','Courrier à un partenaire','Lettre à l’en-tête de la structure : partenaire, service, administration'],
   ['__cartes','admin','Cartes d’équipe et de membre','Carte professionnelle ou carte de membre, recto-verso, avec photo'],
+  ...Object.entries(PT).map(([id,T])=>[id,'accueil',T.titre,T.desc]),
   ['__conges','admin','Demande de congés','Calendrier pour choisir ses dates : congés payés, congés trimestriels (CCN 66), récupération, avec le nombre de jours ouvrés'],
 ];
 const formGroup=f=>{ const b=BUILTIN_CARDS.find(x=>x[0]===f.id); if(b&&f.id==='__urg'&&!meds().length) return 'mixte'; // sans médecin : rangés avec le médico-social

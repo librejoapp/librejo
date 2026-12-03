@@ -2858,6 +2858,38 @@ body:not(.isadmin) .ck-cv canvas{cursor:text}
 .jr-tabs{display:flex;gap:8px;margin:4px 0 10px}
 .jr-tabs .pill{border:1.5px solid #d9cfba;border-radius:99px;padding:6px 14px;background:#fff;font:inherit;font-weight:700;color:var(--navy);cursor:pointer}
 .jr-tabs .pill.on{background:var(--navy);border-color:var(--navy);color:#fff}
+
+/* Pour l'accueil et l'affichage : six outils d'impression (03/12/2026) */
+.pt-wrap{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:var(--sp-5);align-items:start;margin-top:var(--sp-3)}
+.pt-ctl{display:grid;gap:12px;background:var(--surface,#fff);border:1px solid var(--line,#e6dcc8);border-radius:var(--r-lg,14px);padding:16px}
+.pt-ctl .field{display:grid;gap:4px}.pt-ctl .field>span{font-weight:600;font-size:var(--fs-1);color:var(--navy)}
+.pt-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pt-lab{font-weight:600;font-size:var(--fs-1);color:var(--navy);margin-right:4px;flex-basis:100%}
+.pt-ctl .pill{border:1.5px solid #d9cfba;border-radius:99px;padding:5px 12px;background:#fff;font:inherit;font-size:var(--fs-1);color:var(--navy);cursor:pointer;min-height:34px}
+.pt-ctl .pill:hover{border-color:var(--navy)}
+.pt-ctl .pill.on{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+.pt-chk{display:flex;gap:8px;align-items:flex-start;font-size:var(--fs-1);line-height:1.35;padding:3px 0;cursor:pointer}
+.pt-chk input{margin-top:2px;width:16px;height:16px;flex:none;accent-color:var(--navy)}
+.pt-chk small{color:var(--text-muted)}
+.pt-fs{border:1px solid var(--line,#e6dcc8);border-radius:10px;padding:8px 12px 10px;margin:0;display:grid;gap:2px}
+.pt-fs legend{font-weight:700;font-size:var(--fs-1);color:var(--navy);padding:0 4px}
+.pt-scroll{max-height:190px;overflow:auto;display:grid;gap:0}
+.pt-recent{display:flex;flex-wrap:wrap;gap:6px}.pt-recent small{color:var(--text-muted);font-weight:400}
+.pt-docs{display:grid;gap:6px}
+.pt-doc{text-align:left;border:1.5px solid #d9cfba;border-radius:10px;padding:8px 12px;background:#fff;font:inherit;cursor:pointer;color:var(--ink,#1d2b2a)}
+.pt-doc.on{border-color:var(--navy);background:color-mix(in srgb,var(--navy) 9%,#fff);font-weight:700}
+.pt-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:4px;border-top:1px dashed var(--line,#e6dcc8);position:sticky;bottom:0;background:var(--surface,#fff)}
+.pt-prev{position:sticky;top:90px;display:grid;gap:8px;justify-items:center}
+.pt-paper{position:relative;width:100%;max-width:620px;display:grid;place-items:center;min-height:300px}
+.pt-paper canvas{display:block;max-width:100%;height:auto;background:#fff;box-shadow:0 2px 14px rgba(40,30,10,.14);border:1px solid #eee}
+.pt-wait{position:absolute;color:var(--text-muted);font-size:var(--fs-1)}
+.pt-note{text-align:center;margin:0}
+.pt-menu{display:grid;gap:8px}
+.pt-day{gap:6px}.pt-dish{display:grid;gap:4px}
+.pt-al summary{cursor:pointer;font-size:var(--fs-1);color:var(--navy)}
+.pt-al>div{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;padding:6px 0 2px}
+.pt-chk.sm{font-size:12.5px;padding:1px 0}
+@media (max-width:1000px){.pt-wrap{grid-template-columns:1fr}.pt-prev{position:static}}
 </style>
 </head>
 <body>
