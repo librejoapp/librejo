@@ -2056,7 +2056,9 @@ const CK_DEF=t=>({modele:t==='eq'?'bandeau':'gauche',c1:t==='eq'?'#174f4c':'#E9A
 const ckM=t=>{ DATA.cartes=DATA.cartes||{}; const m=DATA.cartes[t]||{}; const d=CK_DEF(t); return {...d,...m,els:{recto:{...(m.els||{}).recto},verso:{...(m.els||{}).verso}},img:{...(m.img||{})},champs:{...d.champs,...(m.champs||{})}}; };
 let CKT='eq', CKM=null, CK_DIRTY=false, CK_SEL=null, CK_SIDE_SEL='recto';
 const CKD={eq:{},mb:{}};          // contenu de la carte en cours (mémoire seulement)
-let CKQ=[];                       // planche : cartes différentes ajoutées une à une (mémoire seulement)
+let CKQS={eq:[],mb:[]};           // planches : une par sorte de carte, cartes ajoutées une à une (mémoire seulement)
+const ckq=()=>CKQS[CKT];
+const ckCap=()=>CKM&&CKM.modele==='verticale'?9:10;
 const CK_IMG={};                  // images chargées : logo, photo, fonds, tampon
 const ckToday=()=>{ const d=new Date(); return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`; };
 /* compteur des numéros automatiques : un petit fichier à part (app/cartes/compteurs.json), relu juste avant de s'en servir,
@@ -2190,10 +2192,12 @@ function ckMotif(c,m,W,H,light){ c.save(); c.strokeStyle=c.fillStyle=light?'rgba
 /* ---------- écran ---------- */
 let CK_K=4.6;   // pixels par mm à l'écran (recalculé selon la place)
 let CK_BOX={recto:[],verso:[]};
+let CK_DIM={};
 function ckPaint(){ const fc=document.querySelector('.ck-faces'); if(fc){ const vert=CKM.modele==='verticale', W=vert?CK_H:CK_W, H=vert?CK_W:CK_H, avail=fc.clientWidth-24; CK_K=Math.max(3,Math.min(5.4,avail/2/W,(innerHeight*.42)/H)); }
-  ['recto','verso'].forEach(s=>{ const cv=document.querySelector(`#ck-${s}`); if(!cv) return; const r=ckDraw(cv,CKT,s,CKM,CKD[CKT],CK_K*(window.devicePixelRatio||1),{edge:1});
+  ['recto','verso'].forEach(s=>{ const cv=document.querySelector(`#ck-${s}`); if(!cv) return; const r=ckDraw(cv,CKT,s,CKM,CKD[CKT],CK_K*(window.devicePixelRatio||1),{edge:1}); CK_DIM[s]={W:r.W,H:r.H};
     cv.style.width=(r.W*CK_K)+'px'; cv.style.height=(r.H*CK_K)+'px'; CK_BOX[s]=r.boxes; });
-  ckSelBox(); const q=$('#ck-qn'); if(q) q.textContent=CKQ.length; }
+  ckSelOpts(); ckSelBox(); const q=$('#ck-qn'); if(q) q.textContent=ckq().length; }
+function ckSelOpts(){ const sl=$('[data-cksel]'); if(!sl) return; const html=`<option value="">Choisir…</option>`+['recto','verso'].map(sd=>`<optgroup label="${sd==='recto'?'Recto':'Verso'}">${(CK_BOX[sd]||[]).map(b=>`<option value="${sd}:${b.k}"${CK_SEL===b.k&&CK_SIDE_SEL===sd?' selected':''}>${esc(CK_ELNAMES[b.k]||b.k)}</option>`).join('')}</optgroup>`).join(''); if(sl._h!==html){ sl.innerHTML=html; sl._h=html; } }
 function ckSelBox(){ document.querySelectorAll('.ck-sel').forEach(e=>e.remove()); if(!CK_SEL||!isAdmin) return;
   const b=(CK_BOX[CK_SIDE_SEL]||[]).find(x=>x.k===CK_SEL), host=document.querySelector(`.ck-cv[data-side="${CK_SIDE_SEL}"]`); if(!b||!host) return;
   const i=document.createElement('i'); i.className='ck-sel'; i.style.cssText=`left:${b.x*CK_K-3}px;top:${b.y*CK_K-3}px;width:${b.w*CK_K+6}px;height:${b.h*CK_K+6}px`; host.appendChild(i); }
@@ -2231,15 +2235,19 @@ function renderCartes(){
      ${A?'<p class="ck-tip">Glissez un texte, le logo ou la photo pour le déplacer.</p>':'<p class="ck-tip">Cliquez sur un texte de la carte pour le modifier.</p>'}
      <div class="ck-faces${M.modele==='verticale'?' vert':''}"><figure><figcaption>Recto</figcaption><div class="ck-cv" data-side="recto"><canvas id="ck-recto" aria-label="Recto de la carte"></canvas></div></figure>
        <figure><figcaption>Verso</figcaption><div class="ck-cv" data-side="verso"><canvas id="ck-verso" aria-label="Verso de la carte"></canvas></div></figure></div>
-     ${A&&CK_SEL?`<div class="ck-elbar"><b>${esc(CK_ELNAMES[CK_SEL]||CK_SEL)}</b><button type="button" class="secondary sm" data-ckz="-1" aria-label="Plus petit">A−</button><button type="button" class="secondary sm" data-ckz="1" aria-label="Plus grand">A+</button><button type="button" class="ghost sm" data-ckz="0">Remettre en place</button></div>`:''}
+     ${A?`<div class="ck-elbar"><label>Élément <select class="in sm" data-cksel><option value="">Choisir…</option>${['recto','verso'].map(sd=>`<optgroup label="${sd==='recto'?'Recto':'Verso'}">${(CK_BOX[sd]||[]).map(b=>`<option value="${sd}:${b.k}"${CK_SEL===b.k&&CK_SIDE_SEL===sd?' selected':''}>${esc(CK_ELNAMES[b.k]||b.k)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+       ${CK_SEL?`<span class="ck-arr"><button type="button" class="secondary sm" data-ckmv="-1,0" aria-label="Vers la gauche">←</button><button type="button" class="secondary sm" data-ckmv="0,-1" aria-label="Vers le haut">↑</button><button type="button" class="secondary sm" data-ckmv="0,1" aria-label="Vers le bas">↓</button><button type="button" class="secondary sm" data-ckmv="1,0" aria-label="Vers la droite">→</button></span>
+       <button type="button" class="secondary sm" data-ckz="-1" aria-label="Plus petit">A−</button><button type="button" class="secondary sm" data-ckz="1" aria-label="Plus grand">A+</button><button type="button" class="ghost sm" data-ckz="0">Remettre en place</button>`:''}</div>`:''}
      <div class="ck-print">
        <div class="ck-pbox"><h4>Imprimer cette carte</h4>
          <div class="ck-pa"><label class="ck-n">Exemplaires <select class="in sm" id="ck-n">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option${n===1?' selected':''}>${n}</option>`).join('')}</select></label>
            <button type="button" class="primary" data-ckprint>Imprimer</button><button type="button" class="secondary" data-ckpdf>PDF</button></div>
-         <small class="hint">1 exemplaire pour remplacer une carte perdue. Recto-verso, bord long, papier cartonné A4.</small></div>
+         <small class="hint">1 exemplaire pour remplacer une carte perdue. Recto-verso, bord long, papier cartonné A4.</small>
+         ${CK_LASTN&&CK_LASTN.t===CKT?`<p class="ck-last">Dernière impression : ${CK_LASTN.used.length===1?'n° '+esc(CK_LASTN.used[0]):'n° '+esc(CK_LASTN.used[0])+' à '+esc(CK_LASTN.used[CK_LASTN.used.length-1])}. Pas sortie de l’imprimante ? <button type="button" class="linkbtn" data-ckrendre>Rendre ${CK_LASTN.used.length>1?'les numéros':'le numéro'}</button></p>`:''}</div>
        <div class="ck-pbox"><h4>Plusieurs cartes différentes</h4>
-         ${CKQ.length?`<ul class="ck-q">${CKQ.map((q,i)=>`<li><span>${esc(q.D.nom||'Sans nom')}</span><button type="button" class="ck-qx" data-ckqx="${i}" aria-label="Retirer ${esc(q.D.nom||'cette carte')} de la planche">×</button></li>`).join('')}</ul>`:'<p class="hint">Remplissez une carte, ajoutez-la, puis passez à la suivante.</p>'}
-         <div class="ck-pa"><button type="button" class="secondary" data-ckadd>${ICON.plus}Ajouter cette carte</button>${CKQ.length?`<button type="button" class="primary" data-ckprintq>Imprimer la planche (${CKQ.length})</button><button type="button" class="linkbtn" data-ckqclear>Vider</button>`:''}</div></div>
+         ${ckq().length?`<ul class="ck-q">${ckq().map((q,i)=>`<li><span>${esc(q.D.nom||'Sans nom')}</span><button type="button" class="ck-qx" data-ckqx="${i}" aria-label="Retirer ${esc(q.D.nom||'cette carte')} de la planche">×</button></li>`).join('')}</ul>`:'<p class="hint">Remplissez une carte, ajoutez-la, puis passez à la suivante.</p>'}
+         ${ckq().length?`<p class="ck-cap${ckq().length>=ckCap()?' full':''}">${ckq().length} / ${ckCap()} cartes${ckq().length>=ckCap()?' : planche pleine, imprimez-la avant d’en ajouter d’autres':''}</p>`:''}
+         <div class="ck-pa"><button type="button" class="secondary" data-ckadd ${ckq().length>=ckCap()?'disabled':''}>${ICON.plus}Ajouter cette carte</button>${ckq().length?`<button type="button" class="primary" data-ckprintq>Imprimer la planche (${ckq().length})</button><button type="button" class="linkbtn" data-ckqclear>Vider</button>`:''}</div></div>
      </div>
    </div>
    <aside class="ck-panel">
@@ -2264,7 +2272,7 @@ function renderCartes(){
        ${CKT==='mb'&&M.champs.acces?`<label class="ck-f"><span>Accès / services proposés par défaut</span><input class="in" data-ckm="acces" value="${esc(M.acces)}"></label>`:''}</section>
      <section><h4>Verso</h4><label class="ck-f"><span>Titre</span><input class="in" data-ckm="versoTitre" value="${esc(M.versoTitre)}" placeholder="${esc(structure.nom||'')}"></label>
        <label class="ck-f"><span>Texte</span><textarea class="in" rows="3" data-ckm="versoTexte">${esc(M.versoTexte)}</textarea></label><small class="hint">L’adresse de l’en-tête et le tampon (Réglages › Mes courriers) s’ajoutent tout seuls.</small></section>
-     <div class="ck-save"><button type="button" class="secondary sm" data-ckreset>${svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>')}Revenir au modèle de départ</button><small class="hint">Chaque changement est enregistré tout seul et sera là au prochain lancement.</small></div>
+     <div class="ck-save"><button type="button" class="secondary sm" data-ckplace>${svg('<path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/>')}Remettre les textes en place</button><button type="button" class="secondary sm" data-ckreset>${svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>')}Revenir au modèle de départ</button><small class="hint">Chaque changement est enregistré tout seul et sera là au prochain lancement.</small></div>
      </div>`:''}
    </aside>
   </div>`;
@@ -2291,7 +2299,7 @@ async function ckRender(t,M,D,side){ const cv=document.createElement('canvas'); 
 async function ckPdf(single,useQ){
   await ckAssets(); await needLib('jspdf'); const {jsPDF}=window.jspdf;
   const n=+(($('#ck-n')||{}).value||1);
-  const items=useQ&&CKQ.length?CKQ:Array.from({length:single?1:n},()=>({t:CKT,M:CKM,D:{...CKD[CKT]},img:CK_IMG['ph:'+CKT]}));
+  const items=useQ&&ckq().length?ckq():Array.from({length:single?1:n},()=>({t:CKT,M:CKM,D:{...CKD[CKT]},img:CK_IMG['ph:'+CKT]}));
   const vert=items[0].M.modele==='verticale', W=vert?CK_H:CK_W, H=vert?CK_W:CK_H;
   let doc;
   const draw=async(it,side)=>{ const keep=CK_IMG['ph:'+it.t], keepB=[CK_IMG['bg:'+it.t+':recto'],CK_IMG['bg:'+it.t+':verso']]; CK_IMG['ph:'+it.t]=it.img||null; const r=await ckRender(it.t,it.M,it.D,side); CK_IMG['ph:'+it.t]=keep; return r; };
@@ -2309,24 +2317,35 @@ async function ckPdf(single,useQ){
   }
   // compteur automatique : relu, puis avancé au-delà du plus grand numéro imprimé
   const nums=items.filter(it=>it.M.numMode==='auto'&&it.M.champs.num&&it.D.num).map(it=>parseInt(String(it.D.num).replace(/^.*?(\d+)$/,'$1'),10)).filter(x=>!isNaN(x));
-  if(nums.length){ const t=items[0].t; await ckCntRead(); CK_CNT[t]=Math.max(+CK_CNT[t]||1,Math.max(...nums)+1); await ckCntWrite(); }
+  CK_LASTN=null;
+  if(nums.length){ const t=items[0].t; await ckCntRead(); const before=+CK_CNT[t]||1; CK_CNT[t]=Math.max(before,Math.max(...nums)+1); await ckCntWrite();
+    if(CK_CNT[t]!==before) CK_LASTN={t,before,after:CK_CNT[t],used:items.map(it=>it.D.num).filter(Boolean)}; }
   return doc.output('blob');
 }
+/* impression : boutons grisés pendant la préparation (pas de double impression), puis possibilité de rendre
+   les numéros si la carte n'est finalement pas sortie de l'imprimante */
+let CK_BUSY=false, CK_LASTN=null;
 async function ckPrint(single,useQ){
-  try{ toast('Préparation des cartes…'); const blob=await ckPdf(single,useQ);
-    if(single){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`carte-${CKT==='eq'?'equipe':'membre'}.pdf`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); toast('PDF de la carte téléchargé','ok'); }
-    else { printBlob(blob,true); toast('Impression lancée : choisissez « Recto verso » et « Retourner sur le bord long »','ok',{ms:6000}); }
+  if(CK_BUSY) return; CK_BUSY=true;
+  const bs=[...document.querySelectorAll('[data-ckprint],[data-ckpdf],[data-ckprintq],[data-ckadd]')]; bs.forEach(b=>{ b.disabled=true; b.setAttribute('aria-busy','true'); });
+  const lab=document.querySelector(useQ?'[data-ckprintq]':single?'[data-ckpdf]':'[data-ckprint]'); if(lab){ lab.dataset.lab=lab.textContent; lab.textContent='Préparation…'; }
+  try{ const blob=await ckPdf(single,useQ);
+    const nn=CK_LASTN, numTxt=nn?(nn.used.length===1?`n° ${nn.used[0]}`:`n° ${nn.used[0]} à ${nn.used[nn.used.length-1]}`):'';
+    const undoNum={ms:6000};   // « Rendre le numéro » reste affiché dans l'encadré (la fenêtre d'impression masquerait un message temporaire)
+    if(single){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`carte-${CKT==='eq'?'equipe':'membre'}.pdf`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); toast(`PDF de la carte téléchargé${numTxt?' · '+numTxt:''}`,'ok',undoNum); }
+    else { printBlob(blob,true); toast(`Impression lancée${numTxt?' · '+numTxt:''} : recto verso, bord long`,'ok',undoNum); }
     if(CKM.numMode==='auto'){ CKD[CKT].num=ckNext(); delete CKD[CKT]._numEdit; }
-    renderCartes();
-  }catch(e){ console.error(e); toast('Les cartes n’ont pas pu être préparées','err'); } }
+    CK_BUSY=false; renderCartes();
+  }catch(e){ console.error(e); CK_BUSY=false; toast('Les cartes n’ont pas pu être préparées','err'); renderCartes(); } }
 $('#p-forms').addEventListener('click',e=>{ if(formView!=='__cartes') return; const t=e.target;
   const g=(s)=>t.closest(s);
   if(g('[data-ckback]')){ formView=null; renderForms(); return; }
   const tb=g('[data-ckt]'); if(tb){ CKT=tb.dataset.ckt; CKM=ckM(CKT); CK_DIRTY=false; CK_SEL=null; renderCartes(); return; }
   const sw=g('[data-cks]'); if(sw){ CKM[sw.dataset.cks]=sw.dataset.v; ckDirty(); renderCartes(); return; }
-  const pl=g('[data-ckp]'); if(pl){ const k=pl.dataset.ckp; CKM[k]=pl.dataset.v; if(k==='modele'){ CKM.els={recto:{},verso:{}}; CK_SEL=null; } if(k==='numMode'&&CKM.numMode==='auto') CKD[CKT].num=ckNext(); if(k==='numMode'&&CKM.numMode!=='auto') CKD[CKT].num=''; ckDirty(); renderCartes(); return; }
+  const pl=g('[data-ckp]'); if(pl){ const k=pl.dataset.ckp; if(k==='modele'&&CKM.modele!==pl.dataset.v){ const om=CKM.modele, oe=JSON.parse(JSON.stringify(CKM.els)); const moved=Object.keys(oe.recto||{}).length+Object.keys(oe.verso||{}).length; CKM.modele=pl.dataset.v; CKM.els={recto:{},verso:{}}; CK_SEL=null; ckDirty(); renderCartes(); toast(moved?'Mise en page changée : les textes déplacés reprennent leur place':'Mise en page changée','ok',{annuler:()=>{ CKM.modele=om; CKM.els=oe; ckDirty(); renderCartes(); }}); return; }
+    CKM[k]=pl.dataset.v; if(k==='modele'){ CKM.els={recto:{},verso:{}}; CK_SEL=null; } if(k==='numMode'&&CKM.numMode==='auto') CKD[CKT].num=ckNext(); if(k==='numMode'&&CKM.numMode!=='auto') CKD[CKT].num=''; ckDirty(); renderCartes(); return; }
   if(g('[data-ckpv]')){ CKM.phVide=CKM.phVide?0:1; ckDirty(); renderCartes(); return; }
-  const qx=g('[data-ckqx]'); if(qx){ const i=+qx.dataset.ckqx, o=CKQ[i]; CKQ.splice(i,1); renderCartes(); toast(`${o.D.nom||'Carte'} retirée de la planche`,'ok',{annuler:()=>{ CKQ.splice(i,0,o); renderCartes(); }}); return; }
+  const qx=g('[data-ckqx]'); if(qx){ const i=+qx.dataset.ckqx, L=ckq(), o=L[i]; L.splice(i,1); renderCartes(); toast(`${o.D.nom||'Carte'} retirée de la planche`,'ok',{annuler:()=>{ L.splice(i,0,o); renderCartes(); }}); return; }
   if(g('[data-ckprintq]')){ ckPrint(false,true); return; }
   const ch=g('[data-ckch]'); if(ch){ const k=ch.dataset.ckch; CKM.champs[k]=CKM.champs[k]?0:1; ckDirty(); renderCartes(); return; }
   if(g('[data-ckph]')){ const i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.onchange=()=>ckPhoto(i.files[0]); i.click(); return; }
@@ -2336,16 +2355,20 @@ $('#p-forms').addEventListener('click',e=>{ if(formView!=='__cartes') return; co
   const bg=g('[data-ckbg]'); if(bg){ const i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.onchange=()=>ckBg(bg.dataset.ckbg,i.files[0]); i.click(); return; }
   const bd=g('[data-ckbgdel]'); if(bd){ delete CKM.img[bd.dataset.ckbgdel]; ckDirty(); renderCartes(); return; }
   if(g('[data-ckgab]')){ ckGabarit(); return; }
+  if(g('[data-ckrendre]')){ const nn=CK_LASTN; if(!nn) return; (async()=>{ await ckCntRead(); if(CK_CNT[nn.t]===nn.after){ CK_CNT[nn.t]=nn.before; await ckCntWrite(); if(CKM.numMode==='auto'&&!CKD[nn.t]._numEdit) CKD[nn.t].num=(CKM.prefixe||'')+String(nn.before).padStart(4,'0'); CK_LASTN=null; renderCartes(); toast('Numéro rendu : il servira pour la prochaine carte','ok'); }
+      else { CK_LASTN=null; renderCartes(); toast('Une autre carte a été imprimée depuis : le numéro ne peut plus être rendu'); } })(); return; }
+  const mv=g('[data-ckmv]'); if(mv&&CK_SEL){ const [dx,dy]=mv.dataset.ckmv.split(',').map(Number), E=CKM.els[CK_SIDE_SEL]=CKM.els[CK_SIDE_SEL]||{}, o=E[CK_SEL]=E[CK_SEL]||{}; o.dx=(+o.dx||0)+dx*.5; o.dy=(+o.dy||0)+dy*.5; ckDirty(); ckPaint(); ckClamp(); return; }
   const z=g('[data-ckz]'); if(z&&CK_SEL){ const E=CKM.els[CK_SIDE_SEL]=CKM.els[CK_SIDE_SEL]||{}, o=E[CK_SEL]=E[CK_SEL]||{}, v=+z.dataset.ckz;
     if(v===0) delete E[CK_SEL]; else o.s=Math.max(.5,Math.min(2.5,(+o.s||1)+v*.1)); ckDirty(); ckPaint(); return; }
-  if(g('[data-ckadd]')){ const D=CKD[CKT]; if(!(D.nom||'').trim()){ toast('Écrivez d’abord le nom sur la carte'); $('[data-ckd="nom"]')&&$('[data-ckd="nom"]').focus(); return; }
-    CKQ.push({t:CKT,M:JSON.parse(JSON.stringify(CKM)),D:{...D},img:CK_IMG['ph:'+CKT]});
-    if(CKQ.length&&CKQ.some(q=>q.M.modele==='verticale')!==CKQ.every(q=>q.M.modele==='verticale')) toast('Cartes verticales et horizontales mélangées : la planche prend la mise en page de la première');
-    toast(`Ajoutée à la planche (${CKQ.length})`,'ok'); const keepNom=CKM.numMode==='auto'; CKD[CKT]={...(CKT==='mb'?{adh1:D.adh1,adh2:D.adh2,acces:D.acces}:{valid:D.valid})}; if(keepNom){ const last=parseInt(String(D.num||'').replace(/^.*?(\d+)$/,'$1'),10); CKD[CKT].num=(CKM.prefixe||'')+String((isNaN(last)?CK_CNT[CKT]:last+1)).padStart(4,'0'); }
+  if(g('[data-ckadd]')){ const D=CKD[CKT]; if(ckq().length>=ckCap()){ toast('Planche pleine : imprimez-la avant d’en ajouter d’autres'); return; } if(!(D.nom||'').trim()){ toast('Écrivez d’abord le nom sur la carte'); $('[data-ckd="nom"]')&&$('[data-ckd="nom"]').focus(); return; }
+    ckq().push({t:CKT,M:JSON.parse(JSON.stringify(CKM)),D:{...D},img:CK_IMG['ph:'+CKT]});
+    if(ckq().length&&ckq().some(q=>q.M.modele==='verticale')!==ckq().every(q=>q.M.modele==='verticale')) toast('Cartes verticales et horizontales mélangées : la planche prend la mise en page de la première');
+    toast(`Ajoutée à la planche (${ckq().length})`,'ok'); const keepNom=CKM.numMode==='auto'; CKD[CKT]={...(CKT==='mb'?{adh1:D.adh1,adh2:D.adh2,acces:D.acces}:{valid:D.valid})}; if(keepNom){ const last=parseInt(String(D.num||'').replace(/^.*?(\d+)$/,'$1'),10); CKD[CKT].num=(CKM.prefixe||'')+String((isNaN(last)?CK_CNT[CKT]:last+1)).padStart(4,'0'); }
     renderCartes(); return; }
-  if(g('[data-ckqclear]')){ const o=CKQ; CKQ=[]; renderCartes(); toast('Planche vidée','ok',{annuler:()=>{ CKQ=o; renderCartes(); }}); return; }
+  if(g('[data-ckqclear]')){ const t=CKT, o=CKQS[t]; CKQS[t]=[]; renderCartes(); toast('Planche vidée','ok',{annuler:()=>{ CKQS[t]=o; renderCartes(); }}); return; }
   if(g('[data-ckprint]')){ if(!(CKD[CKT].nom||'').trim()){ toast('Écrivez d’abord le nom sur la carte'); return; } ckPrint(false); return; }
   if(g('[data-ckpdf]')){ if(!(CKD[CKT].nom||'').trim()){ toast('Écrivez d’abord le nom sur la carte'); return; } ckPrint(true); return; }
+  if(g('[data-ckplace]')){ const o=JSON.parse(JSON.stringify(CKM.els)); CKM.els={recto:{},verso:{}}; CK_SEL=null; ckDirty(); renderCartes(); toast('Textes, logo et photo remis à leur place','ok',{annuler:()=>{ CKM.els=o; ckDirty(); renderCartes(); }}); return; }
   if(g('[data-ckreset]')){ const o=CKM; CKM=CK_DEF(CKT); ckDirty(); renderCartes(); toast('Modèle de départ remis','ok',{annuler:()=>{ CKM=o; ckDirty(); renderCartes(); }}); return; }
 });
 $('#p-forms').addEventListener('input',e=>{ if(formView!=='__cartes') return; const t=e.target;
@@ -2358,6 +2381,7 @@ $('#p-forms').addEventListener('input',e=>{ if(formView!=='__cartes') return; co
 $('#p-forms').addEventListener('change',e=>{ if(formView!=='__cartes') return; const t=e.target;
   if(t.matches('[data-ckf]')){ CKM.police=t.value; ckDirty(); ckPaint(); if(document.fonts&&document.fonts.load) document.fonts.load(`20px "${t.value}"`).then(ckPaint).catch(()=>{}); return; }
   if(t.matches('[data-ckc]')){ renderCartes(); return; }
+  if(t.matches('[data-cksel]')){ const [sd,k]=t.value.split(':'); CK_SEL=k||null; CK_SIDE_SEL=sd||'recto'; renderCartes(); const s2=$('[data-cksel]'); s2&&s2.focus(); return; }
   if(t.matches('[data-ckeq]')&&t.value!==''){ const x=(PAR.equipe||[]).filter(p=>(p.nom||'').trim())[+t.value]; if(x){ Object.assign(CKD.eq,{nom:x.nom||'',fonction:x.fonction||'',tel:x.tel||'',mail:x.mail||''}); renderCartes(); } }
 });
 /* glisser un élément de la carte (admin) ; double-clic sur un texte : va au champ correspondant */
@@ -2370,11 +2394,20 @@ document.addEventListener('pointerdown',e=>{ const host=e.target.closest&&e.targ
   const changed=CK_SEL!==b.k||CK_SIDE_SEL!==side; CK_SEL=b.k; CK_SIDE_SEL=side;
   const E=CKM.els[side]=CKM.els[side]||{}, o=E[b.k]=E[b.k]||{}; CK_DRAG={o,x:e.clientX,y:e.clientY,dx:+o.dx||0,dy:+o.dy||0,moved:false};
   host.setPointerCapture&&host.setPointerCapture(e.pointerId); if(changed) renderCartes(); e.preventDefault(); });
-document.addEventListener('pointermove',e=>{ if(!CK_DRAG) return; const D=CK_DRAG; D.o.dx=+(D.dx+(e.clientX-D.x)/CK_K).toFixed(2); D.o.dy=+(D.dy+(e.clientY-D.y)/CK_K).toFixed(2); D.moved=true; ckPaint(); });
+/* garde l'élément sélectionné entièrement sur la carte */
+function ckClamp(){ if(!CK_SEL) return; const E=(CKM.els[CK_SIDE_SEL]||{}), o=E[CK_SEL]; if(!o) return; const b=(CK_BOX[CK_SIDE_SEL]||[]).find(x=>x.k===CK_SEL), d=CK_DIM[CK_SIDE_SEL]; if(!b||!d) return;
+  let fx=0, fy=0; if(b.x<0) fx=-b.x; else if(b.x+b.w>d.W) fx=d.W-b.x-b.w; if(b.y<0) fy=-b.y; else if(b.y+b.h>d.H) fy=d.H-b.y-b.h;
+  if(fx||fy){ o.dx=+((+o.dx||0)+fx).toFixed(2); o.dy=+((+o.dy||0)+fy).toFixed(2); ckPaint(true); } }
+document.addEventListener('pointermove',e=>{ if(!CK_DRAG){ ckHover(e); return; } const D=CK_DRAG; D.o.dx=+(D.dx+(e.clientX-D.x)/CK_K).toFixed(2); D.o.dy=+(D.dy+(e.clientY-D.y)/CK_K).toFixed(2); D.moved=true; ckPaint(); ckClamp(); });
+/* survol (admin) : curseur « déplacer » et contour de l'élément sous la souris */
+function ckHover(e){ const host=e.target.closest&&e.target.closest('.ck-cv'); document.querySelectorAll('.ck-hov').forEach(x=>x.remove()); if(!host||formView!=='__cartes'||!isAdmin) return;
+  const side=host.dataset.side, cv=host.querySelector('canvas'), r=cv.getBoundingClientRect(), mx=(e.clientX-r.left)/CK_K, my=(e.clientY-r.top)/CK_K;
+  const b=[...(CK_BOX[side]||[])].reverse().find(b=>mx>=b.x-1&&mx<=b.x+b.w+1&&my>=b.y-1&&my<=b.y+b.h+1); cv.style.cursor=b?'move':'default';
+  if(b&&!(b.k===CK_SEL&&side===CK_SIDE_SEL)){ const i=document.createElement('i'); i.className='ck-hov'; i.style.cssText=`left:${b.x*CK_K-3}px;top:${b.y*CK_K-3}px;width:${b.w*CK_K+6}px;height:${b.h*CK_K+6}px`; host.appendChild(i); } }
 document.addEventListener('pointerup',()=>{ if(CK_DRAG&&CK_DRAG.moved) ckDirty(); CK_DRAG=null; });
 document.addEventListener('keydown',e=>{ if(formView!=='__cartes'||!CK_SEL||!isAdmin) return; if(/INPUT|TEXTAREA|SELECT/.test((e.target.tagName||''))) return;
   const m={ArrowLeft:[-.5,0],ArrowRight:[.5,0],ArrowUp:[0,-.5],ArrowDown:[0,.5]}[e.key]; if(!m) return; e.preventDefault();
-  const E=CKM.els[CK_SIDE_SEL]=CKM.els[CK_SIDE_SEL]||{}, o=E[CK_SEL]=E[CK_SEL]||{}; o.dx=(+o.dx||0)+m[0]; o.dy=(+o.dy||0)+m[1]; ckDirty(); ckPaint(); });
+  const E=CKM.els[CK_SIDE_SEL]=CKM.els[CK_SIDE_SEL]||{}, o=E[CK_SEL]=E[CK_SEL]||{}; o.dx=(+o.dx||0)+m[0]; o.dy=(+o.dy||0)+m[1]; ckDirty(); ckPaint(); ckClamp(); });
 function ckCam(){ let stream=null;
   openModal(`<h3 id="modal-title">Prendre une photo</h3><div class="ph-cam ident"><video id="ph-v" autoplay playsinline muted></video><i class="ph-frame" aria-hidden="true"></i></div>
     <p class="hint" id="ph-msg">Placez le visage dans le cadre. L’image n’est pas enregistrée.</p>
