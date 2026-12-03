@@ -2090,7 +2090,7 @@ function ckLines(t,M,D){ const C=M.champs, L=[];
     if(C.acces&&(D.acces??M.acces)) L.push(['acces',D.acces??M.acces]);
     if(C.naiss&&D.naiss) L.push(['naiss','Né(e) le '+D.naiss]); }
   return L; }
-const ckKind=t=>t==='eq'?'Carte professionnelle':'Carte de membre';
+const ckKind=(t,M)=>((M&&M.mention!=null)?M.mention:(t==='eq'?'Carte professionnelle':'Carte de membre'));
 /* ---------- mise en page par modèle (mm) ---------- */
 function ckSlots(M,W,H){
   const m=M.modele;
@@ -2158,7 +2158,7 @@ function ckDraw(cv,t,side,M,D,k,opt){
     { const sl=[...S.nom]; text('nom',nomTxt,sl,(sl[5]&&!(M.fond==='image'&&bg))?onC:M.modele==='epure'||M.modele==='cadre'?M.c1:(ckLight(M.c1)?txt:M.c1),800); }
     const L=ckLines(t,M,D), [lx,ly,lw,ls,lg,la='l']=S.lines;
     L.forEach(([k2,str,acc],i)=>text(k2,str,[lx,ly+i*lg,lw,ls*(acc?1.06:1),la,0],acc?(ckLight(M.c2)?M.c1:M.c2):null,acc?700:500));
-    text('kind',ckKind(t),S.kind,null,700);
+    text('kind',ckKind(t,M),S.kind,null,700);
   } else {
     const titre=M.versoTitre||structure.nom||'', adr=(structure.entete||[]).filter(Boolean).join('\n');
     const x0=vert?4:8, y0=vert?10:5, w0=W-x0-5;
@@ -2187,7 +2187,11 @@ function ckPaint(){ ['recto','verso'].forEach(s=>{ const cv=document.querySelect
 function ckSelBox(){ document.querySelectorAll('.ck-sel').forEach(e=>e.remove()); if(!CK_SEL||!isAdmin) return;
   const b=(CK_BOX[CK_SIDE_SEL]||[]).find(x=>x.k===CK_SEL), host=document.querySelector(`.ck-cv[data-side="${CK_SIDE_SEL}"]`); if(!b||!host) return;
   const i=document.createElement('i'); i.className='ck-sel'; i.style.cssText=`left:${b.x*CK_K-3}px;top:${b.y*CK_K-3}px;width:${b.w*CK_K+6}px;height:${b.h*CK_K+6}px`; host.appendChild(i); }
-function ckDirty(){ CK_DIRTY=true; const b=$('#ck-save'); if(b){ b.disabled=false; b.classList.add('dirty'); } }
+/* le modèle s'enregistre tout seul (1 s après le dernier changement) : on retrouve ses derniers réglages au prochain lancement */
+function ckDirty(){ CK_DIRTY=true; const st=$('#ck-st'); if(st){ st.textContent='Enregistrement…'; st.className='ck-st'; }
+  clearTimeout(ckDirty._t); const t=CKT, M=CKM; ckDirty._t=setTimeout(async()=>{ DATA.cartes=DATA.cartes||{}; DATA.cartes[t]=JSON.parse(JSON.stringify(M));
+    try{ await saveData(); CK_DIRTY=false; const s2=$('#ck-st'); if(s2){ s2.textContent='✓ Modèle enregistré : il sera là au prochain lancement'; s2.className='ck-st ok'; } }
+    catch(e){ const s2=$('#ck-st'); if(s2){ s2.textContent='Le modèle n’a pas pu être enregistré (dossier injoignable ?)'; s2.className='ck-st err'; } } },1000); }
 const CK_ELNAMES={logo:'Logo',org:'Nom de la structure',sub:'Ville',photo:'Photo',nom:'Nom',fonction:'Fonction',tel:'Téléphone',mail:'Mail',num:'Numéro',valid:'Validité',adh:'Adhésion',acces:'Accès',naiss:'Date de naissance',kind:'Mention',titre:'Titre du verso',texte:'Texte du verso',tampon:'Tampon'};
 function renderCartes(){
   const p=$('#p-forms'); if(!CKM) CKM=ckM(CKT);
@@ -2211,7 +2215,7 @@ function renderCartes(){
       <p class="ck-note">Le nom, la photo et les dates restent sur ce poste le temps de l’impression : rien n’est enregistré.</p>`;
   const ph=D.photo;
   p.innerHTML=`<div class="stickhead"><h2 class="sec"><span class="temoji" aria-hidden="true">🪪</span>Cartes</h2><button type="button" class="ghost" data-ckback>${ICON.back||'←'} Tous les formulaires</button></div>
-  <div class="ck-tabs" role="tablist"><button type="button" role="tab" class="${CKT==='eq'?'on':''}" aria-selected="${CKT==='eq'}" data-ckt="eq">👥 Carte d’équipe</button><button type="button" role="tab" class="${CKT==='mb'?'on':''}" aria-selected="${CKT==='mb'}" data-ckt="mb">🪪 Carte de membre</button></div>
+  <div class="ck-tabs" role="tablist"><button type="button" role="tab" class="${CKT==='eq'?'on':''}" aria-selected="${CKT==='eq'}" data-ckt="eq">👥 Carte d’équipe</button><button type="button" role="tab" class="${CKT==='mb'?'on':''}" aria-selected="${CKT==='mb'}" data-ckt="mb">🪪 Carte usager·e (membre)</button></div>
   <div class="ck-wrap">
    <div class="ck-stage">
      <span class="ck-lab">Recto${A?' · glissez un texte, le logo ou la photo pour le déplacer':''}</span><div class="ck-cv" data-side="recto"><canvas id="ck-recto" aria-label="Recto de la carte"></canvas></div>
@@ -2226,7 +2230,7 @@ function renderCartes(){
    </div>
    <aside class="ck-panel">
      <section><h4>Contenu</h4>${content}</section>
-     <section><h4>Photo</h4>${ph?`<div class="ck-ph"><img src="${ph.data}" alt="Photo choisie"><button type="button" class="ghost sm" data-ckphdel>${ICON.trash}Retirer</button></div>`:''}
+     <section><h4>Photo</h4>${ph?`<div class="ck-ph"><img src="${ph.data}" alt="Photo choisie"><button type="button" class="secondary sm" data-ckcrop>Rogner</button><button type="button" class="ghost sm" data-ckphdel>${ICON.trash}Retirer</button></div>`:''}
        <div class="ck-row"><button type="button" class="secondary sm" data-ckph>${ph?'Changer':'Choisir une photo'}</button>${navigator.mediaDevices&&navigator.mediaDevices.getUserMedia?`<button type="button" class="secondary sm" data-ckcam>Webcam</button>`:''}</div></section>
      ${A?`<div class="ck-admin"><p class="ck-adm-t">Modèle de la carte <small>(admin)</small></p>
      <section><h4>Mise en page</h4><div class="ck-models">${CK_MODELES.map(([v,l])=>`<button type="button" class="${M.modele===v?'on':''}" data-ckp="modele" data-v="${v}" aria-pressed="${M.modele===v}"><i class="ckm-${v}" style="--c1:${M.c1};--c2:${M.c2}"></i>${l}</button>`).join('')}</div></section>
@@ -2241,18 +2245,21 @@ function renderCartes(){
      <section><h4>Informations sur la carte</h4><div class="ck-pills">${CK_FIELDS[CKT].map(([k,l])=>`<button type="button" class="ck-pill${M.champs[k]?' on':''}" data-ckch="${k}" aria-pressed="${!!M.champs[k]}">${esc(l)}</button>`).join('')}</div>
        ${M.champs.num?`<h4>Numéro</h4>${pills('numMode',[['auto','Automatique'],['ecrit','Écrit à la main'],['aucun','Aucun']])}
        ${M.numMode==='auto'?`<div class="ck-2"><label class="ck-f"><span>Début du numéro</span><input class="in" data-ckm="prefixe" value="${esc(M.prefixe)}"></label><label class="ck-f"><span>Prochain numéro</span><input class="in" type="number" min="1" data-ckcnt value="${CK_CNT[CKT]||1}"></label></div><small class="hint">Le compteur avance à chaque carte imprimée, sur tous les postes.</small>`:''}`:''}
+       <label class="ck-f"><span>Mention sur la carte</span><input class="in" data-ckm="mention" value="${esc(ckKind(CKT,M))}"></label>
        ${CKT==='mb'&&M.champs.acces?`<label class="ck-f"><span>Accès / services proposés par défaut</span><input class="in" data-ckm="acces" value="${esc(M.acces)}"></label>`:''}</section>
      <section><h4>Verso</h4><label class="ck-f"><span>Titre</span><input class="in" data-ckm="versoTitre" value="${esc(M.versoTitre)}" placeholder="${esc(structure.nom||'')}"></label>
        <label class="ck-f"><span>Texte</span><textarea class="in" rows="3" data-ckm="versoTexte">${esc(M.versoTexte)}</textarea></label><small class="hint">L’adresse de l’en-tête et le tampon (Réglages › Mes courriers) s’ajoutent tout seuls.</small></section>
-     <div class="ck-save"><button type="button" class="primary" id="ck-save" ${CK_DIRTY?'':'disabled'}>${UI_IC.save||''}Enregistrer le modèle</button><button type="button" class="ghost sm" data-ckreset>Modèle de départ</button></div>
+     <div class="ck-save"><span id="ck-st" class="ck-st${CK_DIRTY?'':' ok'}">${CK_DIRTY?'Enregistrement…':'✓ Modèle enregistré : il sera là au prochain lancement'}</span><button type="button" class="ghost sm" data-ckreset>Modèle de départ</button></div>
      </div>`:''}
    </aside>
   </div>`;
   ckAssets().then(ckPaint); ckPaint();
 }
 /* ---------- interactions ---------- */
+const ckPhRatio=()=>{ const vert=CKM.modele==='verticale', S=ckSlots(CKM,vert?CK_H:CK_W,vert?CK_W:CK_H); return S.photo[4]?1:S.photo[2]/S.photo[3]; };
+async function ckCrop(src){ const r=await cropImg(src,ckPhRatio()); if(r){ CKD[CKT].photo={...r,src}; FORM_DIRTY=true; renderCartes(); } }
 function ckPhoto(file){ if(!file||!/^image\//.test(file.type)){ toast('Ce fichier n’est pas une image (JPG, PNG…)','err'); return; }
-  phPrep(file,{taille:'identite'}).then(v=>{ CKD[CKT].photo=v; FORM_DIRTY=true; renderCartes(); }).catch(()=>toast('Impossible de lire cette image','err')); }
+  phPrep(file,{taille:'pleine'}).then(v=>ckCrop(v.data)).catch(()=>toast('Impossible de lire cette image','err')); }
 function ckGabarit(){ const vert=CKM.modele==='verticale', W=vert?638:1011, H=vert?1011:638, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const c=cv.getContext('2d');
   c.fillStyle='#ffffff'; c.fillRect(0,0,W,H); c.strokeStyle='#e9a23b'; c.setLineDash([12,8]); c.lineWidth=3; c.strokeRect(35,35,W-70,H-70);
   c.setLineDash([]); c.fillStyle='#9aa4a2'; c.font='bold 26px Arial'; c.textAlign='center'; c.fillText(`Fond de carte : ${vert?'54 × 85,6':'85,6 × 54'} mm (${W} × ${H} px, 300 ppp)`,W/2,H/2-10);
@@ -2260,7 +2267,7 @@ function ckGabarit(){ const vert=CKM.modele==='verticale', W=vert?638:1011, H=ve
   cv.toBlob(b=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`gabarit-carte-${vert?'verticale':'horizontale'}.png`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); },'image/png'); }
 async function ckBg(side,file){ if(!file||!/^image\//.test(file.type)){ toast('Ce fichier n’est pas une image','err'); return; }
   try{ const v=await phPrep(file,{taille:'pleine'}); const b=await (await fetch(v.data)).blob(); const rel=`app/cartes/fond-${CKT}-${side}-${rid()}.jpg`;
-    await writeRel(rel,b); CKM.img[side]=rel; ckDirty(); renderCartes(); toast('Image de fond prête : enregistrez le modèle'); }
+    await writeRel(rel,b); CKM.img[side]=rel; ckDirty(); renderCartes(); toast('Image de fond enregistrée avec le modèle','ok'); }
   catch(e){ toast('Impossible d’enregistrer l’image dans le dossier','err'); } }
 async function ckSave(){ DATA.cartes=DATA.cartes||{}; const keep=DATA.cartes[CKT]; DATA.cartes[CKT]=JSON.parse(JSON.stringify(CKM));
   if(await run(saveData,'Modèle de carte enregistré')){ CK_DIRTY=false; renderCartes(); } else DATA.cartes[CKT]=keep; }
@@ -2300,13 +2307,14 @@ async function ckPrint(single){
 $('#p-forms').addEventListener('click',e=>{ if(formView!=='__cartes') return; const t=e.target;
   const g=(s)=>t.closest(s);
   if(g('[data-ckback]')){ formView=null; renderForms(); return; }
-  const tb=g('[data-ckt]'); if(tb){ if(CK_DIRTY&&!window.confirm('Le modèle a été modifié sans être enregistré. Changer de carte quand même ?')) return; CKT=tb.dataset.ckt; CKM=ckM(CKT); CK_DIRTY=false; CK_SEL=null; renderCartes(); return; }
+  const tb=g('[data-ckt]'); if(tb){ CKT=tb.dataset.ckt; CKM=ckM(CKT); CK_DIRTY=false; CK_SEL=null; renderCartes(); return; }
   const sw=g('[data-cks]'); if(sw){ CKM[sw.dataset.cks]=sw.dataset.v; ckDirty(); renderCartes(); return; }
   const pl=g('[data-ckp]'); if(pl){ const k=pl.dataset.ckp; CKM[k]=pl.dataset.v; if(k==='modele'){ CKM.els={recto:{},verso:{}}; CK_SEL=null; } if(k==='numMode'&&CKM.numMode==='auto') CKD[CKT].num=ckNext(); if(k==='numMode'&&CKM.numMode!=='auto') CKD[CKT].num=''; ckDirty(); renderCartes(); return; }
   const ch=g('[data-ckch]'); if(ch){ const k=ch.dataset.ckch; CKM.champs[k]=CKM.champs[k]?0:1; ckDirty(); renderCartes(); return; }
   if(g('[data-ckph]')){ const i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.onchange=()=>ckPhoto(i.files[0]); i.click(); return; }
   if(g('[data-ckphdel]')){ const o=CKD[CKT].photo; delete CKD[CKT].photo; renderCartes(); toast('Photo retirée','ok',{annuler:()=>{ CKD[CKT].photo=o; renderCartes(); }}); return; }
   if(g('[data-ckcam]')){ ckCam(); return; }
+  if(g('[data-ckcrop]')){ const ph=CKD[CKT].photo; if(ph) ckCrop(ph.src||ph.data); return; }
   const bg=g('[data-ckbg]'); if(bg){ const i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.onchange=()=>ckBg(bg.dataset.ckbg,i.files[0]); i.click(); return; }
   const bd=g('[data-ckbgdel]'); if(bd){ delete CKM.img[bd.dataset.ckbgdel]; ckDirty(); renderCartes(); return; }
   if(g('[data-ckgab]')){ ckGabarit(); return; }
@@ -2320,8 +2328,7 @@ $('#p-forms').addEventListener('click',e=>{ if(formView!=='__cartes') return; co
   if(g('[data-ckqclear]')){ const o=CKQ; CKQ=[]; renderCartes(); toast('Planche vidée','ok',{annuler:()=>{ CKQ=o; renderCartes(); }}); return; }
   if(g('[data-ckprint]')){ if(!CKQ.length&&!(CKD[CKT].nom||'').trim()){ toast('Écrivez d’abord le nom sur la carte'); return; } ckPrint(false); return; }
   if(g('[data-ckpdf]')){ if(!(CKD[CKT].nom||'').trim()){ toast('Écrivez d’abord le nom sur la carte'); return; } ckPrint(true); return; }
-  if(t.closest('#ck-save')){ ckSave(); return; }
-  if(g('[data-ckreset]')){ askConfirm('Revenir au modèle de départ ?','Couleurs, mise en page, police et places des textes reviennent à ceux de départ. Il faudra enregistrer pour garder ce choix.','Revenir au départ',()=>{ CKM=CK_DEF(CKT); ckDirty(); renderCartes(); }); return; }
+  if(g('[data-ckreset]')){ const o=CKM; CKM=CK_DEF(CKT); ckDirty(); renderCartes(); toast('Modèle de départ remis','ok',{annuler:()=>{ CKM=o; ckDirty(); renderCartes(); }}); return; }
 });
 $('#p-forms').addEventListener('input',e=>{ if(formView!=='__cartes') return; const t=e.target;
   if(t.dataset.ckd){ CKD[CKT][t.dataset.ckd]=t.value; if(t.dataset.ckd==='num') CKD[CKT]._numEdit=1; FORM_DIRTY=true; ckPaint(); return; }
@@ -2358,8 +2365,8 @@ function ckCam(){ let stream=null;
   const mo=new MutationObserver(()=>{ if($('#modal').hidden||!document.getElementById('ph-v')){ stop(); mo.disconnect(); } }); mo.observe($('#modal'),{attributes:true,childList:true,subtree:true});
   navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:960}},audio:false}).then(st=>{ stream=st; const v=$('#ph-v'); if(!v){ stop(); return; } v.srcObject=st; $('#ph-shot').disabled=false; })
     .catch(()=>{ const m=$('#ph-msg'); if(m) m.textContent='La webcam n’a pas pu s’ouvrir : vérifiez qu’elle est branchée et autorisée, ou choisissez une photo enregistrée.'; });
-  $('#ph-shot').onclick=()=>{ const v=$('#ph-v'), vw=v.videoWidth, vh=v.videoHeight, cv=document.createElement('canvas'), fh=vh*.84, fw=fh*35/45; cv.width=Math.round(fw); cv.height=Math.round(fh);
-    cv.getContext('2d').drawImage(v,(vw-fw)/2,vh*.08,fw,fh,0,0,cv.width,cv.height); cv.toBlob(b=>{ stop(); closeModal(); ckPhoto(new File([b],'photo-webcam.jpg',{type:'image/jpeg'})); },'image/jpeg',.92); };
+  $('#ph-shot').onclick=()=>{ const v=$('#ph-v'), cv=document.createElement('canvas'); cv.width=v.videoWidth; cv.height=v.videoHeight; cv.getContext('2d').drawImage(v,0,0);
+    cv.toBlob(b=>{ stop(); closeModal(); setTimeout(()=>ckPhoto(new File([b],'photo-webcam.jpg',{type:'image/jpeg'})),50); },'image/jpeg',.92); };
 }
 
 function renderForms(){
@@ -2510,6 +2517,29 @@ function photosOf(f,vals,apercu){ const P={}; (f.champs||[]).filter(c=>c.type===
 /* photo absente du texte du document : on la met en haut, avant le premier paragraphe */
 function withPhotos(f,paras,P){ const used=new Set(); paras.forEach(p=>p.replace(PH_RE,(m,id)=>{ used.add(id); return m; }));
   const add=Object.keys(P).filter(id=>!used.has(id)).map(PH_TOK); return add.length?[...add,...paras]:paras; }
+/* Rogner une photo (03/12/2026) : on glisse la photo dans le cadre et on zoome ; le cadre a la forme de la place de la photo.
+   Renvoie {data,w,h,name} (JPEG) ou null si on annule. Rien n'est enregistré. */
+function cropImg(src,ratio){ return new Promise(res=>{ let done=false; const fin=v=>{ if(done) return; done=true; res(v); };
+  openModal(`<h3 id="modal-title">Rogner la photo</h3><div class="crp" style="aspect-ratio:${ratio}"><img id="crp-i" alt="" draggable="false"><i class="crp-g" aria-hidden="true"></i></div>
+    <div class="ck-row ck-rg"><label for="crp-z">Zoom</label><input type="range" id="crp-z" min="1" max="4" step=".01" value="1"></div>
+    <p class="hint">Glissez la photo pour la placer dans le cadre (ou flèches du clavier), zoomez avec le curseur ou la molette.</p>
+    <div class="btns"><button class="ghost" data-close>Annuler</button><button class="primary" id="crp-ok">Valider</button></div>`,'crp-dlg');
+  const box=$('.crp'), im=$('#crp-i'), zr=$('#crp-z'); let iw=1, ih=1, s0=1, z=1, ox=0, oy=0;
+  const mo=new MutationObserver(()=>{ if($('#modal').hidden||!document.getElementById('crp-i')){ mo.disconnect(); fin(null); } }); mo.observe($('#modal'),{attributes:true,childList:true,subtree:true});
+  const lay=()=>{ const bw=box.clientWidth, bh=box.clientHeight, w=iw*s0*z, h=ih*s0*z; ox=Math.min(0,Math.max(bw-w,ox)); oy=Math.min(0,Math.max(bh-h,oy)); im.style.width=w+'px'; im.style.height=h+'px'; im.style.transform=`translate(${ox}px,${oy}px)`; };
+  const zoom=(nz,cx,cy)=>{ const bw=box.clientWidth, bh=box.clientHeight; cx=cx??bw/2; cy=cy??bh/2; const k=nz/z; ox=cx-(cx-ox)*k; oy=cy-(cy-oy)*k; z=nz; zr.value=z; lay(); };
+  im.onload=()=>{ iw=im.naturalWidth; ih=im.naturalHeight; const bw=box.clientWidth, bh=box.clientHeight; s0=Math.max(bw/iw,bh/ih); ox=(bw-iw*s0)/2; oy=(bh-ih*s0)/2; lay(); };
+  im.src=src;
+  zr.oninput=()=>zoom(+zr.value);
+  box.addEventListener('wheel',e=>{ e.preventDefault(); const r=box.getBoundingClientRect(); zoom(Math.max(1,Math.min(4,z*(e.deltaY<0?1.08:1/1.08))),e.clientX-r.left,e.clientY-r.top); },{passive:false});
+  let D=null; box.onpointerdown=e=>{ D={x:e.clientX,y:e.clientY,ox,oy}; box.setPointerCapture(e.pointerId); box.classList.add('drag'); };
+  box.onpointermove=e=>{ if(!D) return; ox=D.ox+e.clientX-D.x; oy=D.oy+e.clientY-D.y; lay(); };
+  box.onpointerup=()=>{ D=null; box.classList.remove('drag'); };
+  box.tabIndex=0; box.onkeydown=e=>{ const m={ArrowLeft:[8,0],ArrowRight:[-8,0],ArrowUp:[0,8],ArrowDown:[0,-8]}[e.key]; if(!m) return; e.preventDefault(); ox+=m[0]; oy+=m[1]; lay(); };
+  $('#crp-ok').onclick=()=>{ const bw=box.clientWidth, bh=box.clientHeight, sc=s0*z, W=900, H=Math.round(900/ratio), cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+    const g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,W,H); g.drawImage(im,-ox/sc,-oy/sc,bw/sc,bh/sc,0,0,W,H);
+    const v={data:cv.toDataURL('image/jpeg',.9),w:W,h:H,name:'photo.jpg'}; fin(v); closeModal(); };
+}); }
 async function phPrep(file,c){
   const url=URL.createObjectURL(file); try{
     const img=await new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=ko; i.src=url; });
@@ -2522,13 +2552,14 @@ async function phPrep(file,c){
 function photoField(c,B){ const v=FV[c.id], [,lab]=phSize(c), ident=(c.taille||'identite')==='identite';
   const cam=navigator.mediaDevices&&navigator.mediaDevices.getUserMedia?`<button type="button" class="secondary sm" data-phcam="${esc(c.id)}">${svg('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')}Prendre avec la webcam</button>`:'';
   if(v&&v.data) return `<div class="ph-f${B}"><img src="${v.data}" alt="Photo choisie" class="${ident?'ident':''}"><div><b>${esc(v.name)}</b><small>${esc(lab)} · ${esc((PH_PLACES.find(x=>x[0]===(c.place||'droite'))||PH_PLACES[0])[1].toLowerCase())} sur le document</small>
-      <div class="row"><button type="button" class="secondary sm" data-phpick="${esc(c.id)}">Changer</button>${cam}<button type="button" class="ghost sm" data-phdel="${esc(c.id)}">${ICON.trash}Retirer</button></div></div></div>`;
+      <div class="row"><button type="button" class="secondary sm" data-phpick="${esc(c.id)}">Changer</button><button type="button" class="secondary sm" data-phcrop="${esc(c.id)}">Rogner</button>${cam}<button type="button" class="ghost sm" data-phdel="${esc(c.id)}">${ICON.trash}Retirer</button></div></div></div>`;
   return `<div class="ph-drop${B}" data-phzone="${esc(c.id)}"><span class="ph-ic${ident?' ident':''}" aria-hidden="true">${svg('<circle cx="12" cy="9" r="3.5"/><path d="M5.5 19a6.5 6.5 0 0 1 13 0"/>')}</span>
     <div><p>Glissez une photo ici, ou :</p><div class="row"><button type="button" class="secondary sm" data-phpick="${esc(c.id)}">${ICON.plus}Choisir une photo</button>${cam}</div>
     <small>${esc(lab)}${ident?' : recadrée automatiquement':''}. La photo reste sur ce poste, le temps de créer le PDF.</small></div></div>`; }
 async function phSet(id,file){ const f=DATA.formulaires.find(x=>x.id===formView), c=f&&(f.champs||[]).find(x=>x.id===id); if(!c||!file) return;
   if(!/^image\//.test(file.type)){ toast('Ce fichier n’est pas une image (JPG, PNG…)','err'); return; }
-  try{ FV[id]=await phPrep(file,c); FORM_DIRTY=true; renderFill(); }catch(e){ toast('Impossible de lire cette image','err'); } }
+  try{ const full=await phPrep(file,{taille:'pleine'}), [, ,mw,mh]=phSize(c), r=mw&&mh?await cropImg(full.data,mw/mh):full;
+    if(!r) return; FV[id]={...r,name:file.name||r.name,src:full.data}; FORM_DIRTY=true; renderFill(); }catch(e){ toast('Impossible de lire cette image','err'); } }
 function phCam(id){ const f=DATA.formulaires.find(x=>x.id===formView), c=f&&(f.champs||[]).find(x=>x.id===id); if(!c) return;
   const ident=(c.taille||'identite')==='identite'; let stream=null;
   openModal(`<h3 id="modal-title">Prendre une photo</h3>
@@ -2542,9 +2573,11 @@ function phCam(id){ const f=DATA.formulaires.find(x=>x.id===formView), c=f&&(f.c
   $('#ph-shot').onclick=()=>{ const v=$('#ph-v'), vw=v.videoWidth, vh=v.videoHeight; const cv=document.createElement('canvas');
     if(ident){ const fh=vh*.84, fw=fh*35/45; cv.width=Math.round(fw); cv.height=Math.round(fh); cv.getContext('2d').drawImage(v,(vw-fw)/2,vh*.08,fw,fh,0,0,cv.width,cv.height); }   // exactement ce qui est dans le cadre
     else { cv.width=vw; cv.height=vh; cv.getContext('2d').drawImage(v,0,0); }
-    cv.toBlob(b=>{ stop(); closeModal(); phSet(id,new File([b],'photo-webcam.jpg',{type:'image/jpeg'})); },'image/jpeg',.92); };
+    cv.toBlob(b=>{ stop(); closeModal(); setTimeout(()=>phSet(id,new File([b],'photo-webcam.jpg',{type:'image/jpeg'})),50); },'image/jpeg',.92); };
 }
-document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-phpick],[data-phcam],[data-phdel]'); if(!t) return;
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-phpick],[data-phcam],[data-phdel],[data-phcrop]'); if(!t) return;
+  if(t.dataset.phcrop){ const id=t.dataset.phcrop, v=FV[id], f=DATA.formulaires.find(x=>x.id===formView), c=f&&(f.champs||[]).find(x=>x.id===id); if(!v||!c) return; const [, ,mw,mh]=phSize(c), src=v.src||v.data;
+    cropImg(src,mw&&mh?mw/mh:(v.w/v.h)).then(r=>{ if(r){ FV[id]={...r,name:v.name,src}; renderFill(); } }); return; }
   if(t.dataset.phdel){ const id=t.dataset.phdel, o=FV[id]; delete FV[id]; renderFill(); toast('Photo retirée','ok',{annuler:()=>{ FV[id]=o; renderFill(); }}); return; }
   if(t.dataset.phcam){ phCam(t.dataset.phcam); return; }
   const id=t.dataset.phpick, inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.onchange=()=>phSet(id,inp.files[0]); inp.click(); });

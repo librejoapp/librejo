@@ -2758,6 +2758,17 @@ body:not(.isadmin) .ck-cv canvas{cursor:text}
 .ck-pill.on{background:var(--navy);color:var(--on-color,#fff);border-color:var(--navy)}
 .ck-imgs{display:grid;gap:8px;font-size:var(--fs-2)}
 .ck-save{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;bottom:0;background:var(--surface);padding:8px 0 2px}
+
+/* Rogner une photo (03/12/2026) */
+.crp-dlg .dialog,.dialog.crp-dlg{max-width:520px}
+.crp{position:relative;width:min(420px,100%);max-height:60vh;margin:6px auto 10px;overflow:hidden;border-radius:10px;background:#222;cursor:grab;touch-action:none}
+.crp.drag{cursor:grabbing}
+.crp img{position:absolute;left:0;top:0;max-width:none;user-select:none;transform-origin:0 0}
+.crp-g{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.9);background:linear-gradient(90deg,transparent 33.2%,rgba(255,255,255,.35) 33.3% 33.5%,transparent 33.6% 66.5%,rgba(255,255,255,.35) 66.6% 66.8%,transparent 66.9%),linear-gradient(transparent 33.2%,rgba(255,255,255,.35) 33.3% 33.5%,transparent 33.6% 66.5%,rgba(255,255,255,.35) 66.6% 66.8%,transparent 66.9%)}
+.crp:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.ck-st{font-size:var(--fs-2);color:var(--text-3)}
+.ck-st.ok{color:#2e7d5b;font-weight:600}
+.ck-st.err{color:var(--danger,#b3261e);font-weight:600}
 </style>
 </head>
 <body>
