@@ -471,6 +471,24 @@ const DEFAULT_STRUCT={nom:'',signataire:'',ville:'',entete:[],pied:[]};
 const villeLe=st=>st&&String(st.ville||'').trim()?String(st.ville).trim()+', le ':'Le '; // « Marseille, le 26/11/2026 », ou « Le 26/11/2026 » sans ville
 const DATA=window.DOCUBUS_DONNEES||{categories:[],documents:[],formulaires:[]};
 DATA.categories=DATA.categories||[]; DATA.documents=DATA.documents||[]; DATA.formulaires=DATA.formulaires||[];
+/* Formulaires de base, proposés à toutes les structures (04/12/2026). Ils sont ajoutés à ceux de la structure s'ils n'y sont pas :
+   l'admin peut les modifier (ils deviennent alors les siens) ou les supprimer (ils ne reviennent plus : PAR.formsBaseOff). */
+const BASE_FORMS=[{id:'fbase-idasso',base:true,titre:'Attestation d’identité associative',emoji:'🪪',groupe:'social',confidentiel:false,
+  description:'Pour une personne sans papiers d’identité : la structure atteste la connaître, avec sa photo. Ne remplace pas une pièce d’identité officielle.',
+  motscles:['identité','identité associative','carte','attestation','photo','sans papiers','domiciliation','accès aux droits','adhérent','membre'],
+  champs:[{id:'cb-civ',label:'Civilité',type:'choix',options:'Madame, Monsieur',requis:false},
+    {id:'cb-nom',label:'Nom',type:'texte',options:'',requis:true},{id:'cb-pre',label:'Prénom',type:'texte',options:'',requis:true},
+    {id:'cb-usage',label:'Nom d’usage ou surnom',type:'texte',options:'',requis:false},
+    {id:'cb-ddn',label:'Date de naissance',type:'date',options:'',requis:false},{id:'cb-lieu',label:'Lieu de naissance',type:'texte',options:'',requis:false},
+    {id:'cb-nat',label:'Nationalité déclarée',type:'texte',options:'',requis:false},
+    {id:'cb-depuis',label:'Connu·e de la structure depuis',type:'date',options:'',requis:false},
+    {id:'cb-photo',label:'Photo',type:'photo',taille:'identite',place:'droite',requis:false},
+    {id:'cb-num',label:'Numéro d’adhérent·e',type:'texte',options:'',requis:false},
+    {id:'cb-fin',label:'Valable jusqu’au',type:'date',options:'',requis:false}],
+  modele:'{Photo}\n\n>> Identité déclarée <<\nCivilité : {Civilité}\nNom : {Nom}\nPrénom : {Prénom}\nNom d’usage ou surnom : {Nom d’usage ou surnom}\nDate de naissance : {Date de naissance}\nLieu de naissance : {Lieu de naissance}\nNationalité déclarée : {Nationalité déclarée}\nNuméro d’adhérent·e : {Numéro d’adhérent·e}\n\n{Association} atteste connaître la personne ci-dessus, accompagnée par notre structure depuis le {Connu·e de la structure depuis}.\n\nCette attestation est établie à sa demande, sur la base de ses déclarations et de notre connaissance de la personne. Elle ne remplace pas une pièce d’identité officielle.\n\nValable jusqu’au : {Valable jusqu’au}'}];
+function baseFormsInject(){ const off=new Set((window.DOCUBUS_PARAMETRES||{}).formsBaseOff||[]);
+  BASE_FORMS.forEach(b=>{ if(off.has(b.id)||DATA.formulaires.some(f=>f.id===b.id)) return; DATA.formulaires.push(JSON.parse(JSON.stringify(b))); }); }
+baseFormsInject();
 let PAR=window.DOCUBUS_PARAMETRES||{};
 /* Mode « formulaires seulement » : pas de dossier (navigateur sans accès aux dossiers, accès refusé,
    dossier introuvable). L'en-tête (nom et adresse de la structure) est saisi sur ce poste et gardé
@@ -5098,7 +5116,7 @@ function drawFormList(){
     const ed=e.target.closest('[data-fedit]'); if(ed) return editForm(ed.dataset.fedit);
     const du=e.target.closest('[data-fdup]'); if(du){ const f=DATA.formulaires.find(x=>x.id===du.dataset.fdup); const c=JSON.parse(JSON.stringify(f)); c.id='f'+rid(); c.titre+=' (copie)'; DATA.formulaires.push(c); if(!await run(saveData,'Formulaire dupliqué')) DATA.formulaires.pop(); renderForms(); return drawFormList(); }
     const de=e.target.closest('[data-fdel]'); if(de){ const f=DATA.formulaires.find(x=>x.id===de.dataset.fdel);
-      askConfirm('Supprimer ce formulaire ?',`« ${esc(f.titre)} » ne sera plus proposé à l’équipe. Pensez à l’exporter d’abord si vous voulez le garder.`,'Supprimer',async()=>{ const keep=DATA.formulaires; DATA.formulaires=keep.filter(x=>x!==f); if(!await run(saveData,'Formulaire supprimé')) DATA.formulaires=keep; else jlog('Formulaire supprimé',f.titre); drawFormList(); renderForms(); }); }
+      askConfirm('Supprimer ce formulaire ?',`« ${esc(f.titre)} » ne sera plus proposé à l’équipe. Pensez à l’exporter d’abord si vous voulez le garder.`,'Supprimer',async()=>{ const keep=DATA.formulaires; DATA.formulaires=keep.filter(x=>x!==f); if(!await run(saveData,'Formulaire supprimé')) DATA.formulaires=keep; else { jlog('Formulaire supprimé',f.titre); if(BASE_FORMS.some(b=>b.id===f.id)){ PAR.formsBaseOff=[...new Set([...(PAR.formsBaseOff||[]),f.id])]; saveParams().catch(()=>{}); } } drawFormList(); renderForms(); }); }
   };
 }
 /* Bibliothèque de modèles : recherche, thèmes, lire un modèle, le modifier avant de l'ajouter */
@@ -10655,6 +10673,7 @@ const SD_PACK_EMO={admin:'🗂️',droits:'🤝',qualite:'🏅',social:'🧺',li
 const SD_KIT='https://github.com/librejoapp/librejo#si-lacc%C3%A8s-aux-dossiers-est-bloqu%C3%A9';
 function sdStart(){
   // modèles de la bibliothèque (pas les liens, pas les modèles médicaux : il faudrait les médecins de la structure)
+  setTimeout(baseFormsInject,0);   // formulaires de base, aussi dans la démo
   DATA.formulaires=MODELES.filter(m=>m.formulaire&&m.formulaire.groupe!=='med').map(m=>{ const f=JSON.parse(JSON.stringify(m.formulaire));
     f.id='m-'+m.id; f.categorie=''; f.modele_src=m.id; f.sd=m.pack; f.champs.forEach((c,i)=>{ c.id='c'+i; }); return f; });
   document.body.classList.add('sans-dossier');
