@@ -2664,7 +2664,7 @@ function renderFill(){
 }
 function validateFill(f){
   const errs=[];
-  fieldsShown(f).forEach(c=>{ if(c.requis&&!String(FV[c.id]??'').trim()) errs.push({k:c.id,m:`« ${c.label} » est à remplir.`}); });
+  fieldsShown(f).forEach(c=>{ if(c.requis&&!(c.type==='photo'?phList(FV[c.id]).length:String(FV[c.id]??'').trim())) errs.push({k:c.id,m:`« ${c.label} » est à remplir.`}); });
   const to=String(FV._to||'').split(/[\s,;]+/).filter(Boolean);
   if(to.some(a=>!MAIL.test(a))) errs.push({k:'_to',m:'Adresse mail incorrecte.'});
   if(!FV._date) errs.push({k:'_date',m:'Date du document manquante.'});
@@ -2706,7 +2706,12 @@ const PH_PLACES=[['droite','À droite'],['centre','Au centre'],['gauche','À gau
 const PH_TOK=id=>`\u0001PH:${id}\u0001`, PH_RE=/\u0001PH:([\w-]+)\u0001/g;
 const phSize=c=>PH_SIZES.find(x=>x[0]===c.taille)||PH_SIZES[0];
 /* photos pour makeLetter : id → {data,w,h,taille,place} ; en aperçu (admin), un cadre « Photo » à la place */
-function photosOf(f,vals,apercu){ const P={}; (f.champs||[]).filter(c=>c.type==='photo').forEach(c=>{ const v=vals[c.id]; if(v&&v.data) P[c.id]={...v,taille:c.taille||'identite',place:c.place||'droite'}; else if(apercu) P[c.id]={ph:true,label:c.label,taille:c.taille||'identite',place:c.place||'droite'}; }); return P; }
+/* « Plusieurs photos » (04/12/2026) : la valeur est une liste ; chaque photo devient une image du document, l'une après l'autre */
+const phList=v=>Array.isArray(v)?v.filter(x=>x&&x.data):v&&v.data?[v]:[];
+const phIds=(c,v)=>Array.isArray(v)?v.map((_,i)=>`${c.id}-${i}`):[c.id];
+function photosOf(f,vals,apercu){ const P={}; (f.champs||[]).filter(c=>c.type==='photo').forEach(c=>{ const v=vals[c.id];
+    if(c.plusieurs){ const L=phList(v); if(L.length) L.forEach((x,i)=>{ P[`${c.id}-${i}`]={...x,taille:c.taille||'moyenne',place:c.place||'centre'}; }); else if(apercu) P[c.id]={ph:true,label:c.label,taille:c.taille||'moyenne',place:c.place||'centre'}; return; }
+    if(v&&v.data) P[c.id]={...v,taille:c.taille||'identite',place:c.place||'droite'}; else if(apercu) P[c.id]={ph:true,label:c.label,taille:c.taille||'identite',place:c.place||'droite'}; }); return P; }
 /* photo absente du texte du document : on la met en haut, avant le premier paragraphe */
 function withPhotos(f,paras,P){ const used=new Set(); paras.forEach(p=>p.replace(PH_RE,(m,id)=>{ used.add(id); return m; }));
   const add=Object.keys(P).filter(id=>!used.has(id)).map(PH_TOK); return add.length?[...add,...paras]:paras; }
@@ -2742,8 +2747,14 @@ async function phPrep(file,c){
     const g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,cv.width,cv.height); g.drawImage(img,sx,sy,sw,sh,0,0,cv.width,cv.height);
     return {data:cv.toDataURL('image/jpeg',.9),w:cv.width,h:cv.height,name:file.name||'photo.jpg'};
   } finally { URL.revokeObjectURL(url); } }
+const PH_MAX=10;
 function photoField(c,B){ const v=FV[c.id], [,lab]=phSize(c), ident=(c.taille||'identite')==='identite';
   const cam=navigator.mediaDevices&&navigator.mediaDevices.getUserMedia?`<button type="button" class="secondary sm" data-phcam="${esc(c.id)}">${svg('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')}Prendre avec la webcam</button>`:'';
+  if(c.plusieurs){ const L=phList(v);
+    return `<div class="ph-multi${B}">${L.length?`<div class="ph-grid">${L.map((x,i)=>`<figure class="ph-it"><img src="${x.data}" alt="Photo ${i+1}"><figcaption><b>Photo ${i+1}</b><span class="row"><button type="button" class="ghost sm" data-phcrop="${esc(c.id)}|${i}">Rogner</button><button type="button" class="ghost sm" data-phdel="${esc(c.id)}|${i}" aria-label="Retirer la photo ${i+1}">${ICON.trash}</button></span></figcaption></figure>`).join('')}</div>`:''}
+      ${L.length<PH_MAX?`<div class="ph-drop" data-phzone="${esc(c.id)}"><span class="ph-ic" aria-hidden="true">${svg('<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/>')}</span>
+        <div><p>${L.length?'Ajouter une autre photo':'Glissez une ou plusieurs photos ici, ou :'}</p><div class="row"><button type="button" class="secondary sm" data-phpick="${esc(c.id)}">${ICON.plus}Choisir ${L.length?'une photo':'des photos'}</button>${cam}</div>
+        <small>${L.length}/${PH_MAX} · ${esc(lab)}. Les photos restent sur ce poste, le temps de créer le PDF.</small></div></div>`:`<p class="hint">${PH_MAX} photos au plus.</p>`}</div>`; }
   if(v&&v.data) return `<div class="ph-f${B}"><img src="${v.data}" alt="Photo choisie" class="${ident?'ident':''}"><div><b>${esc(v.name)}</b><small>${esc(lab)} · ${esc((PH_PLACES.find(x=>x[0]===(c.place||'droite'))||PH_PLACES[0])[1].toLowerCase())} sur le document</small>
       <div class="row"><button type="button" class="secondary sm" data-phpick="${esc(c.id)}">Changer</button><button type="button" class="secondary sm" data-phcrop="${esc(c.id)}">Rogner</button>${cam}<button type="button" class="ghost sm" data-phdel="${esc(c.id)}">${ICON.trash}Retirer</button></div></div></div>`;
   return `<div class="ph-drop${B}" data-phzone="${esc(c.id)}"><span class="ph-ic${ident?' ident':''}" aria-hidden="true">${svg('<circle cx="12" cy="9" r="3.5"/><path d="M5.5 19a6.5 6.5 0 0 1 13 0"/>')}</span>
@@ -2752,7 +2763,11 @@ function photoField(c,B){ const v=FV[c.id], [,lab]=phSize(c), ident=(c.taille||'
 async function phSet(id,file){ const f=DATA.formulaires.find(x=>x.id===formView), c=f&&(f.champs||[]).find(x=>x.id===id); if(!c||!file) return;
   if(!/^image\//.test(file.type)){ toast('Ce fichier n’est pas une image (JPG, PNG…)','err'); return; }
   try{ const full=await phPrep(file,{taille:'pleine'}), [, ,mw,mh]=phSize(c), r=mw&&mh?await cropImg(full.data,mw/mh):full;
-    if(!r) return; FV[id]={...r,name:file.name||r.name,src:full.data}; FORM_DIRTY=true; renderFill(); }catch(e){ toast('Impossible de lire cette image','err'); } }
+    if(!r) return; const v={...r,name:file.name||r.name,src:full.data};
+    if(c.plusieurs){ const L=phList(FV[id]); if(L.length>=PH_MAX){ toast(`${PH_MAX} photos au plus`,'err'); return; } FV[id]=[...L,v]; } else FV[id]=v;
+    FORM_DIRTY=true; renderFill(); }catch(e){ toast('Impossible de lire cette image','err'); } }
+/* plusieurs fichiers d'un coup (choix ou glisser) : l'un après l'autre */
+async function phSetMany(id,files){ for(const f of [...files||[]]) await phSet(id,f); }
 function phCam(id){ const f=DATA.formulaires.find(x=>x.id===formView), c=f&&(f.champs||[]).find(x=>x.id===id); if(!c) return;
   const ident=(c.taille||'identite')==='identite'; let stream=null;
   openModal(`<h3 id="modal-title">Prendre une photo</h3>
@@ -2769,14 +2784,17 @@ function phCam(id){ const f=DATA.formulaires.find(x=>x.id===formView), c=f&&(f.c
     cv.toBlob(b=>{ stop(); closeModal(); setTimeout(()=>phSet(id,new File([b],'photo-webcam.jpg',{type:'image/jpeg'})),50); },'image/jpeg',.92); };
 }
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-phpick],[data-phcam],[data-phdel],[data-phcrop]'); if(!t) return;
-  if(t.dataset.phcrop){ const id=t.dataset.phcrop, v=FV[id], f=DATA.formulaires.find(x=>x.id===formView), c=f&&(f.champs||[]).find(x=>x.id===id); if(!v||!c) return; const [, ,mw,mh]=phSize(c), src=v.src||v.data;
-    cropImg(src,mw&&mh?mw/mh:(v.w/v.h)).then(r=>{ if(r){ FV[id]={...r,name:v.name,src}; renderFill(); } }); return; }
-  if(t.dataset.phdel){ const id=t.dataset.phdel, o=FV[id]; delete FV[id]; renderFill(); toast('Photo retirée','ok',{annuler:()=>{ FV[id]=o; renderFill(); }}); return; }
+  if(t.dataset.phcrop){ const [id,ix]=t.dataset.phcrop.split('|'), multi=ix!==undefined, L=multi?phList(FV[id]):null, v=multi?L[+ix]:FV[id], f=DATA.formulaires.find(x=>x.id===formView), c=f&&(f.champs||[]).find(x=>x.id===id); if(!v||!c) return; const [, ,mw,mh]=phSize(c), src=v.src||v.data;
+    cropImg(src,mw&&mh?mw/mh:(v.w/v.h)).then(r=>{ if(r){ const n={...r,name:v.name,src}; if(multi){ L[+ix]=n; FV[id]=[...L]; } else FV[id]=n; renderFill(); } }); return; }
+  if(t.dataset.phdel){ const [id,ix]=t.dataset.phdel.split('|'), o=FV[id];
+    if(ix!==undefined){ const L=phList(o); FV[id]=L.filter((_,i)=>i!==+ix); } else delete FV[id];
+    renderFill(); toast('Photo retirée','ok',{annuler:()=>{ FV[id]=o; renderFill(); }}); return; }
   if(t.dataset.phcam){ phCam(t.dataset.phcam); return; }
-  const id=t.dataset.phpick, inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.onchange=()=>phSet(id,inp.files[0]); inp.click(); });
+  const id=t.dataset.phpick, f=DATA.formulaires.find(x=>x.id===formView), c=f&&(f.champs||[]).find(x=>x.id===id), inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.multiple=!!(c&&c.plusieurs);
+  inp.onchange=()=>phSetMany(id,inp.files); inp.click(); });
 ['dragover','drop'].forEach(ev=>document.addEventListener(ev,e=>{ const z=e.target.closest&&e.target.closest('[data-phzone]'); if(!z) return; e.preventDefault(); e.stopPropagation();
   if(ev==='dragover'){ z.classList.add('over'); clearTimeout(z._t); z._t=setTimeout(()=>z.classList.remove('over'),200); return; }
-  phSet(z.dataset.phzone,e.dataTransfer.files[0]); },true));
+  phSetMany(z.dataset.phzone,e.dataTransfer.files); },true));
 /* Case laissée vide : la mention disparaît du document au lieu de laisser un trou (« né le . »). (03/12/2026)
    - ligne qui ne garde qu'un libellé (« Téléphone : {Tél} », « Fait à {Ville} ») : la ligne entière ;
    - courte incise (« …, née le {Date}, … », « ({Tél}) ») : l'incise et sa virgule ;
@@ -2806,7 +2824,7 @@ function dropEmpty(txt,empty){
   return t;
 }
 function fillTemplate(f,vals){
-  const map={}; Object.entries(AUTO_FIELDS).forEach(([k,fn])=>{ map[norm(k)]=fn()||''; }); (f.champs||[]).forEach(c=>{ if(c.type==='photo'){ map[norm(c.label)]=vals[c.id]?PH_TOK(c.id):''; return; } let v=String(vals[c.id]??'').trim(); if(c.type==='date'&&v) v=frDate(v); map[norm(c.label)]=v; });
+  const map={}; Object.entries(AUTO_FIELDS).forEach(([k,fn])=>{ map[norm(k)]=fn()||''; }); (f.champs||[]).forEach(c=>{ if(c.type==='photo'){ const v=vals[c.id]; map[norm(c.label)]=c.plusieurs?phList(v).map((_,i)=>PH_TOK(`${c.id}-${i}`)).join(''):v?PH_TOK(c.id):''; return; } let v=String(vals[c.id]??'').trim(); if(c.type==='date'&&v) v=frDate(v); map[norm(c.label)]=v; });
   Object.keys(map).forEach(k=>{ if(map[k]===BLANK) map[k]=''; });   // « Continuer quand même » : la case vide n'apparaît pas non plus
   return dropEmpty(tplCond(f.modele,k=>!!map[norm(String(k).trim())]),k=>{ const n=norm(String(k).trim()); return n in map&&!map[n]; }).replace(/\{([^{}]+)\}/g,(m,k)=>{ const n=norm(k.trim()); return n in map?map[n]:m; })
     .split(/\n{2,}/).map(p=>p.trim()).filter(Boolean);
@@ -4724,6 +4742,21 @@ document.addEventListener('drop',e=>{ if(!DRAG_DOC) return; const t=e.target.clo
    PDF : 1re page ; images : réduites ; Word : vignette intégrée au fichier, sinon aperçu du texte.
    ====================================================================== */
 const THUMB_DIR='app/miniatures';
+/* Impression rapide : loupe au survol (04/12/2026). Après un court arrêt de la souris sur une miniature, la page s'affiche
+   en grand à côté (la miniature est enregistrée en 480 px de large : assez pour lire). Disparaît dès qu'on la quitte. */
+(()=>{ let T=0, box=null, cur=null; const hide=()=>{ clearTimeout(T); cur=null; if(box) box.hidden=true; };
+  const show=b=>{ const im=b.querySelector('img'); if(!im||!im.complete||!im.naturalWidth) return;
+    if(!box){ box=document.createElement('div'); box.className='qp-zoom'; box.setAttribute('aria-hidden','true'); box.innerHTML='<img alt=""><b></b>'; document.body.appendChild(box); }
+    box.querySelector('img').src=im.src; box.querySelector('b').textContent=(b.getAttribute('aria-label')||'').replace(/^Un de plus : /,'');
+    const r=b.getBoundingClientRect(), W=Math.min(460,innerWidth*.4), H=W*1.414+30, gap=16;
+    let x=r.right+gap; if(x+W>innerWidth-8) x=r.left-gap-W; if(x<8) x=8;
+    let y=r.top+r.height/2-H/2; y=Math.max(8,Math.min(innerHeight-H-8,y));
+    box.style.width=W+'px'; box.style.left=x+'px'; box.style.top=y+'px'; box.hidden=false; };
+  document.addEventListener('pointerover',e=>{ if(e.pointerType&&e.pointerType!=='mouse') return; const b=e.target.closest&&e.target.closest('#p-semaine .qp-pg'); if(b===cur) return;
+    hide(); if(!b) return; cur=b; T=setTimeout(()=>{ if(cur===b) show(b); },380); });
+  ['scroll','pointerdown','keydown'].forEach(ev=>addEventListener(ev,hide,{passive:true,capture:true}));
+  document.addEventListener('pointerout',e=>{ if(cur&&!(e.relatedTarget&&cur.contains(e.relatedTarget))&&e.target.closest&&e.target.closest('.qp-pg')===cur) hide(); });
+})();
 const thumbSrc=d=>d.miniature?`${THUMB_DIR}/${encodeURIComponent(d.id)}.jpg?v=${encodeURIComponent(d.miniature)}`:'';
 let pdfjsReady=null;
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=()=>rej(new Error('Chargement impossible : '+src)); document.head.appendChild(s); }); }
@@ -5103,7 +5136,12 @@ function libEdit(m){ if(!m||!m.formulaire) return; closeModal();
   f.destinataires=f.destinataires||''; f.objet=f.objet||''; f.signataire=f.signataire||''; f.description=f.description||m.description||'';
   fdraft=f; fdraft._new=true; fdraft._lib=m.titre; asub='forms'; if(tab!=='admin') setTab('admin'); else renderAdmin(); window.scrollTo({top:0});
 }
-const TYPES=[['texte','Texte court'],['long','Texte long'],['date','Date'],['nombre','Nombre'],['choix','Choix'],['equipe','Professionnel(s) de l’équipe'],['cases','Cases à cocher'],['montants','Dépenses : lignes avec total automatique'],['photo','Photo (identité ou autre)']];
+/* Aperçu des cases et des choix dans l'éditeur (04/12/2026) */
+const feCasesPrev=o=>{ const L=String(o||'').split('\n').map(x=>x.trim()).filter(Boolean); return L.length?L.map(x=>`<span class="fe-pvc">☐ ${esc(x)}</span>`).join(''):'<span class="fe-pv0">Écrivez une case par ligne à gauche.</span>'; };
+const feChoixPrev=o=>{ const L=String(o||'').split(',').map(x=>x.trim()).filter(Boolean); return L.length?L.map(x=>`<span class="fe-pvc chip">${esc(x)}</span>`).join(''):'<span class="fe-pv0">Écrivez les choix à gauche.</span>'; };
+document.addEventListener('input',e=>{ const t=e.target; if(!t.dataset||!t.dataset.feprev) return; const pv=t.closest('.fe-opt')?.querySelector('.fe-pv'); if(!pv) return;
+  pv.innerHTML='<span class="fe-pvh">Ce que la personne verra</span>'+(t.dataset.feprev==='cases'?feCasesPrev(t.value):feChoixPrev(t.value)); });
+const TYPES=[['texte','Texte court'],['long','Texte long'],['date','Date'],['nombre','Nombre'],['choix','Choix (un seul)'],['equipe','Professionnel(s) de l’équipe'],['cases','Cases à cocher'],['montants','Dépenses : lignes avec total automatique'],['photo','Photo(s)']];
 function editForm(id){
   const f=id?DATA.formulaires.find(x=>x.id===id):null;
   fdraft=f?JSON.parse(JSON.stringify(f)):{id:'f'+rid(),titre:'',description:'',categorie:(cats()[0]||{}).id||'',confidentiel:false,destinataires:'',objet:'',signataire:'',
@@ -5155,18 +5193,20 @@ function drawFormEditor(){
       <label class="field wide"><span>À quoi il sert <small>(affiché et utilisé par la recherche)</small></span><input class="in" data-fe="description" value="${esc(f.description)}"></label>
     </div>
     <h3 class="mt-s">Ce qu’on remplit</h3>
-    <div class="fe-hd" aria-hidden="true"><span></span><span>Nom</span><span>Type</span><span>Obligatoire</span><span></span></div>
+    <div class="fe-hd" aria-hidden="true"><span></span><span>Nom</span><span>Type</span><span></span><span></span></div>
     <div class="stack fe-rows" id="fe-champs">${f.champs.map((c,i)=>`<div class="champ-row fe-row" data-ci="${i}">
       <span class="fe-mv"><button type="button" class="iconbtn" data-cup="${i}" aria-label="Monter « ${esc(c.label||i+1)} »" ${i?'':'disabled'}>${ICON.upA}</button></span>
       <input class="in" data-ck="label" value="${esc(c.label)}" aria-label="Nom du champ ${i+1}">
       <select class="in" data-ck="type" aria-label="Type du champ ${i+1}">${TYPES.map(([v,l])=>`<option value="${v}" ${c.type===v?'selected':''}>${l}</option>`).join('')}</select>
-      <label class="chk fe-req"><input type="checkbox" data-ck="requis" ${c.requis?'checked':''}><span class="sr">Obligatoire</span></label>
+      <label class="chk fe-req" title="La personne doit le remplir"><input type="checkbox" data-ck="requis" ${c.requis?'checked':''}><span>Obligatoire</span></label>
       <button type="button" class="iconbtn" data-cdel="${i}" aria-label="Supprimer le champ « ${esc(c.label||i+1)} »">${ICON.trash}</button>
       ${c.type==='equipe'?`<div class="fe-opt"><label class="chk"><input type="checkbox" data-ck="multi" ${c.multi?'checked':''}> Plusieurs personnes possibles</label>
         <div class="choice">${EQ_INFOS.map(([k,l])=>`<button type="button" class="chip sm" data-cinfo="${k}" aria-pressed="${(c.infos||['fonction','tel']).includes(k)}">${l}</button>`).join('')}</div></div>`
-      :c.type==='cases'?`<div class="fe-opt"><textarea class="in" data-ck="options" rows="3" placeholder="Une case par ligne" aria-label="Cases proposées">${esc(c.options||'')}</textarea></div>`
-      :c.type==='photo'?`<div class="fe-opt fe-ph"><label><span>Taille</span><select class="in sm" data-ck="taille">${PH_SIZES.map(([k,l])=>`<option value="${k}"${(c.taille||'identite')===k?' selected':''}>${esc(l)}</option>`).join('')}</select></label><label><span>Place</span><select class="in sm" data-ck="place">${PH_PLACES.map(([k,l])=>`<option value="${k}"${(c.place||'droite')===k?' selected':''}>${esc(l)}</option>`).join('')}</select></label><small class="hint">Sans {${esc(c.label||'Photo')}} dans le texte, la photo se place en haut du document.</small></div>`
-      :c.type==='choix'?`<div class="fe-opt"><input class="in" data-ck="options" value="${esc(c.options||'')}" placeholder="Les choix, séparés par des virgules" aria-label="Choix possibles"></div>`:''}
+      :c.type==='cases'?`<div class="fe-opt fe-cases"><label class="fe-ol"><span>Les cases proposées <small>une par ligne</small></span><textarea class="in" data-ck="options" data-feprev="cases" rows="4" placeholder="Domiciliation&#10;Aide alimentaire&#10;Accès aux droits">${esc(c.options||'')}</textarea></label>
+        <div class="fe-pv" aria-hidden="true"><span class="fe-pvh">Ce que la personne verra</span>${feCasesPrev(c.options)}</div><small class="hint">On peut cocher plusieurs cases. Sur le document, seules les cases cochées sont écrites.</small></div>`
+      :c.type==='photo'?`<div class="fe-opt fe-ph"><label><span>Taille</span><select class="in sm" data-ck="taille">${PH_SIZES.map(([k,l])=>`<option value="${k}"${(c.taille||'identite')===k?' selected':''}>${esc(l)}</option>`).join('')}</select></label><label><span>Place</span><select class="in sm" data-ck="place">${PH_PLACES.map(([k,l])=>`<option value="${k}"${(c.place||'droite')===k?' selected':''}>${esc(l)}</option>`).join('')}</select></label><label class="chk fe-plus"><input type="checkbox" data-ck="plusieurs" ${c.plusieurs?'checked':''}> Plusieurs photos (jusqu’à 10), l’une après l’autre</label><small class="hint">Sans {${esc(c.label||'Photo')}} dans le texte, ${c.plusieurs?'les photos se placent':'la photo se place'} en haut du document.</small></div>`
+      :c.type==='choix'?`<div class="fe-opt fe-cases"><label class="fe-ol"><span>Les choix proposés <small>séparés par des virgules</small></span><input class="in" data-ck="options" data-feprev="choix" value="${esc(c.options||'')}" placeholder="Madame, Monsieur"></label>
+        <div class="fe-pv" aria-hidden="true"><span class="fe-pvh">Ce que la personne verra</span>${feChoixPrev(c.options)}</div><small class="hint">Un seul choix possible. Pour en autoriser plusieurs, prenez « Cases à cocher ».</small></div>`:''}
     </div>`).join('')}</div>
     <div><button class="secondary sm" data-cadd>${ICON.plus}Ajouter une ligne</button></div>
     <h3 class="mt-s">Texte du document</h3>
@@ -5192,9 +5232,10 @@ function drawFormEditor(){
   box.oninput=e=>{ feSchedule(); const k=e.target.dataset.fe; if(k){ f[k]=e.target.type==='checkbox'?e.target.checked:e.target.value; return; }
     const r=e.target.closest('[data-ci]'); if(r&&e.target.dataset.ck){ const c=f.champs[+r.dataset.ci], ck=e.target.dataset.ck; const old=c.label;
       c[ck]=e.target.type==='checkbox'?e.target.checked:e.target.value;
+      if(ck==='plusieurs'&&c.plusieurs&&(!c.taille||c.taille==='identite')){ c.taille='moyenne'; c.place=c.place||'centre'; }   // plusieurs photos : taille moyenne, centrées
       if(ck==='label'){ const m=$('#fe-modele'); if(old&&m.value.includes('{'+old+'}')){ m.value=m.value.split('{'+old+'}').join('{'+c.label+'}'); f.modele=m.value; } box.querySelector('.tokens').innerHTML=f.champs.map(x=>`<button type="button" data-tok="${esc(x.label)}">{${esc(x.label)}}</button>`).join(''); } }
     if(e.target.id==='fe-modele') f.modele=e.target.value; };
-  box.onchange=e=>{ feSchedule(); const r=e.target.closest('[data-ci]'); if(r&&e.target.dataset.ck==='type'){ drawFormEditor(); } if(e.target.dataset.fe==='confidentiel'||e.target.dataset.ck==='requis'||e.target.dataset.ck==='multi') box.oninput(e); };
+  box.onchange=e=>{ feSchedule(); const r=e.target.closest('[data-ci]'); if(r&&(e.target.dataset.ck==='type'||e.target.dataset.ck==='plusieurs')){ if(e.target.dataset.ck==='plusieurs') box.oninput(e); drawFormEditor(); } if(e.target.dataset.fe==='confidentiel'||e.target.dataset.ck==='requis'||e.target.dataset.ck==='multi'||e.target.dataset.ck==='plusieurs') box.oninput(e); };
   box.onclick=async e=>{
     const b=e.target.closest('button'); if(!b) return;
     if(b.dataset.pv){ fePv=b.dataset.pv; return drawFormEditor(); }
@@ -7821,8 +7862,28 @@ function fete(d=new Date()){
     [12,1,1,'🎗️ Journée mondiale de lutte contre le sida'],[12,24,25,'🎄 Joyeux Noël'],[12,20,31,'✨ Bonnes fêtes de fin d’année'],
     [1,8,31,'🥤 Janvier sobre (Dry January)'],[11,1,30,'🚭 Mois sans tabac']];
   if(dp===0||dp===1) return '🐣 Joyeuses Pâques';
+  const J=JOURNEES.find(([mm,dd])=>mm===m&&dd===j); if(J&&!L.some(([mm,a,b])=>mm===m&&a===j&&b===j)) return J[2];
   const x=L.find(([mm,a,b])=>mm===m&&j>=a&&j<=b); return x?x[3]:'';
 }
+/* Journées de santé publique et militantes : affichées le jour même, et annoncées jusqu'à 14 jours avant (« J-5 : … »)
+   quand le jour n'est pas lui-même une journée. (04/12/2026) */
+const JOURNEES=[ // [mois, jour, texte]
+  [2,4,'🎗️ Journée mondiale contre le cancer'],[2,6,'✊ Journée internationale de tolérance zéro à l’égard des mutilations génitales féminines'],[2,20,'⚖️ Journée mondiale de la justice sociale'],
+  [3,1,'🤝 Journée zéro discrimination'],[3,3,'☂️ Journée internationale des droits des travailleur·ses du sexe'],[3,8,'✊ Journée internationale des droits des femmes'],
+  [3,21,'✊🏾 Journée internationale pour l’élimination de la discrimination raciale'],[3,24,'🫁 Journée mondiale de lutte contre la tuberculose'],[3,31,'🏳️‍⚧️ Journée internationale de visibilité trans'],
+  [4,2,'🧩 Journée mondiale de sensibilisation à l’autisme'],[4,7,'🩺 Journée mondiale de la santé'],
+  [5,17,'🏳️‍🌈 Journée mondiale contre l’homophobie, la biphobie et la transphobie'],[5,31,'🚭 Journée mondiale sans tabac'],
+  [6,2,'☂️ Journée internationale des travailleur·ses du sexe'],[6,20,'🌍 Journée mondiale des réfugié·es'],[6,26,'🤝 Journée « Support. Don’t Punish »'],
+  [7,28,'🩸 Journée mondiale contre l’hépatite'],[8,31,'💜 Journée internationale de sensibilisation aux overdoses'],
+  [9,9,'🤰 Journée mondiale de sensibilisation au syndrome d’alcoolisation fœtale'],[9,10,'💛 Journée mondiale de prévention du suicide'],[9,21,'🧠 Journée mondiale de la maladie d’Alzheimer'],
+  [10,1,'👵 Journée internationale des personnes âgées'],[10,10,'🧠 Journée mondiale de la santé mentale et des personnes sans abri'],[10,17,'✊ Journée mondiale du refus de la misère'],
+  [11,20,'🕯️ Journée du souvenir trans et des droits de l’enfant'],[11,25,'🧡 Journée internationale pour l’élimination des violences faites aux femmes'],
+  [12,1,'🎗️ Journée mondiale de lutte contre le sida'],[12,3,'♿ Journée internationale des personnes handicapées'],[12,10,'⚖️ Journée des droits humains'],
+  [12,17,'☂️ Journée internationale contre les violences faites aux travailleur·ses du sexe'],[12,18,'🌍 Journée internationale des migrant·es et des droits des étranger·es']];
+function prochaineJournee(d=new Date()){ const t=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+  if(JOURNEES.some(([m,j])=>m===t.getMonth()+1&&j===t.getDate())) return null;
+  for(let k=1;k<=14;k++){ const x=new Date(t); x.setDate(t.getDate()+k); const J=JOURNEES.find(([m,j])=>m===x.getMonth()+1&&j===x.getDate());
+    if(J) return {k,texte:J[2],date:x}; } return null; }
 function applySaison(){ const [s]=saison(); ['hiver','printemps','ete','automne'].forEach(k=>document.body.classList.toggle('saison-'+k,k===s)); }
 applySaison();
 const ILLU={
@@ -7904,7 +7965,9 @@ function homeHead(){
   const [,emo]=saison(), f=fete(), hr=new Date().getHours();
   const hello=hr>=5&&hr<12?'Bonjour':hr>=12&&hr<18?'Bon après-midi':'Bonsoir';
   const nom=(structure&&structure.nom)||'';
-  return `<div class="todayrow"><div><h1 class="hello">${hello}</h1><p class="today"><span class="saison" aria-hidden="true">${emo}</span>${todayLong()} <span class="clock" data-clock>· ${clockNow()}</span>${nom?` <span class="who">· ${esc(nom)}</span>`:''}</p></div><div class="todaychips">${meteoHTML()}${f?`<span class="fete">${esc(f)}</span>`:''}</div></div>`;
+  return `<div class="todayrow"><div><h1 class="hello">${hello}</h1><p class="today"><span class="saison" aria-hidden="true">${emo}</span>${todayLong()} <span class="clock" data-clock>· ${clockNow()}</span>${nom?` <span class="who">· ${esc(nom)}</span>`:''}</p></div><div class="todaychips">${meteoHTML()}${f?`<span class="fete">${esc(f)}</span>`:''}${(()=>{ const n=prochaineJournee(); if(!n) return '';
+    const dl=n.date.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+    return `<span class="fete fete-next" title="${esc(n.texte.replace(/^\S+\s/u,''))}, ${esc(dl)}"><b>J-${n.k}</b> ${esc(n.texte)}</span>`; })()}</div></div>`;
 }
 
 /* Emoji d'une catégorie (admin) */
@@ -8100,7 +8163,7 @@ function liveSoon(ms){ clearTimeout(LIVE.timer); if(LIVE.idle&&window.cancelIdle
 /* Aperçu : ce qui est vide n'apparaît pas sur le document ; la liste le dit sous l'aperçu (03/12/2026) */
 function liveSkipped(){ if(tab!=='forms') return []; const f=DATA.formulaires.find(x=>x.id===formView); if(!f||!f.modele) return [];
   const used=new Set([...tplCond(f.modele,fvTruthy(f)).matchAll(/\{([^{}]+)\}/g)].map(m=>norm(m[1].trim())));
-  return fieldsShown(f).filter(c=>used.has(norm(c.label))&&!(c.type==='photo'?FV[c.id]:String(FV[c.id]??'').trim())).map(c=>c.label); }
+  return fieldsShown(f).filter(c=>used.has(norm(c.label))&&!(c.type==='photo'?phList(FV[c.id]).length:String(FV[c.id]??'').trim())).map(c=>c.label); }
 async function liveRefresh(){
   const on=liveActive(), box=document.getElementById('livepv'), tb=document.getElementById('livepv-tab');
   const narrow=LIVE_NARROW.matches, off=narrow?!LIVE.peek:LIVE.off;

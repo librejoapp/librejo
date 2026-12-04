@@ -2342,9 +2342,9 @@ button.ad-k:hover,button.ad-k:focus-visible{transform:translateY(-2px);border-co
 /* éditeur compact */
 .fe-top{grid-template-columns:2fr 1.2fr 110px!important}
 .fe-top .wide{grid-column:1/-1}
-.fe-hd{display:grid;grid-template-columns:34px minmax(0,1fr) 190px 92px 38px;gap:8px;padding:0 8px;font-size:var(--fs-1);font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em}
+.fe-hd{display:grid;grid-template-columns:34px minmax(0,1fr) 190px 116px 38px;gap:8px;padding:0 8px;font-size:var(--fs-1);font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em}
 .fe-rows{gap:6px!important}
-.fe-row{display:grid!important;grid-template-columns:34px minmax(0,1fr) 190px 92px 38px;gap:8px;align-items:center;border:1.5px solid var(--line-strong);border-radius:12px;padding:6px 8px;background:var(--surface)}
+.fe-row{display:grid!important;grid-template-columns:34px minmax(0,1fr) 190px 116px 38px;gap:8px;align-items:center;border:1.5px solid var(--line-strong);border-radius:12px;padding:6px 8px;background:var(--surface)}
 .fe-row:focus-within{border-color:var(--navy);box-shadow:2px 2px 0 var(--navy)}
 .fe-row .in{padding:7px 10px}
 .fe-req{justify-self:center}
@@ -2890,6 +2890,47 @@ body:not(.isadmin) .ck-cv canvas{cursor:text}
 .pt-al>div{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;padding:6px 0 2px}
 .pt-chk.sm{font-size:12.5px;padding:1px 0}
 @media (max-width:1000px){.pt-wrap{grid-template-columns:1fr}.pt-prev{position:static}}
+
+/* Prochaine journée (J-14 à J-1), à côté de la date (04/12/2026) */
+.todayrow .fete-next{background:#fff;border-style:dashed;font-weight:500;max-width:520px}
+.fete-next b{color:var(--navy);margin-right:6px;font-weight:800;white-space:nowrap}
+
+/* Éditeur de formulaire : cases et choix plus clairs ; plusieurs photos (04/12/2026) */
+.fe-req{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-1);color:var(--navy);font-weight:600;white-space:nowrap}
+.fe-cases{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 14px;align-items:start}
+.fe-cases .hint{grid-column:1/-1;margin:0}
+.fe-ol{display:grid;gap:4px}.fe-ol>span{font-weight:600;font-size:var(--fs-1);color:var(--navy)}.fe-ol small{font-weight:400;color:var(--text-muted)}
+.fe-pv{border:1px dashed var(--line,#e6dcc8);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;background:#fffdf8;font-size:var(--fs-1)}
+.fe-pvh{font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:2px}
+.fe-pvc.chip{display:inline-block;align-self:flex-start;border:1.5px solid #d9cfba;border-radius:99px;padding:2px 10px;background:#fff}
+.fe-pv0{color:var(--text-muted);font-style:italic}
+.fe-plus{grid-column:1/-1}
+.ph-multi{display:grid;gap:10px}
+.ph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.ph-it{margin:0;border:1px solid var(--line,#e6dcc8);border-radius:10px;overflow:hidden;background:#fff;display:grid}
+.ph-it img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.ph-it figcaption{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 4px;padding:4px 6px;font-size:12.5px}
+.ph-it figcaption b{white-space:nowrap}
+.ph-it .ghost.sm{padding:2px 6px;min-height:28px;font-size:12px}
+.ph-it .row{display:flex;gap:2px}
+
+/* Dossiers de « Tous les documents » : les noms longs passent à la ligne au lieu de dépasser (04/12/2026) */
+.df-f{min-width:0}
+.df-f .hf-l{flex:1;min-width:0}
+.df-f .hf-l b{overflow-wrap:anywhere;hyphens:auto;line-height:1.2}
+.df-f .hf-l small{overflow-wrap:anywhere}
+.df-f>:first-child{flex:none}
+/* Congés : les deux mois ne se chevauchent plus ; ils passent l'un sous l'autre s'il manque de place */
+.cg-months{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.cg-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+.cg-day{min-width:0;min-height:30px}
+
+/* Impression rapide : loupe au survol (04/12/2026) */
+.qp-zoom{position:fixed;z-index:60;pointer-events:none;background:#fff;border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 18px 50px rgba(23,48,47,.28);padding:8px 8px 10px;display:grid;gap:6px;animation:qpz .14s ease-out}
+.qp-zoom img{width:100%;aspect-ratio:1/1.414;object-fit:cover;object-position:top;display:block;border-radius:4px}
+.qp-zoom b{font-size:var(--fs-1);color:var(--navy);text-align:center}
+@keyframes qpz{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){ .qp-zoom{animation:none} }
 </style>
 </head>
 <body>
