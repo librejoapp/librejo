@@ -10125,7 +10125,7 @@ const PT={
   desc:'Fermeture exceptionnelle, horaires, changement, information, consigne : A4 ou A5, prête à afficher.',
   intro:'Les dernières affichettes sont gardées : un clic pour les reprendre et les réimprimer.',
   motscles:['affiche','affichette','fermeture','horaires','information','consigne','vacances','férié','affichage'],
-  def:()=>({modele:'fermeture',titre:'Fermeture exceptionnelle',quand:'',texte:'',urgence:true,format:'A5',trLang:'ar',tr:null}),
+  def:()=>({modele:'fermeture',titre:'Fermeture exceptionnelle',quand:'',texte:'',urgence:true,format:'A5',trLang:'ar',trLocal:'',tr:null}),
   models:{fermeture:['Fermeture','Fermeture exceptionnelle',[181,48,42]],horaires:['Horaires','Nos horaires',[23,79,76]],changement:['Changement','Changement de permanence',[192,118,28]],information:['Information','Information',[35,90,160]],consigne:['Consigne','Consigne',[150,100,10]]},
   controls(S){ const R=PTS.affichettes||[];
     return `<div class="pt-row"><span class="pt-lab">Modèle</span>${Object.entries(this.models).map(([k,[l]])=>ptPill('modele',k,l,S.modele)).join('')}</div>
@@ -10153,7 +10153,7 @@ const PT={
       return y; };
     let y=block(S,(T?22:26)*(land?1:1.3));
     if(T){ y+=4; doc.setDrawColor(...col); doc.setLineWidth(.4); doc.setLineDashPattern([1.2,1.2],0); doc.line(W*.25,y,W*.75,y); doc.setLineDashPattern([],0);
-      y=block(T,y+12*k); doc.setFont(PF(),'normal'); doc.setFontSize(7); doc.setTextColor(120,128,140); doc.text('Traduction automatique ('+ptTrL(S.trLang)[1].toLowerCase()+')',W/2,H-13,{align:'center'}); }
+      y=block(T,y+12*k); doc.setFont(PF(),'normal'); doc.setFontSize(7); doc.setTextColor(120,128,140); doc.text('Traduction automatique ('+ptTrL(S.trLang)[1].toLowerCase()+(T.moteur&&TR_MOT[T.moteur]?', '+TR_MOT[T.moteur].replace(/, sans internet$/,''):'')+')',W/2,H-13,{align:'center'}); }
     doc.setFont(PF(),'normal'); doc.setFontSize(8.5); doc.setTextColor(110,118,128); doc.text(String(structure.nom||''),14,H-8); doc.text('Affiché le '+frDate(today()),W-14,H-8,{align:'right'});
     return ptFile(doc,this.name(S)); }},
 
@@ -10299,8 +10299,8 @@ function pdfTxtImg(doc,txt,cx,y,maxW,pt,rgb,bold,lh){ const PX=12, fs=pt*.3528*P
       Seulement dans l'application installée : ouverte depuis le dossier (file://), le navigateur interdit de charger le moteur.
    Les traductions automatiques se trompent (une date, un mot, parfois un numéro) : les chiffres sont comparés à ceux
    du texte français et un écart est signalé ; la traduction reste modifiable et doit être relue. */
-const PT_TR_L=[['ar','Arabe','arb_Arab',1],['en','Anglais','eng_Latn',1],['es','Espagnol','spa_Latn',1],['pt','Portugais','por_Latn',1],['ru','Russe','rus_Cyrl',1],['uk','Ukrainien','ukr_Cyrl',1],['tr','Turc','tur_Latn',1],['ro','Roumain','ron_Latn',1],['bn','Bengali','ben_Beng',1],['hi','Hindi','hin_Deva',1],['zh','Chinois','zho_Hans',1],['it','Italien','ita_Latn',1],['de','Allemand','deu_Latn',1],['pl','Polonais','pol_Latn',1],
-  ['sq','Albanais','als_Latn'],['am','Amharique','amh_Ethi'],['hy','Arménien','hye_Armn'],['bm','Bambara','bam_Latn'],['prs','Dari','prs_Arab'],['ka','Géorgien','kat_Geor'],['ha','Haoussa','hau_Latn'],['kab','Kabyle','kab_Latn'],['ckb','Kurde sorani','ckb_Arab'],['kmr','Kurde kurmandji','kmr_Latn'],['ln','Lingala','lin_Latn'],['ps','Pachto','pbt_Arab'],['ff','Peul','fuv_Latn'],['fa','Persan (farsi)','pes_Arab'],['sr','Serbe','srp_Cyrl'],['so','Somali','som_Latn'],['sw','Swahili','swh_Latn'],['ta','Tamoul','tam_Taml'],['ti','Tigrigna','tir_Ethi'],['ur','Ourdou','urd_Arab'],['wo','Wolof','wol_Latn']];
+const PT_TR_L=[['ar','Arabe','arb_Arab',1,'ar'],['en','Anglais','eng_Latn',1,'en'],['es','Espagnol','spa_Latn',1,'es'],['pt','Portugais','por_Latn',1,'pt'],['ru','Russe','rus_Cyrl',1,'ru'],['uk','Ukrainien','ukr_Cyrl',1,'uk'],['tr','Turc','tur_Latn',1,'tr'],['ro','Roumain','ron_Latn',1,'ro'],['bn','Bengali','ben_Beng',1,'bn'],['hi','Hindi','hin_Deva',1,'hi'],['zh','Chinois','zho_Hans',1,'zh-CN'],['it','Italien','ita_Latn',1,'it'],['de','Allemand','deu_Latn',1,'de'],['pl','Polonais','pol_Latn',1,'pl'],
+  ['sq','Albanais','als_Latn',0,'sq'],['am','Amharique','amh_Ethi',0,'am'],['hy','Arménien','hye_Armn',0,'hy'],['bm','Bambara','bam_Latn',0,'bm'],['prs','Dari','prs_Arab',0,'fa-AF'],['ka','Géorgien','kat_Geor',0,'ka'],['ha','Haoussa','hau_Latn',0,'ha'],['kab','Kabyle','kab_Latn',0,'kab'],['ckb','Kurde sorani','ckb_Arab',0,'ckb'],['kmr','Kurde kurmandji','kmr_Latn',0,'ku'],['ln','Lingala','lin_Latn',0,'ln'],['ps','Pachto','pbt_Arab',0,'ps'],['ff','Peul','fuv_Latn',0,'ff'],['fa','Persan (farsi)','pes_Arab',0,'fa'],['sr','Serbe','srp_Cyrl',0,'sr'],['so','Somali','som_Latn',0,'so'],['sw','Swahili','swh_Latn',0,'sw'],['ta','Tamoul','tam_Taml',0,'ta'],['ti','Tigrigna','tir_Ethi',0,'ti'],['ur','Ourdou','urd_Arab',0,'ur'],['wo','Wolof','wol_Latn',0,'wo']];
 const ptTrL=c=>PT_TR_L.find(x=>x[0]===c)||PT_TR_L[0];
 const ptTrOk=()=>'Translator' in self;
 const ptTrOn=S=>!!(S.tr&&S.tr.lang===S.trLang&&(S.tr.titre||S.tr.texte));
@@ -10353,40 +10353,65 @@ const trDigits=s=>String(s||'').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-0x660).rep
 function trNums(src,dst){ const have=(trDigits(dst).match(/\d+/g)||[]).map(Number); const miss=[];
   (trDigits(src).match(/\d+/g)||[]).forEach(n=>{ const i=have.indexOf(+n); if(i<0) miss.push(n); else have.splice(i,1); }); return miss; }
 function ptTrControls(S){
-  const on=ptTrOn(S), L=ptTrL(S.trLang), rare=!L[3]||!ptTrOk(), opt=c=>`<option value="${c[0]}"${S.trLang===c[0]?' selected':''}>${c[1]}</option>`;
-  const hint=PT_TR_BUSY?'Traduction…':on?'Traduction automatique : relisez-la et corrigez-la ci-dessous, et faites-la relire si possible.'
-    :rare?(nllbWeb()?'Langue traduite par le module de Librejo, sur cet ordinateur. La première fois, il faut l’installer : 900 Mo téléchargés une seule fois pour toute la structure (le modèle seulement, aucun texte envoyé).':'Cette langue demande l’application installée : elle ne se traduit pas quand Librejo est ouvert depuis le dossier.')
-    :'Le texte ne quitte pas l’ordinateur. La première fois, le navigateur télécharge la langue (une seule fois, quelques minutes).';
+  const on=ptTrOn(S), L=ptTrL(S.trLang), loc=!!S.trLocal, rare=!L[3]||!ptTrOk(), opt=c=>`<option value="${c[0]}"${S.trLang===c[0]?' selected':''}>${c[1]}</option>`;
+  const hint=PT_TR_BUSY?'Traduction…':on?`Traduction automatique${S.tr.moteur?' ('+TR_MOT[S.tr.moteur]+')':''} : relisez-la et corrigez-la ci-dessous, et faites-la relire si possible.`
+    :!loc?'Traduit par Google Traduction, sur internet : le texte de l’affichette est envoyé. N’y mettez aucun nom, aucune donnée médicale ou personnelle.'
+    :rare?(nllbWeb()?'Traduit sur cet ordinateur par le module de Librejo, moins fiable : vérifiez la traduction. La première fois, il faut l’installer (900 Mo, une seule fois pour toute la structure).':'Sans internet, cette langue demande l’application installée : elle ne se traduit pas quand Librejo est ouvert depuis le dossier.')
+    :'Traduit sur cet ordinateur, moins fiable : vérifiez la traduction. La première fois, le navigateur télécharge la langue.';
   const al=on&&S.tr.alerte&&S.tr.alerte.length?`<p class="hint pt-tral" role="alert">⚠️ Vérifiez les chiffres : ${S.tr.alerte.map(n=>`« ${esc(n)} »`).join(', ')} ${S.tr.alerte.length>1?'n’apparaissent':'n’apparaît'} pas dans la traduction. Corrigez-la avant d’imprimer.</p>`:'';
-  return `<fieldset class="pt-fs pt-tr"><legend>🌍 Traduction, sur cet ordinateur</legend>
-    <label class="field"><span>Ajouter une traduction en</span><select class="in" data-pt="trLang">${ptTrOk()?`<optgroup label="Langues courantes">${PT_TR_L.filter(x=>x[3]).map(opt).join('')}</optgroup><optgroup label="Autres langues (module de Librejo)">${PT_TR_L.filter(x=>!x[3]).map(opt).join('')}</optgroup>`:[...PT_TR_L].sort((a,b)=>a[1].localeCompare(b[1],'fr')).map(opt).join('')}</select></label>
+  const list=loc&&ptTrOk()?`<optgroup label="Langues courantes">${PT_TR_L.filter(x=>x[3]).map(opt).join('')}</optgroup><optgroup label="Autres langues (module de Librejo)">${PT_TR_L.filter(x=>!x[3]).map(opt).join('')}</optgroup>`:[...PT_TR_L].sort((a,b)=>a[1].localeCompare(b[1],'fr')).map(opt).join('');
+  return `<fieldset class="pt-fs pt-tr"><legend>🌍 Traduction</legend>
+    <div class="pt-row"><span class="pt-lab">Traduire</span>${ptPill('trLocal','','Sur internet (plus fiable)',loc?'1':'')}${ptPill('trLocal','1','Sans internet',loc?'1':'')}</div>
+    <label class="field"><span>Ajouter une traduction en</span><select class="in" data-pt="trLang">${list}</select></label>
     <div class="pt-row"><button type="button" class="secondary" data-pttr>${on?'Traduire à nouveau':'Traduire'}</button>${on?'<button type="button" class="linkbtn" data-pttrno>Retirer la traduction</button>':''}</div>
     <p class="hint pt-trst" role="status">${hint}</p>${al}
     ${on?`${ptIn('tr.titre','Titre traduit',S.tr.titre)}${S.quand?ptIn('tr.quand','Quand, traduit',S.tr.quand):''}${S.texte?ptTa('tr.texte','Texte traduit',S.tr.texte,'',3):''}${S.urgence?ptIn('tr.urg','« En cas d’urgence : 115 », traduit',S.tr.urg):''}`:''}</fieldset>`; }
-async function ptTranslate(go){ const id=formView, S=ptState(id), lang=S.trLang, L=ptTrL(lang), say=t=>{ const x=$('#p-forms .pt-trst'); if(x) x.textContent=t; };
+/* Traduction sur internet (05/12/2026, pour l'affichage seulement : affichettes, sans données personnelles).
+   Google Traduction (adresse publique utilisée par les extensions de navigateur, sans compte ni clé), puis MyMemory
+   (service gratuit, sans clé, 5 000 caractères par jour et par connexion) si Google ne répond pas. Une ligne par requête,
+   sans cookie ni adresse de la page d'origine. L'accord est demandé une fois par session, avec l'avertissement. */
+const TR_MOT={google:'Google Traduction',mymemory:'MyMemory',chrome:'navigateur, sans internet',nllb:'module de Librejo, sans internet'};
+let TR_ENVOI_OK=false;
+async function trGoogle(t,g){ const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=fr&dt=t&tl='+encodeURIComponent(g)+'&q='+encodeURIComponent(t),{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});
+  if(!r.ok) throw new Error('google-'+r.status); const d=await r.json(), s=(d&&d[0]||[]).map(x=>x&&x[0]||'').join('').trim(); if(!s) throw new Error('google-vide'); return s; }
+async function trMyMemory(t,g){ const r=await fetch('https://api.mymemory.translated.net/get?langpair=fr|'+encodeURIComponent(g)+'&q='+encodeURIComponent(t.slice(0,480)),{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});
+  const d=await r.json().catch(()=>null), s=d&&d.responseData&&d.responseData.translatedText;
+  if(!r.ok||!s||+d.responseStatus!==200||/MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(s)) throw new Error('mymemory'); const x=document.createElement('textarea'); x.innerHTML=s; return x.value.trim(); }
+async function ptTranslate(opt={}){ const id=formView, S=ptState(id), lang=S.trLang, L=ptTrL(lang), say=t=>{ const x=$('#p-forms .pt-trst'); if(x) x.textContent=t; };
   if(PT_TR_BUSY) return;
-  let eng=null, o={sourceLanguage:'fr',targetLanguage:lang};
-  try{ if(L[3]&&ptTrOk()&&await Promise.race([Translator.availability(o),new Promise(r=>setTimeout(()=>r('unavailable'),6000))])!=='unavailable') eng='chrome'; }catch(e){}   // sans réponse du navigateur : module de Librejo
-  if(!eng){ if(!nllbWeb()){ say('Cette langue demande l’application installée : elle ne se traduit pas quand Librejo est ouvert depuis le dossier.'); return; }
-    if(!go&&!await nllbReady()){ askConfirm('Installer les langues supplémentaires ?',`Pour traduire en ${esc(L[1].toLowerCase())}, Librejo a besoin de son module de traduction : <strong>900 Mo</strong>, téléchargés une seule fois depuis Hugging Face, puis rangés dans le dossier de la structure. Les autres postes s’en servent ensuite sans Internet.<br><br>Seul le modèle est téléchargé : aucun texte n’est envoyé, la traduction se fait sur cet ordinateur. Comptez quelques minutes selon la connexion ; gardez Librejo ouvert pendant ce temps.`,'Installer et traduire',()=>ptTranslate(true),false); return; }
-    eng='nllb'; }
-  PT_TR_BUSY=true; const btn=$('[data-pttr]'); if(btn) btn.disabled=true;
-  try{ let t;
-    if(eng==='chrome'){ const av=await Translator.availability(o); say(av==='available'?'Traduction…':'Téléchargement de la langue (une seule fois)…');
+  const all=[S.titre,S.quand,S.texte].join(' ').trim(); if(!all){ say('Écrivez d’abord le texte de l’affichette.'); return; }
+  let eng=null, o={sourceLanguage:'fr',targetLanguage:lang}, local=!!S.trLocal||opt.local;
+  if(!local){ if(!TR_ENVOI_OK&&!opt.envoi){ askConfirm('Envoyer le texte à Google Traduction ?',`Pour traduire en ${esc(L[1].toLowerCase())}, le texte de l’affichette (titre, date, texte) est envoyé à Google Traduction, sur internet.<br><br><strong>Vérifiez qu’il ne contient aucun nom, aucune donnée médicale ou personnelle.</strong> Ce n’est pas fait pour traduire un courrier ou un document sur une personne.`,'Envoyer et traduire',()=>{ TR_ENVOI_OK=true; ptTranslate({...opt,envoi:true}); },false); return; }
+    eng='web'; }
+  else { try{ if(L[3]&&ptTrOk()&&await Promise.race([Translator.availability(o),new Promise(r=>setTimeout(()=>r('unavailable'),6000))])!=='unavailable') eng='chrome'; }catch(e){}   // sans réponse du navigateur : module de Librejo
+    if(!eng){ if(!nllbWeb()){ say('Sans internet, cette langue demande l’application installée : elle ne se traduit pas quand Librejo est ouvert depuis le dossier.'); return; }
+      if(!opt.install&&!await nllbReady()){ if(!navigator.onLine){ say('Le module de traduction sans internet n’est pas encore installé, et il faut internet pour l’installer une première fois.'); return; }
+        askConfirm('Installer la traduction sans internet ?',`Pour traduire en ${esc(L[1].toLowerCase())} sans internet, Librejo a besoin de son module de traduction : <strong>900 Mo</strong>, téléchargés une seule fois depuis Hugging Face, puis rangés dans le dossier de la structure. Les autres postes s’en servent ensuite sans internet.<br><br>Seul le modèle est téléchargé : aucun texte n’est envoyé. Il est moins fiable que la traduction sur internet : la traduction devra être vérifiée. Comptez quelques minutes ; gardez Librejo ouvert pendant ce temps.`,'Installer et traduire',()=>ptTranslate({...opt,install:true}),false); return; }
+      eng='nllb'; } }
+  PT_TR_BUSY=true; const btn=$('[data-pttr]'); if(btn) btn.disabled=true; let done=()=>{};
+  try{ let t, mot=eng;
+    if(eng==='web'){ say('Traduction sur internet…'); const g=L[4]||L[0];
+      t=async x=>{ if(!x||!String(x).trim()) return ''; const out=[];
+        for(const line of String(x).split('\n')){ if(!line.trim()){ out.push(''); continue; }
+          if(mot==='web'||mot==='google'){ try{ out.push(await trGoogle(line,g)); mot='google'; continue; }catch(e){ console.warn('google',e); mot='mymemory'; } }
+          out.push(await trMyMemory(line,g)); }
+        return out.join('\n').trim(); }; }
+    else if(eng==='chrome'){ const av=await Translator.availability(o); say(av==='available'?'Traduction…':'Téléchargement de la langue (une seule fois)…');
       const tr=await Translator.create({...o,monitor(m){ m.addEventListener('downloadprogress',e=>say(`Téléchargement de la langue (une seule fois) : ${Math.round((e.loaded||0)*100)} %`)); }});
       say('Traduction…'); t=async x=>x&&String(x).trim()?(await Promise.all(String(x).split('\n').map(async l=>l.trim()?(await tr.translate(l)).trim():''))).join('\n').trim():'';
-      var done=()=>{ try{ tr.destroy&&tr.destroy(); }catch(e){} }; }
+      done=()=>{ try{ tr.destroy&&tr.destroy(); }catch(e){} }; }
     else { if(!await nllbReady()) await nllbInstall(say); const pipe=await nllbPipe(say); let n=0; const parts=[S.titre,S.quand,S.texte,S.urgence?'x':''].filter(x=>x&&String(x).trim()).length;
       t=async x=>{ if(!x||!String(x).trim()) return ''; say(`Traduction en ${L[1].toLowerCase()} (${++n} sur ${parts})… quelques secondes par phrase`); return nllbTr(pipe,x,L[2]); };
-      var done=nllbLater; }
-    const R={lang,moteur:eng,titre:await t(S.titre),quand:await t(S.quand),texte:await t(S.texte),urg:S.urgence?await t('En cas d’urgence, appelez le 115.'):''};
-    done();
+      done=nllbLater; }
+    const R={lang,titre:await t(S.titre),quand:await t(S.quand),texte:await t(S.texte),urg:S.urgence?await t('En cas d’urgence, appelez le 115.'):''};
+    R.moteur=mot==='web'?'google':mot; done();
     if(R.urg&&!/115/.test(trDigits(R.urg))) R.urg+=' : 115';
     R.alerte=trNums([S.titre,S.quand,S.texte].join('\n'),[R.titre,R.quand,R.texte].join('\n'));
     ljWantScripts(JSON.stringify(R)); if(/[؀-ۿ]/.test(JSON.stringify(R))) await loadPdfRepli('arabe').catch(()=>{});
     S.tr=R; ptSave(); PT_TR_BUSY=false; const y=scrollY; await renderPT(); scrollTo(0,y);
     toast(R.alerte.length?'Traduction ajoutée, mais des chiffres ont changé : vérifiez-la':'Traduction ajoutée : relisez-la avant d’imprimer',R.alerte.length?'err':'ok');
-  }catch(e){ console.warn('traduction',e); const m=String(e&&e.message||'');
+  }catch(e){ console.warn('traduction',e); const m=String(e&&e.message||''); done();
+    if(eng==='web'){ PT_TR_BUSY=false; say('La traduction sur internet ne répond pas (pas de connexion, ou service saturé). Réessayez plus tard, ou choisissez « Sans internet ».'); return; }
     say(e&&e.name==='NotAllowedError'?'Le navigateur a refusé : recliquez sur « Traduire ».'
       :/nllb-(http|taille|empreinte)|Failed to fetch|NetworkError/.test(m)?'Le téléchargement du module de traduction a échoué (connexion coupée ou fichier abîmé). Rien n’est gardé de travers : recliquez sur « Traduire » pour reprendre.'
       :/memory|Memory|allocation/.test(m)?'Cet ordinateur manque de mémoire pour ce traducteur. Fermez d’autres onglets ou programmes, puis réessayez.'
