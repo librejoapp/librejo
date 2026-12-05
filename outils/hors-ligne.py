@@ -14,7 +14,12 @@ SRC = os.path.join(ROOT, 'appli')
 OUT = os.path.join(ROOT, 'telechargements', 'Librejo-hors-ligne.zip')
 # fichiers propres à la version web (installation, service worker) : inutiles en version fichier
 SKIP = {'sw.js', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'}
-version = re.search(r"DOCUBUS_VERSION='([^']+)'", open(os.path.join(SRC, 'app.js'), encoding='utf-8').read()).group(1)
+# Version affichée dans Librejo (06/12/2026) : date du jour et numéro du service worker, tamponnés à chaque publication
+_sw = re.search(r"PREFIX\+'(v\d+)'", open(os.path.join(SRC, 'sw.js'), encoding='utf-8').read()).group(1)
+_app = os.path.join(SRC, 'app.js'); _js = open(_app, encoding='utf-8').read()
+_new = re.sub(r"DOCUBUS_VERSION='[^']*'", "DOCUBUS_VERSION='%s %s'" % (time.strftime('%Y-%m-%d'), _sw), _js, count=1)
+if _new != _js: open(_app, 'w', encoding='utf-8').write(_new)
+version = re.search(r"DOCUBUS_VERSION='([^']+)'", _new).group(1)
 
 LISEZ_MOI = f"""Librejo, version hors ligne ({version})
 =========================================

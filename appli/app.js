@@ -1010,7 +1010,7 @@ let isAdmin=false;
 try{ isAdmin=sessionStorage.getItem('docubus-admin')==='1'; }catch(e){}
 function setAdmin(v){
   isAdmin=v; setTimeout(updateConn,0); try{ v?sessionStorage.setItem('docubus-admin','1'):sessionStorage.removeItem('docubus-admin'); }catch(e){}
-  const b=$('#adminbtn'); b.className='adminbtn'+(v?' on':''); b.innerHTML=`${svg('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0'+(v?'':'v4')+'"/>')}${v?'Quitter le mode admin':'Accès admin'}`;
+  const b=$('#adminbtn'); b.className='adminbtn'+(v?' on':''); b.innerHTML=`${svg('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0'+(v?'':'v4')+'"/>')}<span>${v?'Quitter admin':'Admin'}</span>`; b.setAttribute('aria-label',v?'Quitter le mode admin':'Accès admin (mot de passe)'); b.title=v?'Quitter le mode admin':'Accès admin';
   document.querySelector('[data-tab=admin]').hidden=!v;
   if(!v&&tab==='admin') setTab('docs');
   renderDocs(); renderForms(); if(typeof renderAnnu==='function'){ renderAnnu(); renderSemaine(); }
@@ -1186,7 +1186,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'🪪',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-11-27';
+const DOCUBUS_VERSION='2026-12-06 v120';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -7167,7 +7167,7 @@ const guideSeen=()=>{ try{ return !!localStorage.getItem('docubus-guide'); }catc
 function guideInit(){
   const b=$('#guidebtn'); if(b) b.onclick=()=>openGuide(0);
   if(b&&!document.getElementById('askbtn')){ const q=document.createElement('button'); q.type='button'; q.className='adminbtn'; q.id='askbtn';
-    q.innerHTML=svg('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 9.5h.01M12 9.5h.01M15.5 9.5h.01" stroke-width="2.6"/>')+'<span>Une question pour l’admin</span>';
+    q.innerHTML=svg('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 9.5h.01M12 9.5h.01M15.5 9.5h.01" stroke-width="2.6"/>')+'<span>Question à l’admin</span>'; q.title='Envoyer une question à l’admin'; q.setAttribute('aria-label','Une question pour l’admin');
     q.onclick=askAdmin; b.parentNode.insertBefore(q,b.nextSibling); }
   // jamais par-dessus l'assistant de première installation : il est montré après « C’est parti »
   if(!guideSeen()&&!SANS&&!SECOURS) setTimeout(()=>{ const wz=document.getElementById('wiz'); if($('#modal').hidden&&!wizNeeded()&&!(wz&&!wz.hidden)) openGuide(0); },700);
@@ -10551,7 +10551,7 @@ const formGroup=f=>{ const b=BUILTIN_CARDS.find(x=>x[0]===f.id); if(b&&f.id==='_
 /* Formulaires (30/11/2026) : une feuille par formulaire, rangées par rubrique, « Remplir » au survol */
 function formSheet(f){
   const d=(f.description||'').replace(/\s+/g,' ').trim();
-  return `<div class="fsheet"><button type="button" class="fs-pg" data-fill="${esc(f.id)}" aria-label="Remplir ${esc(f.titre)}"${d?` title="${esc(d)}"`:''}><span class="fs-hd" aria-hidden="true"></span><span class="fs-em" aria-hidden="true">${esc(formEmoji(f))}</span>${d?`<span class="fs-tx" aria-hidden="true">${esc(d)}</span>`:'<span class="fs-ln" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'}<span class="fs-go" aria-hidden="true">${ICON.pen}Remplir</span><span class="sr">${esc(f.titre)}</span></button><span class="fs-t"><span class="fs-tt">${esc(f.titre)}</span>${favBtn('f:'+f.id)}${guideBtn(f,'row')}</span></div>`;
+  return `<div class="fsheet"><button type="button" class="fs-pg" data-fill="${esc(f.id)}" aria-label="Remplir ${esc(f.titre)}"${d?` title="${esc(d)}"`:''}><span class="fs-hd" aria-hidden="true"></span><span class="fs-em" aria-hidden="true">${esc(formEmoji(f))}</span><span class="fs-body" aria-hidden="true"><span class="fs-ti">${esc(f.titre)}</span>${d?`<span class="fs-tx">${esc(d)}</span>`:'<span class="fs-ln"><i></i><i></i><i></i><i></i></span>'}</span><span class="fs-go" aria-hidden="true">${ICON.pen}Remplir</span><span class="sr">${esc(f.titre)}</span></button><span class="fs-t fs-t2">${favBtn('f:'+f.id)}${guideBtn(f,'row')}</span></div>`;
 }
 function formSheetSec(titre,l){ if(!l.length) return ''; return `<section class="fsec"><h3 class="fs-h">${titre}<small>${l.length}</small></h3><div class="fs-grid">${l.map(formSheet).join('')}</div></section>`; }
 function formsByGroupHTML(){
@@ -11931,8 +11931,10 @@ function aideInit(){
 }
 
 /* ---------- Démarrage ---------- */
-$('#gen-ver').textContent='Version du '+frDate(DOCUBUS_VERSION.slice(0,10));
-{ const sv=$('#sidever'); if(sv) sv.textContent='Librejo · version du '+frDate(DOCUBUS_VERSION.slice(0,10)); }
+/* Version : « 2026-12-06 v119 », tamponnée à chaque publication par outils/hors-ligne.py */
+const LJ_NUM=(DOCUBUS_VERSION.split(' ')[1]||'').trim();
+$('#gen-ver').textContent='Version '+(LJ_NUM?LJ_NUM+' du ':'du ')+frDate(DOCUBUS_VERSION.slice(0,10));
+{ const sv=$('#sidever'); if(sv){ sv.textContent='Librejo '+(LJ_NUM||'')+' · '+frDate(DOCUBUS_VERSION.slice(0,10)); sv.title='Version de Librejo publiée le '+frDate(DOCUBUS_VERSION.slice(0,10)); } }
 $('#gen-info').textContent=DATA.maj?`Liste des documents mise à jour le ${frDate(DATA.maj)}${String(DATA.maj).length>10?' à '+String(DATA.maj).slice(11).replace(':',' h '):''}`:'';
 if(!FSA&&!SANS&&!SECOURS){ $('#gen-info').textContent='Pour imprimer en un clic et administrer, ouvrez Librejo avec Microsoft Edge ou Google Chrome.'; $('#gen-info').hidden=false; }
 if(SANS) sdStart();
