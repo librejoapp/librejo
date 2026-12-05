@@ -10062,32 +10062,44 @@ const PT={
   desc:'Affiche A4 ou A3 : numéros d’urgence et nationaux, et les partenaires choisis dans l’annuaire.',
   intro:'Les partenaires viennent de l’annuaire : si un numéro y change, la prochaine affiche est à jour.',
   motscles:['affiche','numéros','téléphone','urgence','115','119','3919','annuaire','affichage'],
-  def:()=>({titre:'Numéros utiles',nat:{urg:true,soc:true,add:false,sm:false},part:[],autres:'',format:'A4',gros:false}),
+  def:()=>({titre:'Numéros utiles',nat:{urg:true,soc:true,add:false,sm:false},part:[],autres:'',format:'A4',gros:false,trLang:'ar',trLocal:'',tr:null}),
+  FOOT:'En cas de danger immédiat : 15, 17, 18 ou 112. Appels gratuits.',
+  autres:S=>ptLines(S.autres).map(l=>{ const m=l.match(/^(.*?)[\s:–-]+([+0-9][0-9 .]{1,20})$/); return m?[m[1].trim(),m[2].trim()]:[l,'']; }),
+  /* À traduire : titre, rubriques, intitulés des numéros, pied de page. Les noms des partenaires restent tels quels. */
+  trSrc(S){ const o={t:S.titre||'Numéros utiles',f:this.FOOT}; Object.entries(PT_NAT).forEach(([k,[n,l]])=>{ if(!S.nat[k]) return; o['h_'+k]=n; l.forEach(([a],i)=>o['l_'+k+i]=a); });
+    if(ptPartners().some(p=>S.part.includes(p.id||p.nom))) o.h_p='Nos partenaires'; const O=this.autres(S); if(O.length){ o.h_o='Autres numéros'; O.forEach(([a],i)=>o['o'+i]=a); } return o; },
   controls(S){ const P=ptPartners();
     return `${ptIn('titre','Titre de l’affiche',S.titre)}
      <fieldset class="pt-fs"><legend>Numéros nationaux</legend>${Object.entries(PT_NAT).map(([k,[n,l]])=>ptChk('nat.'+k,`${n} <small>(${l.map(x=>x[1]).join(', ')})</small>`,S.nat[k])).join('')}</fieldset>
      <fieldset class="pt-fs"><legend>Partenaires de l’annuaire</legend>${P.length?`<div class="pt-scroll">${P.map(p=>`<label class="pt-chk"><input type="checkbox" data-ptpart="${esc(p.id||p.nom)}"${S.part.includes(p.id||p.nom)?' checked':''}>${esc(p.nom)} <small>${esc(p.tel)}</small></label>`).join('')}</div>`:'<p class="hint">Aucune fiche avec un numéro de téléphone dans l’annuaire.</p>'}</fieldset>
      ${ptTa('autres','Autres numéros (un par ligne : nom, puis numéro)',S.autres,'Pharmacie de garde : 32 37',3)}
      <div class="pt-row"><span class="pt-lab">Format</span>${ptPill('format','A4','A4',S.format)}${ptPill('format','A3','A3',S.format)}</div>
-     ${ptChk('gros','Gros caractères',S.gros)}`; },
+     ${ptChk('gros','Gros caractères',S.gros)}
+     ${ptTrControls(S)}`; },
   name:S=>`Numeros-utiles_${today()}.pdf`,
-  pdf(S){ const doc=ptDoc(S.format), W=ptW(doc), H=ptH(doc), z=S.format==='A3'?1.41:1, g=S.gros?1.18:1;
+  pdf(S){ const doc=ptDoc(S.format), W=ptW(doc), H=ptH(doc), z=S.format==='A3'?1.41:1, g=S.gros?1.18:1, on=ptTrOn(S), tr=x=>on?ptTrOf(S,x):null, GR=[95,103,112];
     let y=ptBand(doc,'À jour le '+frDate(today()))*z;
-    doc.setFont(PF(),'bold'); doc.setFontSize(26*z*g); doc.setTextColor(...pdfRGB('--navy')); doc.text(S.titre||'Numéros utiles',W/2,y+4*z,{align:'center'}); y+=16*z;
+    const ti=S.titre||'Numéros utiles'; doc.setFont(PF(),'bold'); doc.setFontSize(26*z*g); doc.setTextColor(...pdfRGB('--navy')); doc.text(ti,W/2,y+4*z,{align:'center'}); y+=16*z;
+    if(tr(ti)){ ptPut(doc,tr(ti),W/2,y-3*z,{sz:17*z*g,rgb:pdfRGB('--navy'),bold:1,align:'center',maxW:W-30}); y+=9*z; }
     const secs=[]; Object.entries(PT_NAT).forEach(([k,[n,l]])=>{ if(S.nat[k]) secs.push([n,l]); });
     const P=ptPartners().filter(p=>S.part.includes(p.id||p.nom)).map(p=>[p.nom,p.tel]); if(P.length) secs.push(['Nos partenaires',P]);
-    const O=ptLines(S.autres).map(l=>{ const m=l.match(/^(.*?)[\s:–-]+([+0-9][0-9 .]{1,20})$/); return m?[m[1].trim(),m[2].trim()]:[l,'']; }); if(O.length) secs.push(['Autres numéros',O]);
-    const rows=secs.reduce((a,s)=>a+s[1].length+1.6,0), avail=H-y-16*z, rh=Math.min(11*z*g,avail/Math.max(rows,1)), fs=Math.min(14*z*g,rh*2.1);
+    const O=this.autres(S); if(O.length) secs.push(['Autres numéros',O]);
+    const rows=secs.reduce((a,s)=>a+s[1].length+1.6,0), avail=H-y-(on?22:16)*z, rh=Math.min(11*z*g*(on?1.35:1),avail/Math.max(rows,1)), fs=Math.min(14*z*g,rh*(on?1.5:2.1));
     const L=18*z, R=W-18*z;
     secs.forEach(([n,l],i)=>{ const col=n==='Nos partenaires'?PT_SECCOL[4]:PT_SECCOL[i%4];
-      doc.setFillColor(...col); doc.roundedRect(L,y,R-L,rh*.95,1.5,1.5,'F'); doc.setFont(PF(),'bold'); doc.setFontSize(fs*.8); doc.setTextColor(255,255,255); doc.text(n.toUpperCase(),L+3*z,y+rh*.64); y+=rh*1.25;
-      l.forEach(([a,b])=>{ doc.setFont(PF(),'normal'); doc.setFontSize(fs); doc.setTextColor(30,40,45); const lab=doc.splitTextToSize(a,(R-L)*.62)[0]; doc.text(lab,L+2*z,y+rh*.55);
+      doc.setFillColor(...col); doc.roundedRect(L,y,R-L,rh*.95,1.5,1.5,'F'); doc.setFont(PF(),'bold'); doc.setFontSize(fs*.8); doc.setTextColor(255,255,255); const N=n.toUpperCase(); doc.text(N,L+3*z,y+rh*.64);
+      if(tr(n)){ const nw=doc.getTextWidth(N); ptPut(doc,tr(n),L+3*z+nw+4*z,y+rh*.64,{sz:fs*.8,rgb:[255,255,255],maxW:R-L-nw-10*z}); }
+      y+=rh*1.25;
+      l.forEach(([a,b])=>{ const ta=tr(a), ly=ta?y+rh*.42:y+rh*.55; doc.setFont(PF(),'normal'); doc.setFontSize(fs); doc.setTextColor(30,40,45); const lab=doc.splitTextToSize(a,(R-L)*.62)[0]; doc.text(lab,L+2*z,ly);
+        if(ta) ptPut(doc,ta,L+2*z,y+rh*.86,{sz:fs*.74,rgb:GR,maxW:(R-L)*.62});
         doc.setFont(PF(),'bold'); doc.setFontSize(fs*1.15); doc.setTextColor(...col); doc.text(b,R-2*z,y+rh*.58,{align:'right'});
         const bw=doc.getTextWidth(b); doc.setFont(PF(),'normal'); doc.setFontSize(fs); const lw=doc.getTextWidth(lab);
-        if(R-2*z-bw-2>L+2*z+lw+2){ doc.setDrawColor(205,210,212); doc.setLineWidth(.2); doc.setLineDashPattern([.6,.9],0); doc.line(L+2*z+lw+2,y+rh*.55,R-2*z-bw-2,y+rh*.55); doc.setLineDashPattern([],0); }
+        if(R-2*z-bw-2>L+2*z+lw+2){ doc.setDrawColor(205,210,212); doc.setLineWidth(.2); doc.setLineDashPattern([.6,.9],0); doc.line(L+2*z+lw+2,ly,R-2*z-bw-2,ly); doc.setLineDashPattern([],0); }
         y+=rh; }); y+=rh*.35; });
     if(!secs.length){ doc.setFont(PF(),'normal'); doc.setFontSize(12); doc.setTextColor(120,128,140); doc.text('Cochez des numéros à gauche.',W/2,H/2,{align:'center'}); }
-    ptFoot(doc,'En cas de danger immédiat : 15, 17, 18 ou 112. Appels gratuits.');
+    ptFoot(doc,this.FOOT);
+    if(on){ if(tr(this.FOOT)) ptPut(doc,tr(this.FOOT),W/2,H-11.5,{sz:7.5,rgb:[120,128,140],align:'center',maxW:W-28});
+      doc.setFont(PF(),'normal'); doc.setFontSize(6.5); doc.setTextColor(150,156,165); doc.text('Traduction automatique ('+ptTrL(S.trLang)[1].toLowerCase()+(S.tr.moteur&&TR_MOT[S.tr.moteur]?', '+TR_MOT[S.tr.moteur].replace(/, sans internet$/,''):'')+')',W/2,H-3.5,{align:'center'}); }
     return ptFile(doc,this.name(S)); }},
 
  __pt_tk:{titre:'Tickets numérotés',emoji:'🎟️',groupe:'accueil',
@@ -10135,6 +10147,9 @@ const PT={
      ${ptTrControls(S)}
      <div class="pt-row"><span class="pt-lab">Format</span>${ptPill('format','A5','A5 paysage',S.format)}${ptPill('format','A4','A4 portrait',S.format)}</div>
      ${R.length?`<fieldset class="pt-fs"><legend>Dernières affichettes</legend><div class="pt-recent">${R.map((a,i)=>`<button type="button" class="secondary sm" data-ptrecent="${i}">${esc(a.titre||'Sans titre')}${a.quand?` <small>${esc(a.quand)}</small>`:''}</button>`).join('')}</div></fieldset>`:''}`; },
+  trSrc:S=>({titre:S.titre,quand:S.quand,texte:S.texte,urg:S.urgence?'En cas d’urgence, appelez le 115.':''}),
+  trFix(R){ if(R.urg&&!/115/.test(trDigits(R.urg))) R.urg+=' : 115'; },
+  trEdit:S=>`${ptIn('tr.titre','Titre traduit',S.tr.titre)}${S.quand?ptIn('tr.quand','Quand, traduit',S.tr.quand):''}${S.texte?ptTa('tr.texte','Texte traduit',S.tr.texte,'',3):''}${S.urgence?ptIn('tr.urg','« En cas d’urgence : 115 », traduit',S.tr.urg):''}`,
   setModel(S,k){ const m=this.models[k]; if(!m) return; if(!S.titre||Object.values(this.models).some(x=>x[1]===S.titre)) S.titre=m[1]; },
   name:S=>`Affichette-${fileSafe(S.titre||'affichette')}_${today()}.pdf`,
   after(S){ const a={modele:S.modele,titre:S.titre,quand:S.quand,texte:S.texte,urgence:S.urgence,format:S.format};
@@ -10286,6 +10301,14 @@ function pdfTxtImg(doc,txt,cx,y,maxW,pt,rgb,bold,lh){ const PX=12, fs=pt*.3528*P
     c.width=wp; c.height=hp; g.font=font; g.fillStyle=`rgb(${rgb.join(',')})`; g.direction=rtl?'rtl':'ltr'; g.textAlign='center'; g.textBaseline='alphabetic';
     g.fillText(l,wp/2,fs*1.1,maxW*PX); doc.addImage(c.toDataURL('image/png'),'PNG',cx-wp/PX/2,y-fs*1.1/PX,wp/PX,hp/PX); y+=lh; });
   return y; }
+/* Une ligne de texte à la position (x, y) : texte PDF si une police sait l'écrire, sinon dessinée par le navigateur */
+const ptImgNeed=s=>[...String(s||'')].some(ch=>!/\s/.test(ch)&&!ljPrintable(ch.codePointAt(0)));
+function ptPut(doc,s,x,y,o){ s=String(s||''); if(!s) return; const al=o.align||'left';
+  if(!ptImgNeed(s)){ doc.setFont(PF(),o.bold?'bold':'normal'); doc.setFontSize(o.sz); doc.setTextColor(...o.rgb); doc.text(o.maxW?doc.splitTextToSize(s,o.maxW)[0]:s,x,y,{align:al}); return; }
+  const PX=12, fs=o.sz*.3528*PX, c=document.createElement('canvas'), g=c.getContext('2d'), font=`${o.bold?700:400} ${fs}px "Segoe UI","Nirmala UI",Ebrima,"Noto Sans","Noto Sans Ethiopic","Noto Sans Arabic",system-ui,Arial,sans-serif`;
+  g.font=font; const mw=(o.maxW||1e4)*PX, wp=Math.ceil(Math.min(g.measureText(s).width,mw)+fs*.4), hp=Math.ceil(fs*1.45);
+  c.width=wp; c.height=hp; g.font=font; g.fillStyle=`rgb(${o.rgb.join(',')})`; g.direction=/[\u0590-\u08FF\uFB1D-\uFEFC]/.test(s)?'rtl':'ltr'; g.textAlign='center'; g.fillText(s,wp/2,fs*1.1,mw);
+  const w=wp/PX, x0=al==='center'?x-w/2:al==='right'?x-w:x; doc.addImage(c.toDataURL('image/png'),'PNG',x0,y-fs*1.1/PX,w,hp/PX); }
 /* Traduction sur l'ordinateur (05/12/2026). Deux moteurs, aucun texte ne quitte le poste :
    1. le traducteur intégré à Chrome (138 et plus) et Edge (148 et plus), pour les langues courantes : la première
       fois, le navigateur télécharge la langue (aucun texte envoyé) ;
@@ -10303,7 +10326,9 @@ const PT_TR_L=[['ar','Arabe','arb_Arab',1,'ar'],['en','Anglais','eng_Latn',1,'en
   ['sq','Albanais','als_Latn',0,'sq'],['am','Amharique','amh_Ethi',0,'am'],['hy','Arménien','hye_Armn',0,'hy'],['bm','Bambara','bam_Latn',0,'bm'],['prs','Dari','prs_Arab',0,'fa-AF'],['ka','Géorgien','kat_Geor',0,'ka'],['ha','Haoussa','hau_Latn',0,'ha'],['kab','Kabyle','kab_Latn',0,'kab'],['ckb','Kurde sorani','ckb_Arab',0,'ckb'],['kmr','Kurde kurmandji','kmr_Latn',0,'ku'],['ln','Lingala','lin_Latn',0,'ln'],['ps','Pachto','pbt_Arab',0,'ps'],['ff','Peul','fuv_Latn',0,'ff'],['fa','Persan (farsi)','pes_Arab',0,'fa'],['sr','Serbe','srp_Cyrl',0,'sr'],['so','Somali','som_Latn',0,'so'],['sw','Swahili','swh_Latn',0,'sw'],['ta','Tamoul','tam_Taml',0,'ta'],['ti','Tigrigna','tir_Ethi',0,'ti'],['ur','Ourdou','urd_Arab',0,'ur'],['wo','Wolof','wol_Latn',0,'wo']];
 const ptTrL=c=>PT_TR_L.find(x=>x[0]===c)||PT_TR_L[0];
 const ptTrOk=()=>'Translator' in self;
-const ptTrOn=S=>!!(S.tr&&S.tr.lang===S.trLang&&(S.tr.titre||S.tr.texte));
+const ptTrOn=S=>!!(S.tr&&S.tr.lang===S.trLang&&(S.tr.src?Object.keys(S.tr.src).some(k=>S.tr[k]):(S.tr.titre||S.tr.texte)));
+/* Traduction d'un texte français de l'affiche (null si absent : l'affiche garde alors le français seul) */
+const ptTrOf=(S,fr)=>{ if(!ptTrOn(S)||!fr) return null; const src=S.tr.src||{}; const k=Object.keys(src).find(k=>src[k]===fr); return k&&S.tr[k]?S.tr[k]:null; };
 let PT_TR_BUSY=false;
 const NLLB={dir:['app','traduction','nllb-200-600m'],repo:'Xenova/nllb-200-distilled-600M',rev:'261c31d1a5732c67cdd16d80e8d6088507c7ccea',
   files:{'config.json':[873,'52f035acb54ac80e5ef7fe78d6967f8ddf8e8799f078d1a92a2c8168d8ff4a20'],
@@ -10355,17 +10380,19 @@ function trNums(src,dst){ const have=(trDigits(dst).match(/\d+/g)||[]).map(Numbe
 function ptTrControls(S){
   const on=ptTrOn(S), L=ptTrL(S.trLang), loc=!!S.trLocal, rare=!L[3]||!ptTrOk(), opt=c=>`<option value="${c[0]}"${S.trLang===c[0]?' selected':''}>${c[1]}</option>`;
   const hint=PT_TR_BUSY?'Traduction…':on?`Traduction automatique${S.tr.moteur?' ('+TR_MOT[S.tr.moteur]+')':''} : relisez-la et corrigez-la ci-dessous, et faites-la relire si possible.`
-    :!loc?'Traduit par Google Traduction, sur internet : le texte de l’affichette est envoyé. N’y mettez aucun nom, aucune donnée médicale ou personnelle.'
+    :!loc?'Traduit par Google Traduction, sur internet : le texte de l’affiche est envoyé. N’y mettez aucun nom, aucune donnée médicale ou personnelle.'
     :rare?(nllbWeb()?'Traduit sur cet ordinateur par le module de Librejo, moins fiable : vérifiez la traduction. La première fois, il faut l’installer (900 Mo, une seule fois pour toute la structure).':'Sans internet, cette langue demande l’application installée : elle ne se traduit pas quand Librejo est ouvert depuis le dossier.')
     :'Traduit sur cet ordinateur, moins fiable : vérifiez la traduction. La première fois, le navigateur télécharge la langue.';
   const al=on&&S.tr.alerte&&S.tr.alerte.length?`<p class="hint pt-tral" role="alert">⚠️ Vérifiez les chiffres : ${S.tr.alerte.map(n=>`« ${esc(n)} »`).join(', ')} ${S.tr.alerte.length>1?'n’apparaissent':'n’apparaît'} pas dans la traduction. Corrigez-la avant d’imprimer.</p>`:'';
   const list=loc&&ptTrOk()?`<optgroup label="Langues courantes">${PT_TR_L.filter(x=>x[3]).map(opt).join('')}</optgroup><optgroup label="Autres langues (module de Librejo)">${PT_TR_L.filter(x=>!x[3]).map(opt).join('')}</optgroup>`:[...PT_TR_L].sort((a,b)=>a[1].localeCompare(b[1],'fr')).map(opt).join('');
-  return `<fieldset class="pt-fs pt-tr"><legend>🌍 Traduction</legend>
+  const T=PT[formView], ed=on?(T&&T.trEdit?T.trEdit(S):Object.entries(S.tr.src||{}).map(([k,fr])=>ptIn('tr.'+k,esc(fr),S.tr[k])).join('')):'';
+  return `<fieldset class="pt-fs pt-tr${PT_TR_BUSY?' busy':''}"><legend>🌍 Traduction</legend>
     <div class="pt-row"><span class="pt-lab">Traduire</span>${ptPill('trLocal','','Sur internet (plus fiable)',loc?'1':'')}${ptPill('trLocal','1','Sans internet',loc?'1':'')}</div>
     <label class="field"><span>Ajouter une traduction en</span><select class="in" data-pt="trLang">${list}</select></label>
     <div class="pt-row"><button type="button" class="secondary" data-pttr>${on?'Traduire à nouveau':'Traduire'}</button>${on?'<button type="button" class="linkbtn" data-pttrno>Retirer la traduction</button>':''}</div>
+    <div class="pt-trwait" aria-hidden="true"><span class="pt-trglobe">🌍</span><span class="pt-trbar"></span></div>
     <p class="hint pt-trst" role="status">${hint}</p>${al}
-    ${on?`${ptIn('tr.titre','Titre traduit',S.tr.titre)}${S.quand?ptIn('tr.quand','Quand, traduit',S.tr.quand):''}${S.texte?ptTa('tr.texte','Texte traduit',S.tr.texte,'',3):''}${S.urgence?ptIn('tr.urg','« En cas d’urgence : 115 », traduit',S.tr.urg):''}`:''}</fieldset>`; }
+    ${ed}</fieldset>`; }
 /* Traduction sur internet (05/12/2026, pour l'affichage seulement : affichettes, sans données personnelles).
    Google Traduction (adresse publique utilisée par les extensions de navigateur, sans compte ni clé), puis MyMemory
    (service gratuit, sans clé, 5 000 caractères par jour et par connexion) si Google ne répond pas. Une ligne par requête,
@@ -10379,16 +10406,17 @@ async function trMyMemory(t,g){ const r=await fetch('https://api.mymemory.transl
   if(!r.ok||!s||+d.responseStatus!==200||/MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(s)) throw new Error('mymemory'); const x=document.createElement('textarea'); x.innerHTML=s; return x.value.trim(); }
 async function ptTranslate(opt={}){ const id=formView, S=ptState(id), lang=S.trLang, L=ptTrL(lang), say=t=>{ const x=$('#p-forms .pt-trst'); if(x) x.textContent=t; };
   if(PT_TR_BUSY) return;
-  const all=[S.titre,S.quand,S.texte].join(' ').trim(); if(!all){ say('Écrivez d’abord le texte de l’affichette.'); return; }
+  const T=PT[id], SRC={}; Object.entries(T.trSrc(S)).forEach(([k,v])=>{ if(v&&String(v).trim()) SRC[k]=String(v); });
+  if(!Object.keys(SRC).length){ say('Écrivez d’abord le texte à traduire.'); return; }
   let eng=null, o={sourceLanguage:'fr',targetLanguage:lang}, local=!!S.trLocal||opt.local;
-  if(!local){ if(!TR_ENVOI_OK&&!opt.envoi){ askConfirm('Envoyer le texte à Google Traduction ?',`Pour traduire en ${esc(L[1].toLowerCase())}, le texte de l’affichette (titre, date, texte) est envoyé à Google Traduction, sur internet.<br><br><strong>Vérifiez qu’il ne contient aucun nom, aucune donnée médicale ou personnelle.</strong> Ce n’est pas fait pour traduire un courrier ou un document sur une personne.`,'Envoyer et traduire',()=>{ TR_ENVOI_OK=true; ptTranslate({...opt,envoi:true}); },false); return; }
+  if(!local){ if(!TR_ENVOI_OK&&!opt.envoi){ askConfirm('Envoyer le texte à Google Traduction ?',`Pour traduire en ${esc(L[1].toLowerCase())}, le texte de l’affiche est envoyé à Google Traduction, sur internet.<br><br><strong>Vérifiez qu’il ne contient aucun nom, aucune donnée médicale ou personnelle.</strong> Ce n’est pas fait pour traduire un courrier ou un document sur une personne.`,'Envoyer et traduire',()=>{ TR_ENVOI_OK=true; ptTranslate({...opt,envoi:true}); },false); return; }
     eng='web'; }
   else { try{ if(L[3]&&ptTrOk()&&await Promise.race([Translator.availability(o),new Promise(r=>setTimeout(()=>r('unavailable'),6000))])!=='unavailable') eng='chrome'; }catch(e){}   // sans réponse du navigateur : module de Librejo
     if(!eng){ if(!nllbWeb()){ say('Sans internet, cette langue demande l’application installée : elle ne se traduit pas quand Librejo est ouvert depuis le dossier.'); return; }
       if(!opt.install&&!await nllbReady()){ if(!navigator.onLine){ say('Le module de traduction sans internet n’est pas encore installé, et il faut internet pour l’installer une première fois.'); return; }
         askConfirm('Installer la traduction sans internet ?',`Pour traduire en ${esc(L[1].toLowerCase())} sans internet, Librejo a besoin de son module de traduction : <strong>900 Mo</strong>, téléchargés une seule fois depuis Hugging Face, puis rangés dans le dossier de la structure. Les autres postes s’en servent ensuite sans internet.<br><br>Seul le modèle est téléchargé : aucun texte n’est envoyé. Il est moins fiable que la traduction sur internet : la traduction devra être vérifiée. Comptez quelques minutes ; gardez Librejo ouvert pendant ce temps.`,'Installer et traduire',()=>ptTranslate({...opt,install:true}),false); return; }
       eng='nllb'; } }
-  PT_TR_BUSY=true; const btn=$('[data-pttr]'); if(btn) btn.disabled=true; let done=()=>{};
+  PT_TR_BUSY=true; const btn=$('[data-pttr]'); if(btn) btn.disabled=true; const fs=$('#p-forms .pt-tr'); if(fs) fs.classList.add('busy'); let done=()=>{};
   try{ let t, mot=eng;
     if(eng==='web'){ say('Traduction sur internet…'); const g=L[4]||L[0];
       t=async x=>{ if(!x||!String(x).trim()) return ''; const out=[];
@@ -10400,13 +10428,12 @@ async function ptTranslate(opt={}){ const id=formView, S=ptState(id), lang=S.trL
       const tr=await Translator.create({...o,monitor(m){ m.addEventListener('downloadprogress',e=>say(`Téléchargement de la langue (une seule fois) : ${Math.round((e.loaded||0)*100)} %`)); }});
       say('Traduction…'); t=async x=>x&&String(x).trim()?(await Promise.all(String(x).split('\n').map(async l=>l.trim()?(await tr.translate(l)).trim():''))).join('\n').trim():'';
       done=()=>{ try{ tr.destroy&&tr.destroy(); }catch(e){} }; }
-    else { if(!await nllbReady()) await nllbInstall(say); const pipe=await nllbPipe(say); let n=0; const parts=[S.titre,S.quand,S.texte,S.urgence?'x':''].filter(x=>x&&String(x).trim()).length;
+    else { if(!await nllbReady()) await nllbInstall(say); const pipe=await nllbPipe(say); let n=0; const parts=Object.keys(SRC).length;
       t=async x=>{ if(!x||!String(x).trim()) return ''; say(`Traduction en ${L[1].toLowerCase()} (${++n} sur ${parts})… quelques secondes par phrase`); return nllbTr(pipe,x,L[2]); };
       done=nllbLater; }
-    const R={lang,titre:await t(S.titre),quand:await t(S.quand),texte:await t(S.texte),urg:S.urgence?await t('En cas d’urgence, appelez le 115.'):''};
-    R.moteur=mot==='web'?'google':mot; done();
-    if(R.urg&&!/115/.test(trDigits(R.urg))) R.urg+=' : 115';
-    R.alerte=trNums([S.titre,S.quand,S.texte].join('\n'),[R.titre,R.quand,R.texte].join('\n'));
+    const R={lang,src:SRC}; for(const k of Object.keys(SRC)) R[k]=await t(SRC[k]);
+    R.moteur=mot==='web'?'google':mot; done(); if(T.trFix) T.trFix(R);
+    R.alerte=trNums(Object.values(SRC).join('\n'),Object.keys(SRC).map(k=>R[k]).join('\n'));
     ljWantScripts(JSON.stringify(R)); if(/[؀-ۿ]/.test(JSON.stringify(R))) await loadPdfRepli('arabe').catch(()=>{});
     S.tr=R; ptSave(); PT_TR_BUSY=false; const y=scrollY; await renderPT(); scrollTo(0,y);
     toast(R.alerte.length?'Traduction ajoutée, mais des chiffres ont changé : vérifiez-la':'Traduction ajoutée : relisez-la avant d’imprimer',R.alerte.length?'err':'ok');
@@ -10417,7 +10444,7 @@ async function ptTranslate(opt={}){ const id=formView, S=ptState(id), lang=S.trL
       :/memory|Memory|allocation/.test(m)?'Cet ordinateur manque de mémoire pour ce traducteur. Fermez d’autres onglets ou programmes, puis réessayez.'
       :/nofsa|NotFound|permission/i.test(m)?'Librejo n’a pas pu lire ou écrire le module dans le dossier de la structure. Vérifiez l’accès au dossier, puis réessayez.'
       :'La traduction n’a pas pu se faire. Vérifiez que le navigateur est à jour, puis réessayez.'); }
-  finally{ PT_TR_BUSY=false; const b=$('[data-pttr]'); if(b) b.disabled=false; } }
+  finally{ PT_TR_BUSY=false; const b=$('[data-pttr]'); if(b) b.disabled=false; const f=$('#p-forms .pt-tr'); if(f) f.classList.remove('busy'); } }
 function ptState(id){ const T=PT[id]; PTS=PTS||{}; PTS.etat=PTS.etat||{}; const d=T.def(), s=PTS.etat[id]||{};
   const S={...d,...s}; Object.keys(d).forEach(k=>{ if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k])) S[k]={...d[k],...(s[k]||{})}; }); PTS.etat[id]=S; return S; }
 let PT_PREV_T=0, PT_SEQ=0;

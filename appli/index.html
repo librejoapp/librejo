@@ -2945,6 +2945,17 @@ body:not(.isadmin) .ck-cv canvas{cursor:text}
 .pwr-steps kbd{font:inherit;font-weight:700;background:#fff;border:1px solid var(--line-strong,#cdbf9f);border-radius:6px;padding:1px 6px}
 /* Traduction : alerte quand des chiffres ont changé (05/12/2026) */
 .pt-tral{color:var(--danger,#b4302a);background:color-mix(in srgb,var(--danger,#b4302a) 8%,transparent);border-radius:8px;padding:.45rem .6rem;font-weight:600}
+/* Traduction en cours : globe qui tourne et barre qui défile (05/12/2026) */
+.pt-trwait{display:none;align-items:center;gap:.6rem;margin:.35rem 0 .1rem}
+.pt-tr.busy .pt-trwait{display:flex}
+.pt-trglobe{font-size:1.35rem;line-height:1;display:inline-block;animation:pt-trspin 2.4s linear infinite}
+.pt-trbar{flex:1;height:6px;border-radius:99px;background:color-mix(in srgb,var(--navy) 14%,transparent);position:relative;overflow:hidden}
+.pt-trbar::after{content:"";position:absolute;inset:0 auto 0 0;width:35%;border-radius:inherit;background:var(--navy);animation:pt-trslide 1.3s ease-in-out infinite}
+.pt-tr.busy .pt-trst{font-weight:600}
+.pt-tr.busy [data-pttr]{opacity:.6;cursor:progress}
+@keyframes pt-trspin{to{transform:rotate(360deg)}}
+@keyframes pt-trslide{0%{transform:translateX(-110%)}100%{transform:translateX(300%)}}
+@media (prefers-reduced-motion:reduce){.pt-trglobe,.pt-trbar::after{animation:none}.pt-trbar::after{width:100%;opacity:.35}}
 </style>
 </head>
 <body>
