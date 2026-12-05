@@ -1,0 +1,10 @@
+Traduction des langues supplémentaires de Librejo (05/12/2026)
+
+- transformers.min.js : Transformers.js 3.8.1 (Hugging Face), licence Apache 2.0 (LICENSE-transformers.txt).
+- ort-wasm-simd-threaded.jsep.* : ONNX Runtime Web 1.22 (Microsoft), licence MIT (LICENSE-onnxruntime.txt).
+
+Le modèle de traduction n'est pas livré ici : NLLB-200 distilled 600M (Meta), version quantifiée
+préparée par Xenova (https://huggingface.co/Xenova/nllb-200-distilled-600M), licence CC-BY-NC 4.0
+(usage non commercial). Librejo le télécharge une seule fois, à la demande, vérifie l'empreinte
+SHA-256 de chaque fichier, puis le range dans le dossier de la structure : app/traduction/nllb-200-600m/.
+Aucun texte n'est envoyé : la traduction se fait sur l'ordinateur.

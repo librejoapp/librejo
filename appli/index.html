@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Politique de sécurité : seuls les scripts du site s'exécutent (jamais du code écrit dans la page ou venu du dossier) ;
      la liste des Cerfa et les PDF officiels sont les seules lectures hors du site. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' data: blob: https://raw.githubusercontent.com https://*.service-public.fr https://*.gouv.fr https://api.open-meteo.com https://geocoding-api.open-meteo.com; worker-src 'self' blob:; frame-src 'self' blob: data:; object-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' data: blob: https://raw.githubusercontent.com https://huggingface.co https://*.hf.co https://*.service-public.fr https://*.gouv.fr https://api.open-meteo.com https://geocoding-api.open-meteo.com; worker-src 'self' blob:; frame-src 'self' blob: data:; object-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <title>Librejo</title>
 <meta name="theme-color" content="#1F6F6B">
 <link rel="manifest" href="manifest.webmanifest">
@@ -2943,6 +2943,8 @@ body:not(.isadmin) .ck-cv canvas{cursor:text}
 .adm-pass{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:var(--sp-4) 0;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 10%,#fff)}
 .pwr-steps{margin:8px 0 12px 20px;padding:0;display:grid;gap:6px}
 .pwr-steps kbd{font:inherit;font-weight:700;background:#fff;border:1px solid var(--line-strong,#cdbf9f);border-radius:6px;padding:1px 6px}
+/* Traduction : alerte quand des chiffres ont changé (05/12/2026) */
+.pt-tral{color:var(--danger,#b4302a);background:color-mix(in srgb,var(--danger,#b4302a) 8%,transparent);border-radius:8px;padding:.45rem .6rem;font-weight:600}
 </style>
 </head>
 <body>

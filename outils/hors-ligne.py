@@ -64,6 +64,7 @@ def main():
             for fn in sorted(fns):
                 rel = os.path.relpath(os.path.join(dp, fn), SRC).replace(os.sep, '/')
                 if rel in SKIP: continue
+                if rel.startswith('app/lib/traduction/'): continue  # traduction des langues supplémentaires : application installée seulement (05/12/2026)
                 data = open(os.path.join(dp, fn), 'rb').read()
                 if rel == 'index.html':
                     rel = 'Librejo.html'

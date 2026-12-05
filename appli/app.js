@@ -10141,16 +10141,19 @@ const PT={
     PTS.affichettes=[a,...(PTS.affichettes||[]).filter(x=>!(x.titre===a.titre&&x.quand===a.quand&&x.texte===a.texte))].slice(0,8); ptSave(); },
   pdf(S){ const land=S.format==='A5', doc=ptDoc(S.format,land), W=ptW(doc), H=ptH(doc), col=(this.models[S.modele]||this.models.information)[2], T=ptTrOn(S)?S.tr:null, k=(land?1:1.3)*(T?.66:1);
     doc.setFillColor(255,250,240); doc.rect(0,0,W,H,'F'); doc.setFillColor(...col); doc.rect(0,0,W,9*(land?1:1.3),'F');
-    const block=(B,y0)=>{ let y=y0; doc.setFont(PF(),'bold'); doc.setFontSize(30*k); doc.setTextColor(...col);
-      doc.splitTextToSize(B.titre||'',W-30).forEach(l=>{ doc.text(l,W/2,y,{align:'center'}); y+=12*k; });
-      if(B.quand){ y+=2*k; doc.setFontSize(20*k); doc.setTextColor(...pdfRGB('--navy')); doc.splitTextToSize(B.quand,W-30).forEach(l=>{ doc.text(l,W/2,y,{align:'center'}); y+=9*k; }); }
-      const tx=ptLines(B.texte); if(tx.length){ y+=4*k; doc.setFont(PF(),'normal'); doc.setFontSize((S.modele==='horaires'?15:14)*k); doc.setTextColor(30,40,45);
-        tx.forEach(t=>doc.splitTextToSize(t,W-36).forEach(l=>{ doc.text(l,W/2,y,{align:'center'}); y+=7*k; })); }
-      if(S.urgence){ y+=5*k; doc.setFont(PF(),'bold'); doc.setFontSize(14*k); doc.setTextColor(...col); doc.text(B.urg||'En cas d’urgence : 115',W/2,y,{align:'center'}); y+=6*k; }
+    /* Une traduction dans une écriture qu'aucune police des PDF ne sait dessiner (pachto, tigrigna, amharique, hindi,
+       tamoul, arménien, chinois…) est dessinée par le navigateur, qui a les polices de l'ordinateur, puis posée en image. */
+    const block=(B,y0)=>{ let y=y0; const img=B!==S&&ptNeedImg(B);
+      const put=(s,sz,rgb,bold,mw,lh)=>{ if(img) return y=pdfTxtImg(doc,s,W/2,y,mw,sz,rgb,bold,lh);
+        doc.setFont(PF(),bold?'bold':'normal'); doc.setFontSize(sz); doc.setTextColor(...rgb); doc.splitTextToSize(s,mw).forEach(l=>{ doc.text(l,W/2,y,{align:'center'}); y+=lh; }); return y; };
+      put(B.titre||'',30*k,col,1,W-30,12*k);
+      if(B.quand){ y+=2*k; put(B.quand,20*k,pdfRGB('--navy'),1,W-30,9*k); }
+      const tx=ptLines(B.texte); if(tx.length){ y+=4*k; tx.forEach(t=>put(t,(S.modele==='horaires'?15:14)*k,[30,40,45],0,W-36,7*k)); }
+      if(S.urgence){ y+=5*k; put(B.urg||'En cas d’urgence : 115',14*k,col,1,W-30,6*k); }
       return y; };
     let y=block(S,(T?22:26)*(land?1:1.3));
     if(T){ y+=4; doc.setDrawColor(...col); doc.setLineWidth(.4); doc.setLineDashPattern([1.2,1.2],0); doc.line(W*.25,y,W*.75,y); doc.setLineDashPattern([],0);
-      y=block(T,y+12*k); doc.setFont(PF(),'normal'); doc.setFontSize(7); doc.setTextColor(120,128,140); doc.text('Traduction automatique ('+(PT_TR_L.find(x=>x[0]===S.trLang)||[,''])[1].toLowerCase()+')',W/2,H-13,{align:'center'}); }
+      y=block(T,y+12*k); doc.setFont(PF(),'normal'); doc.setFontSize(7); doc.setTextColor(120,128,140); doc.text('Traduction automatique ('+ptTrL(S.trLang)[1].toLowerCase()+')',W/2,H-13,{align:'center'}); }
     doc.setFont(PF(),'normal'); doc.setFontSize(8.5); doc.setTextColor(110,118,128); doc.text(String(structure.nom||''),14,H-8); doc.text('Affiché le '+frDate(today()),W-14,H-8,{align:'right'});
     return ptFile(doc,this.name(S)); }},
 
@@ -10272,33 +10275,123 @@ const PT={
     doc.text(doc.splitTextToSize('Les 14 allergènes à déclarer : '+this.AL.join(', ')+'. Une question sur un plat ? Demandez à l’équipe.',W-28),14,bot+6);
     return ptFile(doc,this.name(S)); }},
 };
-/* Traduction sur l'ordinateur (05/12/2026) : le traducteur intégré à Chrome (138 et plus) et Edge (148 et plus).
-   Le texte ne quitte pas le poste ; la première fois, le navigateur télécharge le modèle de la langue (aucun texte envoyé). */
-const PT_TR_L=[['ar','Arabe'],['en','Anglais'],['es','Espagnol'],['pt','Portugais'],['ru','Russe'],['uk','Ukrainien'],['tr','Turc'],['ro','Roumain'],['bn','Bengali'],['hi','Hindi'],['zh','Chinois'],['it','Italien'],['de','Allemand'],['pl','Polonais']];
+/* Texte dessiné par le navigateur puis posé en image dans le PDF (écritures sans police PDF dans Librejo).
+   Lignes centrées en x=cx, première ligne de base en y (mm) ; renvoie le y suivant. 12 px par mm ≈ 300 dpi. */
+const ptNeedImg=B=>[B.titre,B.quand,B.texte,B.urg].some(s=>[...String(s||'')].some(ch=>!/\s/.test(ch)&&!ljPrintable(ch.codePointAt(0))));
+function pdfTxtImg(doc,txt,cx,y,maxW,pt,rgb,bold,lh){ const PX=12, fs=pt*.3528*PX, c=document.createElement('canvas'), g=c.getContext('2d');
+  const font=`${bold?700:400} ${fs}px "Segoe UI","Nirmala UI",Ebrima,"Noto Sans","Noto Sans Ethiopic","Noto Sans Arabic",system-ui,Arial,sans-serif`; g.font=font;
+  const rtl=/[\u0590-\u08FF\uFB1D-\uFEFC]/.test(txt), lines=[];
+  String(txt||'').split('\n').forEach(par=>{ let cur=''; par.split(/\s+/).filter(Boolean).forEach(w=>{ const t=cur?cur+' '+w:w; if(cur&&g.measureText(t).width/PX>maxW){ lines.push(cur); cur=w; } else cur=t; }); if(cur) lines.push(cur); });
+  lines.forEach(l=>{ g.font=font; const wp=Math.ceil(Math.min(g.measureText(l).width,maxW*PX)+fs*.4), hp=Math.ceil(fs*1.45);
+    c.width=wp; c.height=hp; g.font=font; g.fillStyle=`rgb(${rgb.join(',')})`; g.direction=rtl?'rtl':'ltr'; g.textAlign='center'; g.textBaseline='alphabetic';
+    g.fillText(l,wp/2,fs*1.1,maxW*PX); doc.addImage(c.toDataURL('image/png'),'PNG',cx-wp/PX/2,y-fs*1.1/PX,wp/PX,hp/PX); y+=lh; });
+  return y; }
+/* Traduction sur l'ordinateur (05/12/2026). Deux moteurs, aucun texte ne quitte le poste :
+   1. le traducteur intégré à Chrome (138 et plus) et Edge (148 et plus), pour les langues courantes : la première
+      fois, le navigateur télécharge la langue (aucun texte envoyé) ;
+   2. pour les autres langues (pachto, dari, tigrigna, somali, wolof, kabyle…), ou si le navigateur ne sait pas traduire :
+      NLLB-200 de Meta (version réduite « distilled 600M », quantifiée par Xenova), qui tourne dans la page
+      (Transformers.js + ONNX Runtime en WebAssembly, app/lib/traduction/, calcul dans un worker pour ne pas figer l'écran).
+      Le modèle (≈ 900 Mo) n'est pas livré avec Librejo : il est téléchargé une seule fois, quand quelqu'un le demande,
+      depuis Hugging Face (le modèle seulement), à une version figée, et chaque fichier est vérifié (taille et empreinte
+      SHA-256) avant d'être rangé dans le dossier de la structure (app/traduction/nllb-200-600m/). Tous les postes le
+      lisent ensuite là, sans Internet. Licence du modèle : CC-BY-NC 4.0 (usage non commercial).
+      Seulement dans l'application installée : ouverte depuis le dossier (file://), le navigateur interdit de charger le moteur.
+   Les traductions automatiques se trompent (une date, un mot, parfois un numéro) : les chiffres sont comparés à ceux
+   du texte français et un écart est signalé ; la traduction reste modifiable et doit être relue. */
+const PT_TR_L=[['ar','Arabe','arb_Arab',1],['en','Anglais','eng_Latn',1],['es','Espagnol','spa_Latn',1],['pt','Portugais','por_Latn',1],['ru','Russe','rus_Cyrl',1],['uk','Ukrainien','ukr_Cyrl',1],['tr','Turc','tur_Latn',1],['ro','Roumain','ron_Latn',1],['bn','Bengali','ben_Beng',1],['hi','Hindi','hin_Deva',1],['zh','Chinois','zho_Hans',1],['it','Italien','ita_Latn',1],['de','Allemand','deu_Latn',1],['pl','Polonais','pol_Latn',1],
+  ['sq','Albanais','als_Latn'],['am','Amharique','amh_Ethi'],['hy','Arménien','hye_Armn'],['bm','Bambara','bam_Latn'],['prs','Dari','prs_Arab'],['ka','Géorgien','kat_Geor'],['ha','Haoussa','hau_Latn'],['kab','Kabyle','kab_Latn'],['ckb','Kurde sorani','ckb_Arab'],['kmr','Kurde kurmandji','kmr_Latn'],['ln','Lingala','lin_Latn'],['ps','Pachto','pbt_Arab'],['ff','Peul','fuv_Latn'],['fa','Persan (farsi)','pes_Arab'],['sr','Serbe','srp_Cyrl'],['so','Somali','som_Latn'],['sw','Swahili','swh_Latn'],['ta','Tamoul','tam_Taml'],['ti','Tigrigna','tir_Ethi'],['ur','Ourdou','urd_Arab'],['wo','Wolof','wol_Latn']];
+const ptTrL=c=>PT_TR_L.find(x=>x[0]===c)||PT_TR_L[0];
 const ptTrOk=()=>'Translator' in self;
 const ptTrOn=S=>!!(S.tr&&S.tr.lang===S.trLang&&(S.tr.titre||S.tr.texte));
 let PT_TR_BUSY=false;
+const NLLB={dir:['app','traduction','nllb-200-600m'],repo:'Xenova/nllb-200-distilled-600M',rev:'261c31d1a5732c67cdd16d80e8d6088507c7ccea',
+  files:{'config.json':[873,'52f035acb54ac80e5ef7fe78d6967f8ddf8e8799f078d1a92a2c8168d8ff4a20'],
+    'generation_config.json':[189,'1ce846259ae04c572ae1863e358534bbc376ff3d3f100b1494feda6200b51de8'],
+    'special_tokens_map.json':[3548,'992bd4ed610d644d6823081937bcc91bb8878dd556cea4ae5327f2480361330e'],
+    'tokenizer_config.json':[544,'ddf411c9f790d081e72de76bb8e8b714d74e160e61bc10c9bd8f56022dcd7fd7'],
+    'tokenizer.json':[17331224,'8ac789ad7dabea44d41537822d48c516ba358374c51813e2cba78c006e150c94'],
+    'onnx/encoder_model_quantized.onnx':[419120483,'5cde664eacba07a62f198857ec6c06e09572b1ebb77c8137f1fa99ac604a3a28'],
+    'onnx/decoder_model_merged_quantized.onnx':[475505771,'dd66608c2a4194e78f95548fa0e64f24302303698c5b09fa8e1f9e16ec00676b']},
+  pipe:null, idle:0 };
+const nllbWeb=()=>/^https?:$/.test(location.protocol);
+async function nllbFile(rel,create){ const parts=rel.split('/'), name=parts.pop(); const d=await dirAt([...NLLB.dir,...parts],create?'readwrite':'read',!!create); return d.getFileHandle(name,{create:!!create}); }
+/* Le modèle est-il complet dans le dossier ? (tailles seulement : l'empreinte a été vérifiée au téléchargement) */
+async function nllbReady(){ try{ for(const [f,[n]] of Object.entries(NLLB.files)){ if((await (await nllbFile(f)).getFile()).size!==n) return false; } return true; }catch(e){ return false; } }
+const nllbHex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function nllbInstall(say){ const tot=Object.values(NLLB.files).reduce((a,[n])=>a+n,0); let done=0;
+  for(const [f,[n,sha]] of Object.entries(NLLB.files)){
+    try{ if((await (await nllbFile(f)).getFile()).size===n){ done+=n; continue; } }catch(e){}
+    const r=await fetch(`https://huggingface.co/${NLLB.repo}/resolve/${NLLB.rev}/${f}`,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});
+    if(!r.ok) throw new Error('nllb-http-'+r.status);
+    const rd=r.body.getReader(), buf=new Uint8Array(n); let at=0;
+    for(;;){ const {done:fin,value}=await rd.read(); if(fin) break; if(at+value.length>n) throw new Error('nllb-taille'); buf.set(value,at); at+=value.length;
+      say(`Installation des langues supplémentaires : ${Math.floor((done+at)/tot*100)} % (${Math.round((done+at)/1e6)} Mo sur ${Math.round(tot/1e6)})`); }
+    if(at!==n||nllbHex(await crypto.subtle.digest('SHA-256',buf))!==sha) throw new Error('nllb-empreinte');
+    const w=await (await nllbFile(f,true)).createWritable(); await w.write(buf); await w.close(); done+=n; }
+  jlog&&jlog('traduction','Langues supplémentaires installées (modèle NLLB-200, '+Math.round(tot/1e6)+' Mo)'); }
+async function nllbPipe(say){ clearTimeout(NLLB.idle); if(NLLB.pipe) return NLLB.pipe;
+  NLLB.pipe=(async()=>{ const base=new URL('app/lib/traduction/',location.href).href, T=await import(base+'transformers.min.js'), env=T.env;
+    env.allowRemoteModels=false; env.allowLocalModels=true; env.localModelPath='/__librejo_aucun__/'; env.useBrowserCache=false; env.useFSCache=false;
+    env.useCustomCache=true; env.customCache={ async match(k){ k=String(k); const f=Object.keys(NLLB.files).find(x=>k.endsWith('/'+x)); if(!f) return undefined;
+        try{ const fi=await (await nllbFile(f)).getFile(); return new Response(fi,{headers:{'Content-Length':String(fi.size)}}); }catch(e){ return undefined; } },
+      async put(){} };
+    env.backends.onnx.wasm.wasmPaths=base; env.backends.onnx.wasm.proxy=true;
+    say('Chargement du traducteur (quelques secondes)…');
+    return T.pipeline('translation',NLLB.repo,{dtype:'q8',revision:NLLB.rev}); })();
+  NLLB.pipe.catch(()=>{ NLLB.pipe=null; }); return NLLB.pipe; }
+/* Libère la mémoire (≈ 1 Go) 5 minutes après la dernière traduction */
+function nllbLater(){ clearTimeout(NLLB.idle); NLLB.idle=setTimeout(async()=>{ const p=NLLB.pipe; NLLB.pipe=null; try{ (await p).dispose(); }catch(e){} },5*60000); }
+/* Une phrase à la fois : NLLB traduit mal (ou oublie) la seconde phrase d'un paragraphe */
+async function nllbTr(pipe,x,tgt){ const out=[];
+  for(const line of String(x||'').split('\n')){ const ph=(line.match(/[^.!?…]+[.!?…]*["»”)]*\s*/g)||[]).map(s=>s.trim()).filter(Boolean), o=[];
+    for(const p of ph){ const r=await pipe(p,{src_lang:'fra_Latn',tgt_lang:tgt,max_length:200,no_repeat_ngram_size:3}); o.push(String(r[0].translation_text||'').trim()); }
+    out.push(o.join(' ')); }
+  return out.join('\n').trim(); }
+/* Chiffres du texte français absents de la traduction (chiffres arabes orientaux et persans ramenés à 0-9) */
+const trDigits=s=>String(s||'').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-0x660).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-0x6F0).replace(/[፩-፱]/g,c=>c.charCodeAt(0)-0x1368);
+function trNums(src,dst){ const have=(trDigits(dst).match(/\d+/g)||[]).map(Number); const miss=[];
+  (trDigits(src).match(/\d+/g)||[]).forEach(n=>{ const i=have.indexOf(+n); if(i<0) miss.push(n); else have.splice(i,1); }); return miss; }
 function ptTrControls(S){
-  if(!ptTrOk()) return `<fieldset class="pt-fs"><legend>🌍 Traduction</legend><p class="hint">Ce navigateur ne sait pas traduire sur l’ordinateur. Il faut Chrome (version 138 ou plus) ou Edge (version 148 ou plus), à jour.</p></fieldset>`;
-  const on=ptTrOn(S);
+  const on=ptTrOn(S), L=ptTrL(S.trLang), rare=!L[3]||!ptTrOk(), opt=c=>`<option value="${c[0]}"${S.trLang===c[0]?' selected':''}>${c[1]}</option>`;
+  const hint=PT_TR_BUSY?'Traduction…':on?'Traduction automatique : relisez-la et corrigez-la ci-dessous, et faites-la relire si possible.'
+    :rare?(nllbWeb()?'Langue traduite par le module de Librejo, sur cet ordinateur. La première fois, il faut l’installer : 900 Mo téléchargés une seule fois pour toute la structure (le modèle seulement, aucun texte envoyé).':'Cette langue demande l’application installée : elle ne se traduit pas quand Librejo est ouvert depuis le dossier.')
+    :'Le texte ne quitte pas l’ordinateur. La première fois, le navigateur télécharge la langue (une seule fois, quelques minutes).';
+  const al=on&&S.tr.alerte&&S.tr.alerte.length?`<p class="hint pt-tral" role="alert">⚠️ Vérifiez les chiffres : ${S.tr.alerte.map(n=>`« ${esc(n)} »`).join(', ')} ${S.tr.alerte.length>1?'n’apparaissent':'n’apparaît'} pas dans la traduction. Corrigez-la avant d’imprimer.</p>`:'';
   return `<fieldset class="pt-fs pt-tr"><legend>🌍 Traduction, sur cet ordinateur</legend>
-    <label class="field"><span>Ajouter une traduction en</span><select class="in" data-pt="trLang">${PT_TR_L.map(([c,l])=>`<option value="${c}"${S.trLang===c?' selected':''}>${l}</option>`).join('')}</select></label>
+    <label class="field"><span>Ajouter une traduction en</span><select class="in" data-pt="trLang">${ptTrOk()?`<optgroup label="Langues courantes">${PT_TR_L.filter(x=>x[3]).map(opt).join('')}</optgroup><optgroup label="Autres langues (module de Librejo)">${PT_TR_L.filter(x=>!x[3]).map(opt).join('')}</optgroup>`:[...PT_TR_L].sort((a,b)=>a[1].localeCompare(b[1],'fr')).map(opt).join('')}</select></label>
     <div class="pt-row"><button type="button" class="secondary" data-pttr>${on?'Traduire à nouveau':'Traduire'}</button>${on?'<button type="button" class="linkbtn" data-pttrno>Retirer la traduction</button>':''}</div>
-    <p class="hint pt-trst" role="status">${PT_TR_BUSY?'Traduction…':on?'Traduction automatique : corrigez-la ci-dessous si besoin, et faites-la relire si possible.':'Le texte ne quitte pas l’ordinateur. La première fois, le navigateur télécharge la langue (une seule fois, quelques minutes).'}</p>
+    <p class="hint pt-trst" role="status">${hint}</p>${al}
     ${on?`${ptIn('tr.titre','Titre traduit',S.tr.titre)}${S.quand?ptIn('tr.quand','Quand, traduit',S.tr.quand):''}${S.texte?ptTa('tr.texte','Texte traduit',S.tr.texte,'',3):''}${S.urgence?ptIn('tr.urg','« En cas d’urgence : 115 », traduit',S.tr.urg):''}`:''}</fieldset>`; }
-async function ptTranslate(){ const id=formView, S=ptState(id), lang=S.trLang, st=$('#p-forms .pt-trst'), say=t=>{ const x=$('#p-forms .pt-trst'); if(x) x.textContent=t; };
-  if(PT_TR_BUSY||!ptTrOk()) return; PT_TR_BUSY=true; const btn=$('[data-pttr]'); if(btn) btn.disabled=true;
-  try{ const o={sourceLanguage:'fr',targetLanguage:lang}, av=await Translator.availability(o);
-    if(av==='unavailable'){ say('Cette langue n’est pas proposée par le navigateur sur cet ordinateur. Essayez-en une autre.'); return; }
-    say(av==='available'?'Traduction…':'Téléchargement de la langue (une seule fois)…');
-    const tr=await Translator.create({...o,monitor(m){ m.addEventListener('downloadprogress',e=>say(`Téléchargement de la langue (une seule fois) : ${Math.round((e.loaded||0)*100)} %`)); }});
-    say('Traduction…'); const t=async x=>x&&String(x).trim()?(await tr.translate(String(x))).trim():'';
-    const R={lang,titre:await t(S.titre),quand:await t(S.quand),texte:(await Promise.all(String(S.texte||'').split('\n').map(t))).join('\n').trim(),urg:S.urgence?await t('En cas d’urgence : 115'):''};
-    try{ tr.destroy&&tr.destroy(); }catch(e){}
-    if(R.urg&&!/115/.test(R.urg)) R.urg+=' : 115';
-    ljWantScripts(JSON.stringify(R)); if(/[\u0600-\u06FF]/.test(JSON.stringify(R))) await loadPdfRepli('arabe').catch(()=>{});
-    S.tr=R; ptSave(); PT_TR_BUSY=false; const y=scrollY; await renderPT(); scrollTo(0,y); toast('Traduction ajoutée : relisez-la avant d’imprimer','ok');
-  }catch(e){ console.warn('traduction',e); say(e&&e.name==='NotAllowedError'?'Le navigateur a refusé : recliquez sur « Traduire ».':'La traduction n’a pas pu se faire. Vérifiez que le navigateur est à jour, puis réessayez.'); }
+async function ptTranslate(go){ const id=formView, S=ptState(id), lang=S.trLang, L=ptTrL(lang), say=t=>{ const x=$('#p-forms .pt-trst'); if(x) x.textContent=t; };
+  if(PT_TR_BUSY) return;
+  let eng=null, o={sourceLanguage:'fr',targetLanguage:lang};
+  try{ if(L[3]&&ptTrOk()&&await Promise.race([Translator.availability(o),new Promise(r=>setTimeout(()=>r('unavailable'),6000))])!=='unavailable') eng='chrome'; }catch(e){}   // sans réponse du navigateur : module de Librejo
+  if(!eng){ if(!nllbWeb()){ say('Cette langue demande l’application installée : elle ne se traduit pas quand Librejo est ouvert depuis le dossier.'); return; }
+    if(!go&&!await nllbReady()){ askConfirm('Installer les langues supplémentaires ?',`Pour traduire en ${esc(L[1].toLowerCase())}, Librejo a besoin de son module de traduction : <strong>900 Mo</strong>, téléchargés une seule fois depuis Hugging Face, puis rangés dans le dossier de la structure. Les autres postes s’en servent ensuite sans Internet.<br><br>Seul le modèle est téléchargé : aucun texte n’est envoyé, la traduction se fait sur cet ordinateur. Comptez quelques minutes selon la connexion ; gardez Librejo ouvert pendant ce temps.`,'Installer et traduire',()=>ptTranslate(true),false); return; }
+    eng='nllb'; }
+  PT_TR_BUSY=true; const btn=$('[data-pttr]'); if(btn) btn.disabled=true;
+  try{ let t;
+    if(eng==='chrome'){ const av=await Translator.availability(o); say(av==='available'?'Traduction…':'Téléchargement de la langue (une seule fois)…');
+      const tr=await Translator.create({...o,monitor(m){ m.addEventListener('downloadprogress',e=>say(`Téléchargement de la langue (une seule fois) : ${Math.round((e.loaded||0)*100)} %`)); }});
+      say('Traduction…'); t=async x=>x&&String(x).trim()?(await Promise.all(String(x).split('\n').map(async l=>l.trim()?(await tr.translate(l)).trim():''))).join('\n').trim():'';
+      var done=()=>{ try{ tr.destroy&&tr.destroy(); }catch(e){} }; }
+    else { if(!await nllbReady()) await nllbInstall(say); const pipe=await nllbPipe(say); let n=0; const parts=[S.titre,S.quand,S.texte,S.urgence?'x':''].filter(x=>x&&String(x).trim()).length;
+      t=async x=>{ if(!x||!String(x).trim()) return ''; say(`Traduction en ${L[1].toLowerCase()} (${++n} sur ${parts})… quelques secondes par phrase`); return nllbTr(pipe,x,L[2]); };
+      var done=nllbLater; }
+    const R={lang,moteur:eng,titre:await t(S.titre),quand:await t(S.quand),texte:await t(S.texte),urg:S.urgence?await t('En cas d’urgence, appelez le 115.'):''};
+    done();
+    if(R.urg&&!/115/.test(trDigits(R.urg))) R.urg+=' : 115';
+    R.alerte=trNums([S.titre,S.quand,S.texte].join('\n'),[R.titre,R.quand,R.texte].join('\n'));
+    ljWantScripts(JSON.stringify(R)); if(/[؀-ۿ]/.test(JSON.stringify(R))) await loadPdfRepli('arabe').catch(()=>{});
+    S.tr=R; ptSave(); PT_TR_BUSY=false; const y=scrollY; await renderPT(); scrollTo(0,y);
+    toast(R.alerte.length?'Traduction ajoutée, mais des chiffres ont changé : vérifiez-la':'Traduction ajoutée : relisez-la avant d’imprimer',R.alerte.length?'err':'ok');
+  }catch(e){ console.warn('traduction',e); const m=String(e&&e.message||'');
+    say(e&&e.name==='NotAllowedError'?'Le navigateur a refusé : recliquez sur « Traduire ».'
+      :/nllb-(http|taille|empreinte)|Failed to fetch|NetworkError/.test(m)?'Le téléchargement du module de traduction a échoué (connexion coupée ou fichier abîmé). Rien n’est gardé de travers : recliquez sur « Traduire » pour reprendre.'
+      :/memory|Memory|allocation/.test(m)?'Cet ordinateur manque de mémoire pour ce traducteur. Fermez d’autres onglets ou programmes, puis réessayez.'
+      :/nofsa|NotFound|permission/i.test(m)?'Librejo n’a pas pu lire ou écrire le module dans le dossier de la structure. Vérifiez l’accès au dossier, puis réessayez.'
+      :'La traduction n’a pas pu se faire. Vérifiez que le navigateur est à jour, puis réessayez.'); }
   finally{ PT_TR_BUSY=false; const b=$('[data-pttr]'); if(b) b.disabled=false; } }
 function ptState(id){ const T=PT[id]; PTS=PTS||{}; PTS.etat=PTS.etat||{}; const d=T.def(), s=PTS.etat[id]||{};
   const S={...d,...s}; Object.keys(d).forEach(k=>{ if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k])) S[k]={...d[k],...(s[k]||{})}; }); PTS.etat[id]=S; return S; }
