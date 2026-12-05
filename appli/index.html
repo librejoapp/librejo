@@ -2956,6 +2956,14 @@ body:not(.isadmin) .ck-cv canvas{cursor:text}
 @keyframes pt-trspin{to{transform:rotate(360deg)}}
 @keyframes pt-trslide{0%{transform:translateX(-110%)}100%{transform:translateX(300%)}}
 @media (prefers-reduced-motion:reduce){.pt-trglobe,.pt-trbar::after{animation:none}.pt-trbar::after{width:100%;opacity:.35}}
+/* Traduction : barre d'avancement réelle, bouton Arrêter, bandeau « texte changé » (05/12/2026) */
+.pt-trbar.det::after{animation:none;transform:none;width:var(--p,3%);transition:width .35s ease-out}
+.pt-trwait [data-pttrstop]{flex:none;font-size:.9rem}
+.pt-trold{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;margin:.4rem 0;padding:.55rem .7rem;border-radius:8px;background:#fdf1d8;border:1px solid #e8c97a;color:#5c4210;font-weight:600}
+.pt-trold[hidden],.pt-tral[hidden]{display:none}
+.pt-trold span{flex:1 1 14rem}
+.pt-trold button{flex:none}
+@media (prefers-reduced-motion:reduce){.pt-trbar.det::after{opacity:1;transition:none}}
 </style>
 </head>
 <body>
