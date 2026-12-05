@@ -10125,27 +10125,32 @@ const PT={
   desc:'Fermeture exceptionnelle, horaires, changement, information, consigne : A4 ou A5, prête à afficher.',
   intro:'Les dernières affichettes sont gardées : un clic pour les reprendre et les réimprimer.',
   motscles:['affiche','affichette','fermeture','horaires','information','consigne','vacances','férié','affichage'],
-  def:()=>({modele:'fermeture',titre:'Fermeture exceptionnelle',quand:'',texte:'',urgence:true,format:'A5'}),
+  def:()=>({modele:'fermeture',titre:'Fermeture exceptionnelle',quand:'',texte:'',urgence:true,format:'A5',trLang:'ar',tr:null}),
   models:{fermeture:['Fermeture','Fermeture exceptionnelle',[181,48,42]],horaires:['Horaires','Nos horaires',[23,79,76]],changement:['Changement','Changement de permanence',[192,118,28]],information:['Information','Information',[35,90,160]],consigne:['Consigne','Consigne',[150,100,10]]},
   controls(S){ const R=PTS.affichettes||[];
     return `<div class="pt-row"><span class="pt-lab">Modèle</span>${Object.entries(this.models).map(([k,[l]])=>ptPill('modele',k,l,S.modele)).join('')}</div>
      ${ptIn('titre','Titre',S.titre)}${ptIn('quand',S.modele==='horaires'?'À partir de (facultatif)':'Quand',S.quand,S.modele==='fermeture'?'Vendredi 25 décembre':'')}
      ${ptTa('texte',S.modele==='horaires'?'Horaires (une ligne par jour)':'Texte',S.texte,S.modele==='horaires'?'Lundi : 9 h – 17 h\nMardi : 9 h – 12 h':'L’accueil rouvre lundi 28 à 9 h.',S.modele==='horaires'?6:3)}
      ${ptChk('urgence','Ajouter « En cas d’urgence : 115 »',S.urgence)}
+     ${ptTrControls(S)}
      <div class="pt-row"><span class="pt-lab">Format</span>${ptPill('format','A5','A5 paysage',S.format)}${ptPill('format','A4','A4 portrait',S.format)}</div>
      ${R.length?`<fieldset class="pt-fs"><legend>Dernières affichettes</legend><div class="pt-recent">${R.map((a,i)=>`<button type="button" class="secondary sm" data-ptrecent="${i}">${esc(a.titre||'Sans titre')}${a.quand?` <small>${esc(a.quand)}</small>`:''}</button>`).join('')}</div></fieldset>`:''}`; },
   setModel(S,k){ const m=this.models[k]; if(!m) return; if(!S.titre||Object.values(this.models).some(x=>x[1]===S.titre)) S.titre=m[1]; },
   name:S=>`Affichette-${fileSafe(S.titre||'affichette')}_${today()}.pdf`,
   after(S){ const a={modele:S.modele,titre:S.titre,quand:S.quand,texte:S.texte,urgence:S.urgence,format:S.format};
     PTS.affichettes=[a,...(PTS.affichettes||[]).filter(x=>!(x.titre===a.titre&&x.quand===a.quand&&x.texte===a.texte))].slice(0,8); ptSave(); },
-  pdf(S){ const land=S.format==='A5', doc=ptDoc(S.format,land), W=ptW(doc), H=ptH(doc), col=(this.models[S.modele]||this.models.information)[2], k=land?1:1.3;
-    doc.setFillColor(255,250,240); doc.rect(0,0,W,H,'F'); doc.setFillColor(...col); doc.rect(0,0,W,9*k,'F');
-    let y=26*k; doc.setFont(PF(),'bold'); doc.setFontSize(30*k); doc.setTextColor(...col);
-    doc.splitTextToSize(S.titre||'',W-30).forEach(l=>{ doc.text(l,W/2,y,{align:'center'}); y+=12*k; });
-    if(S.quand){ y+=2; doc.setFontSize(20*k); doc.setTextColor(...pdfRGB('--navy')); doc.splitTextToSize(S.quand,W-30).forEach(l=>{ doc.text(l,W/2,y,{align:'center'}); y+=9*k; }); }
-    const tx=ptLines(S.texte); if(tx.length){ y+=4*k; doc.setFont(PF(),'normal'); doc.setFontSize((S.modele==='horaires'?15:14)*k); doc.setTextColor(30,40,45);
-      tx.forEach(t=>doc.splitTextToSize(t,W-36).forEach(l=>{ doc.text(l,W/2,y,{align:'center'}); y+=7*k; })); }
-    if(S.urgence){ y+=5*k; doc.setFont(PF(),'bold'); doc.setFontSize(14*k); doc.setTextColor(...col); doc.text('En cas d’urgence : 115',W/2,y,{align:'center'}); }
+  pdf(S){ const land=S.format==='A5', doc=ptDoc(S.format,land), W=ptW(doc), H=ptH(doc), col=(this.models[S.modele]||this.models.information)[2], T=ptTrOn(S)?S.tr:null, k=(land?1:1.3)*(T?.66:1);
+    doc.setFillColor(255,250,240); doc.rect(0,0,W,H,'F'); doc.setFillColor(...col); doc.rect(0,0,W,9*(land?1:1.3),'F');
+    const block=(B,y0)=>{ let y=y0; doc.setFont(PF(),'bold'); doc.setFontSize(30*k); doc.setTextColor(...col);
+      doc.splitTextToSize(B.titre||'',W-30).forEach(l=>{ doc.text(l,W/2,y,{align:'center'}); y+=12*k; });
+      if(B.quand){ y+=2*k; doc.setFontSize(20*k); doc.setTextColor(...pdfRGB('--navy')); doc.splitTextToSize(B.quand,W-30).forEach(l=>{ doc.text(l,W/2,y,{align:'center'}); y+=9*k; }); }
+      const tx=ptLines(B.texte); if(tx.length){ y+=4*k; doc.setFont(PF(),'normal'); doc.setFontSize((S.modele==='horaires'?15:14)*k); doc.setTextColor(30,40,45);
+        tx.forEach(t=>doc.splitTextToSize(t,W-36).forEach(l=>{ doc.text(l,W/2,y,{align:'center'}); y+=7*k; })); }
+      if(S.urgence){ y+=5*k; doc.setFont(PF(),'bold'); doc.setFontSize(14*k); doc.setTextColor(...col); doc.text(B.urg||'En cas d’urgence : 115',W/2,y,{align:'center'}); y+=6*k; }
+      return y; };
+    let y=block(S,(T?22:26)*(land?1:1.3));
+    if(T){ y+=4; doc.setDrawColor(...col); doc.setLineWidth(.4); doc.setLineDashPattern([1.2,1.2],0); doc.line(W*.25,y,W*.75,y); doc.setLineDashPattern([],0);
+      y=block(T,y+12*k); doc.setFont(PF(),'normal'); doc.setFontSize(7); doc.setTextColor(120,128,140); doc.text('Traduction automatique ('+(PT_TR_L.find(x=>x[0]===S.trLang)||[,''])[1].toLowerCase()+')',W/2,H-13,{align:'center'}); }
     doc.setFont(PF(),'normal'); doc.setFontSize(8.5); doc.setTextColor(110,118,128); doc.text(String(structure.nom||''),14,H-8); doc.text('Affiché le '+frDate(today()),W-14,H-8,{align:'right'});
     return ptFile(doc,this.name(S)); }},
 
@@ -10267,6 +10272,34 @@ const PT={
     doc.text(doc.splitTextToSize('Les 14 allergènes à déclarer : '+this.AL.join(', ')+'. Une question sur un plat ? Demandez à l’équipe.',W-28),14,bot+6);
     return ptFile(doc,this.name(S)); }},
 };
+/* Traduction sur l'ordinateur (05/12/2026) : le traducteur intégré à Chrome (138 et plus) et Edge (148 et plus).
+   Le texte ne quitte pas le poste ; la première fois, le navigateur télécharge le modèle de la langue (aucun texte envoyé). */
+const PT_TR_L=[['ar','Arabe'],['en','Anglais'],['es','Espagnol'],['pt','Portugais'],['ru','Russe'],['uk','Ukrainien'],['tr','Turc'],['ro','Roumain'],['bn','Bengali'],['hi','Hindi'],['zh','Chinois'],['it','Italien'],['de','Allemand'],['pl','Polonais']];
+const ptTrOk=()=>'Translator' in self;
+const ptTrOn=S=>!!(S.tr&&S.tr.lang===S.trLang&&(S.tr.titre||S.tr.texte));
+let PT_TR_BUSY=false;
+function ptTrControls(S){
+  if(!ptTrOk()) return `<fieldset class="pt-fs"><legend>🌍 Traduction</legend><p class="hint">Ce navigateur ne sait pas traduire sur l’ordinateur. Il faut Chrome (version 138 ou plus) ou Edge (version 148 ou plus), à jour.</p></fieldset>`;
+  const on=ptTrOn(S);
+  return `<fieldset class="pt-fs pt-tr"><legend>🌍 Traduction, sur cet ordinateur</legend>
+    <label class="field"><span>Ajouter une traduction en</span><select class="in" data-pt="trLang">${PT_TR_L.map(([c,l])=>`<option value="${c}"${S.trLang===c?' selected':''}>${l}</option>`).join('')}</select></label>
+    <div class="pt-row"><button type="button" class="secondary" data-pttr>${on?'Traduire à nouveau':'Traduire'}</button>${on?'<button type="button" class="linkbtn" data-pttrno>Retirer la traduction</button>':''}</div>
+    <p class="hint pt-trst" role="status">${PT_TR_BUSY?'Traduction…':on?'Traduction automatique : corrigez-la ci-dessous si besoin, et faites-la relire si possible.':'Le texte ne quitte pas l’ordinateur. La première fois, le navigateur télécharge la langue (une seule fois, quelques minutes).'}</p>
+    ${on?`${ptIn('tr.titre','Titre traduit',S.tr.titre)}${S.quand?ptIn('tr.quand','Quand, traduit',S.tr.quand):''}${S.texte?ptTa('tr.texte','Texte traduit',S.tr.texte,'',3):''}${S.urgence?ptIn('tr.urg','« En cas d’urgence : 115 », traduit',S.tr.urg):''}`:''}</fieldset>`; }
+async function ptTranslate(){ const id=formView, S=ptState(id), lang=S.trLang, st=$('#p-forms .pt-trst'), say=t=>{ const x=$('#p-forms .pt-trst'); if(x) x.textContent=t; };
+  if(PT_TR_BUSY||!ptTrOk()) return; PT_TR_BUSY=true; const btn=$('[data-pttr]'); if(btn) btn.disabled=true;
+  try{ const o={sourceLanguage:'fr',targetLanguage:lang}, av=await Translator.availability(o);
+    if(av==='unavailable'){ say('Cette langue n’est pas proposée par le navigateur sur cet ordinateur. Essayez-en une autre.'); return; }
+    say(av==='available'?'Traduction…':'Téléchargement de la langue (une seule fois)…');
+    const tr=await Translator.create({...o,monitor(m){ m.addEventListener('downloadprogress',e=>say(`Téléchargement de la langue (une seule fois) : ${Math.round((e.loaded||0)*100)} %`)); }});
+    say('Traduction…'); const t=async x=>x&&String(x).trim()?(await tr.translate(String(x))).trim():'';
+    const R={lang,titre:await t(S.titre),quand:await t(S.quand),texte:(await Promise.all(String(S.texte||'').split('\n').map(t))).join('\n').trim(),urg:S.urgence?await t('En cas d’urgence : 115'):''};
+    try{ tr.destroy&&tr.destroy(); }catch(e){}
+    if(R.urg&&!/115/.test(R.urg)) R.urg+=' : 115';
+    ljWantScripts(JSON.stringify(R)); if(/[\u0600-\u06FF]/.test(JSON.stringify(R))) await loadPdfRepli('arabe').catch(()=>{});
+    S.tr=R; ptSave(); PT_TR_BUSY=false; const y=scrollY; await renderPT(); scrollTo(0,y); toast('Traduction ajoutée : relisez-la avant d’imprimer','ok');
+  }catch(e){ console.warn('traduction',e); say(e&&e.name==='NotAllowedError'?'Le navigateur a refusé : recliquez sur « Traduire ».':'La traduction n’a pas pu se faire. Vérifiez que le navigateur est à jour, puis réessayez.'); }
+  finally{ PT_TR_BUSY=false; const b=$('[data-pttr]'); if(b) b.disabled=false; } }
 function ptState(id){ const T=PT[id]; PTS=PTS||{}; PTS.etat=PTS.etat||{}; const d=T.def(), s=PTS.etat[id]||{};
   const S={...d,...s}; Object.keys(d).forEach(k=>{ if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k])) S[k]={...d[k],...(s[k]||{})}; }); PTS.etat[id]=S; return S; }
 let PT_PREV_T=0, PT_SEQ=0;
@@ -10299,13 +10332,16 @@ $('#p-forms').addEventListener('click',e=>{ const id=formView, T=PT[id]; if(!T) 
   const ps=g('[data-ptset]'); if(ps){ const S=ptState(id), k=ps.dataset.ptset; let v=ps.dataset.v; if(/^\d+$/.test(v)&&k!=='pour') v=+v;
     if(id==='__pt_af'&&k==='modele') T.setModel(S,v); PT_SET(S,k,v); ptSave(); const y=scrollY; renderPT().then(()=>scrollTo(0,y)); return; }
   if(g('[data-ptprint]')){ ptOut('print'); return; }
+  if(g('[data-pttr]')){ ptTranslate(); return; }
+  if(g('[data-pttrno]')){ const S=ptState(id), o=S.tr; S.tr=null; ptSave(); renderPT(); toast('Traduction retirée','ok',{annuler:()=>{ ptState(id).tr=o; ptSave(); renderPT(); }}); return; }
   if(g('[data-ptpdf]')){ ptOut('pdf'); return; }
   if(g('[data-ptall]')){ ptOut('pdf',true); return; }
   const rc=g('[data-ptrecent]'); if(rc){ const a=(PTS.affichettes||[])[+rc.dataset.ptrecent]; if(a){ Object.assign(ptState(id),a); ptSave(); renderPT(); } return; }
   if(g('[data-ptmenuclear]')){ const S=ptState(id), old=JSON.parse(JSON.stringify(S.p)); S.p={}; ptSave(); renderPT(); toast('Plats vidés','ok',{annuler:()=>{ ptState(id).p=old; ptSave(); renderPT(); }}); return; }
 });
 $('#p-forms').addEventListener('input',e=>{ const id=formView, T=PT[id]; if(!T) return; const t=e.target, S=ptState(id);
-  if(t.matches('[data-pt]')){ if(t.type==='checkbox') return; PT_SET(S,t.dataset.pt,t.value); ptSave(); ptPreview(); if(T.note){ const n=$('#p-forms .pt-note'); if(n) n.textContent=T.note(S); } } });
+  if(t.matches('[data-pt]')){ if(t.type==='checkbox') return; PT_SET(S,t.dataset.pt,t.value); ptSave();
+    if(t.dataset.pt==='trLang'){ const y=scrollY; renderPT().then(()=>scrollTo(0,y)); return; } ptPreview(); if(T.note){ const n=$('#p-forms .pt-note'); if(n) n.textContent=T.note(S); } } });
 $('#p-forms').addEventListener('change',e=>{ const id=formView, T=PT[id]; if(!T) return; const t=e.target, S=ptState(id);
   if(t.matches('[data-pt][type=checkbox]')){ PT_SET(S,t.dataset.pt,t.checked); ptSave(); if(/^(suite|rep\.|we$|nat\.)/.test(t.dataset.pt)||t.dataset.pt==='suite'){ const y=scrollY; renderPT().then(()=>scrollTo(0,y)); } else ptPreview(); return; }
   if(t.matches('[data-ptpart]')){ const v=t.dataset.ptpart; S.part=t.checked?[...new Set([...S.part,v])]:S.part.filter(x=>x!==v); ptSave(); ptPreview(); return; }
