@@ -1035,10 +1035,12 @@ $('#adminbtn').addEventListener('click',()=>{
   openModal(`<h3 id="modal-title">Accès admin</h3><label class="field"><span>Mot de passe</span><input class="in" id="pw" type="password" data-autofocus autocomplete="off"></label>
     <p class="fielderr" id="pw-err" role="alert" hidden></p>
     <label class="field"><span>Votre prénom <small>(facultatif, pour le journal des modifications)</small></span><input class="in" id="pw-who" value="${esc(jrWho())}" autocomplete="given-name"></label>
-    <div class="btns"><button class="primary alt" id="pw-ok">Entrer</button><button class="secondary" data-close>Annuler</button></div>`);
-  const go=async()=>{ const pw=$('#pw'), okb=$('#pw-ok'); okb.disabled=true; let ok=false; try{ ok=await pwCheck(pw.value); }finally{ okb.disabled=false; }
+    <div class="btns"><button class="primary alt" id="pw-ok">Entrer</button><button class="secondary" data-close>Annuler</button><button type="button" class="linkbtn" id="pw-lost">Mot de passe oublié ?</button></div>`);
+  $('#pw-lost').onclick=pwResetOpen;
+  const go=async()=>{ const pw=$('#pw'), okb=$('#pw-ok'); okb.disabled=true; let ok=false, as=''; try{ const r=await pwCheckAny(pw.value); ok=r.ok; as=r.nom; }finally{ okb.disabled=false; }
+    if(ok&&as&&!$('#pw-who').value.trim()) $('#pw-who').value=as;
     /* ancien mot de passe en clair : converti en empreinte (enregistrée avec la prochaine modification des réglages) */
-    if(ok&&pwPlain()&&pw.value) try{ const h=await pwHash(pw.value); if(typeof h==='object') PAR.motdepasse=h; }catch(e){}
+    if(ok&&!as&&pwPlain()&&pw.value) try{ const h=await pwHash(pw.value); if(typeof h==='object') PAR.motdepasse=h; }catch(e){}
     if(ok){ try{ localStorage.setItem(JR_WHO,$('#pw-who').value.trim()); }catch(e){} closeModal(); setAdmin(true); formView=null; asub='tdb'; fdraft=null; setTab('admin'); window.scrollTo({top:0}); toast('Vous pouvez maintenant modifier');   /* l'admin arrive sur son tableau de bord (03/12/2026) */ if(!admGuideSeen()) setTimeout(()=>{ if($('#modal').hidden) openAdmGuide(0); },700); if(FSA) getDir('readwrite').then(()=>cfAdminCheck()).then(ok=>{ if(ok) setTimeout(autoThumbs,600); }).catch(e=>{ const m=fsErr(e); m&&toast(m); }); }
     else { const m=$('#pw-err'); m.textContent=pw.value?'Ce n’est pas le bon mot de passe. Vérifiez les majuscules et réessayez.':'Saisissez le mot de passe admin.'; m.hidden=false; pw.setAttribute('aria-invalid','true'); pw.setAttribute('aria-describedby','pw-err'); pw.focus(); pw.select(); } };
   $('#pw-ok').onclick=go; $('#pw').addEventListener('input',()=>{ $('#pw-err').hidden=true; $('#pw').removeAttribute('aria-invalid'); });
@@ -1326,7 +1328,7 @@ function srchReveal(p,on){ if(query===SR_Q) return; SR_Q=query; const now=Date.n
   p.querySelectorAll('[data-row],.gcard').forEach((r,i)=>{ if(i<14) r.style.setProperty('--i',i); }); void p.offsetWidth; p.classList.add('cascade');
   SR_T=setTimeout(()=>p.classList.remove('cascade'),1100); }
 /* Actions de l'administration (barre des documents, tableau de bord admin) */
-function admAct(k){ const m={cartes:()=>openForm('__cartes'),accueil:()=>{ formView=null; setTab('forms'); setTimeout(()=>{ const h=[...document.querySelectorAll('#p-forms .fs-h')].find(x=>/accueil et l/.test(x.textContent)); h&&h.scrollIntoView({behavior:smooth(),block:'start'}); },80); },hasprep:()=>hasPrep(),dashboard:()=>dashboard(),backup:()=>backup(),journal:()=>journal(),archives:()=>archives(),txsetup:()=>txSetup(),dico:()=>dicoEdit(),compare:()=>comparer(),inventaire:()=>inventaire(),wizard:()=>wizOpen(),checks:()=>openChecks(),adddocs:()=>addDocs(),addlink:()=>editLink(null),addcat:addCat,emojicat:emojiCat,rescan:rescan,renamecat:renameCat,delcat:delCat,addsous:addSous,delsous:delSous,thumbs:makeAllThumbs,rethumbs:()=>askConfirm('Refaire toutes les miniatures ?','Librejo relit chaque document du dossier pour refaire sa miniature. Cela peut prendre une minute.','Refaire',()=>makeAllThumbs(false,true))}; if(k==='admhome'){ asub='tdb'; fdraft=null; setTab('admin'); window.scrollTo({top:0}); return; } m[k]&&m[k](); }
+function admAct(k){ const m={admins:adminsOpen,cartes:()=>openForm('__cartes'),accueil:()=>{ formView=null; setTab('forms'); setTimeout(()=>{ const h=[...document.querySelectorAll('#p-forms .fs-h')].find(x=>/accueil et l/.test(x.textContent)); h&&h.scrollIntoView({behavior:smooth(),block:'start'}); },80); },hasprep:()=>hasPrep(),dashboard:()=>dashboard(),backup:()=>backup(),journal:()=>journal(),archives:()=>archives(),txsetup:()=>txSetup(),dico:()=>dicoEdit(),compare:()=>comparer(),inventaire:()=>inventaire(),wizard:()=>wizOpen(),checks:()=>openChecks(),adddocs:()=>addDocs(),addlink:()=>editLink(null),addcat:addCat,emojicat:emojiCat,rescan:rescan,renamecat:renameCat,delcat:delCat,addsous:addSous,delsous:delSous,thumbs:makeAllThumbs,rethumbs:()=>askConfirm('Refaire toutes les miniatures ?','Librejo relit chaque document du dossier pour refaire sa miniature. Cela peut prendre une minute.','Refaire',()=>makeAllThumbs(false,true))}; if(k==='admhome'){ asub='tdb'; fdraft=null; setTab('admin'); window.scrollTo({top:0}); return; } m[k]&&m[k](); }
 /* Menu « Outils » de l'administration : trois groupes, une icône par ligne, une description courte sur une ligne */
 function abMenu(home){
   const SKIP=home?['hasprep','backup','inventaire']:[];
@@ -1334,7 +1336,7 @@ function abMenu(home){
   const th=DATA.documents.some(needThumb)?it('thumbs','🖼️','Créer les miniatures','Pour les documents sans image'):it('rethumbs','🖼️','Refaire les miniatures','Si les images ne correspondent plus');
   return `<div class="ab-grp"><h4>Qualité et suivi</h4>${it('hasprep','🏅','Évaluation HAS','Relier documents et critères')}${it('dashboard','📈','Statistiques d’utilisation','Les plus utilisés, par mois')}${it('inventaire','📋','Exporter l’inventaire','Liste complète, tableur ou PDF')}${it('compare','🔀','Comparer deux documents','Deux versions, laquelle garder')}</div>
     <div class="ab-grp"><h4>Créer</h4>${it('cartes','🪪','Générateur de cartes','Cartes d’équipe et de membre')}${it('accueil','📌','Pour l’accueil et l’affichage','Numéros utiles, tickets, affichettes, feuilles, CVS, menu')}</div>
-    <div class="ab-grp"><h4>Historique et sécurité</h4>${it('backup','💾','Sauvegarde','Télécharger ou restaurer')}${it('journal','📜','Journal des modifications','Qui a fait quoi, et quand')}${it('archives','🗄️','Archives','Anciennes versions, restaurer')}</div>
+    <div class="ab-grp"><h4>Historique et sécurité</h4>${it('admins','👥','Admins et passation','Autres admins, fiche de passation')}${it('backup','💾','Sauvegarde','Télécharger ou restaurer')}${it('journal','📜','Journal des modifications','Qui a fait quoi, et quand')}${it('archives','🗄️','Archives','Anciennes versions, restaurer')}</div>
     <div class="ab-grp"><h4>Entretien</h4>${it('rescan','🔄','Actualiser depuis le dossier','Fichiers ajoutés à la main')}${th}${it('txsetup','🔎','Recherche dans le texte','Chercher dans le contenu')}${it('dico','📖','Dictionnaire du correcteur','Jargon, noms de dispositifs')}${it('checks','🩺','Vérifications du poste','Tester, copier pour l’informatique')}${it('wizard','🧭','Assistant de démarrage','Structure, équipe, catégories')}</div>`; }
 /* Menu latéral : catégories */
 const FOLDER='<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>';
@@ -8622,6 +8624,82 @@ async function pwCheck(pw){ const m=PAR.motdepasse||'docubus';
   if(!m||m.algo!=='pbkdf2-sha256'||!(window.crypto&&crypto.subtle)) return false;
   const h=await pwHash(pw,m.sel,m.iter||PW_ITER); let d=0; for(let i=0;i<Math.max(h.empreinte.length,m.empreinte.length);i++) d|=(h.empreinte.charCodeAt(i)||0)^(m.empreinte.charCodeAt(i)||0); return d===0; }
 const pwPlain=()=>typeof (PAR.motdepasse||'docubus')==='string';
+
+/* ===== Administration à plusieurs, et mot de passe oublié (05/12/2026) =====
+   - d'autres admins, chacun·e avec son prénom et son propre mot de passe (PAR.admins) : plus besoin de se passer un mot de passe ;
+   - mot de passe oublié : on crée, dans le dossier de Librejo, un dossier app/nouveau-mot-de-passe. C'est la preuve qu'on a
+     la main sur le dossier partagé (comme pour modifier parametres.js à la main, mais sans rien avoir à écrire). Librejo
+     laisse alors choisir un nouveau mot de passe, puis supprime ce dossier ;
+   - fiche de passation : une page à imprimer et à ranger, pour la personne qui reprendra l'administration. */
+const PW_RESET_DIR='nouveau-mot-de-passe';
+async function pwCheckAny(pw){ if(await pwCheck(pw)) return {ok:true,nom:''};
+  for(const a of (PAR.admins||[])){ try{ const h=await pwHash(pw,a.sel,a.iter||PW_ITER); if(typeof h==='object'&&h.empreinte===a.empreinte) return {ok:true,nom:a.nom}; }catch(e){} }
+  return {ok:false,nom:''}; }
+function pwRules(pw,pw2){ if(pw.length<6) return 'Le mot de passe doit avoir au moins 6 caractères.'; if(pw!==pw2) return 'Les deux mots de passe ne sont pas identiques.';
+  if(/^(docubus|librejo|motdepasse|123456)$/i.test(pw)) return 'Choisissez un mot de passe moins courant.'; if(pwLikeName(pw,structure.nom||'')) return 'Le mot de passe ressemble trop au nom de la structure.'; return ''; }
+async function pwResetReady(){ try{ await dirAt(['app',PW_RESET_DIR],'read',false); return true; }catch(e){ return false; } }
+function pwResetOpen(){
+  openModal(`<h3 id="modal-title">Mot de passe admin oublié</h3>
+    <p>Librejo ne peut pas retrouver un mot de passe. Vous pouvez en choisir un nouveau si vous avez accès au dossier de Librejo :</p>
+    <ol class="pwr-steps"><li>Ouvrez le <b>dossier de Librejo</b> (le dossier partagé de la structure), puis le dossier <b>app</b>.</li>
+      <li>Créez-y un nouveau dossier, nommé exactement <kbd>${PW_RESET_DIR}</kbd> (clic droit › Nouveau › Dossier).</li>
+      <li>Revenez ici et cliquez sur « J’ai créé le dossier ».</li></ol>
+    <p class="fielderr" id="pwr-err" role="alert" hidden></p>
+    <div class="btns"><button class="primary" id="pwr-go">J’ai créé le dossier</button><button class="secondary" data-close>Annuler</button></div>`);
+  $('#pwr-go').onclick=async()=>{ const b=$('#pwr-go'); b.disabled=true;
+    if(!await pwResetReady()){ b.disabled=false; const e=$('#pwr-err'); e.textContent=`Le dossier « ${PW_RESET_DIR} » n’est pas dans le dossier app. Vérifiez son nom (sans majuscule ni espace) et son emplacement.`; e.hidden=false; return; }
+    openModal(`<h3 id="modal-title">Nouveau mot de passe admin</h3>
+      <label class="field"><span>Nouveau mot de passe</span><input class="in" id="pwr1" type="password" autocomplete="new-password" data-autofocus></label>
+      <label class="field"><span>Encore une fois</span><input class="in" id="pwr2" type="password" autocomplete="new-password"></label>
+      <p class="hint">6 caractères au moins. Les mots de passe des autres admins ne changent pas.</p><p class="fielderr" id="pwr-err" role="alert" hidden></p>
+      <div class="btns"><button class="primary" id="pwr-ok">Enregistrer et entrer</button><button class="secondary" data-close>Annuler</button></div>`);
+    $('#pwr-ok').onclick=async()=>{ const a=$('#pwr1').value, m=pwRules(a,$('#pwr2').value), e=$('#pwr-err'); if(m){ e.textContent=m; e.hidden=false; return; }
+      $('#pwr-ok').disabled=true;
+      try{ PAR={...PAR,motdepasse:await pwHash(a)}; await saveParams(); try{ (await dirAt(['app'],'readwrite',false)).removeEntry(PW_RESET_DIR,{recursive:true}); }catch(x){}
+        closeModal(); setAdmin(true); formView=null; asub='tdb'; setTab('admin'); jlog('Sécurité','Mot de passe admin réinitialisé','par le dossier « '+PW_RESET_DIR+' »'); toast('Nouveau mot de passe enregistré','ok');
+      }catch(x){ console.error(x); $('#pwr-ok').disabled=false; e.textContent='Le mot de passe n’a pas pu être enregistré. Vérifiez l’accès au dossier et réessayez.'; e.hidden=false; } }; };
+}
+function adminsOpen(){
+  const L=PAR.admins||[];
+  openModal(`<h3 id="modal-title">👥 Admins et passation</h3>
+    <p class="hint">Chaque admin a son prénom et son propre mot de passe. Le journal note qui a fait quoi. Deux admins au moins, c’est la sécurité : si l’un·e part, Librejo continue.</p>
+    <ul class="adm-list"><li><span><b>Admin principal</b><small>Son mot de passe se change dans Réglages</small></span></li>
+      ${L.map((a,i)=>`<li><span><b>${esc(a.nom)}</b><small>ajouté·e le ${frDate(a.depuis||today())}</small></span><button type="button" class="ghost sm" data-admdel="${i}">Retirer</button></li>`).join('')}</ul>
+    ${L.length<5?`<fieldset class="pt-fs"><legend>Ajouter un·e admin</legend>
+      <label class="field"><span>Prénom</span><input class="in" id="adn-nom" autocomplete="off"></label>
+      <label class="field"><span>Son mot de passe</span><input class="in" id="adn-1" type="password" autocomplete="new-password"></label>
+      <label class="field"><span>Encore une fois</span><input class="in" id="adn-2" type="password" autocomplete="new-password"></label>
+      <p class="hint">L’idéal : la personne le tape elle-même, ici.</p><p class="fielderr" id="adn-err" role="alert" hidden></p>
+      <button type="button" class="primary" id="adn-ok">Ajouter</button></fieldset>`:'<p class="hint">5 admins au plus.</p>'}
+    <div class="adm-pass"><div><b>Fiche de passation</b><small>Une page à imprimer et à ranger : où est le dossier, qui est admin, que faire si le mot de passe est oublié.</small></div><button type="button" class="secondary" id="adn-fiche">${ICON.print}Imprimer la fiche</button></div>
+    <div class="btns"><button class="secondary" data-close>Fermer</button></div>`,'wide');
+  const err=m=>{ const e=$('#adn-err'); e.textContent=m; e.hidden=!m; };
+  const ok=$('#adn-ok'); if(ok) ok.onclick=async()=>{ const nom=$('#adn-nom').value.trim(), a=$('#adn-1').value; if(!nom) return err('Écrivez le prénom de la personne.');
+    if(L.some(x=>norm(x.nom)===norm(nom))) return err('Un·e admin porte déjà ce prénom : ajoutez l’initiale du nom.');
+    const m=pwRules(a,$('#adn-2').value); if(m) return err(m); if((await pwCheckAny(a)).ok) return err('Ce mot de passe est déjà celui d’un·e autre admin : choisissez-en un autre.');
+    ok.disabled=true; const h=await pwHash(a); if(typeof h!=='object'){ ok.disabled=false; return err('Ce navigateur ne permet pas de protéger ce mot de passe : utilisez Edge ou Chrome.'); }
+    const keep=PAR.admins; PAR={...PAR,admins:[...L,{nom,depuis:today(),...h}]};
+    try{ await saveParams(); jlog('Sécurité','Admin ajouté·e',nom); toast(`${nom} est maintenant admin`,'ok'); adminsOpen(); }catch(x){ PAR={...PAR,admins:keep}; ok.disabled=false; err('L’ajout n’a pas pu être enregistré.'); } };
+  document.querySelectorAll('[data-admdel]').forEach(b=>b.onclick=async()=>{ const a=L[+b.dataset.admdel], keep=PAR.admins; PAR={...PAR,admins:L.filter(x=>x!==a)};
+    try{ await saveParams(); jlog('Sécurité','Admin retiré·e',a.nom); adminsOpen(); toast(`${a.nom} n’est plus admin`,'ok',{annuler:async()=>{ PAR={...PAR,admins:keep}; await saveParams(); adminsOpen(); }}); }catch(x){ PAR={...PAR,admins:keep}; toast('Le retrait n’a pas pu être enregistré','err'); } });
+  $('#adn-fiche').onclick=()=>passationPdf().catch(e=>{ console.error(e); toast('La fiche n’a pas pu être créée','err'); });
+}
+async function passationPdf(){ await pdfReady(); const doc=ptDoc('A4'), W=ptW(doc), N=pdfRGB('--navy'); let y=ptBand(doc,'Fiche du '+frDate(today()));
+  const h=t=>{ y+=3; doc.setFont(PF(),'bold'); doc.setFontSize(12.5); doc.setTextColor(...N); doc.text(t,14,y); y+=6.5; };
+  const p=(t,o={})=>{ doc.setFont(PF(),o.b?'bold':'normal'); doc.setFontSize(10.5); doc.setTextColor(30,40,45); doc.splitTextToSize(t,W-28-(o.i||0)).forEach(l=>{ doc.text(l,14+(o.i||0),y); y+=5.1; }); y+=o.after??1.5; };
+  const blank=t=>{ doc.setFont(PF(),'normal'); doc.setFontSize(10.5); doc.setTextColor(30,40,45); doc.text(t,14,y); const x=14+doc.getTextWidth(t)+2; doc.setDrawColor(150,156,160); doc.setLineWidth(.2); doc.line(x,y+.8,W-14,y+.8); y+=8; };
+  doc.setFont(PF(),'bold'); doc.setFontSize(19); doc.setTextColor(...N); doc.text('Librejo : fiche de passation de l’administration',14,y); y+=8;
+  p('À ranger avec les documents importants de la structure. Elle ne contient aucun mot de passe.',{after:2});
+  h('1. Où est Librejo'); p('Librejo fonctionne à partir d’un dossier partagé. Sans ce dossier, il n’y a plus de documents ni de réglages.');
+  if(PAR.nasUNC) p('Adresse du dossier : '+PAR.nasUNC,{b:true}); else blank('Emplacement du dossier partagé :'); blank('Qui gère ce dossier (informatique, prestataire) :');
+  h('2. Qui est admin'); if(PAR.adminMail) p('Admin principal : '+PAR.adminMail); else blank('Admin principal :'); const A=PAR.admins||[];
+  p(A.length?'Autres admins : '+A.map(a=>a.nom).join(', ')+'.':'Aucun·e autre admin pour l’instant : ajoutez-en au moins un·e (Outils › Admins et passation).',{b:!A.length});
+  h('3. Si le mot de passe admin est oublié'); ['Ouvrir le dossier de Librejo, puis le dossier « app ».','Y créer un dossier nommé exactement : '+PW_RESET_DIR,'Dans Librejo : bouton admin, « Mot de passe oublié ? », puis « J’ai créé le dossier ».','Choisir le nouveau mot de passe. Librejo supprime le dossier créé.'].forEach((t,i)=>p(`${i+1}. ${t}`,{i:4,after:.4})); y+=2;
+  p('Le mot de passe des cartes est à part : s’il est oublié, on en choisit un nouveau dans la fenêtre qui le demande, et le tampon des cartes est à recharger.');
+  h('4. Ce que l’admin fait régulièrement'); ['Chaque semaine : regarder le tableau de bord (propositions de l’équipe, documents à revoir).','Chaque mois : télécharger une sauvegarde (Outils › Sauvegarde) et la ranger ailleurs que sur le dossier partagé.','À chaque changement d’équipe : mettre à jour l’équipe dans Réglages, retirer les admins qui partent.','Une fois par an : relire les formulaires et les en-têtes, et vérifier cette fiche.'].forEach(t=>p('• '+t,{i:2,after:.6}));
+  h('5. En cas de problème'); p('Guides et questions fréquentes : librejoapp.github.io/librejo'); blank('Personne à appeler dans la structure :'); blank('Dernière sauvegarde rangée ici :');
+  ptFoot(doc,String(structure.nom||'')+' · fiche de passation Librejo · à vérifier une fois par an');
+  printBlob(ptFile(doc,`Librejo-fiche-de-passation_${today()}.pdf`),true); jlog('Sécurité','Fiche de passation imprimée'); }
 function pwLikeName(pw,nom){ const k=x=>norm(x).replace(/[^a-z0-9]/g,''), p=k(pw); if(!p) return false;
   const stop=new Set(['les','des','une','aux','association','centre','foyer','maison','residence','service','structure']);
   const words=norm(nom).split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!stop.has(w)).map(w=>w.replace(/(es|s|x)$/,'')).filter(w=>w.length>=4);

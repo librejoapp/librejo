@@ -2935,6 +2935,14 @@ body:not(.isadmin) .ck-cv canvas{cursor:text}
 /* « Même personne ? » : reprendre l'identité saisie dans le formulaire précédent (04/12/2026) */
 .idband{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 var(--sp-4);padding:10px 14px;border:2px dashed var(--accent);border-radius:var(--r-lg,14px);background:color-mix(in srgb,var(--accent) 10%,var(--surface,#fff))}
 .idb-t{flex:1;min-width:220px;color:var(--navy)}.idb-t b{margin-right:6px}
+
+/* Admins et passation, mot de passe oublié (05/12/2026) */
+.adm-list{list-style:none;margin:0 0 var(--sp-4);padding:0;display:grid;gap:6px}
+.adm-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border:1px solid var(--line,#e6dcc8);border-radius:10px;background:#fff}
+.adm-list span{display:grid}.adm-list small,.adm-pass small{color:var(--text-muted);display:block}
+.adm-pass{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:var(--sp-4) 0;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 10%,#fff)}
+.pwr-steps{margin:8px 0 12px 20px;padding:0;display:grid;gap:6px}
+.pwr-steps kbd{font:inherit;font-weight:700;background:#fff;border:1px solid var(--line-strong,#cdbf9f);border-radius:6px;padding:1px 6px}
 </style>
 </head>
 <body>
