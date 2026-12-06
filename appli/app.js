@@ -1186,7 +1186,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'🪪',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-06 v131';
+const DOCUBUS_VERSION='2026-12-06 v132';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1301,7 +1301,6 @@ function renderDocs(){
   p.innerHTML=`${home?homeHead():''}
     <div class="bigsearch">${ICON.search}<input class="in" id="q" type="search" placeholder="Rechercher un document ou un formulaire… (touche /)" value="${esc(query)}" autocomplete="off" aria-label="Rechercher un document"></div>
     ${isAdmin?`<div class="adminbar">
-      <div class="ab-txt"><b>Vous modifiez</b></div>
       <div class="ab-acts"><button class="primary" data-a="adddocs">${ICON.plus}Ajouter un document</button><button class="secondary" data-a="addlink">${ICON.plus}Ajouter un lien</button><button class="secondary" data-a="addcat">${ICON.plus}Nouvelle catégorie</button>
       <button class="secondary ab-home" data-a="admhome">${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}Tableau de bord admin${SG_N+PR_N?`<span class="badge warn">${SG_N+PR_N}</span>`:''}</button></div></div>`:''}
     ${isAdmin&&CF_COPIES.length?cfNoticeHTML():''}
@@ -1334,7 +1333,7 @@ function abMenu(home){
   const SKIP=home?['hasprep','backup','inventaire']:[];
   const it=(a,ic,t,d)=>SKIP.includes(a)?'':home?`<button data-a="${a}" title="${d}"><span class="abi" aria-hidden="true">${ic}</span><span class="abt"><b>${t}</b></span></button>`:`<button data-a="${a}"><span class="abi" aria-hidden="true">${ic}</span><span class="abt"><b>${t}</b><small>${d}</small></span></button>`;
   const th=DATA.documents.some(needThumb)?it('thumbs','🖼️','Créer les miniatures','Pour les documents sans image'):it('rethumbs','🖼️','Refaire les miniatures','Si les images ne correspondent plus');
-  return `<div class="ab-grp"><h4>Qualité et suivi</h4>${it('hasprep','🏅','Évaluation HAS','Relier documents et critères')}${it('dashboard','📈','Statistiques d’utilisation','Les plus utilisés, par mois')}${it('inventaire','📋','Exporter l’inventaire','Liste complète, tableur ou PDF')}${it('compare','🔀','Comparer deux documents','Deux versions, laquelle garder')}${it('tri','🧹','Tri guidé','Doublons, anciens, périmés, mal rangés')}</div>
+  return `<div class="ab-grp"><h4>Qualité et suivi</h4>${it('hasprep','🏅','Évaluation HAS','Relier documents et critères')}${it('dashboard','📈','Statistiques d’utilisation','Les plus utilisés, par mois')}${it('inventaire','📋','Exporter l’inventaire','Liste complète, tableur ou PDF')}${it('compare','🔀','Comparer deux documents','Deux versions, laquelle garder')}</div>
     <div class="ab-grp"><h4>Créer</h4>${it('cartes','🪪','Générateur de cartes','Cartes d’équipe et de membre')}${it('accueil','📌','Pour l’accueil et l’affichage','Numéros utiles, tickets, affichettes, feuilles, CVS, menu')}</div>
     <div class="ab-grp"><h4>Historique et sécurité</h4>${it('admins','👥','Admins et passation','Autres admins, fiche de passation')}${it('backup','💾','Sauvegarde','Télécharger ou restaurer')}${it('journal','📜','Journal des modifications','Qui a fait quoi, et quand')}${it('archives','🗄️','Archives','Anciennes versions, restaurer')}</div>
     <div class="ab-grp"><h4>Entretien</h4>${it('rescan','🔄','Actualiser depuis le dossier','Fichiers ajoutés à la main')}${th}${it('txsetup','🔎','Recherche dans le texte','Chercher dans le contenu')}${it('dico','📖','Dictionnaire du correcteur','Jargon, noms de dispositifs')}${it('checks','🩺','Vérifications du poste','Tester, copier pour l’informatique')}${it('wizard','🧭','Assistant de démarrage','Structure, équipe, catégories')}</div>`; }
@@ -2673,8 +2672,9 @@ function renderFill(){
             const sel=String(FV[c.id]||'').split('\n').filter(Boolean), op=FOLD.has(c.id)||bad.has(c.id);
             return `<details class="field wide fold" data-fold="${esc(c.id)}"${op?' open':''}><summary><span class="fold-t">${esc(c.label)}${c.requis?'':' <small>(facultatif)</small>'}</span>${sel.length?`<span class="fold-n">${sel.length} coché${sel.length>1?'s':''}</span><span class="fold-s">${esc(sel.join(' · '))}</span>`:''}</summary>${input(c)}</details>`; }
           const t=c.type==='equipe'||c.type==='cases'||c.type==='montants'||c.type==='photo'?'div':'label'; return `<${t} class="field ${c.type==='long'||c.type==='equipe'||c.type==='cases'||c.type==='montants'||c.type==='photo'?'wide':''}"><span>${esc(c.label)}${c.requis?'':' <small>(facultatif)</small>'}${fieldTip(f,c)}</span>${input(c)}</${t}>`; }).join('')}
+        <details class="field wide fold fs-send" data-fold="_send"${FOLD.has('_send')||bad.has('_to')||bad.has('_date')?' open':''}><summary><span class="fold-t">Envoi par mail, date du document</span><span class="fold-s">${FV._to?esc(FV._to)+' · ':''}${FV._date&&FV._date!==today()?'daté du '+esc(frDate(FV._date)):'daté d’aujourd’hui'}</span></summary><div class="fieldgrid">
         <label class="field"><span>Envoyer à <small>(adresses séparées par des virgules)</small></span><input class="in${bad.has('_to')?' bad" data-errk="_to':''}" data-f="_to" value="${esc(FV._to||'')}" spellcheck="false"></label>
-        <label class="field"><span>Date du document</span><input class="in${bad.has('_date')?' bad" data-errk="_date':''}" type="date" data-f="_date" value="${esc(FV._date||'')}"></label>
+        <label class="field"><span>Date du document</span><input class="in${bad.has('_date')?' bad" data-errk="_date':''}" type="date" data-f="_date" value="${esc(FV._date||'')}"></label></div></details>
       </div>
     </div>
     ${errs.length?`<ul class="errors w-form">${errs.map(x=>`<li data-errk="${esc(x.k)}">${esc(x.m)}</li>`).join('')}</ul>`:''}
@@ -4085,8 +4085,8 @@ function homeAddHTML(){
   const up=svg('<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>');
   return `<div class="home-add" id="home-add"><span class="ha-ic" aria-hidden="true">${up}</span>
     <p><b>${isAdmin?'Un document à ajouter ?':'Un document utile à toute l’équipe ?'}</b> Glissez le fichier n’importe où sur cette page${isAdmin?'':', l’admin le relira avant de le publier'}.</p>
-    <div class="ha-btns"><button type="button" class="secondary" ${isAdmin?'data-a="adddocs"':'data-propose="doc"'}>${ICON.plus}${isAdmin?'Ajouter un document':'Proposer un document'}</button>
-    <button type="button" class="secondary" ${isAdmin?'data-homeform':'data-propose="form"'}>${ICON.pen}${isAdmin?'Créer un formulaire':'Proposer un formulaire'}</button></div></div>`;
+    ${isAdmin?'':`<div class="ha-btns"><button type="button" class="secondary" ${isAdmin?'data-a="adddocs"':'data-propose="doc"'}>${ICON.plus}${isAdmin?'Ajouter un document':'Proposer un document'}</button>
+    <button type="button" class="secondary" ${isAdmin?'data-homeform':'data-propose="form"'}>${ICON.pen}${isAdmin?'Créer un formulaire':'Proposer un formulaire'}</button></div>`}</div>`;
 }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-homeform]'); if(!b||!isAdmin) return;
   setTab('admin'); asub='forms'; fdraft=null; renderAdmin(); editForm(null); });
@@ -5860,7 +5860,7 @@ function bindRecip(root,initial){
   let list=[], title='';
   const drawSel=()=>{
     $r('count').innerHTML=sel.length?`<b>${sel.length}</b> destinataire${sel.length>1?'s':''} choisi${sel.length>1?'s':''}`:'';
-    $r('sel').innerHTML=sel.length?sel.map(a=>`<span class="rchip">${esc(a)}<button type="button" data-del="${esc(a)}" aria-label="Retirer ${esc(a)}">×</button></span>`).join('')+(sel.length>1?`<button type="button" class="ghost" data-clear>Tout retirer</button>`:''):'<span class="hint">Aucun destinataire choisi.</span>';
+    $r('sel').innerHTML=sel.length?sel.map(a=>`<span class="rchip">${esc(a)}<button type="button" data-del="${esc(a)}" aria-label="Retirer ${esc(a)}">×</button></span>`).join('')+(sel.length>1?`<button type="button" class="ghost" data-clear>Tout retirer</button>`:''):'';
     root.querySelectorAll('[data-r=quick] .chip').forEach(c=>c.setAttribute('aria-pressed',String(has(c.dataset.to))));
     root.querySelectorAll('[data-pick]').forEach(c=>c.setAttribute('aria-pressed',String(has(c.dataset.pick))));
   };
@@ -5885,7 +5885,7 @@ function bindRecip(root,initial){
     list=ANNU.partenaires.filter(p=>norm(p.nom+' '+p.type+' '+p.emails.join(' ')+' '+(p.personnes||[]).map(c=>c.nom+' '+c.fonction).join(' ')).includes(v)).slice(0,25); title=`Résultats pour « ${e.target.value.trim()} »`; drawList(); });
   // adresse tapée sans Entrée : annoncée tout de suite, sur la même ligne (rien ne bouge sous la souris), et prise en compte à l'envoi
   $r('q').addEventListener('input',e=>{ const v=e.target.value.trim(), ok=MAIL.test(v)&&!has(v), pend=ok?`« ${esc(v)} » sera ${sel.length?'ajoutée aussi':'le destinataire'}`:'';
-    if(!sel.length) $r('sel').innerHTML=`<span class="hint">${pend?pend+' (ou Entrée pour l’ajouter maintenant).':'Aucun destinataire choisi.'}</span>`;
+    if(!sel.length) $r('sel').innerHTML=`<span class="hint">${pend?pend+' (ou Entrée pour l’ajouter maintenant).':''}</span>`;
     else $r('count').innerHTML=`<b>${sel.length}</b> destinataire${sel.length>1?'s':''} choisi${sel.length>1?'s':''}${pend?` <span class="hint">· ${pend}</span>`:''}`; });
   $r('q').addEventListener('keydown',e=>{ if(e.key!=='Enter') return; e.preventDefault(); const v=e.target.value.trim(); if(MAIL.test(v)){ add(v); e.target.value=''; list=[]; title=''; drawList(); drawSel(); } else if(v) toast('Cette adresse mail semble incomplète : vérifiez-la.'); });
   drawSel();
@@ -6302,7 +6302,7 @@ function renderSemaine(){
   const p=$('#p-semaine'); if(!p) return;
   const l=quickList(), rows=semDocs(l), total=rows.reduce((s,{d})=>s+(qpQte[d.id]||0),0);
   p.innerHTML=`<div class="listhead"><h2 class="sec">Impression rapide</h2>${isAdmin?`<button class="secondary" data-sw="edit">${ICON.pen}Choisir les documents</button>`:''}</div>
-    <p class="hint">Cliquez sur un document ou sur + pour ajouter des exemplaires, puis « Imprimer la pile » : tout part en une seule impression.</p>
+    <p class="hint">Choisissez le nombre d’exemplaires : toute la pile part en une seule impression.</p>
     ${rows.length?(()=>{ const ids=new Set(rows.map(({d})=>d.id)), piles=pilesRead(), kits=(DATA.kits||[]).filter(k=>kitDocs(k).some(d=>ids.has(d.id)));
       return (piles.length||kits.length?`<div class="qp-presets">${piles.length?`<span class="qp-pl">Piles de ce poste</span>${piles.map((x,i)=>`<span class="qp-chip"><button type="button" data-pile="${i}">${esc(x.nom)}</button><button type="button" class="qp-x" data-pilex="${i}" aria-label="Oublier la pile ${esc(x.nom)}">×</button></span>`).join('')}`:''}${kits.length?`<span class="qp-pl">Kits</span>${kits.map(k=>`<span class="qp-chip"><button type="button" data-qkit="${esc(k.id)}" title="Ajoute un exemplaire de chaque document du kit">${esc(k.titre)}</button></span>`).join('')}`:''}</div>`:'')+(()=>{ const sel=rows.filter(({d})=>qpQte[d.id]);
       /* Impression rapide (30/11/2026) : des miniatures avec − / +, et à droite la pile à imprimer */
@@ -7710,7 +7710,7 @@ function renderUrg(){
   const hop=ANNU.partenaires.filter(x=>/urgence|hopital/.test(norm(x.type))&&!/addicto/.test(norm(x.type)));
   p.innerHTML=`<button class="backlink" data-uback>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button>
     <h2 class="sec"><span class="temoji" aria-hidden="true">🚑</span>Orientation aux urgences</h2>
-    <p class="hint">Courrier remis à la personne (ou envoyé) pour l'équipe des urgences : motif, traitements, éléments utiles et contact dans la structure. Seul le motif est obligatoire, le reste si vous l'avez.</p>
+    <p class="hint">Courrier remis à la personne (ou envoyé) pour l'équipe des urgences : motif, traitements, éléments utiles et contact dans la structure. Remplissez ce que vous savez.</p>
     <div class="card top w-form"><h3>Hôpital</h3>
       <div class="fieldgrid">
         <label class="field partpick"><span>Hôpital <small>(choisir dans l'annuaire ou écrire)</small></span><input class="in${B('hopital')}" data-u="hopital" list="ur-hop" value="${esc(UR.hopital)}" placeholder="ex. Hôpital Nord" autocomplete="off">
@@ -8312,7 +8312,7 @@ function liveBuild(){
 function liveBox(){
   let b=document.getElementById('livepv'); if(b) return b;
   b=document.createElement('aside'); b.id='livepv'; b.setAttribute('aria-label','Aperçu du document en cours');
-  b.innerHTML=`<div class="lp-head"><b>Aperçu</b><span class="lp-pg"></span><button type="button" class="lp-big" data-lpbig aria-pressed="false">Agrandir</button><button type="button" class="lp-big" data-lppdf title="Ouvrir le PDF tel qu’il sera envoyé">PDF</button><button type="button" class="lp-x" data-lpoff title="Masquer l’aperçu" aria-label="Masquer l’aperçu">×</button></div>
+  b.innerHTML=`<div class="lp-head"><b>Aperçu</b><span class="lp-pg"></span><button type="button" class="lp-big" data-lpbig aria-pressed="false">Agrandir</button><button type="button" class="lp-x" data-lpoff title="Masquer l’aperçu" aria-label="Masquer l’aperçu">×</button></div>
     <button type="button" class="lp-page" data-lpzoom title="Voir la page en grand" aria-label="Voir l’aperçu en grand"><canvas role="img" aria-label="Première page du document (son texte est sous l’image)"></canvas><span class="lp-wait">L’aperçu apparaît ici.</span></button>
     <p class="lp-skip" hidden></p>
     <details class="lp-txt"><summary>Lire le texte de la page</summary><div class="lp-tx" aria-live="off"></div></details>
@@ -9879,7 +9879,7 @@ async function dashboard(into){
       PR_LIST.length?row('📥',`${PR_LIST.length} proposition${PR_LIST.length>1?'s':''} de l’équipe à relire`,esc(PR_LIST.slice(0,3).map(p=>p.titre+(p.qui?' ('+p.qui+')':'')).join(' · ')),`<button type="button" class="secondary sm" data-adtog="pr" aria-expanded="false">Relire</button>`,['pr',prHtml(PR_LIST)]):'',
       SG.length?row('💬',`${SG.length} message${SG.length>1?'s':''} de l’équipe`,esc(SG.slice(0,2).map(x=>(x.qui?x.qui+' : ':'')+'« '+(x.note||x.titre).slice(0,70)+' »').join(' · ')),`<button type="button" class="secondary sm" data-adtog="sg" aria-expanded="false">Lire</button>`,['sg',sgHtml]):'',
       ...act.map(c=>row(c.ic,`${c.n} ${c.n===1?c.lab.replace(/^documents\b/,'document').replace(/^doublons possibles/,'doublon possible'):c.lab}`,c.sub,(c.act||'').replace('class="linkbtn"','class="secondary sm"')))].filter(Boolean);
-    const okTxt=[bk!=null&&bk<=30?`sauvegarde il y a ${Math.round(bk)} j`:'',...calm.filter(c=>c.n===0).map(c=>'aucun'+(/^documents?\b/.test(c.lab)?' document'+c.lab.replace(/^documents?/,''):' '+c.lab.replace(/^(\S+)s\b/,'$1'))).map(t=>t.replace(/(périm|vérifi|class|relu)és\b/g,'$1é')).slice(0,4)].filter(Boolean);
+    const okTxt=[bk!=null&&bk<=30?`sauvegarde il y a ${Math.round(bk)} j`:'',...calm.filter(c=>c.n===0).map(c=>'aucun'+(/^documents?\b/.test(c.lab)?' document'+c.lab.replace(/^documents?/,''):' '+c.lab.replace(/^(\S+)s\b/,'$1'))).map(t=>t.replace(/(périm|vérifi|class|relu)és\b/g,'$1é').replace(/possibles\b/,'possible').replace(/^aucun fiche/,'aucune fiche')).slice(0,4)].filter(Boolean);
     const days=bk==null?null:Math.round(bk), ang=days==null?90:Math.min(days,60)/60*180-90, gcol=days==null||days>30?'var(--danger,#c0392b)':days>7?'var(--accent)':'var(--ok)';
     const gauge=`<svg class="ad-gauge" viewBox="0 0 120 70" aria-hidden="true"><path d="M10 62a50 50 0 0 1 17.6-38.1" stroke="var(--ok)"/><path d="M29.8 22.2a50 50 0 0 1 49.6-9.5" stroke="var(--accent)"/><path d="M82.2 13.8a50 50 0 0 1 27.8 48.2" stroke="var(--danger,#c0392b)"/><g class="ad-needle" style="--a:${ang}deg"><line x1="60" y1="62" x2="60" y2="20" stroke="${gcol}"/><circle cx="60" cy="62" r="5" fill="${gcol}"/></g></svg>`;
     b.innerHTML=`<section class="ad-todo"><h3>À faire${rows.length?` <span class="badge warn">${rows.length}</span>`:''}</h3>
@@ -11136,7 +11136,7 @@ const REQ_FORMS={'p-relais':['data-r',()=>RL,v=>{RL=v;},rlValidate],'p-cmi':['da
   'p-mt':['data-m',()=>MT,v=>{MT=v;},mtValidate,()=>['med']],'p-cl':['data-cl',()=>CL,v=>{CL=v;},clValidate,()=>['med']],
   'p-urg':['data-u',()=>UR,v=>{UR=v;},urValidate,()=>UR.signe==='med'?['med']:[]],'p-cp':['data-c',()=>CP,v=>{CP=v;},cpValidate,()=>CP.signe==='med'?['med']:[]],
   'p-el':['data-e',()=>EL,v=>{EL=v;},elValidate],'p-ccas':['data-ck',()=>CC,v=>{CC=v;},ccValidate]};
-const REQ_NOTE='Tous les champs sont obligatoires, sauf ceux marqués « facultatif ».';
+const REQ_NOTE='Les champs marqués * sont obligatoires.';
 const blankOf=v=>typeof v==='string'?'':Array.isArray(v)?[]:typeof v==='boolean'?false:v;
 function reqKeys(get,set,val){
   const S=get(), out=new Set();
@@ -11154,13 +11154,23 @@ function reqA11y(panel){
   const isReq=el=>el.hasAttribute('data-med')?keys.has('med'):keys.has(el.getAttribute(attr));
   panel.querySelectorAll(`[${attr}],select[data-med]`).forEach(el=>{ if(!el.matches('input,select,textarea')) return;
     const on=isReq(el); if(on!==(el.getAttribute('aria-required')==='true')) on?el.setAttribute('aria-required','true'):el.removeAttribute('aria-required'); });
-  /* Un champ que la validation n'exige pas (ou plus, selon les autres réponses) le dit : « (facultatif) » */
+  /* 06/12/2026 : on marque les champs obligatoires (*) au lieu d'écrire « (facultatif) » presque partout.
+     Les précisions utiles restent : « (facultatif, si connue) » devient « (si connue) ». */
+  let nReq=0;
   panel.querySelectorAll('.field').forEach(f=>{ const c=[...f.querySelectorAll(`[${attr}],select[data-med]`)].filter(el=>el.matches('input,select,textarea'));
-    const sp=f.querySelector(':scope>span'); if(!c.length||!sp||c.some(isReq)) return;
-    const sm=sp.querySelector('small:not(.wd)'); if(/facultati/i.test(sp.textContent)||sp.querySelector('.reqopt')) return;
-    if(sm&&/^\(/.test(sm.textContent.trim())){ sm.textContent=sm.textContent.trim().replace(/^\(/,'(facultatif, '); sm.classList.add('reqopt'); }
-    else{ const n=document.createElement('small'); n.className='reqopt'; n.textContent='(facultatif)'; sp.append(' ',n); } });
-  if(!panel.querySelector('.reqnote')){ const pv=panel.querySelector(':scope>.privacy'); if(pv){ const n=document.createElement('p'); n.className='reqnote'; n.textContent=REQ_NOTE; pv.after(n); } }
+    const sp=f.querySelector(':scope>span, :scope>summary>.fold-t'); if(!sp) return; const req=c.some(isReq);
+    sp.querySelectorAll('small').forEach(sm=>{ if(sm.classList.contains('wd')) return; const t=sm.textContent.trim();
+      if(!/facultati/i.test(t)) return;
+      let r=t.replace(/^\(\s*facultatif\s*[,:·]?\s*/i,'(').replace(/,\s*facultatif\s*\)$/i,')').replace(/^\(\s*\)$/,'');
+      if(/vous pourrez aussi|le plus souvent|pour préparer le mail/i.test(r)) r='';
+      if(r) sm.textContent=r; else sm.remove(); });
+    if(!c.length) return;
+    let st=sp.querySelector(':scope>.reqstar');
+    if(req){ nReq++; if(!st){ st=document.createElement('span'); st.className='reqstar'; st.setAttribute('aria-hidden','true'); st.textContent='*';
+      const tn=[...sp.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()); if(tn){ tn.textContent=tn.textContent.replace(/\s+$/,'')+'\u00a0'; tn.after(st); } else sp.prepend(st); } }
+    else if(st) st.remove(); });
+  const rn=panel.querySelector('.reqnote'); if(rn) rn.hidden=!nReq;
+  if(nReq&&!panel.querySelector('.reqnote')){ const pv=panel.querySelector(':scope>.privacy'); if(pv){ const n=document.createElement('p'); n.className='reqnote'; n.textContent=REQ_NOTE; pv.after(n); } }
 }
 /* Après « Créer » : le focus va sur la liste (lue par le lecteur d'écran), Tab mène au premier champ à corriger */
 function errsShow(sel){ const panel=$(sel); if(!panel) return; errsNearButton(); errsA11y(panel);
