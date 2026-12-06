@@ -2,7 +2,7 @@
 
 La boîte à outils documentaire des petites structures sociales et médico-sociales : documents à jour, formulaires qui produisent un PDF, Cerfa pré-remplis, impression rapide, annuaire des partenaires, préparation de l'évaluation HAS.
 
-**Prototype en test (3h, 25/11/2026).** À essayer avec des données fictives uniquement.
+**En développement actif.** À essayer d’abord avec le dossier de test et des données fictives.
 
 ## Principes
 
@@ -10,7 +10,7 @@ La boîte à outils documentaire des petites structures sociales et médico-soci
 - Aucune donnée de personne accompagnée n'est enregistrée : elle ne va que dans le PDF ou le mail produit.
 - Les fichiers d'origine ne sont jamais écrasés : les anciennes versions vont aux archives.
 - Chrome ou Edge sur ordinateur. Pas prévu pour les téléphones.
-- Aucune case n'est bloquante : quand il manque quelque chose dans un formulaire, Librejo le liste (« Revenir compléter » ou « Continuer quand même ») ; les cases vides sont laissées en pointillés sur le PDF, à compléter à la main.
+- Aucune case n'est bloquante : quand il manque quelque chose dans un formulaire, Librejo le liste (« Revenir compléter » ou « Continuer quand même »). Une case laissée vide disparaît du PDF, avec la ligne qui l'annonce : pas de « né le ……… ».
 
 ## Essayer
 
@@ -50,7 +50,7 @@ Dans ce mode, les formulaires intégrés et les modèles de la bibliothèque mar
 - autoriser l'accès aux dossiers pour ce seul site : stratégies `FileSystemReadAskForUrls` et `FileSystemWriteAskForUrls` (Edge et Chrome), avec l'adresse du site ; vérifier qu'aucune stratégie `DefaultFileSystemReadGuardSetting` ou `DefaultFileSystemWriteGuardSetting` ne bloque tout ;
 - que tous les postes voient **le même dossier** (lecteur réseau avec une lettre, NAS, ou dossier OneDrive, SharePoint, Google Drive, Dropbox synchronisé sur chaque poste).
 
-Librejo n'envoie aucune donnée : le site ne sert que le code, les PDF sont faits sur le poste. On ne cherche jamais à contourner la sécurité de la structure : on lui donne de quoi dire oui.
+Librejo n'envoie aucune donnée : le site ne sert que le code, les PDF sont faits sur le poste. Cette liste sert à obtenir l'accord de l'informatique, sans rien contourner.
 
 ## Dossier sur un NAS : le lecteur réseau qui disparaît
 
@@ -81,7 +81,7 @@ Dans l'aide (« ? ») et dans les vérifications du poste, **Signaler un problè
 
 ## Sécurité
 
-- **Politique de sécurité du contenu (CSP)** dans `appli/index.html` : seuls les scripts du site s'exécutent. Le code de l'application est dans `appli/app.js` (chargé par `boot.js`) ; aucun code n'est écrit dans la page ni dans des attributs `onclick`, `onload`… Les seules lectures hors du site sont la liste des Cerfa (`raw.githubusercontent.com`) et les PDF officiels (`*.service-public.fr`, `*.gouv.fr`). Toute nouvelle bibliothèque ou adresse doit y être ajoutée.
+- **Politique de sécurité du contenu (CSP)** dans `appli/index.html` : seuls les scripts du site s'exécutent. Le code de l'application est dans `appli/app.js` (chargé par `boot.js`) ; aucun code n'est écrit dans la page ni dans des attributs `onclick`, `onload`… Les seules adresses hors du site sont la liste des Cerfa (`raw.githubusercontent.com`), les PDF officiels (`*.service-public.fr`, `*.gouv.fr`) et, pour la traduction des affiches, Google Traduction (`translate.googleapis.com`), MyMemory (`api.mymemory.translated.net`) et Hugging Face (`huggingface.co`, `*.hf.co`, pour télécharger le module sans internet). Toute nouvelle bibliothèque ou adresse doit y être ajoutée.
 - **Fichiers du dossier** : seuls PDF, images et texte s'ouvrent dans le navigateur ; les autres (HTML, SVG, Word…) sont téléchargés, jamais exécutés. Les liens des documents et de la liste des Cerfa ne sont acceptés qu'en `http(s)`.
 - **Mot de passe admin** : seule une empreinte (PBKDF2-SHA-256, sel aléatoire) est enregistrée dans `app/parametres.js`. Les anciens mots de passe en clair restent acceptés et sont convertis au premier enregistrement. Cela reste un verrou contre les erreurs, pas une protection : la vraie protection, ce sont les droits sur le dossier.
 - Librejo refuse de s'afficher dans un cadre (iframe) d'un autre site.
@@ -99,7 +99,7 @@ Librejo n'a pas de serveur : deux admins (ou un dossier OneDrive, Google Drive
 
 - `index.html`, `installer.html`, `guides.html`, `faq.html`, `telecharger.html` et leurs fichiers (`base.css`, `site.css`, `tokens.css`, `fonts.css`, `fonts/`, `images/`, `cotton.svg`, `felt.svg`) : le site de présentation ; `guides/` : les guides en PDF ; `telechargements/` : le dossier de test et la version hors ligne, en zip.
 - `sw.js` (à la racine) : service worker de remplacement, pour les postes qui avaient l'ancienne application à la racine (il efface ses caches et se retire ; à supprimer dans quelques mois).
-- `appli/` : l'application : `appli/index.html`, `appli/boot.js`, `appli/sw.js`, manifeste, icônes, `appli/app/` (`appli/app/lib/ocr` : lecture des PDF scannés, Tesseract.js, licence Apache 2.0 ; `appli/app/polices-pdf` : polices libres OFL, dont les polices de repli pour le latin étendu, le grec, le cyrillique, l'arabe et le géorgien ; `appli/app/lib/bidi.min.js` : ordre d'affichage de l'arabe, bidi-js, licence MIT).
+- `appli/` : l'application : `appli/index.html`, `appli/boot.js`, `appli/sw.js`, manifeste, icônes, `appli/app/` (`appli/app/lib/ocr` : lecture des PDF scannés, Tesseract.js, licence Apache 2.0 ; `appli/app/polices-pdf` : polices libres OFL, dont les polices de repli pour le latin étendu, le grec, le cyrillique, l'arabe et le géorgien ; `appli/app/lib/bidi.min.js` : ordre d'affichage de l'arabe, bidi-js, licence MIT ; `appli/app/lib/traduction` : traduction sans internet des affiches, Transformers.js (Apache 2.0) et ONNX Runtime Web (MIT), le modèle NLLB-200 étant téléchargé à la demande dans le dossier de la structure, voir son `LISEZ-MOI.txt`).
 - `outils/pdfjs-classique.py` : prépare pdf.js (aperçus, miniatures, recherche dans le texte) pour Librejo. pdfjs-dist ne fournit plus que des modules ; ce script en fait des scripts classiques qui tournent dans la page, sans worker, ce qui garde la version fichier (`file://`) possible. Mise à jour : `npm pack pdfjs-dist@VERSION`, décompresser, puis `python3 outils/pdfjs-classique.py package appli/app/lib`. Version actuelle : 5.7.284 (build « legacy », pour les navigateurs plus anciens). Les décodeurs d'images des scans (JBIG2, JPEG 2000) sont dans `appli/app/lib/pdfjs-wasm/`. En version fichier, ils ne peuvent pas se charger : les images de ce type ne s'affichent pas dans les aperçus.
 - `outils/hors-ligne.py` : fabrique `telechargements/Librejo-hors-ligne.zip`, la version fichier (`file://`) proposée sur la page « Télécharger » : un dossier `Librejo` avec `Librejo.html`, le code et les bibliothèques, sans réglages ni documents (l'assistant les crée). À relancer après chaque changement dans `appli/` : `python3 outils/hors-ligne.py`.
 - `test/Librejo-dossier-test/` : dossier de structure fictive pour les essais (le même, zippé, dans `telechargements/`, sert aussi à la démo en ligne).
@@ -108,6 +108,6 @@ Librejo n'a pas de serveur : deux admins (ou un dossier OneDrive, Google Drive
 
 ## Avertissements
 
-- Les modèles de formulaires et de procédures sont des trames **à faire relire** (juriste, médecin, direction) avant usage.
+- Les modèles de formulaires et de procédures sont des trames **à faire relire** (juriste, médecin, responsables) avant usage.
 - Librejo n'est ni une ordonnance numérique ni un logiciel d'aide à la prescription.
 - Licence : EUPL 1.2 (European Union Public Licence), voir le fichier `LICENSE`. Les bibliothèques et polices tierces gardent leur propre licence.

@@ -1186,7 +1186,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'🪪',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-06 v120';
+const DOCUBUS_VERSION='2026-12-06 v121';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1315,7 +1315,7 @@ function renderDocs(){
         :(ts.length?illu('search','Rien trouvé pour cette recherche','Essayez un autre mot, ou moins de mots. La recherche regarde aussi les descriptions et les mots-clés.',
           (TXT_ON?'':`<button type="button" class="primary" data-txton>📄 Chercher aussi dans le texte des documents</button>`)+(isAdmin?'':`<button type="button" class="secondary" data-askfor>${ICON.mail}Demander ce document à l’admin</button>`)+`<button type="button" class="linkbtn" data-qclear>Effacer la recherche</button>`)
           :DATA.documents.length?illu('shelf','Rien ici pour l’instant',isAdmin?'Ajoutez un document avec le bouton « Ajouter un document », ou glissez un fichier sur la page.':'Les documents de cette catégorie apparaîtront ici.')
-          :illu('shelf','Votre bibliothèque est encore vide',isAdmin?'Commencez par « Ajouter un document ».':'Un admin peut ajouter les premiers documents (bouton « Accès admin »).'))}</div>`}
+          :illu('shelf','Votre bibliothèque est encore vide',isAdmin?'Commencez par « Ajouter un document ».':'Un admin peut ajouter les premiers documents (bouton « Admin », en bas du menu).'))}</div>`}
     </div>`;
   renderSide();
   srchReveal(p,ts.length);
@@ -7114,7 +7114,7 @@ function guideSteps(){
      `Librejo crée le PDF sur ce poste, puis efface le formulaire : <b>rien n’est enregistré</b>. ${mail}${exp}`]},
   {ico:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',t:'Et aussi',
    p:['<b>Impression rapide</b> : cliquez sur les documents à imprimer (un clic = un exemplaire de plus), puis « Imprimer la pile ».','<b>Annuaire</b> : les partenaires, pour écrire par exemple à tous les partenaires d’un même type d’un coup.',
-     'En haut, à côté du nom de la structure, <b>Dossier connecté</b> indique que Librejo lit bien le dossier (sinon, cliquez dessus pour l’autoriser). Le cadenas, en bas à gauche, ouvre l’<b>accès admin</b>. Vous pouvez aussi <b>proposer</b> un document ou un formulaire : le coordinateur le relit avant de le publier.']},
+     'En haut, à côté du nom de la structure, <b>Dossier connecté</b> indique que Librejo lit bien le dossier (sinon, cliquez dessus pour l’autoriser). Le bouton <b>Admin</b>, en bas du menu, ouvre l’accès admin. Vous pouvez aussi <b>proposer</b> un document ou un formulaire : le coordinateur le relit avant de le publier.']},
   ]; }
 function openGuide(i=0){
   const GUIDE=guideSteps(), g=GUIDE[i], last=i===GUIDE.length-1;
@@ -11490,7 +11490,7 @@ const AIDE={
       'Pour un formulaire, cliquez sur son nom ou sur <b>Remplir</b>.',
       'Pour un document, cliquez sur son titre pour l’ouvrir, ou sur <b>Imprimer</b> ou <b>Envoyer</b>.',
       'Le reste est dans le menu de gauche : <b>Formulaires</b>, <b>Annuaire</b> et les <b>catégories</b> de documents.',
-      'L’étoile, à côté d’un titre, l’ajoute à <b>Mes favoris</b> (sur ce poste).'],
+      'Le cœur, à côté d’un titre, l’ajoute à vos <b>favoris</b> (sur ce poste).'],
     admin:['<b>Ajouter un document</b>, <b>Ajouter un lien</b>, <b>Nouvelle catégorie</b> : en haut de la page. Vous pouvez aussi glisser des fichiers sur la page.',
       'Le menu <b>Outils</b> : évaluation HAS, tableau de bord, sauvegarde, journal, archives, assistant de démarrage, vérifications du poste.',
       '<b>Épinglés</b> : épinglez un document (<b>Gérer</b>, sur sa ligne) ou un formulaire (<b>Épingler à l’accueil</b>, en haut du formulaire) ; il apparaît sur l’accueil de tous les postes.',
@@ -11615,7 +11615,7 @@ const AIDE={
     etapes:['Le menu à gauche mène aux grandes parties : <b>Accueil</b>, <b>Formulaires</b>, <b>Impression rapide</b>, <b>Annuaire</b>.',
       'Les champs marqués « (facultatif) » peuvent rester vides.',
       'Perdu ? Cliquez sur <b>Accueil</b>.',
-      'Le <b>Mode d’emploi</b>, en bas du menu, présente Librejo en trois écrans.']}
+      'Le <b>Mode d’emploi</b>, dans cette aide, présente Librejo en trois écrans.']}
 };
 /* Formulaires intégrés : un objet par formulaire (clé = id de BUILTIN_FORMS) */
 const AIDE_FORMS={
