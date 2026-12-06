@@ -1186,7 +1186,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'🪪',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-06 v128';
+const DOCUBUS_VERSION='2026-12-06 v129';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -9104,7 +9104,7 @@ function comparer(init,opt){
     <div class="row end mt"><button type="button" class="ghost" data-close>Annuler</button></div>`:opt.tri?`<h3 id="modal-title">🔍 ${esc(opt.tri.title)}</h3>
     <div class="cmp-slots" hidden>${slot('A')}${slot('B')}</div>
     <div id="cmp-out" aria-live="polite"></div>
-    <div class="row end mt"><button type="button" class="ghost" data-close>Décider plus tard</button></div>`:`<h3 id="modal-title">🔍 Comparer deux documents</h3>
+    <div class="row end mt"><button type="button" class="secondary" data-close>${svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')}Décider plus tard</button></div>`:`<h3 id="modal-title">🔍 Comparer deux documents</h3>
     <p class="hint">Deux versions trouvées dans le dossier ? Déposez-les : les pages s’affichent côte à côte, les différences surlignées et numérotées, avec un résumé en dessous. Ensuite, choisissez ce que vous gardez. Rien n’est modifié tant que vous n’avez pas choisi.</p>
     <div class="cmp-slots">${slot('A')}${slot('B')}</div>
     <div id="cmp-out" aria-live="polite"></div>
