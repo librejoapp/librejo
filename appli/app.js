@@ -1186,7 +1186,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'🪪',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-06 v129';
+const DOCUBUS_VERSION='2026-12-06 v130';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1409,7 +1409,7 @@ async function printDoc(d){
   let file;
   try{ file=await readRel(d.chemin); }
   catch(e){ if(e instanceof Cancel) return; if(e&&e.message==='nofsa'){ window.open(hrefOf(d.chemin),'_blank'); toast('Document ouvert : Ctrl+P pour imprimer'); return; } const m=fsErr(e); m&&toast(m); return; }
-  printBlob(new Blob([file],{type:MIME[d.ext]||file.type}),d.ext==='pdf');
+  printBlob(new Blob([file],{type:MIME[d.ext]||file.type}),d.ext==='pdf',d.fichier||d.titre);
 }
 
 /* Modifier une copie : l'original reste intact dans le dossier */
@@ -3098,16 +3098,46 @@ async function prepare(force){
 const kitDocs=k=>(k.docs||[]).map(id=>DATA.documents.find(d=>d.id===id)).filter(Boolean);
 const docById=id=>docs().find(d=>d.id===id);
 
-/* ---------- Impression d'un fichier (commune) ---------- */
-function printBlob(blob,isPdf){
+/* ---------- Impression d'un fichier (commune) ----------
+   06/12/2026 : ce qui échoue est dit tout de suite (fichier vide ou illisible, document qui ne se charge pas,
+   fenêtre d'impression refusée), avec de quoi s'en sortir. Le navigateur ne dit pas si l'imprimante a bien
+   imprimé : après l'envoi, un lien « Rien n'est sorti ? » donne les vérifications à faire. */
+function printFail(why,o){ o=o||{};
+  openModal(`<h3 id="modal-title">L’impression n’est pas partie</h3>
+    <p>${esc(why)}</p><p class="hint">Rien n’a été envoyé à l’imprimante.</p>
+    <div class="row gap-s wrap mt">${o.retry?`<button type="button" class="primary" data-pf="retry">Réessayer</button>`:''}${o.blob?`<button type="button" class="secondary" data-pf="open">Ouvrir le document, puis Ctrl+P</button><button type="button" class="secondary" data-pf="dl">Télécharger</button>`:''}<button type="button" class="ghost" data-close>Fermer</button></div>`);
+  $('#modal-box').querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{ const k=b.dataset.pf; closeModal();
+    if(k==='retry') o.retry(); else if(k==='open') previewUrl(URL.createObjectURL(o.blob),o.name||'Impression'); else downloadBlob(o.blob,o.name||('Librejo-impression'+(o.blob.type==='application/pdf'?'.pdf':''))); });
+}
+function printHelp(o){ o=o||{};
+  openModal(`<h3 id="modal-title">Rien n’est sorti de l’imprimante ?</h3>
+    <ol class="how"><li>Dans la fenêtre d’impression, l’imprimante choisie est-elle la bonne ? « Enregistrer au format PDF » ne sort rien sur papier.</li>
+      <li>Avez-vous bien cliqué sur <b>Imprimer</b> (et pas Annuler) ?</li>
+      <li>L’imprimante est-elle allumée, avec du papier, sans voyant d’erreur ?</li>
+      <li>Sur l’ordinateur, la file d’attente de l’imprimante est peut-être bloquée : un document coincé avant le vôtre bloque les suivants.</li></ol>
+    <div class="row gap-s wrap mt">${o.retry?`<button type="button" class="primary" data-ph="retry">Relancer l’impression</button>`:''}${o.blob?`<button type="button" class="secondary" data-ph="open">Ouvrir le document, puis Ctrl+P</button>`:''}<button type="button" class="ghost" data-close>Fermer</button></div>`);
+  $('#modal-box').querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{ closeModal(); if(b.dataset.ph==='retry') o.retry(); else previewUrl(URL.createObjectURL(o.blob),'Impression'); });
+}
+function printSent(o){ toast('Impression envoyée','ok',{ms:9000,action:{label:'Rien n’est sorti ?',fn:()=>printHelp(o)}}); }
+function printFrame(fr,o){ try{ fr.contentWindow.focus(); fr.contentWindow.print(); printSent(o); return true; }
+  catch(err){ printFail('Le navigateur a refusé d’ouvrir la fenêtre d’impression'+(err&&err.message?' ('+err.message+')':'')+'.',o); return false; } }
+async function printBlob(blob,isPdf,name){
+  const o={blob,name,retry:()=>printBlob(blob,isPdf,name)};
+  if(!blob||!blob.size){ printFail('Le fichier est vide : il n’y a rien à imprimer.',{}); return false; }
+  if(isPdf){ let head=''; try{ head=new TextDecoder().decode(await blob.slice(0,1024).arrayBuffer()); }catch(e){}
+    if(!head.includes('%PDF')){ printFail('Ce fichier n’est pas un PDF lisible : il est peut-être abîmé ou mal enregistré. '+(isAdmin?'Déposez une version corrigée du document.':'Signalez-le à un admin, qui pourra déposer une version corrigée.'),{}); return false; } }
   const u=URL.createObjectURL(blob);
   const old=document.getElementById('print-frame'); old&&old.remove();
   const fr=document.createElement('iframe'); fr.id='print-frame'; fr.setAttribute('aria-hidden','true'); fr.tabIndex=-1;
   fr.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
   if(isPdf) fr.src=u; else fr.srcdoc=`<html><head><style>body{margin:0}img{max-width:100%}</style></head><body><img src="${u}"></body></html>`;
-  fr.onload=()=>setTimeout(()=>{ try{ fr.contentWindow.focus(); fr.contentWindow.print(); }catch(err){ previewUrl(u,'Impression'); toast('Ctrl+P pour imprimer'); } },400);
+  let done=false; const slow=setTimeout(()=>{ if(done) return; done=true; fr.remove(); printFail('Le document n’a pas pu se charger pour l’impression (rien après 20 secondes).',o); },20000);
+  fr.onload=()=>setTimeout(()=>{ if(done) return; done=true; clearTimeout(slow);
+    if(!isPdf){ const im=fr.contentDocument&&fr.contentDocument.images[0]; if(im&&im.complete&&!im.naturalWidth){ printFail('L’image ne s’affiche pas : le fichier est peut-être abîmé.',o); return; } }
+    printFrame(fr,o); },400);
   document.body.appendChild(fr); toast('Ouverture de l’impression…');
   setTimeout(()=>URL.revokeObjectURL(u),10*60000);
+  return true;
 }
 
 /* ---------- Kits ---------- */
@@ -6104,6 +6134,12 @@ function anCol(t){ const k=norm(t||''); if(AN_COL[k]) return AN_COL[k]; let h=0;
 const AN_SKIP=/^(de|du|des|la|le|les|l|d|et|a|au|aux|en|pour|sur|accueil|jour|maison|centre|point|acces|droit|epicerie|solidaire|ccas|ville|quartier|exemple)$/;
 function anIni(n){ const W=String(n||'').split(/[\s'’()-]+/).filter(Boolean); const caps=W.find(w=>/^[A-ZÉÈ]{2,6}$/.test(w)); if(caps) return caps.slice(0,3);
   const S=W.filter(w=>!AN_SKIP.test(norm(w))); return ((S[0]||W[0]||'?')[0]+((S[1]||'')[0]||'')).toUpperCase(); }
+/* Date de vérification de chaque fiche (06/12/2026) : mise à jour quand l'admin enregistre la fiche ou
+   clique « C'est à jour ». Au-delà d'un an, ou jamais vérifiée, la fiche est signalée. */
+const AN_VER_J=365;
+function anVerH(x){ const j=x.verifie?Math.floor((Date.now()-new Date(x.verifie+'T12:00').getTime())/864e5):null, old=j==null||j>AN_VER_J;
+  const txt=x.verifie?'Vérifiée le '+frDate(x.verifie):'Jamais vérifiée';
+  return `<div class="an-ver${!x.verifie?' never':old?' old':''}">${svg(old?'<circle cx="12" cy="12" r="9"/><path d="M12 7v6"/><path d="M12 16.5v.5"/>':'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>')}<span>${txt}${old&&x.verifie?' : à revoir':''}</span>${isAdmin&&old?`<button type="button" class="linkbtn" data-anver="${esc(x.id)}">C’est à jour</button>`:''}</div>`; }
 function renderAnnu(){
   const p=$('#p-annu'); if(!p) return;
   const words=norm(aq.trim()).split(/\s+/).filter(Boolean);
@@ -6136,7 +6172,7 @@ function renderAnnu(){
           ${x.emails.map(m=>`<span class="an-l">${ICON.mail}<button class="linkbtn" data-write="${esc(m)}" title="Préparer un mail">${esc(m)}</button>${who(x,m)}</span>`).join('')}
           ${partAddr(x)?`<span class="an-l an-ad">${UI_IC.pin}${esc(partAddr(x))}</span>`:''}
           ${P.length?`<div class="an-pers">${P.map(c=>`<span>${esc(c.nom)}${c.fonction?` <i>${esc(c.fonction)}</i>`:''}${c.tel&&c.tel!==x.tel?` · ${esc(c.tel)}`:''}</span>`).join('')}</div>`:''}
-          ${x.notes?`<div class="an-note">${esc(x.notes)}</div>`:''}</div>
+          ${x.notes?`<div class="an-note">${esc(x.notes)}</div>`:''}${anVerH(x)}</div>
         <div class="an-acts">${m0?`<button type="button" class="main" data-write="${esc(m0)}" title="Écrire un mail" aria-label="Écrire à ${esc(x.nom)}">${ICON.mail}</button><button type="button" data-copy="${esc(x.emails.join('; '))}" title="Copier ${x.emails.length>1?'les adresses':'l’adresse'}" aria-label="Copier le mail de ${esc(x.nom)}">${ICON_COPY}</button>`:''}${x.tel?`<button type="button" data-copy="${esc(x.tel)}" title="Copier le téléphone" aria-label="Copier le téléphone de ${esc(x.nom)}">${svg('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>')}</button>`:''}${isAdmin?`<button type="button" data-pedit="${esc(x.id)}" title="Modifier" aria-label="Modifier ${esc(x.nom)}">${ICON.pen}</button>`:''}</div></article>`; }).join('')}
       </div>${list.length>shown.length?`<p class="hint pad">${list.length-shown.length} autres : précisez la recherche.</p>`:''}`
       :ANNU.partenaires.length?illu('search','Aucune fiche ne correspond',atype||aOnlyMail?'Essayez un autre mot, ou retirez le filtre.':'Essayez un autre mot, ou un morceau du nom.',
@@ -6149,6 +6185,8 @@ function renderAnnu(){
     if(e.target.closest('[data-anall]')){ atype=''; aOnlyMail=false; renderAnnu(); return; }
     const w=e.target.closest('[data-write]'); if(w){ mailCompose({to:[w.dataset.write],subject:'',body:'Bonjour,\n\n\n\nCordialement,\n'+structure.signataire,files:[]}); return; }
     const c=e.target.closest('[data-copy]'); if(c){ copiedOn(c,await copyText(c.dataset.copy)); return; }
+    const av=e.target.closest('[data-anver]'); if(av){ const x=ANNU.partenaires.find(y=>y.id===av.dataset.anver); if(!x) return; const was=x.verifie; x.verifie=today();
+      if(await run(saveAnnu)){ renderAnnu(); toast(`« ${x.nom} » : vérifiée aujourd’hui`,'ok',{annuler:async()=>{ if(was) x.verifie=was; else delete x.verifie; await run(saveAnnu); renderAnnu(); }}); } else { if(was) x.verifie=was; else delete x.verifie; } return; }
     const ed=e.target.closest('[data-pedit]'); if(ed){ editPartner(ANNU.partenaires.find(x=>x.id===ed.dataset.pedit)); return; }
     const ex=e.target.closest('[data-ex]'); if(ex){ e.target.closest('details').open=false; exportAnnu(ex.dataset.ex,list); return; }
     const a=e.target.closest('[data-an]'); if(!a) return;
@@ -6197,7 +6235,7 @@ function editPartner(x){
     const f=readForm(); if(!f.nom){ toast('Le nom de la structure est obligatoire.'); return; }
     const all=[...f.gen,...f.personnes.map(c=>c.mail).filter(Boolean)], bad=all.filter(m=>!MAIL.test(m)); if(bad.length){ toast('Adresse incorrecte : '+bad[0]); return; }
     const before=x?JSON.parse(JSON.stringify(x)):null, t=x||n;
-    Object.assign(t,{nom:f.nom,type:f.type||'Partenaire',tel:f.tel,adresse:f.adresse,cp:f.cp,ville:f.ville,notes:f.notes,personnes:f.personnes,emails:anMails(all)});
+    Object.assign(t,{nom:f.nom,type:f.type||'Partenaire',tel:f.tel,adresse:f.adresse,cp:f.cp,ville:f.ville,notes:f.notes,personnes:f.personnes,emails:anMails(all),verifie:today()});
     if(!x) ANNU.partenaires.push(t);
     const chg=pmKeepOld(before,t);
     if(await run(saveAnnu,'Fiche enregistrée')){ closeModal(); renderAnnu(); if(chg) pmAfterPartner(t); }
@@ -6330,7 +6368,7 @@ async function semPrint(l){
   try{
     toast('Préparation de l’impression…');
     const parts=[]; for(const {d,n} of pr) parts.push({file:await readRel(d.chemin),ext:d.ext,n,titre:d.titre});
-    await printPack(parts);
+    if(!await printPack(parts)) return;
     { const n=new Date(); QP_DONE=`${n.getHours()} h ${pad(n.getMinutes())}`; renderSemaine(); }
     if(other.length) setTimeout(()=>othersModal(false),1500);
   }catch(e){ if(e instanceof Cancel) return; console.error(e); const m=fsErr(e); m&&toast(m); }
@@ -8150,7 +8188,7 @@ function previewUrl(u,name){
     <iframe src="${u}" title="Aperçu du document (Maj+Tab pour revenir au bouton Fermer)"></iframe>`;
   const opener=document.activeElement; document.body.appendChild(o); layersSync(); pvOpener=opener;
   o.querySelector('[data-pvclose]').onclick=closePreview;
-  o.querySelector('[data-pvprint]').onclick=()=>{ const fr=o.querySelector('iframe'); try{ fr.contentWindow.focus(); fr.contentWindow.print(); }catch(e){ toast('Ctrl+P pour imprimer'); } };
+  o.querySelector('[data-pvprint]').onclick=()=>{ const fr=o.querySelector('iframe'); try{ fr.contentWindow.focus(); fr.contentWindow.print(); printSent({}); }catch(e){ toast('Impression impossible ici : appuyez sur Ctrl+P','err'); } };
   o.querySelector('[data-pvclose]').focus();
 }
 let pvOpener=null;
@@ -10764,17 +10802,17 @@ async function buildPack(parts){
   return fr;
 }
 async function printPack(parts){
-  toast('Préparation de l’impression…');
-  const fr=await buildPack(parts);
-  setTimeout(()=>{ try{ fr.contentWindow.focus(); fr.contentWindow.print(); }catch(e){ toast('Impression impossible : '+(e.message||e)); } },300);
+  toast('Préparation de l’impression…'); const o={retry:()=>printPack(parts)};
+  let fr; try{ fr=await buildPack(parts); }catch(e){ if(e instanceof Cancel) throw e; console.error(e); printFail('Un document n’a pas pu être préparé'+(parts.length>1?' (« '+(parts.find(p=>p.err)||parts[0]).titre+' »…)':'')+' : '+(e.message||'fichier illisible')+'.',o); return false; }
+  return await new Promise(r=>setTimeout(()=>r(printFrame(fr,o)),300));
 }
 /* Un seul document (bouton Imprimer d'une ligne) : les documents Word passent aussi */
 async function printDocAny(d){
   let file;
   try{ file=await readRel(d.chemin); }
   catch(e){ if(e instanceof Cancel) return; if(e&&e.message==='nofsa'){ window.open(hrefOf(d.chemin),'_blank'); toast('Document ouvert : Ctrl+P pour imprimer'); return; } const m=fsErr(e); m&&toast(m); return; }
-  if(d.ext==='docx'){ try{ await printPack([{file,ext:'docx',n:1,titre:d.titre}]); }catch(e){ console.error(e); toast(e.message||'Impression impossible'); } return; }
-  printBlob(new Blob([file],{type:MIME[d.ext]||file.type}),d.ext==='pdf');
+  if(d.ext==='docx'){ await printPack([{file,ext:'docx',n:1,titre:d.titre}]); return; }
+  printBlob(new Blob([file],{type:MIME[d.ext]||file.type}),d.ext==='pdf',d.fichier||d.titre);
 }
 
 /* ======================================================================
