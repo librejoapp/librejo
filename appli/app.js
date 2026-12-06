@@ -1186,7 +1186,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'🪪',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-06 v127';
+const DOCUBUS_VERSION='2026-12-06 v128';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -9163,7 +9163,7 @@ function comparer(init,opt){
         body=view(rows,mark,B)+(B.length?`<div class="cmpv-sum"><h4>📋 Résumé des différences</h4><ol class="cmpv-list">${B.map(cmpSummaryItem).join('')}</ol>
           <details class="cmpv-detail"><summary>Voir tout le texte, ligne à ligne</summary>${cmpGridHTML(rows)}</details></div>`:'');
       }
-      const headH=`<div class="cmp-head${mid?' has-mid':''}">${meta('A')}${mid?'<span aria-hidden="true"></span>':''}${meta('B')}</div>${resume||chips?`<div class="cmpv-top"><p class="cmp-sum">${resume}</p>${chips}</div>`:''}`;
+      const headH=`<div class="cmp-head${mid?' has-mid':''}">${meta('A')}${meta('B')}</div>${resume||chips?`<div class="cmpv-top"><p class="cmp-sum">${resume}</p>${chips}</div>`:''}`;
       const wire=()=>{ const o=$('#cmp-out'); if(!o) return;
         const cols=[...o.querySelectorAll('.cmpv-scroll')]; let lock=false;
         cols.forEach((c,i)=>c.addEventListener('scroll',()=>{ if(lock||!$('#cmpv-link')||!$('#cmpv-link').checked) return; const d=cols[1-i]; lock=true;
