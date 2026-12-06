@@ -3003,6 +3003,29 @@ body:not(.isadmin) .ck-cv canvas{cursor:text}
 .fsheet:hover .fs-body .fs-tx,.fs-pg:focus-visible .fs-body .fs-tx{-webkit-line-clamp:4}
 .fs-body .fs-ln{position:static;margin-top:4px}
 .fs-t2{justify-content:flex-end;width:100%;min-height:24px}
+/* ===== Finitions d'accessibilité (06/12/2026) =====
+   Contraste de la version ; en-tête et menu qui suivent la taille du texte réglée dans le navigateur (jusqu'à 200 %) ;
+   message bref qui ne bloque plus les clics dessous ; cases vides résumées sous l'aperçu. */
+@media (min-width:600px){
+  :root{--topbar:max(64px,4rem);--sbw:max(92px,5.75rem)}
+  :root .app .brand .sidever{color:#5f6b6a;opacity:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  :root .app .lj-brandbox{flex:0 1 auto;min-width:min-content;max-width:100%}
+  :root .app .lj-brand{flex:none}
+  :root .app #lj-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  :root .app .brand .conn{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body.is-admin .app .sidebar .brand{padding-right:calc(84px + 19rem)}
+  :root .app .sidebar nav.top,:root .app .sidefoot{width:calc(var(--sbw) - 8px)}
+  :root .app .sidebar nav.top button,:root .app .sidebar nav.top button:hover,:root .app .sidebar nav.top button:focus-visible{width:calc(var(--sbw) - 8px);min-height:3.6rem;font-size:.72rem}
+  :root .app .sidefoot .adminbtn,:root .app .sidefoot .adminbtn:hover,:root .app .sidefoot .adminbtn:focus-visible{width:calc(var(--sbw) - 8px);min-height:3.1rem;font-size:.69rem}
+  :root .app .sidebar nav.top button svg{flex-basis:1.375rem;width:1.375rem;height:1.375rem}
+}
+.ab-menu.adm-tools.ad-tools{grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr))!important;grid-template-rows:none}
+.ab-menu.adm-tools.ad-tools .ab-grp{grid-column:auto!important;grid-row:auto!important}
+.skip:not(:focus){top:auto;bottom:100%}
+.toast{pointer-events:none}
+.toast button,.toast a{pointer-events:auto}
+.lp-skip details summary{cursor:pointer;list-style-position:inside}
+.lp-skip details span{display:block;margin-top:4px}
 </style>
 </head>
 <body>

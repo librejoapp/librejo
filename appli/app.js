@@ -1186,7 +1186,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'🪪',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-06 v121';
+const DOCUBUS_VERSION='2026-12-06 v122';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1563,7 +1563,7 @@ const destOf=d=>d.categorie+(d.sous?'/'+d.sous:'');
 const sousOf=c=>(c&&c.sous||[]).slice().sort((a,b)=>a.localeCompare(b,'fr'));
 const isDest=v=>{ const [c,s]=splitDest(v); const cat=DATA.categories.find(x=>x.id===c); return !!cat&&(!s||sousOf(cat).includes(s)); };
 const destName=v=>{ const [c,s]=splitDest(v); return catName(c)+(s?' › '+s:''); };
-const CAT_COL=[['#3f8f88','#8fd0c8'],['#c27d1f','#f0c37a'],['#4f74b0','#a9c2ee'],['#9c5a83','#e0a9ca'],['#5f8a35','#b7d68f'],['#b45a3a','#f0ad92'],['#6f5fae','#c4b8f0'],['#2f86a3','#97d2e6']];
+const CAT_COL=[['#3f8f88','#8fd0c8'],['#9a6214','#f0c37a'],['#4f74b0','#a9c2ee'],['#9c5a83','#e0a9ca'],['#5f8a35','#b7d68f'],['#b45a3a','#f0ad92'],['#6f5fae','#c4b8f0'],['#2f86a3','#97d2e6']];
 function catColVars(id){ const i=DATA.categories.findIndex(c=>c.id===id); if(i<0) return ''; const [d,l]=CAT_COL[i%CAT_COL.length]; return `--cc:${d};--ccl:${l}`; }
 function destOptions(sel){ return cats().map(c=>`<option value="${esc(c.id)}" ${sel===c.id?'selected':''}>${esc(c.nom)}</option>`
   +sousOf(c).map(s=>`<option value="${esc(c.id+'/'+s)}" ${sel===c.id+'/'+s?'selected':''}>${esc(c.nom)} › ${esc(s)}</option>`).join('')).join(''); }
@@ -5974,8 +5974,8 @@ function importAnnu(){
 function annuMatch(x,words){ const hay=norm([x.nom,x.type,x.emails.join(' '),x.adresse,x.ville,x.cp,x.notes,anPers(x).map(p=>p.nom+' '+p.fonction+' '+p.mail).join(' ')].join(' ')), tel=anDig(x.tel)+' '+anPers(x).map(p=>anDig(p.tel)).join(' ');
   return words.every(w=>hay.includes(w)||(/^\d{3,}$/.test(w)&&tel.includes(w.replace(/^0/,'')))); }
 /* Annuaire en cartes (01/12/2026) : une couleur par type de partenaire, des initiales en pastille */
-const AN_COL={'santé':'#2f8a5b','sante':'#2f8a5b','hébergement':'#4f74b0','hebergement':'#4f74b0','social':'#c27d1f','alimentaire':'#b2401f','justice':'#7a5aa8','emploi':'#0e7c86','administration':'#5f6b80','logement':'#4f74b0','addictologie':'#2f8a5b'};
-const AN_PAL=['#2f8a5b','#4f74b0','#c27d1f','#b2401f','#7a5aa8','#0e7c86','#a0527a','#5f6b80'];
+const AN_COL={'santé':'#26774d','sante':'#26774d','hébergement':'#4f74b0','hebergement':'#4f74b0','social':'#9a6214','alimentaire':'#b2401f','justice':'#7a5aa8','emploi':'#0e7c86','administration':'#5f6b80','logement':'#4f74b0','addictologie':'#26774d'};
+const AN_PAL=['#26774d','#4f74b0','#9a6214','#b2401f','#7a5aa8','#0e7c86','#a0527a','#5f6b80'];
 function anCol(t){ const k=norm(t||''); if(AN_COL[k]) return AN_COL[k]; let h=0; for(const c of k) h=(h*31+c.charCodeAt(0))>>>0; return AN_PAL[h%AN_PAL.length]; }
 const AN_SKIP=/^(de|du|des|la|le|les|l|d|et|a|au|aux|en|pour|sur|accueil|jour|maison|centre|point|acces|droit|epicerie|solidaire|ccas|ville|quartier|exemple)$/;
 function anIni(n){ const W=String(n||'').split(/[\s'’()-]+/).filter(Boolean); const caps=W.find(w=>/^[A-ZÉÈ]{2,6}$/.test(w)); if(caps) return caps.slice(0,3);
@@ -7925,7 +7925,7 @@ function neige(){ const m=new Date().getMonth(); if(matchMedia('(prefers-reduced
   const k='librejo-saison', j=today(); try{ if(localStorage.getItem(k)===j) return; localStorage.setItem(k,j); }catch(_){ return; }
   const c=$('.content'); if(!c) return; const z=document.createElement('div'); z.className='neige fx-'+kind; z.setAttribute('aria-hidden','true');
   const r=c.getBoundingClientRect(); z.style.left=r.left+'px'; z.style.width=r.width+'px';
-  const COL={flocon:['#8fbdb7'],petale:['#e999b3','#f2b8ca','#f7cfdb','#de7f9f'],feuille:['#c27d1f','#e0a64a','#b45a3a','#9a6a2a','#d9922f']}[kind];
+  const COL={flocon:['#8fbdb7'],petale:['#e999b3','#f2b8ca','#f7cfdb','#de7f9f'],feuille:['#9a6214','#e0a64a','#b45a3a','#9a6a2a','#d9922f']}[kind];
   /* 01/12/2026 : moins nombreux, et seulement sur les bords, pour ne jamais passer sur un texte */
   const pn=[...c.querySelectorAll('.panel')].find(x=>!x.hidden&&x.offsetWidth)||c, inner=[...pn.children].reduce((m,x)=>Math.max(m,x.getBoundingClientRect().right),0), free0=Math.max(0,inner-r.left+12);
   if(r.width-free0<70) return;
@@ -8202,7 +8202,7 @@ async function liveRefresh(){
   const seq=++LIVE.seq;
   if(LIVE.tp===undefined){ try{ LIVE.tp=await loadTampon(); }catch(e){ LIVE.tp=null; } if(seq!==LIVE.seq) return; }
   const file=liveBuild(), cv=b.querySelector('canvas'), wait=b.querySelector('.lp-wait');
-  { const sk=b.querySelector('.lp-skip'), L=liveSkipped(); if(sk){ sk.hidden=!L.length; sk.innerHTML=L.length?`<b>Pas sur le document, car vide :</b> ${L.map(esc).join(', ')}`:''; } }
+  { const sk=b.querySelector('.lp-skip'), L=liveSkipped(); if(sk){ sk.hidden=!L.length; const op=sk.querySelector('details')&&sk.querySelector('details').open; sk.innerHTML=L.length?`<details${op?' open':''}><summary><b>${L.length} case${L.length>1?'s':''} vide${L.length>1?'s':''}</b> : ${L.length>1?'elles n’apparaîtront':'elle n’apparaîtra'} pas sur le document</summary><span>${L.map(esc).join(', ')}</span></details>`:''; } }
   if(file){ await new Promise(r=>setTimeout(r)); if(seq!==LIVE.seq) return; }   // rend la main entre la fabrication du PDF et son dessin
   if(!file){ wait.hidden=false; wait.textContent='L’aperçu apparaîtra dès que le formulaire sera commencé.'; cv.hidden=true; b.querySelector('.lp-pg').textContent=''; return; }
   try{
