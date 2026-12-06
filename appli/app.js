@@ -1186,7 +1186,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'🪪',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-06 v130';
+const DOCUBUS_VERSION='2026-12-06 v131';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -3118,7 +3118,8 @@ function printHelp(o){ o=o||{};
     <div class="row gap-s wrap mt">${o.retry?`<button type="button" class="primary" data-ph="retry">Relancer l’impression</button>`:''}${o.blob?`<button type="button" class="secondary" data-ph="open">Ouvrir le document, puis Ctrl+P</button>`:''}<button type="button" class="ghost" data-close>Fermer</button></div>`);
   $('#modal-box').querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{ closeModal(); if(b.dataset.ph==='retry') o.retry(); else previewUrl(URL.createObjectURL(o.blob),'Impression'); });
 }
-function printSent(o){ toast('Impression envoyée','ok',{ms:9000,action:{label:'Rien n’est sorti ?',fn:()=>printHelp(o)}}); }
+let LAST_PRINT=null;
+function printSent(o){ LAST_PRINT=o||{}; toast('Impression envoyée','ok',{ms:15000,action:{label:'Rien n’est sorti ?',fn:()=>printHelp(o)}}); }
 function printFrame(fr,o){ try{ fr.contentWindow.focus(); fr.contentWindow.print(); printSent(o); return true; }
   catch(err){ printFail('Le navigateur a refusé d’ouvrir la fenêtre d’impression'+(err&&err.message?' ('+err.message+')':'')+'.',o); return false; } }
 async function printBlob(blob,isPdf,name){
@@ -3131,7 +3132,8 @@ async function printBlob(blob,isPdf,name){
   const fr=document.createElement('iframe'); fr.id='print-frame'; fr.setAttribute('aria-hidden','true'); fr.tabIndex=-1;
   fr.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
   if(isPdf) fr.src=u; else fr.srcdoc=`<html><head><style>body{margin:0}img{max-width:100%}</style></head><body><img src="${u}"></body></html>`;
-  let done=false; const slow=setTimeout(()=>{ if(done) return; done=true; fr.remove(); printFail('Le document n’a pas pu se charger pour l’impression (rien après 20 secondes).',o); },20000);
+  let done=false; const slow=setTimeout(()=>{ if(done) return; done=true; fr.remove(); printFail('Le document n’a pas pu se charger pour l’impression (rien après 45 secondes). Le dossier partagé répond peut-être lentement.',o); },45000);
+  setTimeout(()=>{ if(!done) toast('Chargement du document pour l’impression…','',{ms:40000}); },4000);
   fr.onload=()=>setTimeout(()=>{ if(done) return; done=true; clearTimeout(slow);
     if(!isPdf){ const im=fr.contentDocument&&fr.contentDocument.images[0]; if(im&&im.complete&&!im.naturalWidth){ printFail('L’image ne s’affiche pas : le fichier est peut-être abîmé.',o); return; } }
     printFrame(fr,o); },400);
@@ -5088,9 +5090,11 @@ async function drawTri(){ const box=$('#asub'); if(!box) return;
   const x=L[TRI.i], pos=`<span class="tri-pos">${TRI.i+1} sur ${L.length}</span>`, nav=`<div class="tri-nav"><button type="button" class="ghost" data-trinav="-1" ${TRI.i?'':'disabled'}>${svg('<path d="m15 18-6-6 6-6"/>')}Précédent</button><span class="grow"></span><button type="button" class="ghost" data-trinav="1">Passer${svg('<path d="m9 18 6-6-6-6"/>')}</button></div>`;
   let body='';
   if(TRI.step==='dups'){ const {a,b,why}=x;
-    body=`<p class="tri-q">Ces deux documents se ressemblent <small>(${esc(why)})</small>.</p>
+    body=`<p class="tri-q">Ces deux documents se ressemblent <small>(${esc(why.charAt(0).toLowerCase()+why.slice(1))})</small>.</p>
       <div class="tri-pair">${triDocCard(a)}${triDocCard(b)}</div>
-      <div class="row gap-s wrap"><button type="button" class="primary" data-tricmp>${svg('<rect x="3" y="4" width="8" height="16" rx="1"/><rect x="13" y="4" width="8" height="16" rx="1"/>')}Comparer et choisir</button><button type="button" class="secondary" data-trioknot>Ce ne sont pas des doublons : garder les deux</button></div>`;
+      <div class="row gap-s wrap"><button type="button" class="primary" data-tricmp>${svg('<rect x="3" y="4" width="8" height="16" rx="1"/><rect x="13" y="4" width="8" height="16" rx="1"/>')}Comparer et choisir</button><button type="button" class="secondary" data-trioknot>${/^fichier identique/i.test(why)?'Garder les deux quand même':'Ce ne sont pas des doublons : garder les deux'}</button></div>`;
+    { const th=[a,b].filter(d=>isAdmin&&needThumb(d)&&!d.miniErr&&!(TRI.thTried||(TRI.thTried=new Set())).has(d.id)); th.forEach(d=>TRI.thTried.add(d.id));
+      if(th.length) (async()=>{ let ok=false; for(const d of th) if(await saveThumb(d)) ok=true; if(ok){ try{ await saveData(); }catch(e){} if(asub==='tri') drawTri(); } })(); }
     if(TRI.auto&&TRI.cmpSeen!==x.k&&$('#modal').hidden){ TRI.cmpSeen=x.k; setTimeout(()=>{ if(asub==='tri'&&$('#modal').hidden) triCmp(x); },60); } }
   else if(TRI.step==='old'){ const d=x;
     body=`<p class="tri-q">Personne ne l’a ouvert, imprimé ni envoyé depuis plus d’un an. Le garder ?</p>${triDocCard(d)}
@@ -5145,6 +5149,7 @@ $('#p-admin').addEventListener('click',async e=>{ if(asub!=='tri') return; const
     const b0={description:d.description,motscles:d.motscles}; d.description=desc; d.motscles=mc; await run(async()=>{ await saveData(); jlog('Mots-clés',d.titre,'ajoutés depuis le tri guidé'); },'Enregistré'); TRI.L.mots=TRI.L.mots.filter(z=>z!==x); triNext('les mots-clés de « '+d.titre+' »',async()=>{ d.description=b0.description; d.motscles=b0.motscles; await saveData(); }); return; }
   if(g('[data-trimove]')){ const dest=$('[data-tridest]').value, from=destOf(d); if(await moveDocTo(d,dest)){ TRI.L.range=TRI.L.range.filter(z=>z!==x); triNext('le rangement de « '+d.titre+' »',async()=>{ await moveDocTo(d,from); }); } return; }
 });
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-anverf]'); if(!b||b.closest('#p-annu')) return; aVer=true; atype=''; aq=''; if(!$('#modal').hidden) closeModal(); setTab('annu'); });
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-a="tri"]'); if(!b||b.closest('.adm-home')||!isAdmin) return; if(!$('#modal').hidden) closeModal(); admAct('tri'); });
 $('#p-admin').addEventListener('change',async e=>{ if(asub!=='tri'||!e.target.matches('[data-trinewv]')) return; const f=e.target.files[0]; const x=triItems()[TRI.i]; if(!f||!x) return; const d=x.d||x;
   if(await newVersion(d,f)){ TRI.L.perime=TRI.L.perime.filter(z=>z!==x); TRI.undo=null; drawTri(); } });
@@ -5903,7 +5908,7 @@ function sendDialog(title,intro,nFiles,go){
    vCard (.vcf), Excel (.xlsx). Export : tableur, carnet d'adresses (Outlook/Gmail), vCard.
    Détection des doublons à l'import, à la saisie et dans l'outil « Doublons ».
    Aucune donnée d'usager : l'annuaire ne contient que des coordonnées professionnelles. */
-let aq='', atype='', aOnlyMail=false;
+let aq='', atype='', aOnlyMail=false, aVer=false;
 const anPers=p=>(p.personnes=Array.isArray(p.personnes)?p.personnes:[]);
 const anMails=a=>{ const s=new Set(), o=[]; a.forEach(m=>{ m=String(m||'').trim(); const k=m.toLowerCase(); if(m&&MAIL.test(m)&&!s.has(k)){ s.add(k); o.push(m); } }); return o; };
 const anDig=s=>String(s||'').replace(/\D/g,'').replace(/^33/,'0').slice(-9);
@@ -6137,13 +6142,16 @@ function anIni(n){ const W=String(n||'').split(/[\s'’()-]+/).filter(Boolean); 
 /* Date de vérification de chaque fiche (06/12/2026) : mise à jour quand l'admin enregistre la fiche ou
    clique « C'est à jour ». Au-delà d'un an, ou jamais vérifiée, la fiche est signalée. */
 const AN_VER_J=365;
-function anVerH(x){ const j=x.verifie?Math.floor((Date.now()-new Date(x.verifie+'T12:00').getTime())/864e5):null, old=j==null||j>AN_VER_J;
+const anVerOld=x=>!x.verifie||(Date.now()-new Date(x.verifie+'T12:00').getTime())/864e5>AN_VER_J;
+function anVerH(x){ if(!isAdmin&&!x.verifie) return ''; const j=x.verifie?Math.floor((Date.now()-new Date(x.verifie+'T12:00').getTime())/864e5):null, old=j==null||j>AN_VER_J;
   const txt=x.verifie?'Vérifiée le '+frDate(x.verifie):'Jamais vérifiée';
   return `<div class="an-ver${!x.verifie?' never':old?' old':''}">${svg(old?'<circle cx="12" cy="12" r="9"/><path d="M12 7v6"/><path d="M12 16.5v.5"/>':'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>')}<span>${txt}${old&&x.verifie?' : à revoir':''}</span>${isAdmin&&old?`<button type="button" class="linkbtn" data-anver="${esc(x.id)}">C’est à jour</button>`:''}</div>`; }
 function renderAnnu(){
   const p=$('#p-annu'); if(!p) return;
   const words=norm(aq.trim()).split(/\s+/).filter(Boolean);
-  let list=ANNU.partenaires.filter(x=>(!atype||x.type===atype)&&(!aOnlyMail||x.emails.length)&&(!words.length||annuMatch(x,words)));
+  if(!isAdmin) aVer=false;
+  let list=ANNU.partenaires.filter(x=>(!atype||x.type===atype)&&(!aOnlyMail||x.emails.length)&&(!aVer||anVerOld(x))&&(!words.length||annuMatch(x,words)));
+  const nVer=isAdmin?ANNU.partenaires.filter(anVerOld).length:0;
   list.sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));
   const mails=[...new Set(list.flatMap(x=>x.emails))], shown=list.slice(0,300), nd=isAdmin?annuDups().length:0;
   const who=(x,m)=>{ const c=anPers(x).find(y=>String(y.mail).toLowerCase()===m.toLowerCase()); return c?` <small>${esc(c.nom)}</small>`:''; };
@@ -6158,7 +6166,7 @@ function renderAnnu(){
       <div class="bigsearch">${ICON.search}<input class="in" id="an-q" type="search" placeholder="Chercher : nom, contact, ville, mail, téléphone…" value="${esc(aq)}" autocomplete="off" aria-label="Chercher dans l'annuaire"></div>
       <label class="check nowrap"><input type="checkbox" class="sw" id="an-mail" ${aOnlyMail?'checked':''}> Avec un mail</label>
     </div>
-    <div class="an-pills" role="group" aria-label="Type de partenaire"><button type="button" class="an-pill" data-atype="" aria-pressed="${!atype}" style="--c:var(--navy)"><i></i>Tous <small>${ANNU.partenaires.length}</small></button>${annuTypes().map(t=>`<button type="button" class="an-pill" data-atype="${esc(t)}" aria-pressed="${t===atype}" style="--c:${anCol(t)}"><i></i>${esc(t)} <small>${ANNU.partenaires.filter(x=>x.type===t).length}</small></button>`).join('')}</div>
+    <div class="an-pills" role="group" aria-label="Type de partenaire"><button type="button" class="an-pill" data-atype="" aria-pressed="${!atype&&!aVer}" style="--c:var(--navy)"><i></i>Tous <small>${ANNU.partenaires.length}</small></button>${nVer||aVer?`<button type="button" class="an-pill an-pill-ver" data-anverf aria-pressed="${aVer}" style="--c:var(--warn)"><i></i>À vérifier <small>${nVer}</small></button>`:''}${annuTypes().map(t=>`<button type="button" class="an-pill" data-atype="${esc(t)}" aria-pressed="${t===atype}" style="--c:${anCol(t)}"><i></i>${esc(t)} <small>${ANNU.partenaires.filter(x=>x.type===t).length}</small></button>`).join('')}</div>
     </div>
     <p class="hint annu-desc">Structures partenaires et leurs contacts, utilisés pour préparer les mails et remplir les courriers. ${ANNU.partenaires.length} fiches${ANNU.maj?' · mis à jour le '+esc(frDate(ANNU.maj))+(String(ANNU.maj).length>10?' à '+esc(String(ANNU.maj).slice(11,16).replace(':',' h ')):''):''}.${isAdmin?'':' Une erreur ou un contact manquant ? Signalez-le à un admin.'}</p>
     ${(atype||words.length)&&mails.length?`<div class="annu-bar"><span><b>${list.length}</b> fiche${list.length>1?'s':''} · <b>${mails.length}</b> adresse${mails.length>1?'s':''} mail</span>
@@ -6180,9 +6188,10 @@ function renderAnnu(){
   const qi=$('#an-q'); qi.oninput=()=>{ aq=qi.value; const pos=qi.selectionStart; renderAnnu(); const n=$('#an-q'); n.focus(); try{ n.setSelectionRange(pos,pos); }catch(_){} };
   $('#an-mail').onchange=e=>{ aOnlyMail=e.target.checked; renderAnnu(); };
   p.onclick=async e=>{
-    const ap=e.target.closest('[data-atype]'); if(ap){ atype=ap.dataset.atype; renderAnnu(); return; }
+    if(e.target.closest('[data-anverf]')){ aVer=!aVer; renderAnnu(); return; }
+    const ap=e.target.closest('[data-atype]'); if(ap){ atype=ap.dataset.atype; if(!atype) aVer=false; renderAnnu(); return; }
     if(e.target.closest('[data-anclear]')){ aq=''; renderAnnu(); const n=$('#an-q'); n&&n.focus(); return; }
-    if(e.target.closest('[data-anall]')){ atype=''; aOnlyMail=false; renderAnnu(); return; }
+    if(e.target.closest('[data-anall]')){ atype=''; aOnlyMail=false; aVer=false; renderAnnu(); return; }
     const w=e.target.closest('[data-write]'); if(w){ mailCompose({to:[w.dataset.write],subject:'',body:'Bonjour,\n\n\n\nCordialement,\n'+structure.signataire,files:[]}); return; }
     const c=e.target.closest('[data-copy]'); if(c){ copiedOn(c,await copyText(c.dataset.copy)); return; }
     const av=e.target.closest('[data-anver]'); if(av){ const x=ANNU.partenaires.find(y=>y.id===av.dataset.anver); if(!x) return; const was=x.verifie; x.verifie=today();
@@ -6305,7 +6314,7 @@ function renderSemaine(){
         <div class="qp-stack" aria-hidden="true">${sel.length?sel.slice(-3).map(({d},i,a)=>{ const r=[-6,4,-1][i+3-a.length], src=thumbSrc(d); return src?`<img src="${src}" alt="" style="transform:rotate(${r}deg)">`:`<span class="qp-ph" style="transform:rotate(${r}deg)">${esc((d.ext||'').toUpperCase())}</span>`; }).join(''):'<span class="qp-empty"></span>'}</div>
         <p>${total?`<b>${total} exemplaire${total>1?'s':''}</b> · ${sel.length} document${sel.length>1?'s':''}<br><small id="qp-pages" class="qp-pages"></small>`:'Choisissez des exemplaires à gauche.'}</p>
         ${sel.length?`<ul>${sel.map(({d})=>`<li><span>${esc(d.titre)}</span><b>×${qpQte[d.id]}</b></li>`).join('')}</ul>`:''}
-        ${QP_DONE&&total?`<p class="qp-done" role="status">${CK_SVG}<span>Envoyée à l’imprimante à ${QP_DONE}.</span><button type="button" class="linkbtn" data-sw="zero">Vider la pile</button></p>`:''}
+        ${QP_DONE&&total?`<p class="qp-done" role="status">${CK_SVG}<span>Envoyée à l’imprimante à ${QP_DONE}.</span><button type="button" class="linkbtn" data-sw="help">Rien n’est sorti ?</button><button type="button" class="linkbtn" data-sw="zero">Vider la pile</button></p>`:''}
         <button class="primary big" data-sw="print"${total?'':' disabled'}>${ICON.print}${QP_DONE&&total?'Imprimer à nouveau':'Imprimer la pile'}</button>
         ${total?`<div class="qp-pilebtns"><button class="ghost" data-sw="keep">${UI_IC.save||''}Garder cette pile</button><button class="ghost" data-sw="zero">Tout remettre à 0</button></div>`:''}</aside></div>`; })(); })()
     :`<div class="empty">Aucun document pour l'instant.${isAdmin?' Cliquez sur « Choisir les documents ».':' Un admin peut choisir les documents proposés ici.'}</div>`}`;
@@ -6325,6 +6334,7 @@ function bindSemaine(){
     const m=e.target.closest('[data-qm]'), pl=e.target.closest('[data-qp]');
     if(m||pl){ const id=(m||pl).dataset[m?'qm':'qp']; setQ(id,(qpQte[id]||0)+(m?-1:1)); renderSemaine(); const b=$(`#p-semaine [data-${m?'qm':'qp'}="${CSS.escape(id)}"]`); b&&b.focus(); return; }
     const a=e.target.closest('[data-sw]'); if(!a) return;
+    if(a.dataset.sw==='help'){ printHelp(LAST_PRINT||{}); return; }
     if(a.dataset.sw==='zero'){ const o=qpQte; qpQte={}; QP_DONE=''; renderSemaine(); toast('Pile remise à 0','ok',{annuler:()=>{ qpQte=o; renderSemaine(); }}); }
     if(a.dataset.sw==='keep') pileKeep();
     if(a.dataset.sw==='print') semPrintCheck();
@@ -9173,8 +9183,10 @@ function comparer(init,opt){
       const [ha,hb]=await Promise.all([cmpHash(S.A.file),cmpHash(S.B.file)]);
       const [ta,tb]=await Promise.all([cmpLines(S.A.file).catch(()=>null),cmpLines(S.B.file).catch(()=>null)]);
       if(!$('#cmp-out')) return;
-      const meta=k=>{ const s=S[k], t=s.ocr||(k==='A'?ta:tb), f=s.file;
-        return `<div class="cmp-meta"><b>${k} · ${esc(name(k))}</b><small>${esc((extOf(f.name)||'').toUpperCase())} · ${sizeTxt(f.size)}${f.lastModified?' · modifié le '+frDate(new Date(f.lastModified).toISOString()):''}${t&&t.pages?' · '+t.pages+' page'+(t.pages>1?'s':''):''}${s.doc?' · v'+esc(s.doc.version||'1')+' dans Librejo':''}</small></div>`; };
+      let U={}; if(S.A.doc||S.B.doc){ try{ const T=stSum(await stAll(),null), tot=u=>u?(u.o||0)+(u.p||0)+(u.e||0)+(u.q||0)+(u.g||0):0; ['A','B'].forEach(k=>{ if(S[k].doc) U[k]=tot(T['d:'+S[k].doc.id]); }); }catch(e){} }
+      const best=S.A.doc&&S.B.doc&&U.A!==U.B?(U.A>U.B?'A':'B'):'';
+      const meta=k=>{ const s=S[k], t=s.ocr||(k==='A'?ta:tb), f=s.file, d=s.doc, u=U[k];
+        return `<div class="cmp-meta"><b>${k} · ${esc(name(k))}</b><small>${esc((extOf(f.name)||'').toUpperCase())} · ${sizeTxt(f.size)}${f.lastModified?' · modifié le '+frDate(new Date(f.lastModified).toISOString()):''}${t&&t.pages?' · '+t.pages+' page'+(t.pages>1?'s':''):''}${d?' · v'+esc(d.version||'1')+' dans Librejo':''}</small>${d?`<small>${esc(catName(d.categorie))}${d.sous?' › '+esc(d.sous):''} · ${u?`ouvert, imprimé ou envoyé <b>${u} fois</b>`:'jamais ouvert, imprimé ni envoyé'}</small>`:''}</div>`; };
       const isPdf=k=>(extOf(S[k].file.name)||'').toLowerCase()==='pdf';
       let TA=S.A.ocr||ta, TB=S.B.ocr||tb, body='', resume='', chips='', mid='';
       const scanA=isPdf('A')&&TA&&!TA.lines.length, scanB=isPdf('B')&&TB&&!TB.lines.length;
@@ -9228,14 +9240,17 @@ function comparer(init,opt){
         out.querySelectorAll('[data-md]').forEach(b=>b.onclick=async()=>{ const f=S.B.file; b.disabled=true;
           const ok=b.dataset.md==='ver'?await newVersion(MD,f):await minorFix(MD,f); if(ok){ closeModal(); renderDocs(); } else b.disabled=false; });
         wire(); return; }
+      const kLab=k=>{ const d=S[k].doc, t=d?d.titre:''; return d?`Garder « ${esc(t.length>38?t.slice(0,36)+'…':t)} »`:'Garder '+k; };
+      const kBtn=k=>`<div class="cmp-keep-side"><button type="button" class="primary" data-keep="${k}" title="${esc(name(k))}">${kLab(k)}</button>${best===k?'<span class="cmp-best">Le plus utilisé</span>':''}</div>`;
+      const what0=opt.tri?'Celui que vous ne gardez pas va aux archives. Vous pourrez annuler juste après.':'Rien n’est modifié tant que vous n’avez pas choisi.';
       const keepH=`<div class="cmp-keep${mid?' has-mid':''}"><b class="cmp-keep-t">Que garder dans Librejo ?</b>
-          <button type="button" class="primary" data-keep="A">Garder A</button>
-          <div class="cmp-keep-mid"><button type="button" class="secondary" data-keep="AB">${opt.tri?'Ce ne sont pas des doublons : garder les deux':'Garder les deux'}</button>${opt.tri?'':'<button type="button" class="ghost sm" data-keep="">Aucun</button>'}</div>
-          <button type="button" class="primary" data-keep="B">Garder B</button>
-          <p class="hint" id="cmp-what"></p></div>`;
+          ${kBtn('A')}
+          <div class="cmp-keep-mid"><button type="button" class="secondary" data-keep="AB">${opt.tri?(mid?'Garder les deux quand même':'Ce ne sont pas des doublons : garder les deux'):'Garder les deux'}</button>${opt.tri?'':'<button type="button" class="ghost sm" data-keep="">Aucun</button>'}</div>
+          ${kBtn('B')}
+          <p class="hint cmp-what" id="cmp-what">${what0}</p></div>`;
       out.innerHTML=body.includes('<!--KEEP-->')?headH+body.replace('<!--KEEP-->',keepH):headH+body+keepH;
       const what=$('#cmp-what');
-      out.querySelectorAll('[data-keep]').forEach(b=>{ const h=()=>{ what.textContent=keepTxt(b.dataset.keep); }; b.onmouseenter=h; b.onfocus=h; b.onclick=()=>keep(b.dataset.keep); });
+      out.querySelectorAll('[data-keep]').forEach(b=>{ const h=()=>{ what.textContent=keepTxt(b.dataset.keep); }, r=()=>{ what.textContent=what0; }; b.onmouseenter=h; b.onfocus=h; b.onmouseleave=r; b.onblur=r; b.onclick=()=>keep(b.dataset.keep); });
       wire();
     }catch(e){ const o=$('#cmp-out'); if(o) o.innerHTML=`<p class="hint">Comparaison impossible : ${esc(e.message||e)}</p>`; }
     finally{ busy=false; }
@@ -9817,6 +9832,7 @@ async function dashboard(into){
     card('🏅',`${hImpOk}/${hImp.length}`,'critères HAS impératifs prouvés',`${hOk}/${HAS_CRIT.length} critères au total`,`<button type="button" class="linkbtn" data-dbgo="has">Préparer</button>`,hImpOk<hImp.length?'warn':'ok'),
     card('💾',bk==null?'Jamais':Math.round(bk)+' j','depuis la dernière sauvegarde',bk==null||bk>30?'Faites une sauvegarde complète':'',`<button type="button" class="linkbtn" data-dbgo="backup">Sauvegarder</button>`,bk==null||bk>30?'warn':'ok'),
     card('🔁',popOld.length,'documents très utilisés mais vieux de plus d’un an','À revoir en priorité',popOld.length?`<button type="button" class="linkbtn" data-dbshow="popold">Voir</button>`:'',popOld.length?'warn':'ok'),
+    ...(ANNU&&ANNU.partenaires&&ANNU.partenaires.length?[(n=>card('📇',n,'fiches de l’annuaire à vérifier','Jamais vérifiées, ou pas depuis plus d’un an',n?`<button type="button" class="linkbtn" data-anverf>Voir</button>`:'',n?'warn':'ok'))(ANNU.partenaires.filter(anVerOld).length)]:[]),
     card('👯',dups.length,'doublons possibles','Fichier, titre ou texte presque identiques',dups.length?`<button type="button" class="linkbtn" data-a="tri">Trier</button>`:'',dups.length?'warn':'ok'),
     card('🏷️',noDesc.length,'documents sans description ni mots-clés','La recherche les trouve mal',noDesc.length?`<button type="button" class="linkbtn" data-dbshow="nodesc">Voir</button>`:'',noDesc.length>5?'warn':''),
     card('🏛️',cz.length,'Cerfa non vérifiés depuis 3 mois','',cz.length?`<button type="button" class="linkbtn" data-dbgo="cerfa">Vérifier</button>`:'',cz.length?'warn':'ok'),

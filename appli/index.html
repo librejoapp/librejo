@@ -3072,7 +3072,6 @@ label.btnlike{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 .cmp-eq svg{width:28px;height:28px;stroke:currentColor;stroke-width:2.5;fill:none}
 .cmp-keep{grid-template-columns:1fr auto 1fr;align-items:center;column-gap:14px;border-top:0;padding-top:0;margin-top:10px}
 .cmp-keep-t,.cmp-keep .hint{grid-column:1/-1;margin:0}
-.cmp-keep>[data-keep="A"]{justify-self:center}.cmp-keep>[data-keep="B"]{justify-self:center}
 .cmp-keep-mid{display:flex;flex-direction:column;align-items:center;gap:4px}
 .cmp-keep-t{order:-1}
 .cmpdlg.trimode .cmp-keep-t{display:none}
@@ -3083,6 +3082,13 @@ label.btnlike{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 .an-ver.old{color:var(--warn)}
 .an-ver.never{color:var(--text-2)}
 .an-ver .linkbtn{font-size:inherit;margin-left:2px}
+/* 06/12/2026 : critique du tri des doublons */
+.cmp-keep-side{display:flex;flex-direction:column;align-items:center;gap:4px;justify-self:center;align-self:start;min-width:0}
+.cmp-keep-mid{align-self:start}
+.cmp-keep-side .primary{max-width:100%;white-space:normal;text-align:center}
+.cmp-best{font-size:var(--fs-2);font-weight:700;color:var(--ok-text);background:var(--ok-bg);border-radius:999px;padding:2px 10px}
+.cmp-keep .cmp-what{text-align:center;color:var(--text-2)}
+.an-pill-ver[aria-pressed="true"]{background:var(--warn-bg)}
 </style>
 </head>
 <body>
