@@ -3026,6 +3026,41 @@ body:not(.isadmin) .ck-cv canvas{cursor:text}
 .toast button,.toast a{pointer-events:auto}
 .lp-skip details summary{cursor:pointer;list-style-position:inside}
 .lp-skip details span{display:block;margin-top:4px}
+/* ===== Tri guidé (06/12/2026) ===== */
+.tri{max-width:1040px}
+.tri svg{width:18px;height:18px;flex:none}
+.tri .tri-zoom svg{width:14px;height:14px}
+.tri .linkbtn{display:inline-flex;align-items:center;gap:6px}
+.tri-empty{color:var(--text-muted);margin:0}
+.tri-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 14px}
+.tri-head h3{margin:0;display:flex;align-items:center;gap:8px;color:var(--navy)}
+.tri-head h3 svg{width:22px;height:22px}
+.tri-steps{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.tri-steps button{width:100%;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:8px 10px;border:1.5px solid var(--line-strong);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:var(--fs-2);cursor:pointer;text-align:left}
+.tri-steps button i{width:10px;height:10px;border-radius:50%;background:var(--line-strong)}
+.tri-steps button b{font-variant-numeric:tabular-nums}
+.tri-steps button.done{opacity:.75}.tri-steps button.done i{background:var(--ok,#26774d)}
+.tri-steps button.on{border-color:var(--navy);background:var(--accent-soft)}.tri-steps button.on i{background:var(--navy)}
+.tri-card{background:var(--surface);border:1.5px solid var(--line-strong);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.tri-top{display:flex;align-items:baseline;gap:10px}.tri-top h4{margin:0;font-size:var(--fs-5,1.2rem);color:var(--navy)}
+.tri-pos{margin-left:auto;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.tri-q{margin:0;font-size:var(--fs-4,1.05rem);font-weight:600}.tri-q small{font-weight:400;color:var(--text-muted)}
+.tri-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:14px}
+.tri-doc{display:flex;gap:14px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.tri-thumb{position:relative;flex:none;width:11rem;aspect-ratio:210/297;border:1px solid var(--line-strong);border-radius:6px;background:#fff;overflow:hidden;padding:0;cursor:zoom-in;display:grid;place-items:center}
+.tri-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.tri-thumb .gext{font-weight:800;color:var(--text-muted)}
+.tri-zoom{position:absolute;left:6px;right:6px;bottom:6px;display:flex;align-items:center;justify-content:center;gap:4px;padding:3px 6px;border-radius:999px;background:var(--navy);color:var(--on-color);font-size:var(--fs-1);opacity:0;transition:opacity .15s}
+.tri-zoom svg{width:14px;height:14px}
+.tri-thumb:hover .tri-zoom,.tri-thumb:focus-visible .tri-zoom{opacity:1}
+.tri-info{min-width:0;display:flex;flex-direction:column;gap:4px}
+.tri-info b{color:var(--navy);overflow-wrap:anywhere}.tri-info small{color:var(--text-muted)}
+.tri-info .linkbtn{align-self:flex-start;margin-top:2px}.tri-info .primary{align-self:flex-start;margin-top:8px}
+.tri-clues{margin:6px 0 0;padding-left:1.1em;color:var(--text);font-size:var(--fs-2)}
+.tri-nav{display:flex;align-items:center;border-top:1px solid var(--line);padding-top:10px}
+.tri-end{align-items:flex-start}.tri-end h4{margin:0;color:var(--navy)}
+label.btnlike{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.tri-zoom{transition:none}}
 </style>
 </head>
 <body>
