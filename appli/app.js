@@ -1186,7 +1186,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'🪪',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-06 v125';
+const DOCUBUS_VERSION='2026-12-06 v126';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -9102,8 +9102,7 @@ function comparer(init,opt){
     <div class="cmp-slots" hidden>${slot('A')}${slot('B')}</div>
     <div id="cmp-out" aria-live="polite"></div>
     <div class="row end mt"><button type="button" class="ghost" data-close>Annuler</button></div>`:opt.tri?`<h3 id="modal-title">🔍 ${esc(opt.tri.title)}</h3>
-    <p class="hint">${opt.tri.hint}</p>
-    <div class="cmp-slots">${slot('A')}${slot('B')}</div>
+    <div class="cmp-slots" hidden>${slot('A')}${slot('B')}</div>
     <div id="cmp-out" aria-live="polite"></div>
     <div class="row end mt"><button type="button" class="ghost" data-close>Décider plus tard</button></div>`:`<h3 id="modal-title">🔍 Comparer deux documents</h3>
     <p class="hint">Deux versions trouvées dans le dossier ? Déposez-les : les pages s’affichent côte à côte, les différences surlignées et numérotées, avec un résumé en dessous. Ensuite, choisissez ce que vous gardez. Rien n’est modifié tant que vous n’avez pas choisi.</p>
@@ -9139,7 +9138,7 @@ function comparer(init,opt){
       const meta=k=>{ const s=S[k], t=s.ocr||(k==='A'?ta:tb), f=s.file;
         return `<div class="cmp-meta"><b>${k} · ${esc(name(k))}</b><small>${esc((extOf(f.name)||'').toUpperCase())} · ${sizeTxt(f.size)}${f.lastModified?' · modifié le '+frDate(new Date(f.lastModified).toISOString()):''}${t&&t.pages?' · '+t.pages+' page'+(t.pages>1?'s':''):''}${s.doc?' · v'+esc(s.doc.version||'1')+' dans Librejo':''}</small></div>`; };
       const isPdf=k=>(extOf(S[k].file.name)||'').toLowerCase()==='pdf';
-      let TA=S.A.ocr||ta, TB=S.B.ocr||tb, body='', resume='', chips='';
+      let TA=S.A.ocr||ta, TB=S.B.ocr||tb, body='', resume='', chips='', mid='';
       const scanA=isPdf('A')&&TA&&!TA.lines.length, scanB=isPdf('B')&&TB&&!TB.lines.length;
       const [thA,thB]=await Promise.all(['A','B'].map(k=>isPdf(k)?(S[k].thumbs||(S[k].thumbs=cmpThumbs(S[k].file,460))):null));
       if(!$('#cmp-out')) return;
@@ -9148,7 +9147,7 @@ function comparer(init,opt){
           <div class="cmpv-col"><div class="cmpv-scroll" data-side="B">${cmpColumn('B',TB,thB,mk,B)}</div></div></div>
         <div class="cmpv-tools"><label class="check"><input type="checkbox" class="sw" id="cmpv-link" checked> Faire défiler les deux côtés ensemble</label>
           <div class="cmpv-zoom choice" role="group" aria-label="Taille des pages"><span>Taille :</span>${[['52%','Petite'],['72%','Moyenne'],['100%','Grande']].map(([v,l])=>`<button type="button" class="chip" data-zoom="${v}" aria-pressed="${v==='72%'}">${l}</button>`).join('')}</div></div>`;
-      if(ha&&ha===hb){ resume='✅ Les deux fichiers sont <b>strictement identiques</b>. Vous pouvez n’en garder qu’un.';
+      if(ha&&ha===hb){ mid=`<div class="cmp-mid" role="status"><span class="cmp-eq" aria-hidden="true">${svg('<path d="M5 9h14"/><path d="M5 15h14"/>')}</span><b>Identiques</b><small>Gardez-en un seul</small></div>`;
         if(TA&&TA.lines.length) body=view([],new Map(),[]); }
       else if(!TA||!TB){ resume='ℹ️ Le contenu de ce type de fichier ne peut pas être comparé ici (seulement PDF, Word, LibreOffice et texte). Comparez la taille et la date, ou ouvrez-les.'; }
       else if(scanA||scanB){ const which=scanA&&scanB?'Les deux PDF sont des scans':`Le PDF ${scanA?'A':'B'} est un scan`;
@@ -9164,7 +9163,7 @@ function comparer(init,opt){
         body=view(rows,mark,B)+(B.length?`<div class="cmpv-sum"><h4>📋 Résumé des différences</h4><ol class="cmpv-list">${B.map(cmpSummaryItem).join('')}</ol>
           <details class="cmpv-detail"><summary>Voir tout le texte, ligne à ligne</summary>${cmpGridHTML(rows)}</details></div>`:'');
       }
-      const headH=`<div class="cmp-head">${meta('A')}${meta('B')}</div><div class="cmpv-top"><p class="cmp-sum">${resume}</p>${chips}</div>`;
+      const headH=`<div class="cmp-head${mid?' has-mid':''}">${meta('A')}${mid}${meta('B')}</div>${resume||chips?`<div class="cmpv-top"><p class="cmp-sum">${resume}</p>${chips}</div>`:''}`;
       const wire=()=>{ const o=$('#cmp-out'); if(!o) return;
         const cols=[...o.querySelectorAll('.cmpv-scroll')]; let lock=false;
         cols.forEach((c,i)=>c.addEventListener('scroll',()=>{ if(lock||!$('#cmpv-link')||!$('#cmpv-link').checked) return; const d=cols[1-i]; lock=true;
