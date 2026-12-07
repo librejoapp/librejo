@@ -1186,7 +1186,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'🪪',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-06 v132';
+const DOCUBUS_VERSION='2026-12-07 v133';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -11166,9 +11166,9 @@ function reqA11y(panel){
       if(r) sm.textContent=r; else sm.remove(); });
     if(!c.length) return;
     let st=sp.querySelector(':scope>.reqstar');
-    if(req){ nReq++; if(!st){ st=document.createElement('span'); st.className='reqstar'; st.setAttribute('aria-hidden','true'); st.textContent='*';
-      const tn=[...sp.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()); if(tn){ tn.textContent=tn.textContent.replace(/\s+$/,'')+'\u00a0'; tn.after(st); } else sp.prepend(st); } }
-    else if(st) st.remove(); });
+    /* 07/12/2026 : ni « facultatif » ni étoile ni « obligatoire » : Julien préfère ne rien marquer.
+       S'il manque une information indispensable, la vérification à la création le dit. */
+    if(st) st.remove(); });
   const rn=panel.querySelector('.reqnote'); if(rn) rn.hidden=!nReq;
   if(nReq&&!panel.querySelector('.reqnote')){ const pv=panel.querySelector(':scope>.privacy'); if(pv){ const n=document.createElement('p'); n.className='reqnote'; n.textContent=REQ_NOTE; pv.after(n); } }
 }
