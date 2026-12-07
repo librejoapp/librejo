@@ -3097,6 +3097,20 @@ body.is-admin #adminbtn,body.is-admin #askbtn{display:none}
 /* 07/12/2026 : formulaires qui se souviennent */
 .memo-note{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px}
 .memo-note svg{width:15px;height:15px;flex:none;stroke:currentColor;stroke-width:2;fill:none}
+/* 07/12/2026 : critique accueil + formulaires */
+.hf-favtip{grid-column:span 2;align-self:center;margin:0;padding:0 8px;max-width:30rem}
+#p-forms .fs-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+#p-forms .fsheet{position:relative}
+#p-forms .fs-pg{aspect-ratio:auto;min-height:132px;padding:0 0 34px}
+#p-forms .fs-pg .fs-hd{height:8px}
+#p-forms .fs-pg .fs-em{top:16px;right:12px;font-size:22px}
+#p-forms .fs-body{position:static;padding:22px 44px 0 14px;gap:5px}
+#p-forms .fs-ti{-webkit-line-clamp:2;hyphens:manual}
+#p-forms .fs-body .fs-tx{-webkit-line-clamp:2;hyphens:manual;font-size:var(--fs-2);color:var(--text-3)}
+#p-forms .fs-body .fs-ln{display:none}
+#p-forms .fs-go{bottom:8px;left:14px;transform:none}
+#p-forms .fs-t2{position:absolute;right:6px;bottom:4px;width:auto;min-height:0;z-index:2}
+.fs-tx,.fs-ti,.hf-l b{hyphens:manual}
 </style>
 </head>
 <body>

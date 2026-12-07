@@ -1186,7 +1186,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'🪪',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-07 v135';
+const DOCUBUS_VERSION='2026-12-07 v136';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1299,7 +1299,7 @@ function renderDocs(){
   const pt=$('#pagetitle'); if(pt&&tab==='docs'){ pt.hidden=home; pt.textContent='Documents'; }
   if(home) setTimeout(neige,600);
   p.innerHTML=`${home?homeHead():''}
-    <div class="bigsearch">${ICON.search}<input class="in" id="q" type="search" placeholder="Rechercher un document ou un formulaire… (touche /)" value="${esc(query)}" autocomplete="off" aria-label="Rechercher un document"></div>
+    <div class="bigsearch">${ICON.search}<input class="in" id="q" type="search" placeholder="Rechercher un document ou un formulaire…" value="${esc(query)}" autocomplete="off" aria-label="Rechercher un document"></div>
     ${isAdmin?`<div class="adminbar">
       <div class="ab-acts"><button class="primary" data-a="adddocs">${ICON.plus}Ajouter un document</button><button class="secondary" data-a="addlink">${ICON.plus}Ajouter un lien</button><button class="secondary" data-a="addcat">${ICON.plus}Nouvelle catégorie</button>
       <button class="secondary ab-home" data-a="admhome">${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}Tableau de bord admin${SG_N+PR_N?`<span class="badge warn">${SG_N+PR_N}</span>`:''}</button></div></div>`:''}
@@ -4095,12 +4095,14 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 function hfRedraw(){ const old=document.querySelector('#p-docs section.hf:not(.df)'); if(!old){ renderDocs(); return; }
   const t=document.createElement('div'); t.innerHTML=renderHomeTiles(); const n=t.querySelector('section.hf'); if(n) old.replaceWith(n); else renderDocs(); }
 function renderHomeTiles(){
-  const F=[['pin','#E9A23B','📌','Épinglés',pinItems(),isAdmin?'Rien d’épinglé pour l’instant : cochez « Épingler à l’accueil » dans <b>Gérer</b> d’un document, ou en haut d’un formulaire.':'Le coordinateur n’a encore rien épinglé.'],
+  let F=[['pin','#E9A23B','📌','Épinglés',pinItems(),isAdmin?'Rien d’épinglé pour l’instant : cochez « Épingler à l’accueil » dans <b>Gérer</b> d’un document, ou en haut d’un formulaire.':'Le coordinateur n’a encore rien épinglé.'],
     ['ff','#1F6F6B','✏️','Formulaires favoris',favItems('f'),'Cliquez sur ♡ à côté d’un formulaire, dans <b>Formulaires</b>, pour le retrouver ici.'],
     ['fd','#4f74b0','📄','Documents favoris',favItems('d'),'Cliquez sur ♡ à côté d’un document, dans <b>Documents</b>, pour le retrouver ici.']];
   const nom=(k,n)=>k==='pin'?(n>1?`${n} éléments choisis par le coordinateur`:n?'1 élément choisi par le coordinateur':'Rien pour l’instant'):k==='ff'?(n>1?`${n} formulaires`:n?'1 formulaire':'Aucun pour l’instant<span class="hf-tip"> : cliquez sur ♡ à côté d’un formulaire</span>'):(n>1?`${n} documents`:n?'1 document':'Aucun pour l’instant<span class="hf-tip"> : cliquez sur ♡ à côté d’un document</span>');
+  /* 07/12/2026 : un dossier de favoris vide ne prend plus de place ; une ligne dit comment le remplir */
+  const F0=F; F=F0.filter(f=>f[0]==='pin'||f[4].length); const favTip=F.length<3?`<p class="hint hf-favtip">Cliquez sur ♡ à côté d’un formulaire ou d’un document pour le retrouver ici.</p>`:'';
   const cur=F.find(f=>f[0]===HF)||F[0], L=cur[4], all=TILE_ALL.has('hf'), shown=all||L.length<=6?L:L.slice(0,5);
-  return `<section class="hf" aria-label="Mes raccourcis"><div class="hf-row" role="tablist">${F.map(([k,c,ico,t,l])=>`<button type="button" role="tab" class="hf-f${k===cur[0]?' on':''}${l.length?'':' empty'}" data-hf="${k}" aria-selected="${k===cur[0]}" style="--c:${c}">${uvFolder(k,ico)}<span class="hf-l"><b>${t}</b><small>${nom(k,l.length)}</small></span></button>`).join('')}</div>
+  return `<section class="hf" aria-label="Mes raccourcis"><div class="hf-row" role="tablist">${F.map(([k,c,ico,t,l])=>`<button type="button" role="tab" class="hf-f${k===cur[0]?' on':''}${l.length?'':' empty'}" data-hf="${k}" aria-selected="${k===cur[0]}" style="--c:${c}">${uvFolder(k,ico)}<span class="hf-l"><b>${t}</b><small>${nom(k,l.length)}</small></span></button>`).join('')}${favTip}</div>
     <div class="hf-tray" role="tabpanel" style="--c:${cur[1]}">${L.length?shown.map(([t,x,p])=>hfItem(t,x,p)).join('')+(L.length>6?`<button type="button" class="hf-more" data-tall="hf" aria-expanded="${all}">${all?'Réduire':`Voir les ${L.length}`}</button>`:''):`<p class="tempty">${ILLU[cur[0]==='pin'?'pin':'heart']}<span>${cur[5]}</span></p>`}</div></section>`;
 }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-hf]'); if(!b) return; HF=b.dataset.hf; TILE_ALL.delete('hf'); try{ localStorage.setItem(HF_K,HF); }catch(_){ } hfRedraw(); requestAnimationFrame(()=>{ const n=document.querySelector(`[data-hf="${HF}"]`); n&&n.focus({preventScroll:true}); }); });
@@ -8162,8 +8164,7 @@ function meteoHTML(){ meteoLoad(); if(!meteoOn()||!METEO) return '<span id="mete
 function homeHead(){
   const [,emo]=saison(), f=fete(), hr=new Date().getHours();
   const hello=hr>=5&&hr<12?'Bonjour':hr>=12&&hr<18?'Bon après-midi':'Bonsoir';
-  const nom=(structure&&structure.nom)||'';
-  return `<div class="todayrow"><div><h1 class="hello">${hello}</h1><p class="today"><span class="saison" aria-hidden="true">${emo}</span>${todayLong()} <span class="clock" data-clock>· ${clockNow()}</span>${nom?` <span class="who">· ${esc(nom)}</span>`:''}</p></div><div class="todaychips">${meteoHTML()}${f?`<span class="fete">${esc(f)}</span>`:''}${(()=>{ const n=prochaineJournee(); if(!n) return '';
+  return `<div class="todayrow"><div><h1 class="hello">${hello}</h1><p class="today"><span class="saison" aria-hidden="true">${emo}</span>${todayLong()} <span class="clock" data-clock>· ${clockNow()}</span></p></div><div class="todaychips">${meteoHTML()}${f?`<span class="fete">${esc(f)}</span>`:''}${(()=>{ const n=prochaineJournee(); if(!n) return '';
     const dl=n.date.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
     return `<span class="fete fete-next" title="${esc(n.texte.replace(/^\S+\s/u,''))}, ${esc(dl)}"><b>J-${n.k}</b> ${esc(n.texte)}</span>`; })()}</div></div>`;
 }
@@ -10193,7 +10194,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-eqsign]')
    19. FORMULAIRES RANGÉS EN TROIS RUBRIQUES : médical, social, mixte.
    Les formulaires créés par l'admin choisissent leur rubrique dans l'éditeur.
    ====================================================================== */
-const FORM_GROUPS=[['mixte','Médico-social','🧩'],['med','Médical','🩺'],['social','Social','🤝'],['accueil','Pour l’accueil et l’affichage','📌'],['admin','Administration et vie d’équipe','🗂️']];
+const FORM_GROUPS=[['mixte','Courriers et attestations','🧩'],['med','Médical','🩺'],['social','Social','🤝'],['accueil','Pour l’accueil et l’affichage','📌'],['admin','Administration et vie d’équipe','🗂️']];
 /* ======================================================================
    21. POUR L'ACCUEIL ET L'AFFICHAGE (03/12/2026)
    Six outils d'impression ouverts à toute l'équipe : affiche des numéros utiles, tickets numérotés, affichettes,
