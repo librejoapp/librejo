@@ -1186,7 +1186,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'🪪',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-07 v133';
+const DOCUBUS_VERSION='2026-12-07 v134';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -4221,7 +4221,7 @@ function renderConges(){
 }
 function cgFile(){
   const P=cgPeriodes(); if(!P.length){ toast('Posez au moins un jour sur le calendrier.'); return null; }
-  if(!CG.nom.trim()){ toast('Indiquez votre nom et prénom.'); const el=$('[data-cgf="nom"]'); el&&el.focus(); return null; }
+  if(!CG.nom.trim()) toast('Votre nom n’est pas indiqué : il faudra l’écrire à la main sur la feuille.','',{ms:7000});
   if(!LJ_PDF_OK){ pdfReady().catch(()=>{}); toast('Préparation du PDF… réessayez dans un instant.'); return null; }
   const tot={}, pt={}; P.forEach(x=>{ tot[x.t]=(tot[x.t]||0)+x.n; pt[x.t]=(pt[x.t]||0)+x.pent; }); const all=P.reduce((a,x)=>a+x.n,0), pAll=P.reduce((a,x)=>a+x.pent,0);
   const ou=(n,p)=>p?`${n} ou ${n+p}*`:`${n}`, js=(n,p)=>`jour${n+p>1?'s':''} ouvré${n+p>1?'s':''}`;
@@ -11041,10 +11041,10 @@ function pinnedAndUsed(){
    on revient compléter, ou on continue (les cases vides sont laissées en pointillés, à remplir à la main). */
 function delivMissing(errs,go,keys){
   /* chaque message est un bouton qui ferme la fenêtre et mène au champ, comme la liste « À corriger » des autres formulaires */
-  openModal(`<h3 id="modal-title">Il manque des informations</h3>
-    <ul class="errors dm-list" aria-label="À corriger">${errs.map((x,i)=>`<li>${keys&&keys[i]?`<button type="button" class="errgo" data-dmgo="${esc(keys[i])}">${esc(x)}</button>`:esc(x)}</li>`).join('')}</ul>
-    <p class="hint">Si vous continuez, ce qui n’est pas rempli n’apparaît pas sur le document.</p>
-    <div class="btns"><button class="primary" id="dm-back" data-autofocus>Revenir compléter</button><button class="secondary" id="dm-go">Continuer quand même</button></div>`);
+  openModal(`<h3 id="modal-title">${errs.length>1?'Quelques cases sont vides':'Une case est vide'}</h3>
+    <ul class="errors dm-list" aria-label="Cases vides">${errs.map((x,i)=>`<li>${keys&&keys[i]?`<button type="button" class="errgo" data-dmgo="${esc(keys[i])}">${esc(x)}</button>`:esc(x)}</li>`).join('')}</ul>
+    <p class="hint">Ce qui est vide n’apparaîtra pas sur le document.</p>
+    <div class="btns"><button class="primary" id="dm-go" data-autofocus>Créer quand même</button><button class="secondary" id="dm-back">Compléter d’abord</button></div>`);
   $('#dm-back').onclick=()=>{ closeModal(); const el=$('#p-deliv .bad'); if(el){ el.scrollIntoView({behavior:smooth(),block:'center'}); const f=el.matches('input,textarea,select')?el:el.querySelector('input,button'); f&&f.focus({preventScroll:true}); } };
   $('#dm-go').onclick=()=>{ closeModal(); go(); };
   $('#modal-box').querySelectorAll('[data-dmgo]').forEach(b=>b.onclick=()=>{ const k=b.dataset.dmgo; closeModal();
@@ -11062,10 +11062,10 @@ function missingStop(errs,sel,render,again,state){
   if(MISS_OK) return false;
   render(); errsShow(sel);
   const L=errs.map(x=>Array.isArray(x)?{k:x[0],m:x[1]}:typeof x==='string'?{k:'',m:x}:{k:x.k,m:x.m});
-  openModal(`<h3 id="modal-title">Il manque des informations</h3>
-    <ul class="errors dm-list" aria-label="À corriger">${L.map(x=>`<li>${x.k?`<button type="button" class="errgo" data-msgo="${esc(x.k)}">${esc(x.m)}</button>`:esc(x.m)}</li>`).join('')}</ul>
-    <p class="hint">Si vous continuez, ce qui n’est pas rempli n’apparaît pas sur le document.</p>
-    <div class="btns"><button class="primary" id="ms-back" data-autofocus>Revenir compléter</button><button class="secondary" id="ms-go">Continuer quand même</button></div>`);
+  openModal(`<h3 id="modal-title">${L.length>1?'Quelques cases sont vides':'Une case est vide'}</h3>
+    <ul class="errors dm-list" aria-label="Cases vides">${L.map(x=>`<li>${x.k?`<button type="button" class="errgo" data-msgo="${esc(x.k)}">${esc(x.m)}</button>`:esc(x.m)}</li>`).join('')}</ul>
+    <p class="hint">Ce qui est vide n’apparaîtra pas sur le document.</p>
+    <div class="btns"><button class="primary" id="ms-go" data-autofocus>Créer quand même</button><button class="secondary" id="ms-back">Compléter d’abord</button></div>`);
   const focusK=k=>{ const panel=$(sel); const el=panel&&(k?panel.querySelector(`[data-errk="${CSS.escape(k)}"]:not(li)`):panel.querySelector('.bad')); if(!el) return;
     const f=(el.matches('input,select,textarea')?el:el.querySelector('input:not([type=hidden]),select,textarea,button:not(:disabled)'))||el;
     f.scrollIntoView({block:'center'}); f.focus({preventScroll:true}); shakeField(f); };
