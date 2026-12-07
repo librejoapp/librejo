@@ -1186,7 +1186,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'🪪',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-07 v134';
+const DOCUBUS_VERSION='2026-12-07 v135';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -6586,6 +6586,7 @@ function rlBind(){
 function relaisPdf(){
   const errs=LIVE_DRY?[]:(rlErr=true,rlValidate());
   if(missingStop(errs,'#p-relais',renderRelais,relaisPdf,()=>RL)) return;
+  if(!LIVE_DRY) memoSave('rl',RL);
   if(!window.jspdf){ toast("Le module PDF n'est pas chargé."); return; }
   const {jsPDF}=window.jspdf; const doc=new jsPDF({unit:'mm',format:'a4'}); const st=structure;
   const NAVY=pdfRGB('--navy'),ORANGE=pdfRGB('--accent'),GREY=[93,103,121],INK=[20,32,58],SOFT=[238,241,246]; const {L,R,W,PL}=GEO();
@@ -7136,6 +7137,7 @@ function attBind(){
 function attPdf(){
   const errs=LIVE_DRY?[]:(asErr=true,asValidate());
   if(missingStop(errs,'#p-att',renderAtt,attPdf,()=>AS)) return;
+  if(!LIVE_DRY) memoSave('as',AS);
   const st=structure, fem=AS.civ==='Mme', e_=fem?'e':'';
   /* Sans médecin choisi, c'est la personne de l'équipe qui signe : jamais de « Dr … » d'attente à sa place */
   const md=medPicked()||(AS.signNom.trim()||AS.signFonction.trim()?null:LIVE_DRY||MISS_OK?null:medChoice());
@@ -7777,6 +7779,7 @@ function urBind(){
 function urPdf(){
   const errs=LIVE_DRY?[]:(urErr=true,urValidate());
   if(missingStop(errs,'#p-urg',renderUrg,urPdf,()=>UR)) return;
+  if(!LIVE_DRY) memoSave('ur',UR);
   const st=structure, fem=UR.civ==='Mme', e_=fem?'e':'', who=fmtCivNom(UR.civ,UR.nom,UR.prenom);
   const P=letterPdf('Orientation aux urgences','Confidentiel – données de santé');
   P.y=64; P.right([UR.hopital.trim(),UR.service.trim()],{bold:true,after:2});
@@ -7931,6 +7934,7 @@ function cpBind(){
 function cpPdf(){
   const errs=LIVE_DRY?[]:(cpErr=true,cpValidate());
   if(missingStop(errs,'#p-cp',renderCp,cpPdf,()=>CP)) return;
+  if(!LIVE_DRY) memoSave('cp',CP);
   const st=structure;
   const P=letterPdf('Courrier','');
   P.y=64; P.right([CP.dest.trim(),CP.attention.trim()?'À l’attention de '+CP.attention.trim():'',...CP.adresse.split('\n').map(s=>s.trim())],{after:6});
@@ -8261,6 +8265,7 @@ function elBind(){
 function elPdf(){
   const errs=LIVE_DRY?[]:(elErr=true,elValidate());
   if(missingStop(errs,'#p-el',renderEl,elPdf,()=>EL)) return;
+  if(!LIVE_DRY) memoSave('el',EL);
   const st=structure, P=letterPdf(EL.titre.trim(),'');
   P.y=64; P.right(EL.dest.split('\n').map(s=>s.trim()),{after:5});
   P.right([`${villeLe(st)}${frDate(EL.date)}`],{after:6});
@@ -10968,6 +10973,7 @@ function ccBind(){
 function ccPdf(){
   const errs=LIVE_DRY?[]:(ccErr=true,ccValidate());
   if(missingStop(errs,'#p-ccas',renderCcas,ccPdf,()=>CC)) return;
+  if(!LIVE_DRY) memoSave('cc',CC);
   const st=structure, fem=CC.civ==='Mme', e_=fem?'e':'', who=fmtCivNom(CC.civ,CC.nom,CC.prenom);
   const P=letterPdf('Bon d’orientation','Centre communal d’action sociale');
   P.y=64; P.right([CC.dest.trim(),CC.attention.trim()?'À l’attention de '+CC.attention.trim():''],{bold:true,after:2});
@@ -11125,7 +11131,7 @@ function errsA11y(panel){
   if(ul) ul.querySelectorAll(':scope>li[data-errk]').forEach(li=>{ if(li.querySelector('.errgo')||!panel.querySelector(`[data-errk="${CSS.escape(li.dataset.errk)}"]:not(li)`)) return;
     const b=document.createElement('button'); b.type='button'; b.className='errgo'; b.dataset.errgo=li.dataset.errk; b.append(...li.childNodes); li.append(b); });
 }
-function errsA11yAll(){ document.querySelectorAll('main>section.panel:not([hidden])').forEach(e=>{ errsA11y(e); reqA11y(e); }); }
+function errsA11yAll(){ document.querySelectorAll('main>section.panel:not([hidden])').forEach(e=>{ errsA11y(e); reqA11y(e); memoNote(e); }); }
 /* Champs obligatoires annoncés avant l'envoi (WCAG 3.3.2) : une phrase en tête du formulaire, et aria-required
    sur chaque champ que la validation exige. Pour les formulaires intégrés, Librejo le déduit de leur propre
    validation : un champ est obligatoire si le vider, les autres réponses restant les mêmes, crée une erreur
@@ -12170,6 +12176,33 @@ renderDocs();
 renderDeliv();
 updateConn();
 aideInit();
+
+/* ---------- Formulaires qui se souviennent (07/12/2026) ----------
+   Sur cet ordinateur seulement (stockage du navigateur), Librejo reprend la dernière valeur des cases qui changent
+   rarement : hôpital, personne à contacter, téléphone, signataire, destinataire habituel. Jamais ce qui concerne la
+   personne accompagnée. Mis à jour à chaque document créé ; « Oublier » remet ces cases à zéro. */
+const MEMO={ur:['hopital','service','contact','tel','signe','signNom','signFonction'],as:['signNom','signFonction'],cp:['signe','signNom','signFonction'],
+  cc:['dest','contact','ctel','signNom','signFonction'],rl:['dest','attention'],el:['signature']};
+const MEMO_LAB={hopital:'hôpital',service:'service',contact:'personne à contacter',tel:'téléphone',ctel:'téléphone',signe:'signataire',signNom:'signataire',signFonction:'fonction',dest:'destinataire',attention:'à l’attention de',signature:'signature'};
+const MEMO_PANEL={ur:'p-urg',as:'p-att',cp:'p-cp',cc:'p-ccas',rl:'p-relais',el:'p-el'}, MEMO_USED={};
+const memoGet=n=>{ try{ return JSON.parse(localStorage.getItem('lj-memo:'+(DEMO?'demo:':'')+n)||'null')||{}; }catch(e){ return {}; } };
+function memoSave(n,o){ const v={}; MEMO[n].forEach(k=>{ if(o[k]!=null&&String(o[k]).trim()) v[k]=o[k]; }); try{ localStorage.setItem('lj-memo:'+(DEMO?'demo:':'')+n,JSON.stringify(v)); }catch(e){} }
+function memoApply(n,o){ const v=memoGet(n), used=[]; MEMO[n].forEach(k=>{ if(v[k]!=null&&k in o&&o[k]!==v[k]){ o[k]=v[k]; used.push(k); } }); MEMO_USED[n]=used; }
+const MEMO_RESET={}, MEMO_RENDER={ur:()=>renderUrg(),as:()=>renderAtt(),cp:()=>renderCp(),cc:()=>renderCcas(),rl:()=>renderRelais(),el:()=>renderEl()};
+const MEMO_ST={ur:[()=>UR,v=>{UR=v;}],as:[()=>AS,v=>{AS=v;}],cp:[()=>CP,v=>{CP=v;}],cc:[()=>CC,v=>{CC=v;}],rl:[()=>RL,v=>{RL=v;}],el:[()=>EL,v=>{EL=v;}]};
+function memoForget(n){ try{ localStorage.removeItem('lj-memo:'+(DEMO?'demo:':'')+n); }catch(e){}
+  const [get,set]=MEMO_ST[n], cur={...get()}; MEMO_RESET[n](); const def=get(); MEMO[n].forEach(k=>{ cur[k]=def[k]; }); set(cur); MEMO_USED[n]=[]; MEMO_RENDER[n](); toast('C’est oublié pour cet ordinateur.','ok'); }
+{ const W=(f,n)=>{ MEMO_RESET[n]=f; return function(){ const r=f.apply(this,arguments); memoApply(n,MEMO_ST[n][0]()); return r; }; };
+  urReset=W(urReset,'ur'); asReset=W(asReset,'as'); cpReset=W(cpReset,'cp'); ccReset=W(ccReset,'cc'); rlReset=W(rlReset,'rl'); elReset=W(elReset,'el');
+  Object.keys(MEMO).forEach(n=>{ try{ memoApply(n,MEMO_ST[n][0]()); }catch(e){} }); }
+function memoNote(panel){ const n=Object.keys(MEMO_PANEL).find(k=>MEMO_PANEL[k]===panel.id); if(!n) return;
+  let el=panel.querySelector('.memo-note'); const used=[...new Set((MEMO_USED[n]||[]).map(k=>MEMO_LAB[k]||k))];
+  if(!used.length){ el&&el.remove(); return; }
+  if(!el){ el=document.createElement('p'); el.className='memo-note hint'; const intro=panel.querySelector(':scope>p.hint')||panel.querySelector('h2'); if(!intro) return; intro.after(el); }
+  const key=n+':'+used.join(','); if(el.dataset.k===key) return; el.dataset.k=key;
+  el.innerHTML=`${svg('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>')}<span>Repris de la dernière fois sur cet ordinateur : ${esc(used.join(', '))}.</span><button type="button" class="linkbtn" data-memoforget="${n}">Oublier</button>`; }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-memoforget]'); if(b) memoForget(b.dataset.memoforget); });
+
 titleSync();
 if(window.LJ_LOADED) requestAnimationFrame(()=>LJ_LOADED());
 if(window.LJ_CHOIX==='dossier'&&!wizNeeded()) setTimeout(()=>checksAfterPick().catch(e=>console.warn('vérifications',e)),700);
