@@ -1192,7 +1192,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-11 v140';
+const DOCUBUS_VERSION='2026-12-11 v141';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1287,7 +1287,7 @@ function renderDocs(){
         ${d.modele?`<button class="lbtn" data-fillword="${esc(d.id)}" title="Remplir ce modèle">${ICON.pen}Remplir</button>`:''}
         ${printable(d)?`<button class="lbtn ico" title="Imprimer" data-print="${esc(d.chemin)}" aria-label="Imprimer ${esc(d.titre)}">${ICON.print}</button>`:''}
         <button class="lbtn ico" title="Envoyer par mail" data-send="${esc(d.chemin)}" aria-label="Envoyer ${esc(d.titre)} par mail">${ICON.mail}</button>
-        <a class="iconbtn" href="${href}" target="_blank" rel="noopener" title="Ouvrir" aria-label="Ouvrir ${esc(d.titre)}">${ICON.open}</a>
+        <a class="iconbtn" href="${href}" target="_blank" rel="noopener" title="Ouvrir" tabindex="-1" aria-hidden="true">${ICON.open}</a>
         <button class="lbtn more" data-more="${esc(d.chemin)}" title="${isAdmin?'Modifier, nouvelle version, archiver…':'Plus d’actions'}" aria-label="${isAdmin?'Gérer':'Plus d’actions pour'} ${esc(d.titre)}" aria-haspopup="menu">${svg('<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>')}${isAdmin?'Gérer':'Plus'}</button>
       </div></td></tr>`; };
   /* « Tous les documents » : rangés par catégorie, dans l'ordre du menu (sinon c'est une longue liste en vrac) */
@@ -4074,11 +4074,11 @@ function hfThumb(t,x){
 function hfItem(t,x,pin){
   const A=(attr,ico,lab)=>`<button type="button" ${attr} title="${lab}" aria-label="${lab} : ${esc(x.titre)}">${ico}</button>`;
   let pg, acts;
-  if(t==='f'){ pg=`<button type="button" class="hf-pg" data-fill="${esc(x.id)}" aria-label="Remplir ${esc(x.titre)}">${hfThumb(t,x)}</button>`; acts=A(`data-fill="${esc(x.id)}" class="main"`,ICON.pen,'Remplir'); }
+  if(t==='f'){ pg=`<button type="button" class="hf-pg" data-fill="${esc(x.id)}">${hfThumb(t,x)}</button>`; acts=`<button type="button" data-fill="${esc(x.id)}" class="main" title="Remplir" tabindex="-1" aria-hidden="true">${ICON.pen}</button>`; }
   else if(t==='k'){ pg=`<span class="hf-pg">${hfThumb(t,x)}</span>`; acts=A(`data-kprint="${esc(x.id)}"`,ICON.print,'Tout imprimer')+A(`data-ksend="${esc(x.id)}"`,ICON.mail,'Tout envoyer'); }
   else { const href=isLink(x)?esc(safeHref(x.url)||'#'):hrefOf(x.chemin);
     pg=`<a class="hf-pg" href="${href}" target="_blank" rel="noopener" aria-label="Ouvrir ${esc(x.titre)}">${hfThumb(t,x)}</a>`;
-    acts=`<a href="${href}" target="_blank" rel="noopener" title="Ouvrir" aria-label="Ouvrir : ${esc(x.titre)}">${ICON.open}</a>`
+    acts=`<a href="${href}" target="_blank" rel="noopener" title="Ouvrir" tabindex="-1" aria-hidden="true">${ICON.open}</a>`
       +(x.modele?A(`data-fillword="${esc(x.id)}"`,ICON.pen,'Remplir'):'')
       +(!isLink(x)&&printable(x)?A(`data-print="${esc(x.chemin)}"`,ICON.print,'Imprimer'):'')
       +A(isLink(x)?`data-lsend="${esc(x.id)}"`:`data-send="${esc(x.chemin)}"`,ICON.mail,'Envoyer par mail'); }
@@ -4119,7 +4119,7 @@ function renderHomeTiles(){
   /* 07/12/2026 : un dossier de favoris vide ne prend plus de place ; une ligne dit comment le remplir */
   const F0=F; F=F0.filter(f=>f[0]==='pin'||f[4].length); const favTip=F.length<3?`<p class="hint hf-favtip">Cliquez sur ♡ à côté d’un formulaire ou d’un document pour le retrouver ici.</p>`:'';
   const cur=F.find(f=>f[0]===HF)||F[0], L=cur[4], all=TILE_ALL.has('hf'), shown=all||L.length<=6?L:L.slice(0,5);
-  return `<section class="hf" aria-label="Mes raccourcis"><div class="hf-row" role="tablist">${F.map(([k,c,ico,t,l])=>`<button type="button" role="tab" class="hf-f${k===cur[0]?' on':''}${l.length?'':' empty'}" data-hf="${k}" aria-selected="${k===cur[0]}" style="--c:${c}">${uvFolder(k,ico)}<span class="hf-l"><b>${t}</b><small>${nom(k,l.length)}</small></span></button>`).join('')}${favTip}</div>
+  return `<section class="hf" aria-labelledby="hf-h"><h2 id="hf-h" class="vh">Mes raccourcis</h2><div class="hf-row" role="tablist">${F.map(([k,c,ico,t,l])=>`<button type="button" role="tab" class="hf-f${k===cur[0]?' on':''}${l.length?'':' empty'}" data-hf="${k}" aria-selected="${k===cur[0]}" style="--c:${c}">${uvFolder(k,ico)}<span class="hf-l"><b>${t}</b><small>${nom(k,l.length)}</small></span></button>`).join('')}${favTip}</div>
     <div class="hf-tray" role="tabpanel" style="--c:${cur[1]}">${L.length?shown.map(([t,x,p])=>hfItem(t,x,p)).join('')+(L.length>6?`<button type="button" class="hf-more" data-tall="hf" aria-expanded="${all}">${all?'Réduire':`Voir les ${L.length}`}</button>`:''):`<p class="tempty">${ILLU[cur[0]==='pin'?'pin':'heart']}<span>${cur[5]}</span></p>`}</div></section>`;
 }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-hf]'); if(!b) return; HF=b.dataset.hf; TILE_ALL.delete('hf'); try{ localStorage.setItem(HF_K,HF); }catch(_){ } hfRedraw(); requestAnimationFrame(()=>{ const n=document.querySelector(`[data-hf="${HF}"]`); n&&n.focus({preventScroll:true}); }); });
@@ -5003,7 +5003,7 @@ function gridCard(d,ts,showCat){
   if(isLink(d)) return linkCard(d,ts,showCat);
   const href=hrefOf(d.chemin);
   return `<div class="gcard" style="${catColVars(d.categorie)}" data-row="${esc(d.chemin)}"${isAdmin?' draggable="true"':''}>
-    <div class="gpgw"><a class="gthumb" href="${href}" target="_blank" rel="noopener" aria-label="Ouvrir ${esc(d.titre)}${d.ext?`, fichier ${esc(String(d.ext).toUpperCase())}`:''}">${thumbSrc(d)?`<img src="${thumbSrc(d)}" alt="" loading="lazy" data-land data-err="noimg">`:''}<span class="gext" aria-hidden="true">${esc((d.ext||'').toUpperCase())}</span></a>
+    <div class="gpgw"><a class="gthumb" href="${href}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true" aria-label="Ouvrir ${esc(d.titre)}${d.ext?`, fichier ${esc(String(d.ext).toUpperCase())}`:''}">${thumbSrc(d)?`<img src="${thumbSrc(d)}" alt="" loading="lazy" data-land data-err="noimg">`:''}<span class="gext" aria-hidden="true">${esc((d.ext||'').toUpperCase())}</span></a>
     <div class="gact">
       <a class="iconbtn" href="${href}" target="_blank" rel="noopener" title="Ouvrir" aria-label="Ouvrir ${esc(d.titre)}">${ICON.open}</a>
       ${d.modele?`<button class="lbtn ico" title="Remplir" data-fillword="${esc(d.id)}" aria-label="Remplir ${esc(d.titre)}">${ICON.pen}</button>`:''}
@@ -7362,7 +7362,7 @@ const guideSeen=()=>{ try{ return !!localStorage.getItem('docubus-guide'); }catc
 function guideInit(){
   const b=$('#guidebtn'); if(b) b.onclick=()=>openGuide(0);
   if(b&&!document.getElementById('askbtn')){ const q=document.createElement('button'); q.type='button'; q.className='adminbtn'; q.id='askbtn';
-    q.innerHTML=svg('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 9.5h.01M12 9.5h.01M15.5 9.5h.01" stroke-width="2.6"/>')+'<span>Question à l’admin</span>'; q.title='Envoyer une question à l’admin'; q.setAttribute('aria-label','Une question pour l’admin');
+    q.innerHTML=svg('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 9.5h.01M12 9.5h.01M15.5 9.5h.01" stroke-width="2.6"/>')+'<span>Question à l’admin</span>'; q.title='Envoyer une question à l’admin'; q.setAttribute('aria-label','Question à l’admin');
     q.onclick=askAdmin; b.parentNode.insertBefore(q,b.nextSibling); }
   // jamais par-dessus l'assistant de première installation : il est montré après « C’est parti »
   if(!guideSeen()&&!SANS&&!SECOURS) setTimeout(()=>{ const wz=document.getElementById('wiz'); if($('#modal').hidden&&!wizNeeded()&&!(wz&&!wz.hidden)) openGuide(0); },700);
@@ -10126,7 +10126,7 @@ const newsK=d=>`${d.id}:${d.version||1}:${d.modifie||d.ajoute||''}`;
 function newsList(){ const lim=cgIso(cgAdd(new Date(),-NEWS_DAYS)), seen=newsSeen();
   return DATA.documents.filter(isPub).map(d=>({d,q:String(d.modifie||'')>String(d.ajoute||'')?d.modifie:d.ajoute,maj:!!d.modifie&&String(d.modifie)>String(d.ajoute||'')})).filter(x=>x.q&&String(x.q)>=lim&&!seen.has(newsK(x.d))).sort((a,b)=>String(b.q).localeCompare(String(a.q))); }
 function renderNews(){ if(isAdmin||SANS) return ''; const L=newsList(); if(!L.length) return '';
-  return `<details class="newsfold"><summary><span class="badge accent m-0">Nouveau</span><span class="nf-t">${L.length} document${L.length>1?'s':''} ajouté${L.length>1?'s':''} ou mis à jour, dont <b>${esc(L[0].d.titre)}</b></span><span class="nf-go">Voir</span></summary>
+  return `<h2 class="vh">Nouveautés</h2><details class="newsfold"><summary><span class="badge accent m-0">Nouveau</span><span class="nf-t">${L.length} document${L.length>1?'s':''} ajouté${L.length>1?'s':''} ou mis à jour, dont <b>${esc(L[0].d.titre)}</b></span><span class="nf-go">Voir</span></summary>
     <ul class="news">${L.slice(0,6).map(({d,q,maj})=>`<li><span class="badge ${maj?'':'accent'}">${maj?'Mis à jour'+(d.version?' · v'+esc(d.version):''):'Nouveau'}</span><a href="${isLink(d)?esc(safeHref(d.url)||'#'):hrefOf(d.chemin)}" target="_blank" rel="noopener">${esc(d.titre)}</a><small>${esc(catName(d.categorie))} · ${esc(frDate(q))}</small></li>`).join('')}
     ${L.length>6?`<li><span>et ${L.length-6} autre${L.length-6>1?'s':''} : voir « Derniers documents ».</span></li>`:''}</ul><button type="button" class="linkbtn" data-newsok>J’ai vu, masquer</button></details>`; }
 document.addEventListener('click',e=>{ if(!(e.target.closest&&e.target.closest('[data-newsok]'))) return; const S=newsSeen(); newsList().forEach(x=>S.add(newsK(x.d)));
@@ -10782,7 +10782,7 @@ const formGroup=f=>{ const b=BUILTIN_CARDS.find(x=>x[0]===f.id); if(b&&f.id==='_
 /* Formulaires (30/11/2026) : une feuille par formulaire, rangées par rubrique, « Remplir » au survol */
 function formSheet(f){
   const d=(f.description||'').replace(/\s+/g,' ').trim();
-  return `<div class="fsheet"><button type="button" class="fs-pg" data-fill="${esc(f.id)}" aria-label="Remplir ${esc(f.titre)}"${d?` title="${esc(d)}"`:''}><span class="fs-hd" aria-hidden="true"></span><span class="fs-em" aria-hidden="true">${esc(formEmoji(f))}</span><span class="fs-body" aria-hidden="true"><span class="fs-ti">${esc(f.titre)}</span>${d?`<span class="fs-tx">${esc(d)}</span>`:'<span class="fs-ln"><i></i><i></i><i></i><i></i></span>'}</span><span class="fs-go" aria-hidden="true">${ICON.pen}Remplir</span><span class="sr">${esc(f.titre)}</span></button><span class="fs-t fs-t2">${favBtn('f:'+f.id)}${guideBtn(f,'row')}</span></div>`;
+  return `<div class="fsheet"><button type="button" class="fs-pg" data-fill="${esc(f.id)}"${d?` title="${esc(d)}"`:''}><span class="fs-hd" aria-hidden="true"></span><span class="fs-em" aria-hidden="true">${esc(formEmoji(f))}</span><span class="fs-body" aria-hidden="true"><span class="fs-ti">${esc(f.titre)}</span>${d?`<span class="fs-tx">${esc(d)}</span>`:'<span class="fs-ln"><i></i><i></i><i></i><i></i></span>'}</span><span class="fs-go" aria-hidden="true">${ICON.pen}Remplir</span><span class="sr">${esc(f.titre)}</span></button><span class="fs-t fs-t2">${favBtn('f:'+f.id)}${guideBtn(f,'row')}</span></div>`;
 }
 function formSheetSec(titre,l){ if(!l.length) return ''; return `<section class="fsec"><h3 class="fs-h">${titre}<small>${l.length}</small></h3><div class="fs-grid">${l.map(formSheet).join('')}</div></section>`; }
 function formsByGroupHTML(){

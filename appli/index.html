@@ -3129,6 +3129,15 @@ table.docs tr[data-insub] td:first-child{border-left:5px solid color-mix(in srgb
 table.docs tr.subempty td{padding:12px 12px 12px 26px;color:var(--text-3);font-style:italic}
 .pt-imgprev{max-width:96px;max-height:64px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff;padding:3px}
 .pt-fs .pill small{opacity:.7;margin-left:4px}
+/* 11/12 : audit d'accessibilité : cibles d'au moins 24 px, contraste des petites mentions, dossiers coupés */
+.vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.pinoff{width:28px;height:28px}
+.hf-pgw .pinoff{top:-10px;right:-10px}
+.qp-i .stepper{transform:none}
+.stepper button{min-width:32px}
+.pt-fs .pill small{opacity:1;color:var(--text-2)}
+.pt-fs .pill.on small{color:inherit;opacity:.85}
+.df-f .hf-l b{overflow-wrap:normal;word-break:normal;hyphens:manual}
 </style>
 </head>
 <body>
