@@ -594,7 +594,8 @@ function loadPdfFont(k){
   })().catch(e=>{ delete LJ_FONT_LOAD[k]; throw e; });
   return LJ_FONT_LOAD[k];
 }
-const PF=()=>{ const p=MISE().police; if(p==='classique') return 'times'; if(!p||p==='moderne') return 'helvetica'; return LJ_FONT_OK.has(p)&&(window.LJ_PDF_FONTS||{})[p]?'lj-'+p:'helvetica'; };
+let PF_OVR='';
+const PF=()=>{ const p=PF_OVR||MISE().police; if(p==='classique') return 'times'; if(!p||p==='moderne') return 'helvetica'; return LJ_FONT_OK.has(p)&&(window.LJ_PDF_FONTS||{})[p]?'lj-'+p:'helvetica'; };
 const TS=()=>({petit:.88,normal:1,grand:1.15}[MISE().taille]||1);
 /* Taille du texte des documents : chaque PDF créé applique le coefficient à toutes ses tailles de police.
    Les retours à la ligne suivent (ils dépendent de la taille réelle) ; les interlignes fixes laissent assez de marge pour ±8 %. */
@@ -1191,7 +1192,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-11 v139';
+const DOCUBUS_VERSION='2026-12-11 v140';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -10223,6 +10224,12 @@ const FORM_GROUPS=[['mixte','Courriers et attestations','🧩'],['med','Médical
 const PT_FILE='app/impressions.json';
 let PTS=null, PT_FILE_T=0;
 async function ptLoad(){ if(PTS) return PTS; try{ const j=JSON.parse(await (await readRel(PT_FILE)).text()); PTS=j&&typeof j==='object'?j:{}; }catch(e){ PTS={}; } return PTS; }
+/* Image d'une affichette : réduite à 1400 px au plus (le PDF reste léger), PNG gardé tel quel pour sa transparence */
+function ptLoadImg(f){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(f), im=new Image(); im.onload=()=>{ URL.revokeObjectURL(u);
+    const m=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)), w=Math.max(1,Math.round(im.naturalWidth*m)), h=Math.max(1,Math.round(im.naturalHeight*m)), cv=document.createElement('canvas'); cv.width=w; cv.height=h; const c=cv.getContext('2d');
+    const png=/png|webp|gif/i.test(f.type); if(!png){ c.fillStyle='#fff'; c.fillRect(0,0,w,h); } c.drawImage(im,0,0,w,h);
+    try{ res({url:png?cv.toDataURL('image/png'):cv.toDataURL('image/jpeg',.9),w,h}); }catch(e){ rej(e); } }; im.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error('image')); }; im.src=u; }); }
+const PT_FONTCSS={classique:"font-family:'Times New Roman',serif",atkinson:"font-family:'Atkinson Hyperlegible',sans-serif",baskerville:"font-family:Baskerville,'Libre Baskerville',serif",sourceserif:"font-family:Georgia,serif",nunito:"font-family:Nunito,sans-serif"};
 function ptSave(){ clearTimeout(PT_FILE_T); PT_FILE_T=setTimeout(()=>{ writeRel(PT_FILE,new Blob([JSON.stringify(PTS)],{type:'application/json'})).catch(e=>console.warn('impressions',e)); },900); }
 const PT_GET=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
 function PT_SET(o,p,v){ const k=p.split('.'); let a=o; k.slice(0,-1).forEach(x=>{ if(!a[x]||typeof a[x]!=='object') a[x]={}; a=a[x]; }); a[k[k.length-1]]=v; }
@@ -10234,7 +10241,7 @@ const ptTa=(key,lab,val,ph,rows)=>`<label class="field"><span>${lab}</span><text
 const ptLong=iso=>{ if(!iso) return ''; const d=new Date(iso+'T12:00'); if(isNaN(d)) return iso; const s=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); return s.charAt(0).toUpperCase()+s.slice(1); };
 
 /* --- dessin commun --- */
-function ptDoc(fmt,land){ const {jsPDF}=window.jspdf; return new jsPDF({unit:'mm',format:({A3:'a3',A5:'a5'})[fmt]||'a4',orientation:land?'landscape':'portrait'}); }
+function ptDoc(fmt,land){ const {jsPDF}=window.jspdf; return new jsPDF({unit:'mm',format:({A3:'a3',A5:'a5',A6:'a6'})[fmt]||'a4',orientation:land?'landscape':'portrait'}); }
 const ptW=doc=>doc.internal.pageSize.getWidth(), ptH=doc=>doc.internal.pageSize.getHeight();
 /* bandeau du haut : logo, nom de la structure, et une date à droite */
 function ptBand(doc,right){ const W=ptW(doc), C=pdfRGB('--navy'); let x=14;
@@ -10345,7 +10352,9 @@ const PT={
   desc:'Fermeture exceptionnelle, horaires, changement, information, consigne : A4 ou A5, prête à afficher.',
   intro:'Les dernières affichettes sont gardées : un clic pour les reprendre et les réimprimer.',
   motscles:['affiche','affichette','fermeture','horaires','information','consigne','vacances','férié','affichage'],
-  def:()=>({modele:'fermeture',titre:'Fermeture exceptionnelle',quand:'',texte:'',urgence:true,format:'A5',trLang:'ar',trLocal:'',tr:null}),
+  def:()=>({modele:'fermeture',titre:'Fermeture exceptionnelle',quand:'',texte:'',urgence:true,format:'A5',police:'',img:null,imgW:0,imgH:0,imgPos:'haut',imgTaille:'moyen',trLang:'ar',trLocal:'',tr:null}),
+  orientOf(S){ return S.orient||(S.format==='A5'?'paysage':'portrait'); },
+  PRETS:[['Porte ou vitrine','A5','paysage'],['Affiche A4','A4','portrait'],['Grande affiche','A3','portrait'],['Petit format','A6','portrait']],
   models:{fermeture:['Fermeture','Fermeture exceptionnelle',[181,48,42]],horaires:['Horaires','Nos horaires',[23,79,76]],changement:['Changement','Changement de permanence',[192,118,28]],information:['Information','Information',[35,90,160]],consigne:['Consigne','Consigne',[150,100,10]]},
   controls(S){ const R=PTS.affichettes||[];
     return `<div class="pt-row"><span class="pt-lab">Modèle</span>${Object.entries(this.models).map(([k,[l]])=>ptPill('modele',k,l,S.modele)).join('')}</div>
@@ -10353,23 +10362,34 @@ const PT={
      ${ptTa('texte',S.modele==='horaires'?'Horaires (une ligne par jour)':'Texte',S.texte,S.modele==='horaires'?'Lundi : 9 h – 17 h\nMardi : 9 h – 12 h':'L’accueil rouvre lundi 28 à 9 h.',S.modele==='horaires'?6:3)}
      ${ptChk('urgence','Ajouter « En cas d’urgence : 115 »',S.urgence)}
      ${ptTrControls(S)}
-     <div class="pt-row"><span class="pt-lab">Format</span>${ptPill('format','A5','A5 paysage',S.format)}${ptPill('format','A4','A4 portrait',S.format)}</div>
+     <fieldset class="pt-fs"><legend>Format</legend>
+      <div class="pt-row"><span class="pt-lab">Prêts à l’emploi</span>${this.PRETS.map(([l,f,o])=>`<button type="button" class="pill${S.format===f&&this.orientOf(S)===o?' on':''}" data-ptfmt="${f}|${o}" aria-pressed="${S.format===f&&this.orientOf(S)===o}">${l} <small>${f} ${o}</small></button>`).join('')}</div>
+      <div class="pt-row"><span class="pt-lab">Taille</span>${['A6','A5','A4','A3'].map(f=>ptPill('format',f,f,S.format)).join('')}</div>
+      <div class="pt-row"><span class="pt-lab">Sens</span>${ptPill('orient','portrait','Portrait',this.orientOf(S))}${ptPill('orient','paysage','Paysage',this.orientOf(S))}</div></fieldset>
+     <fieldset class="pt-fs"><legend>Police</legend><div class="pt-row">${PDF_POLICES.filter(p=>p[0]!=='perso'||(window.LJ_PDF_FONTS||{}).perso).map(([k,n])=>`<button type="button" class="pill${(S.police||'')===k?' on':''}" data-ptset="police" data-v="${k}" aria-pressed="${(S.police||'')===k}" style="${PT_FONTCSS[k]||''}">${n}</button>`).join('')}${S.police?`<button type="button" class="ghost sm" data-ptset="police" data-v="">Police des documents</button>`:''}</div></fieldset>
+     <fieldset class="pt-fs"><legend>Image <small>(logo, photo, pictogramme)</small></legend>
+      <div class="row gap-s wrap">${S.img?`<img class="pt-imgprev" src="${S.img}" alt="Image de l’affichette">`:''}<label class="secondary sm">${ICON.up}${S.img?'Remplacer l’image':'Ajouter une image'}<input type="file" id="pt-img" accept="image/png,image/jpeg,image/webp" hidden></label>${S.img?'<button type="button" class="ghost danger sm" data-ptimgdel>Retirer</button>':''}</div>
+      ${S.img?`<div class="pt-row"><span class="pt-lab">Place</span>${ptPill('imgPos','haut','Au-dessus du titre',S.imgPos)}${ptPill('imgPos','bas','Sous le texte',S.imgPos)}</div>
+      <div class="pt-row"><span class="pt-lab">Taille</span>${ptPill('imgTaille','petit','Petite',S.imgTaille)}${ptPill('imgTaille','moyen','Moyenne',S.imgTaille)}${ptPill('imgTaille','grand','Grande',S.imgTaille)}</div>`:'<p class="hint m-0">PNG à fond transparent de préférence. L’image reste sur cet ordinateur.</p>'}</fieldset>
      ${R.length?`<fieldset class="pt-fs"><legend>Dernières affichettes</legend><div class="pt-recent">${R.map((a,i)=>`<button type="button" class="secondary sm" data-ptrecent="${i}">${esc(a.titre||'Sans titre')}${a.quand?` <small>${esc(a.quand)}</small>`:''}</button>`).join('')}</div></fieldset>`:''}`; },
   trSrc:S=>({titre:S.titre,quand:S.quand,texte:S.texte,urg:S.urgence?'En cas d’urgence, appelez le 115.':''}),
   trFix(R){ if(R.urg&&!/115/.test(trDigits(R.urg))) R.urg+=' : 115'; },
   trEdit:S=>`${ptIn('tr.titre','Titre traduit',S.tr.titre)}${S.quand?ptIn('tr.quand','Quand, traduit',S.tr.quand):''}${S.texte?ptTa('tr.texte','Texte traduit',S.tr.texte,'',3):''}${S.urgence?ptIn('tr.urg','« En cas d’urgence : 115 », traduit',S.tr.urg):''}`,
   setModel(S,k){ const m=this.models[k]; if(!m) return; if(!S.titre||Object.values(this.models).some(x=>x[1]===S.titre)) S.titre=m[1]; },
   name:S=>`Affichette-${fileSafe(S.titre||'affichette')}_${today()}.pdf`,
-  after(S){ const a={modele:S.modele,titre:S.titre,quand:S.quand,texte:S.texte,urgence:S.urgence,format:S.format};
+  after(S){ const a={modele:S.modele,titre:S.titre,quand:S.quand,texte:S.texte,urgence:S.urgence,format:S.format,orient:S.orient,police:S.police||'',imgPos:S.imgPos,imgTaille:S.imgTaille,...(S.img&&S.img.length<350000?{img:S.img,imgW:S.imgW,imgH:S.imgH}:{img:null,imgW:0,imgH:0})};
     PTS.affichettes=[a,...(PTS.affichettes||[]).filter(x=>!(x.titre===a.titre&&x.quand===a.quand&&x.texte===a.texte))].slice(0,8); ptSave(); },
-  pdf(S){ const land=S.format==='A5', doc=ptDoc(S.format,land), W=ptW(doc), H=ptH(doc), col=(this.models[S.modele]||this.models.information)[2], T=ptTrOn(S)?S.tr:null, k=(land?1:1.3)*(T?.66:1);
-    doc.setFillColor(255,250,240); doc.rect(0,0,W,H,'F'); doc.setFillColor(...col); doc.rect(0,0,W,9*(land?1:1.3),'F');
+  async pdf(S){ await loadPdfFont(S.police||MISE().police).catch(()=>{}); PF_OVR=S.police||''; try{ return this.pdf0(S); } finally{ PF_OVR=''; } },
+  pdf0(S){ const land=this.orientOf(S)==='paysage', doc=ptDoc(S.format,land), W=ptW(doc), H=ptH(doc), col=(this.models[S.modele]||this.models.information)[2], T=ptTrOn(S)?S.tr:null, k0=Math.min(W,H)/148*(land?1:.92), k=k0*(T?.66:1);
+    doc.setFillColor(255,250,240); doc.rect(0,0,W,H,'F'); doc.setFillColor(...col); doc.rect(0,0,W,9*k0,'F');
+    const pic=(y)=>{ if(!S.img||!S.imgW) return y; const f=({petit:.16,moyen:.28,grand:.42})[S.imgTaille]||.28, hh=Math.min(H*f*(T?.7:1),(W-30)*S.imgH/S.imgW), ww=hh*S.imgW/S.imgH;
+      try{ doc.addImage(S.img,/^data:image\/png/i.test(S.img)?'PNG':'JPEG',(W-ww)/2,y,ww,hh); }catch(e){ return y; } return y+hh+(S.imgPos==='bas'?2:12)*k; };
     /* Une traduction dans une écriture qu'aucune police des PDF ne sait dessiner (pachto, tigrigna, amharique, hindi,
        tamoul, arménien, chinois…) est dessinée par le navigateur, qui a les polices de l'ordinateur, puis posée en image. */
     /* Sur l'aperçu seulement (pas à l'impression) : la partie traduite où des chiffres ont changé est encadrée en rouge */
     const ptMark=(doc,x0,x1,top,bot)=>{ doc.setDrawColor(200,40,40); doc.setLineWidth(.7); doc.setLineDashPattern([],0); doc.roundedRect(x0,top,x1-x0,bot-top,2,2,'S'); };
     const BAD=PT_PV&&T?ptTrAlert(S).keys:[];
-    const block=(B,y0)=>{ let y=y0; const img=B!==S&&ptNeedImg(B);
+    const block=(B,y0)=>{ let y=y0; const img=B!==S&&ptNeedImg(B); if(B===S&&S.imgPos!=='bas') y=pic(y);
       const mk=(key,sz,lh,f)=>{ const y1=y; f(); if(B!==S&&BAD.includes(key)) ptMark(doc,14,W-14,y1-sz*.3528-1.2,y-lh+sz*.3528*.45+1.2); };
       const put=(s,sz,rgb,bold,mw,lh)=>{ if(img) return y=pdfTxtImg(doc,s,W/2,y,mw,sz,rgb,bold,lh);
         doc.setFont(PF(),bold?'bold':'normal'); doc.setFontSize(sz); doc.setTextColor(...rgb); doc.splitTextToSize(s,mw).forEach(l=>{ doc.text(l,W/2,y,{align:'center'}); y+=lh; }); return y; };
@@ -10377,8 +10397,9 @@ const PT={
       if(B.quand){ y+=2*k; mk('quand',20*k,9*k,()=>put(B.quand,20*k,pdfRGB('--navy'),1,W-30,9*k)); }
       const tx=ptLines(B.texte), ts=(S.modele==='horaires'?15:14)*k; if(tx.length){ y+=4*k; mk('texte',ts,7*k,()=>tx.forEach(t=>put(t,ts,[30,40,45],0,W-36,7*k))); }
       if(S.urgence){ y+=5*k; mk('urg',14*k,6*k,()=>put(B.urg||'En cas d’urgence : 115',14*k,col,1,W-30,6*k)); }
+      if(B===S&&S.imgPos==='bas'){ y+=3*k; y=pic(y); }
       return y; };
-    let y=block(S,(T?22:26)*(land?1:1.3));
+    let y=block(S,(T?22:26)*k0);
     if(T){ y+=4; doc.setDrawColor(...col); doc.setLineWidth(.4); doc.setLineDashPattern([1.2,1.2],0); doc.line(W*.25,y,W*.75,y); doc.setLineDashPattern([],0);
       y=block(T,y+12*k); doc.setFont(PF(),'normal'); doc.setFontSize(7); doc.setTextColor(120,128,140); doc.text('Traduction automatique ('+ptTrL(S.trLang)[1].toLowerCase()+(T.moteur&&TR_MOT[T.moteur]?', '+TR_MOT[T.moteur].replace(/, sans internet$/,''):'')+')',W/2,H-13,{align:'center'}); }
     doc.setFont(PF(),'normal'); doc.setFontSize(8.5); doc.setTextColor(110,118,128); doc.text(String(structure.nom||''),14,H-8); doc.text('Affiché le '+frDate(today()),W-14,H-8,{align:'right'});
@@ -10719,6 +10740,8 @@ async function ptOut(how,all,force){ const id=formView, T=PT[id]; if(!T) return;
 $('#p-forms').addEventListener('click',e=>{ const id=formView, T=PT[id]; if(!T) return; const g=s=>e.target.closest(s);
   const ps=g('[data-ptset]'); if(ps){ const S=ptState(id), k=ps.dataset.ptset; let v=ps.dataset.v; if(/^\d+$/.test(v)&&k!=='pour') v=+v;
     if(id==='__pt_af'&&k==='modele') T.setModel(S,v); PT_SET(S,k,v); ptSave(); const y=scrollY; renderPT().then(()=>scrollTo(0,y)); return; }
+  const pf=g('[data-ptfmt]'); if(pf){ const S=ptState(id), [f,o]=pf.dataset.ptfmt.split('|'); S.format=f; S.orient=o; ptSave(); const y=scrollY; renderPT().then(()=>scrollTo(0,y)); return; }
+  if(g('[data-ptimgdel]')){ const S=ptState(id), o=[S.img,S.imgW,S.imgH]; S.img=null; S.imgW=S.imgH=0; ptSave(); renderPT(); toast('Image retirée','ok',{annuler:()=>{ const S2=ptState(id); [S2.img,S2.imgW,S2.imgH]=o; ptSave(); renderPT(); }}); return; }
   if(g('[data-ptprint]')){ ptOut('print'); return; }
   if(g('[data-pttrstop]')){ if(TR_AC){ TR_AC.abort(); const x=$('#p-forms .pt-trst'); if(x) x.textContent='Arrêt en cours…'; } return; }
   if(g('[data-pttr]')){ ptTranslate(); return; }
@@ -10732,6 +10755,7 @@ $('#p-forms').addEventListener('input',e=>{ const id=formView, T=PT[id]; if(!T) 
   if(t.matches('[data-pt]')){ if(t.type==='checkbox') return; PT_SET(S,t.dataset.pt,t.value); ptSave();
     if(t.dataset.pt==='trLang'){ const y=scrollY; renderPT().then(()=>scrollTo(0,y)); return; } ptPreview(); if(T.note){ const n=$('#p-forms .pt-note'); if(n) n.textContent=T.note(S); } } });
 $('#p-forms').addEventListener('change',e=>{ const id=formView, T=PT[id]; if(!T) return; const t=e.target, S=ptState(id);
+  if(t.id==='pt-img'){ const f=t.files&&t.files[0]; t.value=''; if(!f) return; ptLoadImg(f).then(r=>{ S.img=r.url; S.imgW=r.w; S.imgH=r.h; ptSave(); const y=scrollY; renderPT().then(()=>scrollTo(0,y)); }).catch(()=>toast('Cette image n’a pas pu être lue. Essayez un PNG ou un JPEG.','err')); return; }
   if(t.matches('[data-pt][type=checkbox]')){ PT_SET(S,t.dataset.pt,t.checked); ptSave(); if(/^(suite|rep\.|we$|nat\.)/.test(t.dataset.pt)||t.dataset.pt==='suite'){ const y=scrollY; renderPT().then(()=>scrollTo(0,y)); } else ptPreview(); return; }
   if(t.matches('[data-ptpart]')){ const v=t.dataset.ptpart; S.part=t.checked?[...new Set([...S.part,v])]:S.part.filter(x=>x!==v); ptSave(); ptPreview(); return; }
   if(t.matches('[data-ptal]')){ const path='p.'+t.dataset.ptal+'.al', cur=PT_GET(S,path)||[]; PT_SET(S,path,t.checked?[...new Set([...cur,t.value])]:cur.filter(x=>x!==t.value)); ptSave(); ptPreview();
