@@ -474,7 +474,7 @@ const DATA=window.DOCUBUS_DONNEES||{categories:[],documents:[],formulaires:[]};
 DATA.categories=DATA.categories||[]; DATA.documents=DATA.documents||[]; DATA.formulaires=DATA.formulaires||[];
 /* Formulaires de base, proposés à toutes les structures (04/12/2026). Ils sont ajoutés à ceux de la structure s'ils n'y sont pas :
    l'admin peut les modifier (ils deviennent alors les siens) ou les supprimer (ils ne reviennent plus : PAR.formsBaseOff). */
-const BASE_FORMS=[{id:'fbase-idasso',base:true,titre:'Attestation d’identité associative',emoji:'🪪',groupe:'social',confidentiel:false,
+const BASE_FORMS=[{id:'fbase-idasso',base:true,titre:'Attestation d’identité associative',emoji:'💳',groupe:'social',confidentiel:false,
   description:'Pour une personne sans papiers d’identité : la structure atteste la connaître, avec sa photo. Ne remplace pas une pièce d’identité officielle.',
   motscles:['identité','identité associative','carte','attestation','photo','sans papiers','domiciliation','accès aux droits','adhérent','membre'],
   champs:[{id:'cb-civ',label:'Civilité',type:'choix',options:'Madame, Monsieur',requis:false},
@@ -1189,9 +1189,9 @@ function sortDocs(list){
   });
 }
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
-const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'🪪',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
+const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-11 v138';
+const DOCUBUS_VERSION='2026-12-11 v139';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1349,7 +1349,7 @@ function abMenu(home){
   const it=(a,ic,t,d)=>SKIP.includes(a)?'':home?`<button data-a="${a}" title="${d}"><span class="abi" aria-hidden="true">${ic}</span><span class="abt"><b>${t}</b></span></button>`:`<button data-a="${a}"><span class="abi" aria-hidden="true">${ic}</span><span class="abt"><b>${t}</b><small>${d}</small></span></button>`;
   const th=DATA.documents.some(needThumb)?it('thumbs','🖼️','Créer les miniatures','Pour les documents sans image'):it('rethumbs','🖼️','Refaire les miniatures','Si les images ne correspondent plus');
   return `<div class="ab-grp"><h4>Qualité et suivi</h4>${it('hasprep','🏅','Évaluation HAS','Relier documents et critères')}${it('dashboard','📈','Statistiques d’utilisation','Les plus utilisés, par mois')}${it('inventaire','📋','Exporter l’inventaire','Liste complète, tableur ou PDF')}${it('compare','🔀','Comparer deux documents','Deux versions, laquelle garder')}</div>
-    <div class="ab-grp"><h4>Créer</h4>${it('cartes','🪪','Générateur de cartes','Cartes d’équipe et de membre')}${it('accueil','📌','Pour l’accueil et l’affichage','Numéros utiles, tickets, affichettes, feuilles, CVS, menu')}</div>
+    <div class="ab-grp"><h4>Créer</h4>${it('cartes','💳','Générateur de cartes','Cartes d’équipe et de membre')}${it('accueil','📌','Pour l’accueil et l’affichage','Numéros utiles, tickets, affichettes, feuilles, CVS, menu')}</div>
     <div class="ab-grp"><h4>Historique et sécurité</h4>${it('admins','👥','Admins et passation','Autres admins, fiche de passation')}${it('backup','💾','Sauvegarde','Télécharger ou restaurer')}${it('journal','📜','Journal des modifications','Qui a fait quoi, et quand')}${it('archives','🗄️','Archives','Anciennes versions, restaurer')}</div>
     <div class="ab-grp"><h4>Entretien</h4>${it('rescan','🔄','Actualiser depuis le dossier','Fichiers ajoutés à la main')}${th}${it('txsetup','🔎','Recherche dans le texte','Chercher dans le contenu')}${it('dico','📖','Dictionnaire du correcteur','Jargon, noms de dispositifs')}${it('checks','🩺','Vérifications du poste','Tester, copier pour l’informatique')}${it('wizard','🧭','Assistant de démarrage','Structure, équipe, catégories')}</div>`; }
 /* Menu latéral : catégories */
@@ -2292,8 +2292,8 @@ function renderCartes(){
       ${M.champs.acces?fld('acces','Accès / services','',D.acces??M.acces):''}
       <p class="ck-note">Le nom, la photo et les dates restent sur ce poste le temps de l’impression : rien n’est enregistré.</p>`;
   const ph=D.photo;
-  p.innerHTML=`<div class="stickhead"><h2 class="sec"><span class="temoji" aria-hidden="true">🪪</span>Cartes</h2><button type="button" class="ghost" data-ckback>${ICON.back||'←'} Tous les formulaires</button></div>
-  <div class="ck-tabs" role="tablist"><button type="button" role="tab" class="${CKT==='eq'?'on':''}" aria-selected="${CKT==='eq'}" data-ckt="eq">👥 Carte d’équipe</button><button type="button" role="tab" class="${CKT==='mb'?'on':''}" aria-selected="${CKT==='mb'}" data-ckt="mb">🪪 Carte usager·e (membre)</button></div>
+  p.innerHTML=`<div class="stickhead"><h2 class="sec"><span class="temoji" aria-hidden="true">💳</span>Cartes</h2><button type="button" class="ghost" data-ckback>${ICON.back||'←'} Tous les formulaires</button></div>
+  <div class="ck-tabs" role="tablist"><button type="button" role="tab" class="${CKT==='eq'?'on':''}" aria-selected="${CKT==='eq'}" data-ckt="eq">👥 Carte d’équipe</button><button type="button" role="tab" class="${CKT==='mb'?'on':''}" aria-selected="${CKT==='mb'}" data-ckt="mb">💳 Carte usager·e (membre)</button></div>
   <div class="ck-wrap">
    <div class="ck-stage">
      ${A?'<p class="ck-tip">Glissez un texte, le logo ou la photo pour le déplacer.</p>':'<p class="ck-tip">Cliquez sur un texte de la carte pour le modifier.</p>'}
@@ -8088,7 +8088,7 @@ function fete(d=new Date()){
 const JOURNEES=[ // [mois, jour, texte]
   [2,4,'🎗️ Journée mondiale contre le cancer'],[2,6,'✊ Journée internationale de tolérance zéro à l’égard des mutilations génitales féminines'],[2,20,'⚖️ Journée mondiale de la justice sociale'],
   [3,1,'🤝 Journée zéro discrimination'],[3,3,'☂️ Journée internationale des droits des travailleur·ses du sexe'],[3,8,'✊ Journée internationale des droits des femmes'],
-  [3,21,'✊🏾 Journée internationale pour l’élimination de la discrimination raciale'],[3,24,'🫁 Journée mondiale de lutte contre la tuberculose'],[3,31,'🏳️‍⚧️ Journée internationale de visibilité trans'],
+  [3,21,'✊🏾 Journée internationale pour l’élimination de la discrimination raciale'],[3,24,'🌬️ Journée mondiale de lutte contre la tuberculose'],[3,31,'🏳️‍⚧️ Journée internationale de visibilité trans'],
   [4,2,'🧩 Journée mondiale de sensibilisation à l’autisme'],[4,7,'🩺 Journée mondiale de la santé'],
   [5,17,'🏳️‍🌈 Journée mondiale contre l’homophobie, la biphobie et la transphobie'],[5,31,'🚭 Journée mondiale sans tabac'],
   [6,2,'☂️ Journée internationale des travailleur·ses du sexe'],[6,20,'🌍 Journée mondiale des réfugié·es'],[6,26,'🤝 Journée « Support. Don’t Punish »'],
@@ -9317,9 +9317,9 @@ function jlog(action,objet,detail){
     await writeRel(JR_REL,new Blob([JSON.stringify(J,null,0)],{type:'application/json'})); }).catch(err=>console.warn('journal',err));
   return jrQ;
 }
-const JR_ICON={Cartes:'🪪',Ajout:'➕','Nouvelle version':'🆕',Correction:'✏️',Marquage:'🏷️',Archivage:'🗄️',Restauration:'♻️','Infos modifiées':'📝','Formulaire créé':'🧩','Formulaire modifié':'🧩','Formulaire supprimé':'🧩','Formulaire ajouté':'🧩','Catégorie créée':'📁','Catégorie renommée':'📁','Catégorie supprimée':'📁','Réglages enregistrés':'⚙️','Actualisation':'🔄','Recherche dans le texte':'🔎'};
+const JR_ICON={Cartes:'💳',Ajout:'➕','Nouvelle version':'🆕',Correction:'✏️',Marquage:'🏷️',Archivage:'🗄️',Restauration:'♻️','Infos modifiées':'📝','Formulaire créé':'🧩','Formulaire modifié':'🧩','Formulaire supprimé':'🧩','Formulaire ajouté':'🧩','Catégorie créée':'📁','Catégorie renommée':'📁','Catégorie supprimée':'📁','Réglages enregistrés':'⚙️','Actualisation':'🔄','Recherche dans le texte':'🔎'};
 /* Journal : deux parties, les modifications et les cartes imprimées (03/12/2026) */
-const jrTabs=on=>`<div class="jr-tabs" role="tablist"><button type="button" role="tab" class="pill${on==='mod'?' on':''}" aria-selected="${on==='mod'}" data-jrt="mod">📜 Modifications</button><button type="button" role="tab" class="pill${on==='cartes'?' on':''}" aria-selected="${on==='cartes'}" data-jrt="cartes">🪪 Cartes imprimées</button></div>`;
+const jrTabs=on=>`<div class="jr-tabs" role="tablist"><button type="button" role="tab" class="pill${on==='mod'?' on':''}" aria-selected="${on==='mod'}" data-jrt="mod">📜 Modifications</button><button type="button" role="tab" class="pill${on==='cartes'?' on':''}" aria-selected="${on==='cartes'}" data-jrt="cartes">💳 Cartes imprimées</button></div>`;
 function jrTabsWire(){ document.querySelectorAll('[data-jrt]').forEach(b=>b.onclick=()=>b.dataset.jrt==='cartes'?jrCartes():journal()); }
 async function jrCartes(){
   openModal(`<h3 id="modal-title">📜 Journal</h3>${jrTabs('cartes')}<p class="hint">Chaque impression de cartes d’équipe ou de membre : date, poste, type et numéros. Aucun nom n’y figure.</p><div id="jr-b"><p class="hint">Lecture…</p></div>`,'wide jrdlg'); jrTabsWire();
@@ -9333,7 +9333,7 @@ async function jrCartes(){
     rows=J.filter(e=>(!ty||e.type===ty)&&(!q.length||q.every(t=>norm(`${e.action} ${e.type} ${(e.nums||[]).join(' ')} ${e.qui} ${e.poste}`).includes(t))));
     const tot=rows.filter(e=>e.action!=='Numéro rendu').reduce((n,e)=>n+(+e.nb||0),0);
     $('#jr-n').textContent=`${rows.length} ligne${rows.length>1?'s':''} · ${tot} carte${tot>1?'s':''} imprimée${tot>1?'s':''}`;
-    $('#jr-list').innerHTML=rows.slice(0,400).map(e=>`<div class="jr-row"><span class="jr-ic" aria-hidden="true">${e.action==='Numéro rendu'?'↩️':e.type==='Équipe'?'👥':'🪪'}</span><span class="jr-t"><b>${esc(e.action)} · ${esc(e.type)}${e.nb?` · ${e.nb} carte${e.nb>1?'s':''}`:''}</b>${e.nums&&e.nums.length?' · '+esc(numsTxt(e.nums)):''}<small>${esc(fdt(e.quand))} · ${esc(e.qui||'Admin')} · poste ${esc(String(e.poste||'').slice(-5))}</small></span></div>`).join(''); };
+    $('#jr-list').innerHTML=rows.slice(0,400).map(e=>`<div class="jr-row"><span class="jr-ic" aria-hidden="true">${e.action==='Numéro rendu'?'↩️':e.type==='Équipe'?'👥':'💳'}</span><span class="jr-t"><b>${esc(e.action)} · ${esc(e.type)}${e.nb?` · ${e.nb} carte${e.nb>1?'s':''}`:''}</b>${e.nums&&e.nums.length?' · '+esc(numsTxt(e.nums)):''}<small>${esc(fdt(e.quand))} · ${esc(e.qui||'Admin')} · poste ${esc(String(e.poste||'').slice(-5))}</small></span></div>`).join(''); };
   ['jr-q','jr-ty'].forEach(id=>$('#'+id).addEventListener('input',draw));
   $('#jr-csv').onclick=()=>{ const c=v=>`"${String(v??'').replace(/"/g,'""')}"`;
     const L=[['Date','Heure','Qui','Poste','Action','Type','Nombre de cartes','Numéros'].map(c).join(';'),...rows.map(e=>{ const d=new Date(e.quand); return [d.toLocaleDateString('fr-FR'),d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),e.qui,e.poste,e.action,e.type,e.nb,(e.nums||[]).join(' ')].map(c).join(';'); })];
