@@ -445,8 +445,9 @@ function makePdf(pt,logo,tp){
   }
   doc.setFontSize(11.5); doc.setFont(PF(),'normal');
   let tw=0,th=0; if(tp){ tw=40; th=tw*tp.h/tp.w; if(th>32){ th=32; tw=th*tp.w/tp.h; } }
-  room(44+(tp?th+4:0));
+  room(44+(tp?th+4:0)+(MISE().sigLogo==='oui'?19:0));
   doc.text("N'hésitez pas à nous contacter pour toute information complémentaire.",L,y); y+=16;
+  y+=pdfSigLogo(doc,y-5,R);
   doc.setFont(PF(),'bold'); doc.setTextColor(...NAVY);
   const md=medChoice();
   if(md){ doc.text(md.nom,R,y,{align:'right'}); y+=5; doc.text('N° RPPS : '+md.rpps,R,y,{align:'right'});
@@ -570,7 +571,7 @@ applyTheme(PAR.apparence);
 /* Papier à en-tête : réglé par l'admin (Réglages > Papier à en-tête), commun à tous les PDF.
    Police, couleurs, taille du texte d'en-tête et de bas de page, marge à gauche (services,
    numéros utiles…), mise en forme simple des lignes : « # Titre », « **gras** », « _italique_ », « --- ». */
-const MISE_DEF={logo:'moyen',entete:'centre',pied:'centre',filet:true,police:'moderne',taille:'normal',corps:'normal',c1:'',c2:'',
+const MISE_DEF={logo:'moyen',sigLogo:'non',entete:'centre',pied:'centre',filet:true,police:'moderne',taille:'normal',corps:'normal',c1:'',c2:'',
   marge:'non',margeTexte:[],margePages:'premiere',margeTrait:true,margeFond:false};
 const MISE=()=>({...MISE_DEF,...(PAR.mise||{})});
 const PDF_POLICES=[['moderne','Helvetica','Sans empattement, sobre'],['classique','Times','Classique, à empattement'],['atkinson','Atkinson Hyperlegible','Très lisible (malvoyance)'],['lato','Lato','Moderne, douce'],
@@ -747,6 +748,10 @@ function pdfLogo(doc,x,y,w,h,img){
   LG={x,y,w:w*k,h:h*k,dy:h*(k-1)}; ENT_BOTTOM=y+h*k+4;
   if(src&&MISE().logo!=='aucun'){ try{ doc.addImage(src,'JPEG',x,y,w*k,h*k); }catch(e){} }
 }
+/* Logo de la structure au-dessus de la signature (réglage « Signature » du papier à en-tête) ; renvoie la hauteur prise */
+function pdfSigLogo(doc,y,R){
+  const src=window.DOCUBUS_LOGO_ASSO; if(MISE().sigLogo!=='oui'||!src) return 0;
+  const h=16, w=h*30/28.2; try{ doc.addImage(src,'JPEG',R-w,y,w,h); }catch(e){ return 0; } return h+3; }
 /* Une ligne mise en forme : « # Titre », « **gras** », « _italique_ », « --- » (trait) ; sinon le style par défaut */
 function lineStyle(t,def){ t=String(t??'');
   if(/^\s*-{3,}\s*$/.test(t)) return {rule:true};
@@ -1186,7 +1191,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'🪪',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-07 v136';
+const DOCUBUS_VERSION='2026-12-11 v137';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -2906,7 +2911,8 @@ function makeLetter({titre,confidentiel,date,paras,signataire,tp,photos}){
       doc.splitTextToSize(line,W).forEach(l=>{ room(6); doc.text(l,L,y); y+=6; }); });
     y+=p.split('\n').every(l=>/^>>.*<<$/.test(l.trim()))?.5:4; }); /* intitulé centré : le trait suivant vient tout près */
   let tw=0,th=0; if(tp){ tw=40; th=tw*tp.h/tp.w; if(th>32){ th=32; tw=th*tp.w/tp.h; } }
-  y+=6; room(20+(tp?th+4:0));
+  y+=6; const wL=String(signataire||'').trim()&&MISE().sigLogo==='oui'&&window.DOCUBUS_LOGO_ASSO; room(20+(tp?th+4:0)+(wL?19:0));
+  if(wL) y+=pdfSigLogo(doc,y-3,R);
   doc.setFont(PF(),'bold'); doc.setTextColor(...NAVY); doc.text(signataire,R,y,{align:'right'});
   if(tp){ try{ doc.addImage(tp.url,tp.fmt,R-tw,y+3,tw,th); }catch(e){} }
   const pied=st.pied||[]; const fy=297-12-(pied.length-1)*4;
@@ -5673,9 +5679,9 @@ function drawReg(){
         +acc('marge','📑','Marge à gauche',M.marge==='non'?'aucune':'services, numéros utiles, bureau…',`${seg('marge','Marge',[['non','Aucune'],['etroite','Étroite'],['large','Large']])}
           ${M.marge!=='non'?`<label class="field"><span>Contenu de la marge <small>(une information par ligne)</small></span><textarea class="in" data-misem rows="7" placeholder="# Nos services&#10;Accueil : 01 00 00 00 00&#10;---&#10;# Bureau&#10;Présidente : …">${esc((M.margeTexte||[]).join('\n'))}</textarea></label>
             ${seg('margePages','Afficher la marge',[['premiere','1re page'],['toutes','Toutes les pages']])}${seg('margeTrait','Trait vertical',[['oui','Oui'],['non','Non']])}${seg('margeFond','Fond coloré',[['oui','Oui'],['non','Non']])}`:''}`)
-        +acc('tampon','🖋️','Tampon',rdraft.tampon?'ajouté':'aucun',`<div class="row">${rdraft.tampon?`<img class="tampon-preview" src="${rdraft.tampon}" alt="Tampon actuel">`:''}
-            <label class="secondary sm">${ICON.up}${rdraft.tampon?'Remplacer':'Ajouter un tampon'}<input type="file" id="r-tp" accept="image/png,image/jpeg" hidden></label>${rdraft.tampon?'<button class="ghost danger sm" id="r-tpdel">Retirer</button>':''}</div>
-          <p class="hint muted m-0">PNG à fond transparent de préférence, 1 Mo maximum. Imprimé sous la signature des attestations et formulaires.</p>`)
+        +acc('tampon','🖋️','Signature : logo et tampon',(M.sigLogo==='oui'?'logo':'sans logo')+(rdraft.tampon?' · tampon':''),`${seg('sigLogo','Logo de la structure au-dessus du nom du signataire',[['non','Non'],['oui','Oui']])}<div class="row">${rdraft.tampon?`<img class="tampon-preview" src="${rdraft.tampon}" alt="Tampon actuel">`:''}
+            <label class="secondary sm">${ICON.up}${rdraft.tampon?'Remplacer':'Ajouter un tampon ou un logo'}<input type="file" id="r-tp" accept="image/png,image/jpeg" hidden></label>${rdraft.tampon?'<button class="ghost danger sm" id="r-tpdel">Retirer</button>':''}</div>
+          <p class="hint muted m-0">Le tampon (ou un second logo, une signature scannée) : PNG à fond transparent de préférence, 1 Mo maximum. Imprimé sous la signature des attestations et formulaires.</p>`)
         +acc('nom','✉️','Nom court',esc(a.nom||'—'),`<label class="field"><span>Nom court <small>(objet des mails, « L’équipe du … »)</small></span><input class="in" data-a="nom" value="${esc(a.nom)}"></label>`); })()}
       </div><div class="pp-prev mc-pv"><b>Aperçu du papier à en-tête</b><div class="mc-pvbox"><div id="pp-prev" aria-live="polite"></div>
         <button type="button" class="mc-hot" data-mcgo="ecrit:entete" style="left:3%;top:2%;width:50%;height:21%" aria-label="Modifier le texte sous le logo"><i>en-tête</i></button>
