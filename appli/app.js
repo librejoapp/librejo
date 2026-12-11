@@ -816,7 +816,7 @@ const PDF_GO='[data-rgo],[data-cgo],[data-ago],[data-mgo],[data-clgo],[data-orgo
 document.addEventListener('click',e=>{ if(LJ_PDF_OK) return; const b=e.target.closest&&e.target.closest(PDF_GO); if(!b) return;
   e.preventDefault(); e.stopImmediatePropagation(); b.setAttribute('aria-busy','true');
   pdfReady().then(()=>{ b.removeAttribute('aria-busy'); if(b.isConnected) b.click(); },()=>b.removeAttribute('aria-busy')); },true);
-/* Couleurs du papier à en-tête (Réglages › Papier à en-tête), corrigées comme celles de l'application :
+/* Couleurs du papier à en-tête (Réglages › Mes courriers), corrigées comme celles de l'application :
    c1 écrit les titres, il reste à 4,5:1 au moins sur le papier blanc ; c2 trace les traits et filets,
    il reste visible à l'impression (2:1 au moins, l'ambre de la charte y est déjà). */
 function pdfColor(k,hex){ const c=hexRgb(hex); if(!c) return null; return k==='c1'?reach(c,[255,255,255],4.5,[0,0,0]).map(Math.round):reach(c,[255,255,255],2,[0,0,0]).map(Math.round); }
@@ -1192,7 +1192,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-11 v143';
+const DOCUBUS_VERSION='2026-12-11 v144';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -5134,8 +5134,8 @@ async function drawTri(){ const box=$('#asub'); if(!box) return;
   if(TRI.i>=L.length) TRI.i=Math.max(0,L.length-1);
   const total=TRI_STEPS.reduce((a,[k])=>a+counts[k],0), si=TRI_STEPS.findIndex(([k])=>k===TRI.step);
   const steps=`<ol class="tri-steps">${TRI_STEPS.map(([k,t],n)=>`<li><button type="button" data-tristep="${k}" class="${k===TRI.step?'on':n<si||!counts[k]?'done':''}" aria-current="${k===TRI.step?'step':'false'}"><i></i><span>${t}</span><b>${counts[k]}</b></button></li>`).join('')}</ol>`;
-  const head=`<div class="tri-head"><button type="button" class="linkbtn" data-admgo="tdb">${svg('<path d="m15 18-6-6 6-6"/>')}Tableau de bord</button><h3>${svg('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>')} Ranger et trier</h3><span class="grow"></span>${TRI.undo?`<button type="button" class="secondary sm" data-triundo>${svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>')}Annuler : ${esc(TRI.undo.lab)}</button>`:''}</div>${steps}`;
-  if(!total){ box.innerHTML=`<div class="tri">${head}<div class="tri-card tri-end"><h4>Le dossier est en ordre</h4><p>Plus de doublon, de document ancien jamais ouvert, de document à vérifier, sans mots-clés ou mal rangé. Les documents archivés sont dans Outils › Archives.</p><button type="button" class="primary" data-admgo="tdb">Revenir au tableau de bord</button></div></div>`; return; }
+  const head=`<div class="tri-head"><button type="button" class="linkbtn" data-admgo="tdb">${svg('<path d="m15 18-6-6 6-6"/>')}Aujourd’hui</button><h3>${svg('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>')} Ranger et trier</h3><span class="grow"></span>${TRI.undo?`<button type="button" class="secondary sm" data-triundo>${svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>')}Annuler : ${esc(TRI.undo.lab)}</button>`:''}</div>${steps}`;
+  if(!total){ box.innerHTML=`<div class="tri">${head}<div class="tri-card tri-end"><h4>Le dossier est en ordre</h4><p>Plus de doublon, de document ancien jamais ouvert, de document à vérifier, sans mots-clés ou mal rangé. Les documents archivés sont dans Administration › Équipe et sécurité › Archives.</p><button type="button" class="primary" data-admgo="tdb">Revenir au tableau de bord</button></div></div>`; return; }
   if(!L.length){ const hint=TRI.step==='perime'&&!Object.keys(TXT||{}).length?`<p class="tri-empty">Pour repérer les documents périmés, Librejo doit d’abord lire le texte des documents.</p><div class="row"><button type="button" class="secondary" data-a="txsetup">Préparer la recherche dans le texte</button></div>`:`<p class="tri-empty">Rien à revoir dans cette étape.</p>`;
     box.innerHTML=`<div class="tri">${head}<div class="tri-card"><div class="tri-top"><h4>${TRI_STEPS[si][1]}</h4></div>${hint}</div></div>`; return; }
   const x=L[TRI.i], pos=`<span class="tri-pos">${TRI.i+1} sur ${L.length}</span>`, nav=`<div class="tri-nav"><button type="button" class="ghost" data-trinav="-1" ${TRI.i?'':'disabled'}>${svg('<path d="m15 18-6-6 6-6"/>')}Précédent</button><span class="grow"></span><button type="button" class="ghost" data-trinav="1">Passer${svg('<path d="m9 18 6-6-6-6"/>')}</button></div>`;
@@ -5169,7 +5169,7 @@ async function drawTri(){ const box=$('#asub'); if(!box) return;
 async function triCmp(x){ const {a,b,k,why}=x, n=(TRI.L&&TRI.L.dups||[]).length, i=TRI.i;
   let fa,fb; try{ [fa,fb]=await Promise.all([readRel(a.chemin),readRel(b.chemin)]); }catch(err){ if(err instanceof Cancel) return; const m=fsErr(err); m&&toast(m); return; }
   TRI.cmpOpen=k;
-  comparer({A:{file:fa,doc:a},B:{file:fb,doc:b}},{tri:{title:`Doublon ${i+1} sur ${n} : lequel garder ?`,hint:`Rapprochés pour cette raison : ${esc(why.charAt(0).toLowerCase()+why.slice(1))}. Les pages sont côte à côte, les différences surlignées. L’archivé peut revenir depuis Outils › Archives.`,
+  comparer({A:{file:fa,doc:a},B:{file:fb,doc:b}},{tri:{title:`Doublon ${i+1} sur ${n} : lequel garder ?`,hint:`Rapprochés pour cette raison : ${esc(why.charAt(0).toLowerCase()+why.slice(1))}. Les pages sont côte à côte, les différences surlignées. L’archivé peut revenir depuis Administration › Équipe et sécurité › Archives.`,
     onKeep:async c=>{ TRI.cmpOpen=null;
       if(c==='A'||c==='B'){ const g=c==='A'?a:b, lose=c==='A'?b:a;
         askConfirm('Archiver « '+esc(lose.titre)+' » ?','Vous gardez « '+esc(g.titre)+' ». « '+esc(lose.titre)+' » ira dans le dossier des archives : rien n’est supprimé, et vous pourrez annuler juste après.','Archiver « '+(lose.titre.length>28?lose.titre.slice(0,26)+'…':lose.titre)+' »',async()=>{ await triArchive(lose); }); return; }
@@ -5194,7 +5194,7 @@ $('#p-admin').addEventListener('click',async e=>{ if(asub!=='tri') return; const
     if(g('[data-tricmp]')){ triCmp(x); return; }
     if(g('[data-trioknot]')){ await triOkAdd(k); TRI.L.dups=TRI.L.dups.filter(p=>p!==x); triNext('« pas des doublons »',async()=>{ DATA.triOk=DATA.triOk.filter(z=>z!==k); await saveData(); }); return; } }
   const d=x.d||x;
-  if(g('[data-triarch]')){ askConfirm('Archiver « '+esc(d.titre)+' » ?','Il quitte la liste de l’équipe et va aux archives. Il peut revenir depuis Outils › Archives, ou avec « Annuler » ici.','Archiver',()=>triArchive(d)); return; }
+  if(g('[data-triarch]')){ askConfirm('Archiver « '+esc(d.titre)+' » ?','Il quitte la liste de l’équipe et va aux archives. Il peut revenir depuis Administration › Équipe et sécurité › Archives, ou avec « Annuler » ici.','Archiver',()=>triArchive(d)); return; }
   if(g('[data-trikeep1]')){ const kk=TRI.step+':'+d.id; await triOkAdd(kk); TRI.L[TRI.step]=TRI.L[TRI.step].filter(z=>z!==x); triNext('« garder »',async()=>{ DATA.triOk=DATA.triOk.filter(z=>z!==kk); await saveData(); }); return; }
   if(g('[data-trirel]')){ const before=d.relire; d.relire=today(); await run(async()=>{ await saveData(); },'À relire : il apparaît dans « À faire »'); await triOkAdd('old:'+d.id); TRI.L.old=TRI.L.old.filter(z=>z!==x); triNext('« à relire »',async()=>{ if(before) d.relire=before; else delete d.relire; DATA.triOk=DATA.triOk.filter(z=>z!=='old:'+d.id); await saveData(); }); return; }
   if(g('[data-tripok]')){ const keys=x.L.map(w=>pmKey(d,w.k)); (DATA.perimeOk=DATA.perimeOk||[]).push(...keys); await run(async()=>{ await saveData(); },'Noté : ces indices ne seront plus signalés'); TRI.L.perime=TRI.L.perime.filter(z=>z!==x); triNext('« encore juste »',async()=>{ DATA.perimeOk=DATA.perimeOk.filter(z=>!keys.includes(z)); await saveData(); }); return; }
@@ -5234,7 +5234,7 @@ async function addModele(id){
   jlog('Formulaire ajouté',f.titre,'depuis la bibliothèque');
   renderForms(); drawFormList();
 }
-/* Administration › Formulaires et modèles : une liste déroulante par rubrique (même présentation que l'accueil).
+/* Administration › Contenu › Formulaires et modèles : une liste déroulante par rubrique (même présentation que l'accueil).
    Ce qui est ouvert reste ouvert quand la liste se redessine (après « Ajouter », « Masquer »…). */
 const FL_OPEN=new Set(['own:mixte','own:med','own:social']);
 const PACK_EMOJI={admin:'🗂️',droits:'⚖️',qualite:'✅',social:'🤝',liaison:'🔗',handicap:'♿',enfance:'🧒',agees:'🧓',asile:'🏠',addicto:'💊'};
@@ -7367,14 +7367,14 @@ const ADM_GUIDE=[
    p:['Page <b>Documents</b> : <b>Ajouter un document</b>, ou glissez simplement des fichiers sur la page. Librejo les range dans la catégorie choisie, avec titre et mots-clés.',
       'Une nouvelle version remplace l’ancienne, qui part dans les <b>Archives</b> : rien n’est jamais écrasé. Le bouton <b>Gérer</b> d’un document permet de l’épingler à l’accueil, de lui fixer une date de relecture ou de le relier à un critère HAS.']},
   {ico:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/>',t:'Formulaires et modèles',
-   p:['Administration › <b>Formulaires et modèles</b> : ajoutez en un clic les formulaires de la bibliothèque (droits des usagers, social, addictologie…), ou créez les vôtres.',
+   p:['Administration › Contenu › <b>Formulaires et modèles</b> : ajoutez en un clic les formulaires de la bibliothèque (droits des usagers, social, addictologie…), ou créez les vôtres.',
       'Un PDF de la structure peut aussi devenir remplissable à l’écran : posez des zones dessus (menu d’un document › « Rendre remplissable à l’écran »).']},
   {ico:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 4.6 15H4.5a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 2.7-1.1V4.5a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7h.1a2 2 0 1 1 0 4z"/>',t:'Les réglages',
-   p:['Administration › <b>Réglages</b> : la structure (adresse, SIRET…), le papier à en-tête des PDF, l’équipe et les médecins, les adresses mail, les couleurs.',
+   p:['Administration › <b>Réglages</b> : la structure (adresse, SIRET…), le papier à en-tête des PDF, les noms de fichiers, les couleurs, les adresses mail. L’équipe, les médecins et le mot de passe sont dans <b>Équipe et sécurité</b>.',
       'Dans <b>Mes fichiers</b>, renseignez l’<b>adresse réseau du dossier</b> si vous êtes sur un NAS : chaque poste retrouvera le dossier au démarrage.']},
   {ico:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',t:'Garder Librejo en forme',
    p:['Le <b>Tableau de bord admin</b> (bouton en haut de la page Documents) montre ce qui demande votre attention : documents à revoir ou périmés, doublons, signalements de l’équipe, sauvegarde.',
-      'Faites une <b>sauvegarde</b> complète au moins une fois par mois. Le <b>journal</b> garde la trace de qui a ajouté, modifié ou archivé quoi.']}];
+      'Faites une <b>sauvegarde</b> complète (<b>Équipe et sécurité</b>) au moins une fois par mois. Le <b>journal</b> garde la trace de qui a ajouté, modifié ou archivé quoi.']}];
 function openAdmGuide(i=0){
   const g=ADM_GUIDE[i], last=i===ADM_GUIDE.length-1;
   openModal(`<div class="guide">
@@ -8798,7 +8798,7 @@ function wizBody(){ const W=WZ, s=W.step;
       <label class="field"><span>SIRET <small>(facultatif)</small></span><input class="in" data-w="siret" value="${esc(W.siret)}"></label>
       <label class="field"><span>FINESS <small>(facultatif)</small></span><input class="in" data-w="finess" value="${esc(W.finess)}"></label>
       <div class="field wide"><span>Logo <small>(facultatif : PNG ou JPEG)</small></span><div class="row">${W.logo?`<img class="wz-logo" src="${W.logo}" alt="Logo choisi">`:''}<label class="secondary">${ICON.up}${W.logo?'Changer':'Choisir une image'}<input type="file" id="wz-logo" accept="image/png,image/jpeg" hidden></label>${W.logo?'<button type="button" class="ghost" id="wz-logodel">Retirer</button>':''}</div></div>
-    </div><figure class="wz-prev"><canvas id="wz-cv"></canvas><figcaption class="hint">Aperçu d’un courrier. Police, couleurs, marge : dans Réglages › Papier à en-tête, plus tard.</figcaption></figure></div>`;
+    </div><figure class="wz-prev"><canvas id="wz-cv"></canvas><figcaption class="hint">Aperçu d’un courrier. Police, couleurs, marge : dans Réglages › Mes courriers, plus tard.</figcaption></figure></div>`;
   if(s===2) return `<h2 id="wz-h">Votre équipe</h2>
     <div class="fieldgrid"><label class="field wide"><span>Signature habituelle des courriers</span><input class="in" data-w="signataire" value="${esc(W.signataire)}" placeholder="ex. L’équipe de ${esc(W.nom||'la structure')}" data-autofocus></label></div>
     <div class="field"><span>Des médecins prescrivent-ils dans votre structure ?</span><div class="choice">${[['oui','Oui'],['non','Non']].map(([v,t])=>`<button type="button" class="chip" data-wset="medecins" data-v="${v}" aria-pressed="${W.medecins===v}">${t}</button>`).join('')}</div></div>
@@ -8813,7 +8813,7 @@ function wizBody(){ const W=WZ, s=W.step;
       <div class="fieldgrid"><label class="field wide"><span>Nom des fichiers</span><select class="in" data-w="nomFichier">${NOM_PRESETS.map(([v,l])=>`<option value="${esc(v)}" ${(W.nomFichier||NOM_DEF.fichier)===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
         <label class="field"><span>Entre les mots du titre</span><select class="in" data-w="nomSep">${[['-','tiret'],['_','tiret bas'],[' ','espace']].map(([v,l])=>`<option value="${v}" ${(W.nomSep||'-')===v?'selected':''}>${l}</option>`).join('')}</select></label>
         <label class="field"><span>Nom des dossiers</span><select class="in" data-w="nomDossier">${[['{NN} {Nom}','01 Accueil'],['{NN}_{Nom}','01_Accueil'],['{Nom}','Accueil'],['{NN} - {NOM}','01 - ACCUEIL']].map(([v,l])=>`<option value="${esc(v)}" ${(W.nomDossier||NOM_DEF.dossier)===v?'selected':''}>${l}</option>`).join('')}</select></label></div>
-      <p class="nm-prev" id="wz-nmprev">${wizNomPrev(true)}</p><p class="hint">Une règle plus précise (avec la catégorie, le jour…) se règle ensuite dans Réglages › Documents.</p></div>`; }
+      <p class="nm-prev" id="wz-nmprev">${wizNomPrev(true)}</p><p class="hint">Une règle plus précise (avec la catégorie, le jour…) se règle ensuite dans Réglages › Mes fichiers.</p></div>`; }
   if(s===4){ if(!W.packs) W.packs=(WZ_PACKS[W.type]||WZ_PACKS.autre).slice();
     return `<h2 id="wz-h">Vos modèles</h2><p class="wz-lead">Des formulaires et des liens prêts à l’emploi, cochés selon votre type de structure. Chaque modèle reste modifiable. <b>À faire relire par votre direction avant usage.</b></p>
     <div class="wz-packs">${MODELE_PACKS.map(([k,nom,txt])=>{ const n=MODELES.filter(m=>m.pack===k).length; return `<label class="wz-pack"><input type="checkbox" data-pack="${k}" ${W.packs.includes(k)?'checked':''}><span><b>${esc(nom)}</b> <small>${n} modèle${n>1?'s':''}</small><small class="d">${esc(txt)}</small></span></label>`; }).join('')}</div>`; }
@@ -8923,10 +8923,10 @@ async function passationPdf(){ await pdfReady(); const doc=ptDoc('A4'), W=ptW(do
   h('1. Où est Librejo'); p('Librejo fonctionne à partir d’un dossier partagé. Sans ce dossier, il n’y a plus de documents ni de réglages.');
   if(PAR.nasUNC) p('Adresse du dossier : '+PAR.nasUNC,{b:true}); else blank('Emplacement du dossier partagé :'); blank('Qui gère ce dossier (informatique, prestataire) :');
   h('2. Qui est admin'); if(PAR.adminMail) p('Admin principal : '+PAR.adminMail); else blank('Admin principal :'); const A=PAR.admins||[];
-  p(A.length?'Autres admins : '+A.map(a=>a.nom).join(', ')+'.':'Aucun·e autre admin pour l’instant : ajoutez-en au moins un·e (Outils › Admins et passation).',{b:!A.length});
+  p(A.length?'Autres admins : '+A.map(a=>a.nom).join(', ')+'.':'Aucun·e autre admin pour l’instant : ajoutez-en au moins un·e (Administration › Équipe et sécurité › Admins et passation).',{b:!A.length});
   h('3. Si le mot de passe admin est oublié'); ['Ouvrir le dossier de Librejo, puis le dossier « app ».','Y créer un dossier nommé exactement : '+PW_RESET_DIR,'Dans Librejo : bouton admin, « Mot de passe oublié ? », puis « J’ai créé le dossier ».','Choisir le nouveau mot de passe. Librejo supprime le dossier créé.'].forEach((t,i)=>p(`${i+1}. ${t}`,{i:4,after:.4})); y+=2;
   p('Le mot de passe des cartes est à part : s’il est oublié, on en choisit un nouveau dans la fenêtre qui le demande, et le tampon des cartes est à recharger.');
-  h('4. Ce que l’admin fait régulièrement'); ['Chaque semaine : regarder le tableau de bord (propositions de l’équipe, documents à revoir).','Chaque mois : télécharger une sauvegarde (Outils › Sauvegarde) et la ranger ailleurs que sur le dossier partagé.','À chaque changement d’équipe : mettre à jour l’équipe dans Réglages, retirer les admins qui partent.','Une fois par an : relire les formulaires et les en-têtes, et vérifier cette fiche.'].forEach(t=>p('• '+t,{i:2,after:.6}));
+  h('4. Ce que l’admin fait régulièrement'); ['Chaque semaine : regarder le tableau de bord (propositions de l’équipe, documents à revoir).','Chaque mois : télécharger une sauvegarde (Administration › Équipe et sécurité › Sauvegarde) et la ranger ailleurs que sur le dossier partagé.','À chaque changement d’équipe : mettre à jour l’équipe dans Réglages, retirer les admins qui partent.','Une fois par an : relire les formulaires et les en-têtes, et vérifier cette fiche.'].forEach(t=>p('• '+t,{i:2,after:.6}));
   h('5. En cas de problème'); p('Guides et questions fréquentes : librejoapp.github.io/librejo'); blank('Personne à appeler dans la structure :'); blank('Dernière sauvegarde rangée ici :');
   ptFoot(doc,String(structure.nom||'')+' · fiche de passation Librejo · à vérifier une fois par an');
   printBlob(ptFile(doc,`Librejo-fiche-de-passation_${today()}.pdf`),true); jlog('Sécurité','Fiche de passation imprimée'); }
@@ -8981,7 +8981,7 @@ document.addEventListener('click',async e=>{ if(!WZ||!e.target.closest('#wiz')) 
     try{ await pdfReady(); const f=new File([makeLetter({titre:'Essai',date:today(),paras:['Ceci est un mail d’essai préparé par Librejo. Il ne contient aucune donnée.'],signataire:W.signataire||W.nom,tp:null})],'Essai-Librejo.pdf',{type:'application/pdf'});
       await mailCompose({to:to.length?to:[W.mail||'adresse@exemple.org'],subject:'Essai Librejo',body:'Bonjour,\n\nCeci est un essai : le document joint ne contient aucune donnée.\n\n'+(W.signataire||W.nom),files:[f]}); }
     finally{ PAR.mail=o1; webmail=o2; } return; }
-  if(t.id==='wz-later'){ wizSave(); wizClose(); toast('L’assistant reprendra au prochain lancement, là où vous en étiez. Ou : Documents › Outils › Assistant de démarrage.'); return; }
+  if(t.id==='wz-later'){ wizSave(); wizClose(); toast('L’assistant reprendra au prochain lancement, là où vous en étiez. Ou : Administration › Équipe et sécurité › Maintenance › Assistant de démarrage.'); return; }
   if(t.id==='wz-prev'){ W.step--; wizSave(); wizDraw(); return; }
   if(t.dataset.go!=null){ W.step=+t.dataset.go; wizSave(); wizDraw(); return; }
   if(t.id==='wz-next'){ const m=wizCheck(W.step); if(m){ err.textContent=m; return; }
@@ -9554,12 +9554,12 @@ function pmKeepOld(before,p){ if(!before) return 0; const A=p.anciens=Array.isAr
   if(before.adresse&&norm(before.adresse)!==norm(p.adresse||'')) add({adresse:before.adresse});
   while(A.length>12) A.shift(); if(!A.length) delete p.anciens; return n; }
 async function pmAfterPartner(p){ try{ await txLoad(); }catch(e){ return; }
-  if(!Object.keys(TXT||{}).length){ toast('Coordonnées changées. Pour retrouver les documents qui citent les anciennes : Outils › Tableau de bord › préparer la recherche dans le texte.'); return; }
+  if(!Object.keys(TXT||{}).length){ toast('Coordonnées changées. Pour retrouver les documents qui citent les anciennes : Administration › Contenu › Recherche dans le texte.'); return; }
   const H=perimeScan().map(x=>({d:x.d,L:x.L.filter(w=>w.txt.includes(' de '+p.nom+' :'))})).filter(x=>x.L.length); if(!H.length) return;
   openModal(`<h3 id="modal-title">🕰️ ${H.length} document${H.length>1?'s citent':' cite'} encore les anciennes coordonnées</h3>
     <p>Vous venez de modifier la fiche de <b>${esc(p.nom)}</b>. Ces documents sont à corriger :</p>
     <ul class="pm-list">${H.map(x=>`<li><a href="${hrefOf(x.d.chemin)}" target="_blank" rel="noopener"><b>${esc(x.d.titre)}</b></a><small>${esc(destName(destOf(x.d)))}</small>${x.L.map(w=>`<span>${esc(w.txt)}</span>`).join('')}</li>`).join('')}</ul>
-    <p class="hint m-0">Corrigez le fichier, puis déposez-le sur la ligne du document : « Nouvelle version ». La liste reste dans Outils › Tableau de bord.</p>
+    <p class="hint m-0">Corrigez le fichier, puis déposez-le sur la ligne du document : « Nouvelle version ». La liste reste dans Administration › Aujourd’hui.</p>
     <div class="btns"><button class="primary" data-close>Compris</button></div>`,'wide'); }
 
 /* ---------- Statistiques d'utilisation : par poste, par mois ; seulement des identifiants de documents et des nombres ---------- */
@@ -9980,7 +9980,7 @@ async function backupZip(withDocs,prog){
     if(!filter(rel)) continue; const f=await h.getFile(); zip.file(rel,f,{date:new Date(f.lastModified)}); n++; size+=f.size; prog&&prog(n,rel); } };
   try{ await walk(await root.getDirectoryHandle('app'),'app/',()=>true); }catch(e){}
   if(withDocs){ try{ await walk(await root.getDirectoryHandle('Documents'),'Documents/',()=>true); }catch(e){} }
-  zip.file('LIBREJO-SAUVEGARDE.txt',`Sauvegarde Librejo de ${structure.nom||'la structure'}\nFaite le ${new Date().toLocaleString('fr-FR')}${jrWho()?' par '+jrWho():''}\nContenu : réglages, liste des documents, formulaires, annuaire, journal${withDocs?', et tous les documents':''}.\nPour restaurer : Librejo › Documents › Outils › Sauvegarde › Restaurer.\n`);
+  zip.file('LIBREJO-SAUVEGARDE.txt',`Sauvegarde Librejo de ${structure.nom||'la structure'}\nFaite le ${new Date().toLocaleString('fr-FR')}${jrWho()?' par '+jrWho():''}\nContenu : réglages, liste des documents, formulaires, annuaire, journal${withDocs?', et tous les documents':''}.\nPour restaurer : Librejo › Administration › Équipe et sécurité › Sauvegarde › Restaurer.\n`);
   return {blob:await zip.generateAsync({type:'blob',compression:'DEFLATE'}),n,size};
 }
 async function dossierSize(){ let s=0,n=0; try{ const root=await getDir('read'); const walk=async d=>{ for await (const [,h] of d.entries()){ if(h.kind==='directory') await walk(h); else { s+=(await h.getFile()).size; n++; } } }; await walk(await root.getDirectoryHandle('Documents')); }catch(e){} return {s,n}; }
@@ -10222,7 +10222,7 @@ function invPdf(R){
 
 
 /* ======================================================================
-   ÉQUIPE : liste de professionnels gérée par l'admin (Réglages › Équipe).
+   ÉQUIPE : liste de professionnels gérée par l'admin (Équipe et sécurité › Équipe).
    Les formulaires peuvent proposer de choisir une ou plusieurs personnes et ce qui
    apparaît sur le document (fonction, téléphone, mail, n° professionnel).
    ====================================================================== */
@@ -10230,7 +10230,7 @@ const equipe=()=>(PAR.equipe||[]).filter(p=>p&&p.nom);
 const EQ_INFOS=[['fonction','Fonction'],['tel','Téléphone'],['mail','Mail'],['numero','N° professionnel']];
 function eqText(st){ return (st.ids||[]).map(id=>equipe().find(p=>p.id===id)).filter(Boolean).map(p=>[p.nom,st.infos.includes('fonction')&&p.fonction,st.infos.includes('tel')&&p.tel&&('tél. '+p.tel),st.infos.includes('mail')&&p.mail,st.infos.includes('numero')&&p.numero].filter(Boolean).join(', ')).join(' ; '); }
 function eqField(c,B){ const L=equipe(), k='_eq'+c.id; const st=FV[k]||(FV[k]={ids:[],infos:(c.infos||['fonction','tel']).slice()});
-  if(!L.length) return `<input class="in${B}" data-f="${c.id}" value="${esc(FV[c.id]||'')}" placeholder="Nom, fonction"><small class="hint">L’admin peut enregistrer l’équipe dans Réglages › Équipe : on la choisira ici d’un clic.</small>`;
+  if(!L.length) return `<input class="in${B}" data-f="${c.id}" value="${esc(FV[c.id]||'')}" placeholder="Nom, fonction"><small class="hint">L’admin peut enregistrer l’équipe dans Équipe et sécurité › Équipe : on la choisira ici d’un clic.</small>`;
   return `<div class="eqpick${B}"><div class="choice" role="group" aria-label="${esc(c.label)}">${L.map(p=>`<button type="button" class="chip" data-eqc="${c.id}" data-id="${esc(p.id)}" aria-pressed="${st.ids.includes(p.id)}">${esc(p.nom)}${p.fonction?` <small>${esc(p.fonction)}</small>`:''}</button>`).join('')}</div>
     <div class="eqinfos"><span class="hint">Faire apparaître :</span>${EQ_INFOS.map(([i,l])=>`<label class="check"><input type="checkbox" data-eqi="${c.id}" data-k="${i}" ${st.infos.includes(i)?'checked':''}> ${l}</label>`).join('')}</div>
     ${FV[c.id]?`<p class="eqout">Sur le document : <b>${esc(FV[c.id])}</b></p>`:''}</div>`; }
@@ -10823,7 +10823,7 @@ function formsByGroupHTML(){
     const l=formItems().filter(f=>formGroup(f)===g&&!f.sd);
     if(g==='med'&&!l.length&&!meds().length&&!isAdmin) return '';
     const h=`<h3 class="fs-h"><span class="fs-he" aria-hidden="true">${emo}</span>${esc(nom)}<small>${l.length}</small></h3>`;
-    if(g==='med'&&!l.length&&!meds().length) return `<section class="fsec">${h}<p class="hint">Masqués : les formulaires médicaux ne sont proposés que si des médecins sont enregistrés (Réglages › Équipe), ou si vous les activez un par un dans Administration › Formulaires et modèles.</p></section>`;
+    if(g==='med'&&!l.length&&!meds().length) return `<section class="fsec">${h}<p class="hint">Masqués : les formulaires médicaux ne sont proposés que si des médecins sont enregistrés (Équipe et sécurité › Équipe), ou si vous les activez un par un dans Administration › Contenu › Formulaires et modèles.</p></section>`;
     if(!l.length) return isAdmin?`<section class="fsec">${h}<p class="hint">Aucun formulaire pour l’instant. Créez-en un avec « Créer un formulaire » et choisissez la rubrique « ${esc(nom)} ».</p></section>`:'';
     return `<section class="fsec">${h}<div class="fs-grid">${l.map(formSheet).join('')}</div></section>`;
   }).join('');
@@ -11776,8 +11776,8 @@ const AIDE={
       'Cochez <b>Chercher aussi dans le texte des documents</b> pour chercher dans leur contenu (plus lent).',
       'Cliquez sur un titre pour l’ouvrir, ou sur <b>Imprimer</b>, <b>Envoyer</b> ou <b>Remplir</b>.',
       'Videz la barre de recherche, ou cliquez sur <b>Accueil</b>, pour revenir à l’accueil.'],
-    admin:['Administration › <b>Mots de la recherche</b> : des mots équivalents, pour que « CMU » trouve aussi « C2S ».',
-      'Outils › <b>Recherche dans le texte</b> : préparer la recherche dans le contenu des documents.',
+    admin:['Administration › Contenu › <b>Mots de la recherche</b> : des mots équivalents, pour que « CMU » trouve aussi « C2S ».',
+      'Administration › Contenu › <b>Recherche dans le texte</b> : préparer la recherche dans le contenu des documents.',
       'La description et les mots-clés d’un document : <b>Gérer</b>, sur sa ligne.']},
   categorie:{
     but:'Les documents rangés dans cette catégorie, et ses formulaires s’il y en a. Ils sont lus dans le dossier de la structure : c’est toujours la version en place.',
@@ -11803,7 +11803,7 @@ const AIDE={
       'Cliquez sur le grand bouton en bas du formulaire (par exemple <b>Créer le PDF</b>).',
       AIDE_FIN],
     admin:['<b>Créer un formulaire</b>, en bas de cette page.',
-      'Administration › <b>Formulaires et modèles</b> : ajouter des modèles de la bibliothèque, modifier vos formulaires, masquer ou proposer les formulaires intégrés.',
+      'Administration › Contenu › <b>Formulaires et modèles</b> : ajouter des modèles de la bibliothèque, modifier vos formulaires, masquer ou proposer les formulaires intégrés.',
       '<b>Vérifier les Cerfa</b> (s’il y en a) : chercher une nouvelle version sur service-public.fr.']},
   sans:{titre:'Formulaires seulement',
     but:'Librejo marche ici sans le dossier de la structure : seuls les formulaires sont disponibles. Les documents, l’annuaire, les réglages et l’accès admin ne le sont pas.',
@@ -11819,7 +11819,7 @@ const AIDE={
       'Cliquez sur <b>Créer le PDF et préparer l’envoi</b>.',
       AIDE_FIN,
       '<b>Tout effacer</b> vide le formulaire à tout moment.'],
-    admin:['Administration › Formulaires et modèles › <b>Modifier</b> : titre, description, champs à remplir, texte du document, destinataires par défaut.']},
+    admin:['Administration › Contenu › Formulaires et modèles › <b>Modifier</b> : titre, description, champs à remplir, texte du document, destinataires par défaut.']},
   cerfa:{
     but:'Le formulaire officiel (Cerfa), ouvert avec les informations de la structure déjà remplies. La partie de la personne se complète dans le document.',
     etapes:['Regardez les <b>Pièces à joindre</b> et <b>Où l’envoyer</b>, s’ils sont indiqués.',
@@ -12055,7 +12055,7 @@ function aideForm(bf){
   const t=AIDE_FORMS[bf.id]||AIDE.modele;
   const admin=[`La barre <b>Mode admin</b>, en haut du formulaire, mène à ce qui le règle : ${bf.sets.map(k=>'<b>'+esc(SETTINGS[k].l)+'</b>').join(', ')}.`,
     '<b>Épingler à l’accueil</b>, dans la même barre, le met dans « Épinglés », sur l’accueil de tous les postes.',
-    'Administration › Formulaires et modèles › <b>Masquer</b> le retire de la liste de l’équipe.',...(t.admin||[])];
+    'Administration › Contenu › Formulaires et modèles › <b>Masquer</b> le retire de la liste de l’équipe.',...(t.admin||[])];
   return {k:'form:'+bf.id,titre:bf.titre,but:t.but,etapes:t.etapes,admin};
 }
 function aideModele(f){
