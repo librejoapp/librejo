@@ -1073,7 +1073,7 @@ function setTab(t){
   if(SANS&&['docs','semaine','annu','admin'].includes(t)) t='forms'; // formulaires seulement
   if(SECOURS&&['semaine','admin'].includes(t)) t='forms'; // mode secours : rien qui lit ou écrit dans le dossier
   if(t==='admin'&&!isAdmin) t='docs';
-  if(t!=='admin'&&tab==='admin'&&asub==='reg'&&isAdmin&&regDirty()){ regAsk(()=>setTab(t)); return; }
+  if(t!=='admin'&&tab==='admin'&&isRegPage()&&isAdmin&&regDirty()){ regAsk(()=>setTab(t)); return; }
   const prevTab=tab; tab=t;
   navCurrent(t);
   if(t==='forms'||t==='admin'||FORM_TABS.includes(t)) pdfReady().catch(()=>{});   // formulaires, administration : bibliothèques PDF
@@ -1192,7 +1192,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-11 v142';
+const DOCUBUS_VERSION='2026-12-11 v143';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -5018,17 +5018,51 @@ function gridCard(d,ts,showCat){
    4. ADMINISTRATION : formulaires, réglages
    ====================================================================== */
 let asub='tdb', fdraft=null;
+const SECU=new Set(['equipe','securite']);
+const AD_SEC=k=>k==='forms'||k==='syn'||k==='tri'||k==='cont'?'cont':k==='secu'?'secu':k==='reg'?'reg':'tdb';
+const isRegPage=()=>asub==='reg'||asub==='secu';
+/* Boutons d'outil de l'admin : data-a (outil) ou data-admgo (page). Même rendu partout. */
+const adBtn=(k,ic,t,d,go)=>`<button type="button" ${go?`data-admgo="${k}"`:`data-a="${k}"`}><span class="abi" aria-hidden="true">${ic}</span><span class="abt"><b>${t}</b><small>${d}</small></span></button>`;
+const AD_GRP=(h,items)=>`<div class="ab-grp"><h4>${h}</h4>${items}</div>`;
+function contenuHTML(){ const th=DATA.documents.some(needThumb)?adBtn('thumbs','🖼️','Créer les miniatures','Pour les documents sans image'):adBtn('rethumbs','🖼️','Refaire les miniatures','Si les images ne correspondent plus');
+  return `<div class="adm-home"><div class="ab-menu adm-tools ad-tools">`
+   +AD_GRP('Documents et formulaires',adBtn('forms','📝','Formulaires et modèles','Créer, modifier, ranger',1)+adBtn('tri','🗂️','Ranger et trier','Doublons, anciens, mal rangés')+adBtn('compare','🔀','Comparer deux documents','Deux versions, laquelle garder')+th)
+   +AD_GRP('Recherche',adBtn('syn','🏷️','Mots de la recherche','« CMU » trouve « C2S »',1)+adBtn('txsetup','🔎','Recherche dans le texte','Chercher dans le contenu')+adBtn('dico','📖','Dictionnaire du correcteur','Jargon, noms de dispositifs'))
+   +AD_GRP('Créer et afficher',adBtn('cartes','💳','Générateur de cartes','Cartes d’équipe et de membre')+adBtn('accueil','📌','Pour l’accueil et l’affichage','Numéros utiles, tickets, affichettes, feuilles, CVS, menu')+adBtn('inventaire','📋','Exporter l’inventaire','Liste complète, tableur ou PDF')+adBtn('hasprep','🏅','Évaluation HAS','Relier documents et critères'))
+   +`</div></div>`; }
+function secuTools(){ return `<div class="adm-home"><div class="ab-menu adm-tools ad-tools">`
+   +AD_GRP('Équipe et accès',adBtn('admins','👥','Admins et passation','Autres admins, fiche de passation'))
+   +AD_GRP('Historique',adBtn('journal','📜','Journal des modifications','Qui a fait quoi, et quand')+adBtn('archives','🗄️','Archives','Anciennes versions, restaurer'))
+   +AD_GRP('Sauvegarde',adBtn('backup','💾','Sauvegarde','Télécharger ou restaurer'))
+   +`</div><details class="ab-more"><summary>Maintenance</summary><div class="ab-menu adm-tools ad-tools">`
+   +AD_GRP('Entretien du poste',adBtn('rescan','🔄','Actualiser depuis le dossier','Fichiers ajoutés à la main')+adBtn('checks','🩺','Vérifications du poste','Tester, copier pour l’informatique')+adBtn('wizard','🧭','Assistant de démarrage','Structure, équipe, catégories'))
+   +`</div></details></div>`; }
+/* Recherche dans l'admin : on tape un mot, la section ou l'outil s'ouvre */
+const ADM_IDX=[['Ajouter un document','nouveau fichier importer pdf','a:adddocs'],['Ajouter un lien','site internet url','a:addlink'],['Nouvelle catégorie','dossier ranger','a:addcat'],
+ ['Ranger et trier','doublons anciens périmés mots-clés rangement','a:tri'],['Statistiques d’utilisation','les plus utilisés mois','a:dashboard'],['Comparer deux documents','versions','a:compare'],
+ ['Générateur de cartes','carte équipe membre','a:cartes'],['Accueil et affichage','affiche affichette numéros utiles tickets cvs menu feuille','a:accueil'],['Recherche dans le texte','contenu index','a:txsetup'],
+ ['Miniatures','images aperçu','a:thumbs'],['Admins et passation','administrateur fiche de passation','a:admins'],['Journal des modifications','historique qui a fait quoi','a:journal'],
+ ['Sauvegarde','restaurer télécharger copie','a:backup'],['Archives','anciennes versions restaurer','a:archives'],['Exporter l’inventaire','liste tableur excel','a:inventaire'],['Évaluation HAS','critères certification','a:hasprep'],
+ ['Actualiser depuis le dossier','scanner fichiers ajoutés','a:rescan'],['Dictionnaire du correcteur','orthographe jargon','a:dico'],['Vérifications du poste','test informatique','a:checks'],['Assistant de démarrage','installation','a:wizard'],
+ ['Formulaires et modèles','cerfa modèle ordonnance','g:forms'],['Mots de la recherche','synonymes cmu c2s','g:syn'],
+ ['Structure','adresse siret finess agrément responsable','g:reg:structure'],['Mes courriers','papier en-tête signature logo tampon','g:reg:courriers'],['Mes fichiers','noms dossiers réseau adresse','g:reg:fichiers'],
+ ['Apparence','couleurs logo thème','g:reg:apparence'],['Mail','envoi destinataires outlook','g:reg:mail'],['Équipe','médecins professionnels rpps','g:secu:equipe'],['Mot de passe et accès','sécurité admin','g:secu:securite']];
+function admSearch(v){ const box=$('#admq-res'); if(!box) return; const q=norm(v).trim(); if(!q){ box.hidden=true; box.innerHTML=''; return; }
+  const L=ADM_IDX.filter(([t,k])=>norm(t+' '+k).includes(q)).slice(0,6);
+  box.hidden=false; box.innerHTML=L.length?L.map(([t,k,x])=>x[0]==='a'?`<button type="button" data-a="${x.slice(2)}">${esc(t)}</button>`:`<button type="button" data-admgo="${x.slice(2)}">${esc(t)}</button>`).join(''):`<p class="hint">Rien ne correspond. Essayez un autre mot.</p>`; }
 function renderAdmin(){
   if(!isAdmin){ $('#p-admin').innerHTML=''; return; }
+  const cur=AD_SEC(asub), ch=(k,t)=>`<button class="chip" data-asub="${k}" aria-pressed="${cur===k}">${t}</button>`;
   $('#p-admin').innerHTML=`<div class="stickhead"><h2 class="sec">Administration</h2>
-    <div class="row"><button class="chip" data-asub="tdb" aria-pressed="${asub==='tdb'}">Tableau de bord</button><button class="chip" data-asub="forms" aria-pressed="${asub==='forms'}">Formulaires et modèles</button>
-      <button class="chip" data-asub="syn" aria-pressed="${asub==='syn'}" title="Mots équivalents pour que la recherche trouve les documents (ex. « CMU » trouve « C2S »)">Mots de la recherche</button><button class="chip" data-asub="reg" aria-pressed="${asub==='reg'}">Réglages</button></div>
+    <div class="row">${ch('tdb','Aujourd’hui')}${ch('cont','Contenu')}${ch('reg','Réglages')}${ch('secu','Équipe et sécurité')}<span class="grow"></span><span class="admq-w"><input type="search" id="admq" class="in" placeholder="Chercher un réglage ou un outil" aria-label="Chercher un réglage ou un outil" autocomplete="off"><div id="admq-res" class="admq-res" hidden></div></span></div>
     </div>
     <div id="asub"></div>`;
-  if(asub==='tdb') drawAdmHome(); else if(asub==='forms') fdraft?drawFormEditor():drawFormList(); else if(asub==='syn') drawSyn(); else if(asub==='tri') drawTri(); else drawReg();
+  if(asub==='tdb') drawAdmHome(); else if(asub==='cont') $('#asub').innerHTML=contenuHTML(); else if(asub==='forms') fdraft?drawFormEditor():drawFormList(); else if(asub==='syn') drawSyn(); else if(asub==='tri') drawTri(); else drawReg();
 }
+$('#p-admin').addEventListener('input',e=>{ if(e.target.id==='admq') admSearch(e.target.value); });
+$('#p-admin').addEventListener('click',e=>{ if(e.target.closest('#admq-res button')){ const q=$('#admq'); if(q) q.value=''; admSearch(''); } },true);
 $('#p-admin').addEventListener('click',e=>{ const b=e.target.closest('[data-asub]'); if(b){ const go=()=>{ asub=b.dataset.asub; fdraft=null; renderAdmin(); };
-    if(asub==='reg'&&b.dataset.asub!=='reg'&&regDirty()) regAsk(go); else go(); return; }
+    if(isRegPage()&&b.dataset.asub!==asub&&regDirty()) regAsk(go); else go(); return; }
   const r=e.target.closest('[data-rsecgo]'); if(r){ rsecShow(r.dataset.rsecgo); if(rsec==='courriers') ppSchedule(0); window.scrollTo({top:0}); return; }
   const ah=e.target.closest('.adm-home [data-a]'); if(ah){ admAct(ah.dataset.a); return; }
   const ag=e.target.closest('[data-admgo]'); if(ag){ const [x,y]=ag.dataset.admgo.split(':'); asub=x; fdraft=null; if(y) rsec=y; renderAdmin(); window.scrollTo({top:0}); return; }
@@ -5038,11 +5072,9 @@ $('#p-admin').addEventListener('click',e=>{ const b=e.target.closest('[data-asub
 function drawAdmHome(){
   const q=(a,t,main,go)=>`<button type="button" class="${main?'primary':'secondary'}" ${go?`data-admgo="${go}"`:`data-a="${a}"`}>${ICON.plus}${t}</button>`;
   $('#asub').innerHTML=`<div class="adm-home">
-    <div class="ad-quick">${q('adddocs','Ajouter un document',1)}${q('addlink','Ajouter un lien')}${q('addcat','Nouvelle catégorie')}<button type="button" class="secondary" data-a="tri">${svg('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>')}Ranger et trier</button><span class="grow"></span><button type="button" class="linkbtn" data-admguide>${UI_IC.book}Mode d’emploi admin</button></div>
+    <div class="ad-quick">${q('adddocs','Ajouter un document',1)}${q('addlink','Ajouter un lien')}${q('addcat','Nouvelle catégorie')}<button type="button" class="secondary" data-a="dashboard">${svg('<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>')}Statistiques</button><button type="button" class="secondary" data-a="tri">${svg('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>')}Ranger et trier</button><span class="grow"></span><button type="button" class="linkbtn" data-admguide>${UI_IC.book}Mode d’emploi admin</button></div>
     <div id="adm-db"><p class="hint">Calcul du tableau de bord…</p></div>
-    <h4 class="db-h">Outils</h4>
-    <div class="ab-menu adm-tools ad-tools">${abMenu(true)}</div></div>`;
-  $('#asub').querySelectorAll('.adm-tools button').forEach((x,i)=>x.style.setProperty('--i',Math.min(i,14)));
+  </div>`;
   dashboard($('#adm-db')); }
 
 /* Doublons (06/12/2026) : trois indices solides, plus la taille seule.
@@ -5584,6 +5616,7 @@ function ppColAdj(M){ return [['c1','Couleur imprimée pour les titres'],['c2','
   if(!x||!c.some((v,i)=>Math.abs(v-x[i])>8)) return ''; const h=rgbHex(x);
   return `<p class="ap-adj"><span class="ap-dot" style="background:${h}" aria-hidden="true"></span><span>${what} : <code>${esc(h)}</code>, couleur ajustée pour rester lisible à l’impression</span></p>`; }).join(''); }
 function drawReg(){
+  if(asub==='secu'){ if(!SECU.has(rsec)) rsec='equipe'; } else if(SECU.has(rsec)) rsec='structure';
   if(!rdraft) rdraft={medecins:meds().map(m=>({...m})),medecinLigne:PAR.medecinLigne||DEFAULT_MED_LINE,attestation:{...structure},destinataires:dests.map(d=>{ const o={nom:d.nom||'',structure:d.structure||'',attention:d.attention||'',adresses:[...(d.adresses||[])],partenaire:annuPart(d.partenaire)?d.partenaire:'',exclues:[...(d.exclues||[])]};
       if(!o.partenaire&&o.adresses.length){ const c=ANNU.partenaires.filter(p=>o.adresses.every(a=>(p.emails||[]).includes(a))); if(c.length===1){ o.partenaire=c[0].id; o.exclues=c[0].emails.filter(m=>!o.adresses.includes(m)); o.auto=true; } }
       return o; }),envoi:[...envoi],webmail,support:PAR.support||'',adminMail:PAR.adminMail||'',nasUNC:PAR.nasUNC||'',mail:PAR.mail||'outlook',motdepasse:'',equipe:(PAR.equipe||[]).map(p=>({...p})),tampon:PAR.tampon||null,apparence:{...THEME_DEF,...(PAR.apparence||{})},mise:{...MISE_DEF,...(PAR.mise||{})},fiche:{...(PAR.fiche||{})},nommage:{...NOMMAGE()}};
@@ -5596,8 +5629,8 @@ function drawReg(){
     return `<p class="ap-adj"><span class="ap-dot" style="background:${applied}" aria-hidden="true"></span><span>${what} : <code>${esc(applied)}</code>, couleur ajustée pour rester lisible</span></p>`; };
   /* nuanciers : élément Uiverse « Copy Color » de Cobp (voir cdockHTML) */
   const sw=(list,key)=>cdockHTML(list,c=>String(ap[key]).toLowerCase()===c.toLowerCase(),c=>`data-ap="${key}" data-v="${c}"`)+`<input type="color" class="cdock-more" data-apc="${key}" value="${esc(ap[key])}" aria-label="Autre couleur" title="Autre couleur">`;
-  $('#asub').innerHTML=`<div class="reglages" data-show="${rsec}">
-    <div class="rsec-nav" role="tablist" aria-label="Sections des réglages">${[['structure','🏢 Structure','Adresse, SIRET, agrément, responsable'],['courriers','📝 Mes courriers','Papier à en-tête, signature, tampon'],['fichiers','📁 Mes fichiers','Noms des fichiers et des dossiers'],['apparence','🎨 Apparence','Couleurs et logo de l’application'],['mail','✉️ Mail','Envoi des mails, destinataires'],['equipe','👥 Équipe','Médecins et autres professionnels'],['securite','🔑 Accès','Mot de passe, assistant de démarrage']].map(([k,t,d])=>`<button type="button" class="rsec-b" role="tab" id="rsec-tab-${k}" aria-controls="rsec-panel" data-rsecgo="${k}" aria-selected="${rsec===k}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>
+  $('#asub').innerHTML=`${asub==='secu'?secuTools():''}<div class="reglages" data-show="${rsec}">
+    <div class="rsec-nav" role="tablist" aria-label="Sections des réglages">${[['structure','🏢 Structure','Adresse, SIRET, agrément, responsable'],['courriers','📝 Mes courriers','Papier à en-tête, signature, tampon'],['fichiers','📁 Mes fichiers','Noms des fichiers et des dossiers'],['apparence','🎨 Apparence','Couleurs et logo de l’application'],['mail','✉️ Mail','Envoi des mails, destinataires'],['equipe','👥 Équipe','Médecins et autres professionnels'],['securite','🔑 Accès','Mot de passe, assistant de démarrage']].filter(x=>SECU.has(x[0])===(asub==='secu')).map(([k,t,d])=>`<button type="button" class="rsec-b" role="tab" id="rsec-tab-${k}" aria-controls="rsec-panel" data-rsecgo="${k}" aria-selected="${rsec===k}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>
     <div class="rsec-panel" id="rsec-panel" role="tabpanel" tabindex="-1" aria-labelledby="rsec-tab-${rsec}">
     <div class="card top w-wide" data-rsec="structure"><h3>Infos de la structure</h3>
       <p class="hint muted m-0">Servent à pré-remplir les Cerfa (et à rien d’autre). Laissez vide ce que vous n’avez pas : la case restera vide sur le Cerfa.${(()=>{ const g=czGuess(); return Object.keys(g).length?' En gris : ce que Librejo a trouvé dans votre en-tête et votre bas de page.':''; })()}</p>
@@ -5836,7 +5869,7 @@ async function saveReg(){
     if(newLogo) await run(async()=>{ const j=await logoForPdf(r.apparence.logo);
       await guardedWrite('app/logo-association.js','// Librejo : logo de la structure pour l\'en-tête des PDF (écrit par le mode admin).\nwindow.DOCUBUS_LOGO_ASSO = '+JSON.stringify(j)+';\n');
       window.DOCUBUS_LOGO_ASSO=j; });
-    applyParams(); regReset(); if(tab==='admin'&&asub==='reg') drawReg(); renderDeliv(); return true; } else { PAR=old; return false; }
+    applyParams(); regReset(); if(tab==='admin'&&isRegPage()) drawReg(); renderDeliv(); return true; } else { PAR=old; return false; }
 }
 
 
