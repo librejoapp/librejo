@@ -3112,6 +3112,21 @@ body.is-admin #adminbtn,body.is-admin #askbtn{display:none}
 #p-forms .fs-t2{position:absolute;right:4px;bottom:2px;width:auto;min-height:0;z-index:5}
 #p-forms .fs-t2 .favbtn{transform:none;margin:0;min-width:32px;min-height:32px}
 .fs-tx,.fs-ti,.hf-l b{hyphens:manual}
+/* 11/12 : sous-dossiers bien visibles : un cadre de la couleur du dossier avec son onglet, les documents dedans */
+.df-tray{display:flex;flex-direction:column;gap:22px}
+.df-tray>.grid{margin:0}
+.df-subf{position:relative;margin:8px 0 0 14px;padding:26px 18px 16px;border:2px solid color-mix(in srgb,var(--c,var(--accent)) 55%,#fff);border-radius:6px 16px 16px 16px;background:#fff}
+.df-subf::before{content:"";position:absolute;left:-14px;top:-2px;bottom:-2px;width:5px;border-radius:5px;background:var(--c,var(--accent))}
+.df-subf .df-sub{position:absolute;top:-17px;left:14px;margin:0;padding:5px 14px 5px 10px;border:2px solid color-mix(in srgb,var(--c,var(--accent)) 55%,#fff);border-radius:10px;background:color-mix(in srgb,var(--c,var(--accent)) 14%,#fff);color:var(--navy);align-items:center;gap:8px;font-size:var(--fs-4,1rem)}
+.df-subf .df-sub svg{color:var(--c,var(--accent))}
+.df-sub0{margin:0;padding:0;border:0}
+.df-empty{margin:0;color:var(--text-3)}
+table.docs tr.subrow th{text-align:left;padding:10px 12px 10px 26px;background:color-mix(in srgb,var(--c,var(--accent)) 12%,#fff);border-left:5px solid var(--c,var(--accent));color:var(--navy);font-size:var(--fs-4,1rem)}
+table.docs tr.subrow th svg{vertical-align:-4px;margin-right:8px;color:var(--c,var(--accent))}
+table.docs tr.subrow th small{margin-left:8px;color:var(--text-3);font-weight:600}
+table.docs tr.sub0 th{border-left-color:transparent;background:none;padding-left:12px}
+table.docs tr[data-insub] td:first-child{border-left:5px solid color-mix(in srgb,var(--c,var(--accent)) 35%,#fff)}
+table.docs tr.subempty td{padding:12px 12px 12px 26px;color:var(--text-3);font-style:italic}
 </style>
 </head>
 <body>
