@@ -1192,7 +1192,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-11 v141';
+const DOCUBUS_VERSION='2026-12-11 v142';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1352,7 +1352,7 @@ function abMenu(home){
   return `<div class="ab-grp"><h4>Qualité et suivi</h4>${it('hasprep','🏅','Évaluation HAS','Relier documents et critères')}${it('dashboard','📈','Statistiques d’utilisation','Les plus utilisés, par mois')}${it('inventaire','📋','Exporter l’inventaire','Liste complète, tableur ou PDF')}${it('compare','🔀','Comparer deux documents','Deux versions, laquelle garder')}</div>
     <div class="ab-grp"><h4>Créer</h4>${it('cartes','💳','Générateur de cartes','Cartes d’équipe et de membre')}${it('accueil','📌','Pour l’accueil et l’affichage','Numéros utiles, tickets, affichettes, feuilles, CVS, menu')}</div>
     <div class="ab-grp"><h4>Historique et sécurité</h4>${it('admins','👥','Admins et passation','Autres admins, fiche de passation')}${it('backup','💾','Sauvegarde','Télécharger ou restaurer')}${it('journal','📜','Journal des modifications','Qui a fait quoi, et quand')}${it('archives','🗄️','Archives','Anciennes versions, restaurer')}</div>
-    <div class="ab-grp"><h4>Entretien</h4>${it('rescan','🔄','Actualiser depuis le dossier','Fichiers ajoutés à la main')}${th}${it('txsetup','🔎','Recherche dans le texte','Chercher dans le contenu')}${it('dico','📖','Dictionnaire du correcteur','Jargon, noms de dispositifs')}${it('checks','🩺','Vérifications du poste','Tester, copier pour l’informatique')}${it('wizard','🧭','Assistant de démarrage','Structure, équipe, catégories')}</div>`; }
+    <div class="ab-grp"><h4>Entretien</h4>${it('rescan','🔄','Actualiser depuis le dossier','Fichiers ajoutés à la main')}${th}${it('txsetup','🔎','Recherche dans le texte','Chercher dans le contenu')}${home?`<details class="ab-more"><summary>Maintenance</summary>${it('dico','📖','Dictionnaire du correcteur','Jargon, noms de dispositifs')}${it('checks','🩺','Vérifications du poste','Tester, copier pour l’informatique')}${it('wizard','🧭','Assistant de démarrage','Structure, équipe, catégories')}</details>`:`${it('dico','📖','Dictionnaire du correcteur','Jargon, noms de dispositifs')}${it('checks','🩺','Vérifications du poste','Tester, copier pour l’informatique')}${it('wizard','🧭','Assistant de démarrage','Structure, équipe, catégories')}`}</div>`; }
 /* Menu latéral : catégories */
 const FOLDER='<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>';
 function renderSide(){
@@ -5038,7 +5038,7 @@ $('#p-admin').addEventListener('click',e=>{ const b=e.target.closest('[data-asub
 function drawAdmHome(){
   const q=(a,t,main,go)=>`<button type="button" class="${main?'primary':'secondary'}" ${go?`data-admgo="${go}"`:`data-a="${a}"`}>${ICON.plus}${t}</button>`;
   $('#asub').innerHTML=`<div class="adm-home">
-    <div class="ad-quick">${q('adddocs','Ajouter un document',1)}${q('addlink','Ajouter un lien')}${q('addcat','Nouvelle catégorie')}${q('','Formulaire','','forms')}<button type="button" class="secondary" data-a="tri">${svg('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>')}Ranger et trier</button><span class="grow"></span><button type="button" class="linkbtn" data-admguide>${UI_IC.book}Mode d’emploi admin</button></div>
+    <div class="ad-quick">${q('adddocs','Ajouter un document',1)}${q('addlink','Ajouter un lien')}${q('addcat','Nouvelle catégorie')}<button type="button" class="secondary" data-a="tri">${svg('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>')}Ranger et trier</button><span class="grow"></span><button type="button" class="linkbtn" data-admguide>${UI_IC.book}Mode d’emploi admin</button></div>
     <div id="adm-db"><p class="hint">Calcul du tableau de bord…</p></div>
     <h4 class="db-h">Outils</h4>
     <div class="ab-menu adm-tools ad-tools">${abMenu(true)}</div></div>`;
