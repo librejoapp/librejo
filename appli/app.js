@@ -1192,7 +1192,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-12 v146';
+const DOCUBUS_VERSION='2026-12-12 v147';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -4730,20 +4730,26 @@ let MENU_T=0;
 function menuOutside(e){ if(!e.target.closest('#menu')&&!e.target.closest('[data-more]')) closeMenu(); }
 function moreMenu(btn,d){
   if(document.getElementById('menu')){ closeMenu(); return; }
-  const items=[
-    ['Modifier une copie (l’original reste intact)',ICON.pen,()=>copyDoc(d)],
-    ['Copier l’emplacement du fichier',ICON.copy,()=>copyText(winPath(d.chemin)).then(ok=>toast(ok?'Emplacement copié':'Copie impossible'))],
-    ['Signaler un problème (plus à jour, erreur…)',svg('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'),()=>signaler('d:'+d.id)],
-  ];
-  if(d.ext==='pdf'&&FSA) items.splice(1,0,['Créer une version Word (.docx)',ICON.file,()=>toWord(d)]);
-  if(d.ext==='pdf'&&FSA&&d.zones&&d.zones.length) items.unshift(['Remplir à l’écran',ICON.pen,()=>openForm('pdf:'+d.id)]);
-  if(d.ext==='pdf'&&FSA&&isAdmin) items.splice(1,0,[d.zones&&d.zones.length?'Modifier les zones à remplir':'Rendre remplissable à l’écran (poser des zones)',ICON.pen,()=>zonesEdit(d)]);
-  if(d.ext==='docx'&&FSA) items.splice(1,0,['Créer une version PDF',ICON.file,()=>toPdf(d)]);
-  if(isAdmin&&tpOK(d.ext)) items.unshift(['Marquer : nom, version, n° de page, logo, pied de page',ICON.pen,()=>markDoc(d)]);
-  if(isAdmin) items.unshift(['Modifier ce document (admin : nouvelle version ou correction)',ICON.pen,()=>modifyDoc(d)]);
-  if(isAdmin) items.push(['Gérer : description, version, archive…',svg('<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>'),()=>editDoc(d)]);
+  const SLIDERS=svg('<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>');
+  const zones=d.ext==='pdf'&&FSA&&d.zones&&d.zones.length;
+  const I={
+    upd:['Mettre à jour : nouvelle version ou correction',ICON.pen,()=>modifyDoc(d)],
+    info:['Titre, description, archive…',SLIDERS,()=>editDoc(d)],
+    mark:isAdmin&&tpOK(d.ext)?['Marquer : nom, version, n° de page, logo',ICON.pen,()=>markDoc(d)]:null,
+    fill:zones?['Remplir à l’écran',ICON.pen,()=>openForm('pdf:'+d.id)]:null,
+    zon:d.ext==='pdf'&&FSA&&isAdmin?[zones?'Modifier les zones à remplir':'Rendre remplissable à l’écran',ICON.pen,()=>zonesEdit(d)]:null,
+    word:d.ext==='pdf'&&FSA?['Créer une version Word (.docx)',ICON.file,()=>toWord(d)]:null,
+    pdf:d.ext==='docx'&&FSA?['Créer une version PDF',ICON.file,()=>toPdf(d)]:null,
+    copy:[isAdmin?'Télécharger une copie à modifier (l’original reste intact)':'Modifier une copie (l’original reste intact)',ICON.pen,()=>copyDoc(d)],
+    path:['Copier l’emplacement du fichier',ICON.copy,()=>copyText(winPath(d.chemin)).then(ok=>toast(ok?'Emplacement copié':'Copie impossible'))],
+    sig:['Signaler un problème (plus à jour, erreur…)',svg('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'),()=>signaler('d:'+d.id)]};
+  /* admin : des familles avec un petit titre, pour s'y retrouver ; équipe : la liste courte, sans titres */
+  const G=isAdmin?[['Ce document',[I.upd,I.info,I.mark]],['À remplir à l’écran',[I.fill,I.zon]],['Autre format',[I.word,I.pdf]],['Pour vous',[I.copy,I.path,I.sig]]]
+    :[['',[I.fill,I.word,I.pdf,I.copy,I.sig]]];
+  const items=[], heads=[];
+  G.forEach(([t,L])=>{ const l=L.filter(Boolean); if(!l.length) return; if(t) heads.push([items.length,t]); items.push(...l); });
   const m=document.createElement('div'); m.id='menu'; m.className='menu'; m.setAttribute('role','menu');
-  m.innerHTML=items.map((it,i)=>`<button role="menuitem" data-i="${i}">${it[1]}<span>${esc(it[0])}</span></button>`).join('');
+  m.innerHTML=items.map((it,i)=>{ const hd=heads.find(x=>x[0]===i); return (hd?`<div class="menu-h" role="presentation">${esc(hd[1])}</div>`:'')+`<button role="menuitem" data-i="${i}">${it[1]}<span>${esc(it[0])}</span></button>`; }).join('');
   document.body.appendChild(m);
   const r=btn.getBoundingClientRect(), w=m.offsetWidth;
   /* pas assez de place en dessous : le menu s'ouvre au-dessus du bouton (sinon il sortait de l'écran et se refermait) */
