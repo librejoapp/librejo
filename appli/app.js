@@ -1192,7 +1192,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-11 v144';
+const DOCUBUS_VERSION='2026-12-12 v146';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -4830,6 +4830,8 @@ const THUMB_DIR='app/miniatures';
   ['scroll','pointerdown','keydown'].forEach(ev=>addEventListener(ev,hide,{passive:true,capture:true}));
   document.addEventListener('pointerout',e=>{ if(cur&&!(e.relatedTarget&&cur.contains(e.relatedTarget))&&e.target.closest&&e.target.closest('.qp-pg')===cur) hide(); });
 })();
+/* Pages couchées (paysage) : la vignette garde sa forme au lieu d'être rognée dans un cadre portrait */
+document.addEventListener('load',e=>{ const i=e.target; if(i&&i.localName==='img'&&i.naturalWidth>i.naturalHeight*1.05) i.classList.add('land'); },true);
 const thumbSrc=d=>d.miniature?`${THUMB_DIR}/${encodeURIComponent(d.id)}.jpg?v=${encodeURIComponent(d.miniature)}`:'';
 let pdfjsReady=null;
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=()=>rej(new Error('Chargement impossible : '+src)); document.head.appendChild(s); }); }
@@ -6364,8 +6366,8 @@ function renderSemaine(){
         return `<li class="qp-i${q?' on':''}"><button type="button" class="qp-pg" data-qp="${esc(d.id)}" aria-label="Un de plus : ${esc(d.titre)}" title="Cliquer pour ajouter un exemplaire">${src?`<img src="${src}" alt="" loading="lazy" data-err="remove">`:`<span class="qp-ph">${esc((d.ext||'').toUpperCase())}</span>`}${q?`<span class="qp-badge" aria-hidden="true">×${q}</span>`:''}</button>
           <span class="qp-t">${esc(d.titre)}${PRINT_EXT.includes(d.ext)?'':'<small>à imprimer depuis son logiciel</small>'}</span>
           <div class="stepper"><button type="button" data-qm="${esc(d.id)}" aria-label="Un de moins : ${esc(d.titre)}">−</button><input class="in" type="number" min="0" max="500" value="${q}" data-q="${esc(d.id)}" aria-label="Exemplaires de ${esc(d.titre)}"><button type="button" data-qp="${esc(d.id)}" aria-label="Un de plus : ${esc(d.titre)}">+</button></div></li>`; }).join('')}</ul>
-      <aside class="qp-pile" aria-label="À imprimer"><h3>À imprimer</h3>
-        <div class="qp-stack" aria-hidden="true">${sel.length?sel.slice(-3).map(({d},i,a)=>{ const r=[-6,4,-1][i+3-a.length], src=thumbSrc(d); return src?`<img src="${src}" alt="" style="transform:rotate(${r}deg)">`:`<span class="qp-ph" style="transform:rotate(${r}deg)">${esc((d.ext||'').toUpperCase())}</span>`; }).join(''):'<span class="qp-empty"></span>'}</div>
+      <aside class="qp-pile${sel.length?'':' vide'}" aria-label="À imprimer"><h3>À imprimer</h3>
+        ${sel.length?`<div class="qp-stack" aria-hidden="true">`:''}${sel.length?sel.slice(-3).map(({d},i,a)=>{ const r=[-6,4,-1][i+3-a.length], src=thumbSrc(d); return src?`<img src="${src}" alt="" style="transform:rotate(${r}deg)">`:`<span class="qp-ph" style="transform:rotate(${r}deg)">${esc((d.ext||'').toUpperCase())}</span>`; }).join(''):''}${sel.length?'</div>':''}
         <p>${total?`<b>${total} exemplaire${total>1?'s':''}</b> · ${sel.length} document${sel.length>1?'s':''}<br><small id="qp-pages" class="qp-pages"></small>`:'Choisissez des exemplaires à gauche.'}</p>
         ${sel.length?`<ul>${sel.map(({d})=>`<li><span>${esc(d.titre)}</span><b>×${qpQte[d.id]}</b></li>`).join('')}</ul>`:''}
         ${QP_DONE&&total?`<p class="qp-done" role="status">${CK_SVG}<span>Envoyée à l’imprimante à ${QP_DONE}.</span><button type="button" class="linkbtn" data-sw="help">Rien n’est sorti ?</button><button type="button" class="linkbtn" data-sw="zero">Vider la pile</button></p>`:''}
@@ -11379,7 +11381,7 @@ function demoStart(){
   document.body.classList.add('demo');
   const bar=document.createElement('div'); bar.id='demobar'; bar.setAttribute('role','region'); bar.setAttribute('aria-label','Démo de Librejo');
   bar.innerHTML=`${svg('<path d="M9 3h6M10 3v6.5L4.6 18.4A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.4-2.6L14 9.5V3"/><path d="M7.5 15h9"/>')}
-    <div class="demo-in"><p class="demo-t"><b>Démo :</b> structure fictive « Association des Tilleuls ». N’y mettez aucune donnée réelle. Tout reste dans ce navigateur.</p>
+    <div class="demo-in"><p class="demo-t"><b>Démo</b> · structure fictive, aucune donnée réelle, tout reste dans ce navigateur.</p>
     <div class="demo-acts"><p class="demo-pw">Mot de passe admin : <kbd>test</kbd></p><button type="button" class="secondary" id="demo-reset">Remettre à zéro</button><button type="button" class="secondary" id="demo-quit">Quitter la démo</button><a class="linkbtn" href="${esc(DEMO.installer)}">Installer Librejo pour votre structure</a></div></div>`;
   $('.app').prepend(bar);
   $('#demo-reset').onclick=()=>askConfirm('Remettre la démo à zéro ?','Vos essais dans la démo (documents ajoutés, réglages, formulaires créés, préférences) sont effacés de ce navigateur, et la démo recommence avec la structure fictive d’origine. Librejo sur ce poste n’est pas touché.','Remettre à zéro',()=>{ if(isAdmin&&regDirty()) regReset(); toast('Remise à zéro de la démo…'); DEMO.reset(); });

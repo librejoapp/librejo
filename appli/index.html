@@ -2157,7 +2157,6 @@ body.aide-on #livepv,body.aide-on #livepv-tab{visibility:hidden}
 /* Impression rapide */
 .qp2{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:26px;align-items:start}
 .qp-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px 18px}
-@media (max-width:1250px){.qp-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:1050px){.qp2{grid-template-columns:1fr}.qp-pile{position:static}}
 .qp-i{display:grid;gap:8px;justify-items:center;align-content:start;min-width:0}
 .qp-pg{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:block;width:100%;aspect-ratio:1/1.414;background:#fff;border:1px solid var(--line-strong);border-radius:6px;box-shadow:0 2px 5px rgba(23,48,47,.10);transform-origin:50% 92%;transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,outline-color .15s;outline:3px solid transparent;outline-offset:3px}
@@ -3147,6 +3146,23 @@ table.docs tr.subempty td{padding:12px 12px 12px 26px;color:var(--text-3);font-s
 .admq-res[hidden]{display:none}.admq-res button{text-align:left;background:none;border:0;padding:9px 10px;border-radius:7px;font:inherit;cursor:pointer;min-height:36px}
 .admq-res button:hover,.admq-res button:focus-visible{background:var(--bg-soft,#f3efe4)}.admq-res .hint{padding:8px 10px;margin:0}
 .ab-more>.ab-menu{margin-top:8px}
+/* 12/12/2026 : bandeau démo sur une ligne, panneau « À imprimer » compact, pages paysage entières */
+#demobar{align-items:center;padding-top:var(--sp-2);padding-bottom:var(--sp-2)}
+#demobar .demo-in{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-4)}
+#demobar .demo-t{max-width:none}
+#demobar .demo-pw{margin-right:0}
+#demobar>svg{margin-top:0}
+.qp2{grid-template-columns:minmax(0,1fr) 250px}
+.qp-grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:22px 14px}
+.qp-pile.vide{padding:16px;gap:8px}
+.qp-pile.vide p{color:var(--text-2)}
+img.land{object-fit:contain!important;object-position:center!important}
+.gthumb:has(img.land),.hf-pg:has(img.land),.pr-pg:has(img.land),.tri-thumb:has(img.land){background:color-mix(in srgb,var(--text) 11%,#fff)}
+.gthumb img.land,.hf-pg img.land,.pr-pg img.land,.tri-thumb img.land,.qp-pg img.land{background:transparent!important;box-shadow:none}
+#p-docs .gthumb:has(img.land){background:color-mix(in srgb,var(--text) 11%,#fff)}
+.qp-pg:has(img.land){background:color-mix(in srgb,var(--text) 11%,#fff)}
+.qp-stack>img.land{background:transparent;border-color:transparent;box-shadow:none;filter:drop-shadow(0 3px 5px rgba(23,48,47,.25))}
+.qp-zoom img.land{aspect-ratio:auto;height:auto;object-fit:contain!important}
 </style>
 </head>
 <body>
