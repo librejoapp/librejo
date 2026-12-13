@@ -1192,7 +1192,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-12 v147';
+const DOCUBUS_VERSION='2026-12-13 v148';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -4527,7 +4527,7 @@ async function zonesEdit(d){
     const z=Z.find(x=>x.id===sel); $('#zn-prop').innerHTML=z?`<div class="zn-card"><label class="field"><span>Nom de la zone</span><input class="in" id="zp-l" value="${esc(z.label)}" maxlength="80"></label>
       <label class="field"><span>Type</span><select class="in" id="zp-t">${ZN_TYPES.map(([v,l])=>`<option value="${v}" ${v===z.t?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
       <label class="field"><span>Taille du texte</span><select class="in" id="zp-s"><option value="">Automatique</option>${[7,8,9,10,11,12,14].map(v=>`<option value="${v}" ${z.size===v?'selected':''}>${v} pt</option>`).join('')}</select></label>
-      <label class="row gap-s"><input type="checkbox" id="zp-r" ${z.requis?'checked':''}> Obligatoire</label>
+      <label class="row gap-s"><input type="checkbox" id="zp-r" ${z.requis?'checked':''}> Prévenir si vide</label>
       <button type="button" class="ghost danger sm" id="zp-del">${ICON.trash}Supprimer la zone</button></div>`:`<p class="hint">Cliquez sur une zone pour la régler, ou dessinez-en une nouvelle sur la page.</p>`;
     if(z){ $('#zp-l').oninput=e=>{ z.label=e.target.value; dirty=true; const el=page.querySelector(`[data-zid="${z.id}"] span`); if(el) el.textContent=z.label; };
       $('#zp-l').onchange=()=>{ const b=$('#zn-list').querySelector(`[data-zsel="${z.id}"]`); if(b) b.textContent=z.label; }; $('#zp-t').onchange=e=>{ z.t=e.target.value; dirty=true; draw(); }; $('#zp-s').onchange=e=>{ z.size=+e.target.value||0; if(!z.size) delete z.size; dirty=true; draw(); };
@@ -4582,7 +4582,7 @@ async function renderPdfFill(){
 }
 const znSafe=t=>dpTxt(t).replace(/[^\n\u0020-\u007e\u00a0-\u00ff\u0152\u0153\u0160\u0161\u0178\u017d\u017e\u20ac\u2018\u2019\u201a\u201c\u201d\u201e\u2013\u2014\u2022\u2026\u2030]/g,'?');
 async function znBuild(d){
-  const Z=d.zones, V=ZF.V, miss=Z.filter(z=>z.requis&&!znVal(z,V)); if(miss.length){ ZF.err=true; await renderPdfFill(); toast(`À remplir : ${miss.map(z=>z.label).join(', ')}`); return null; }
+  const Z=d.zones, V=ZF.V, miss=Z.filter(z=>z.requis&&!znVal(z,V)); if(miss.length&&!MISS_OK){ ZF.err=true; await renderPdfFill(); toast(`À remplir : ${miss.map(z=>z.label).join(', ')}`); return null; }
   await needLib('pdflib'); const pd=await PDFLib.PDFDocument.load(await (await readRel(d.chemin)).arrayBuffer(),{ignoreEncryption:true}), font=await pd.embedFont(PDFLib.StandardFonts.Helvetica), pages=pd.getPages(), ink=PDFLib.rgb(.04,.08,.3);
   Z.forEach(z=>{ const pg=pages[z.p]; if(!pg) return; let txt=znSafe(znVal(z,V)); if(!txt.trim()) return; const b=pg.getCropBox(), x=b.x+z.x*b.width, top=b.y+b.height-z.y*b.height, w=z.w*b.width, h=z.h*b.height; let size=znSize(z,{w:b.width,h:b.height});
     const W=t=>{ try{ return font.widthOfTextAtSize(t,size); }catch(e){ return t.length*size*.5; } };
@@ -4597,6 +4597,9 @@ async function znBuild(d){
 let ZN_URL='';
 async function znDo(d,a){
   if(a==='clear'){ const old=ZF; ZF=null; renderPdfFill(); toast('Champs effacés','ok',{annuler:()=>{ ZF=old; renderPdfFill(); }}); return; }
+  /* 13/12/2026 : une case « Prévenir si vide » laissée vide avertit, sans bloquer (« Créer quand même ») */
+  if(ZF&&!MISS_OK){ const miss=(d.zones||[]).filter(z=>z.requis&&!znVal(z,ZF.V)); if(miss.length){ ZF.err=true;
+    if(missingStop(miss.map(z=>({k:'',m:`« ${z.label} » est vide.`})),'#p-forms',renderPdfFill,()=>znDo(d,a))) return; } }
   const pg=progOpen({titre:'Création du PDF',nom:d.titre,texte:'Création du PDF…',delai:350});
   let f; try{ f=await znBuild(d); }catch(e){ pg.close(); if(e instanceof Cancel) return; console.error(e); toast('Création du PDF impossible : '+(fsErr(e)||e.message||e)); return; } if(!f){ pg.close(); return; }
   await pg.done('PDF prêt');
@@ -5365,7 +5368,7 @@ function libOpen(){
 function libRead(m){ if(!m||!m.formulaire) return; const f=m.formulaire;
   const txt=esc(f.modele||'').replace(/\{([^{}]+)\}/g,'<mark>{$1}</mark>').replace(/\n/g,'<br>');
   openModal(`<h3 id="modal-title">${m.emoji||'📝'} ${esc(m.titre)}</h3><p class="hint m-0">${esc(m.description)}${m.source?' · '+esc(m.source):''}</p>
-    <h4 class="db-h">Ce qu’on remplit</h4><div class="lib-fields">${(f.champs||[]).map(c=>`<span>${esc(c.label)}<small>${esc((TYPES.find(t=>t[0]===c.type)||[,c.type])[1])}${c.requis?' · obligatoire':''}</small></span>`).join('')}</div>
+    <h4 class="db-h">Ce qu’on remplit</h4><div class="lib-fields">${(f.champs||[]).map(c=>`<span>${esc(c.label)}<small>${esc((TYPES.find(t=>t[0]===c.type)||[,c.type])[1])}${c.requis?' · prévenir si vide':''}</small></span>`).join('')}</div>
     <h4 class="db-h">Le texte du document</h4><div class="lib-txt">${txt}</div>
     <div class="btns"><button class="primary" data-madd2="${m.id}">${ICON.plus}Ajouter</button><button class="secondary" data-medit2="${m.id}">${ICON.pen}Modifier puis ajouter</button><button class="ghost" id="lib-back">← Retour à la bibliothèque</button></div>`,'wide');
   $('#lib-back').onclick=()=>libOpen();
@@ -5440,7 +5443,7 @@ function drawFormEditor(){
       <span class="fe-mv"><button type="button" class="iconbtn" data-cup="${i}" aria-label="Monter « ${esc(c.label||i+1)} »" ${i?'':'disabled'}>${ICON.upA}</button></span>
       <input class="in" data-ck="label" value="${esc(c.label)}" aria-label="Nom du champ ${i+1}">
       <select class="in" data-ck="type" aria-label="Type du champ ${i+1}">${TYPES.map(([v,l])=>`<option value="${v}" ${c.type===v?'selected':''}>${l}</option>`).join('')}</select>
-      <label class="chk fe-req" title="La personne doit le remplir"><input type="checkbox" data-ck="requis" ${c.requis?'checked':''}><span>Obligatoire</span></label>
+      <label class="chk fe-req" title="Si la case reste vide, Librejo le signale ; on peut créer le document quand même"><input type="checkbox" data-ck="requis" ${c.requis?'checked':''}><span>Prévenir si vide</span></label>
       <button type="button" class="iconbtn" data-cdel="${i}" aria-label="Supprimer le champ « ${esc(c.label||i+1)} »">${ICON.trash}</button>
       ${c.type==='equipe'?`<div class="fe-opt"><label class="chk"><input type="checkbox" data-ck="multi" ${c.multi?'checked':''}> Plusieurs personnes possibles</label>
         <div class="choice">${EQ_INFOS.map(([k,l])=>`<button type="button" class="chip sm" data-cinfo="${k}" aria-pressed="${(c.infos||['fonction','tel']).includes(k)}">${l}</button>`).join('')}</div></div>`
@@ -9780,7 +9783,7 @@ function prFormOpen(){
         <span class="prf-fb"><input class="in" data-k="label" value="${esc(c.label)}" placeholder="Ce qu’on remplit, ex. : Nom de la personne" maxlength="60">
           ${c.type==='cases'||c.type==='choix'?`<input class="in sm" data-k="options" value="${esc(c.options)}" placeholder="Les choix, séparés par des virgules" maxlength="300">`:''}</span>
         <select class="in sm" data-k="type">${PR_TYPES.map(([v,,l])=>`<option value="${v}" ${c.type===v?'selected':''}>${l}</option>`).join('')}</select>
-        <label class="check sm"><input type="checkbox" data-k="requis" ${c.requis?'checked':''}> obligatoire</label>
+        <label class="check sm"><input type="checkbox" data-k="requis" ${c.requis?'checked':''}> prévenir si vide</label>
         <button type="button" class="iconbtn" data-rm aria-label="Supprimer cette ligne">×</button></div>`).join('')}</div>
       <div class="prf-add"><b>+ Ajouter une ligne à remplir</b><div class="prf-types">${PR_TYPES.map(([v,ic,l])=>`<button type="button" data-add="${v}"><i>${ic}</i>${l}</button>`).join('')}</div></div>
       <p class="hint prf-alt">📄 Vous avez déjà ce document en Word ? Mettez entre accolades ce qu’on remplit, par exemple {Nom}, puis <button type="button" class="linkbtn" id="prf-word">proposez-le comme document</button> : il deviendra un modèle à remplir.</p>
@@ -11220,13 +11223,13 @@ function errsA11yAll(){ document.querySelectorAll('main>section.panel:not([hidde
    sur chaque champ que la validation exige. Pour les formulaires intégrés, Librejo le déduit de leur propre
    validation : un champ est obligatoire si le vider, les autres réponses restant les mêmes, crée une erreur
    (« Dose » ne l'est qu'une fois le traitement choisi). Pour les formulaires de la structure : la case
-   « Obligatoire » de l'éditeur. */
+   « Prévenir si vide » de l'éditeur. */
 const REQ_FORMS={'p-relais':['data-r',()=>RL,v=>{RL=v;},rlValidate],'p-cmi':['data-c',()=>CM,v=>{CM=v;},cmValidate,()=>['med']],
   'p-att':['data-a',()=>AS,v=>{AS=v;},asValidate,()=>medPicked()?[]:['signNom','signFonction']],
   'p-mt':['data-m',()=>MT,v=>{MT=v;},mtValidate,()=>['med']],'p-cl':['data-cl',()=>CL,v=>{CL=v;},clValidate,()=>['med']],
   'p-urg':['data-u',()=>UR,v=>{UR=v;},urValidate,()=>UR.signe==='med'?['med']:[]],'p-cp':['data-c',()=>CP,v=>{CP=v;},cpValidate,()=>CP.signe==='med'?['med']:[]],
   'p-el':['data-e',()=>EL,v=>{EL=v;},elValidate],'p-ccas':['data-ck',()=>CC,v=>{CC=v;},ccValidate]};
-const REQ_NOTE='Les champs marqués * sont obligatoires.';
+const REQ_NOTE='Les champs marqués * sont à remplir.';
 const blankOf=v=>typeof v==='string'?'':Array.isArray(v)?[]:typeof v==='boolean'?false:v;
 function reqKeys(get,set,val){
   const S=get(), out=new Set();
