@@ -1192,7 +1192,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-15 v152';
+const DOCUBUS_VERSION='2026-12-15 v153';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -2600,16 +2600,36 @@ function gchItems(){
   const D=docs().filter(d=>!d.kind&&!d.ranger).map(d=>({k:'d:'+d.id,d,t:d.titre,txt:gchN([d.titre,d.description,(d.motscles||[]).join(' '),catName(d.categorie),d.sous||''].join(' '))}));
   return F.concat(D);
 }
-function gchFor(id){ const S=GCH_SIT.find(x=>x[0]===id); if(!S) return [];
+/* Corrections de l'admin, partagées avec l'équipe : DATA.guichet = {add:{situation:[clés]}, del:{situation:[clés]}} */
+const gchFix=()=>{ const g=DATA.guichet||(DATA.guichet={}); g.add=g.add||{}; g.del=g.del||{}; return g; };
+function gchAuto(id){ const S=GCH_SIT.find(x=>x[0]===id); if(!S) return [];
   const T=S[3].split(',').map(w=>gchN(w));
   return gchItems().map(x=>{ const ti=gchN(x.t); let sc=0; T.forEach(w=>{ if(ti.includes(w)) sc+=3; else if(x.txt.includes(w)) sc+=1; }); return {...x,sc}; })
     .filter(x=>x.sc>=2).sort((a,b)=>b.sc-a.sc||a.t.localeCompare(b.t,'fr'));
+}
+function gchFor(id){ const g=DATA.guichet||{}, del=new Set((g.del||{})[id]||[]), add=(g.add||{})[id]||[], all=gchItems();
+  const A=add.map(k=>all.find(x=>x.k===k)).filter(Boolean).map(x=>({...x,sc:99,mine:true}));
+  return A.concat(gchAuto(id).filter(x=>!del.has(x.k)&&!add.includes(x.k)));
+}
+async function gchSave(msg){ if(await run(saveData,msg)) gchRedraw(); }
+function gchAddPick(){
+  const id=GSIT, S=GCH_SIT.find(x=>x[0]===id); if(!S) return; const shown=new Set(gchFor(id).map(x=>x.k));
+  const L=gchItems().filter(x=>!shown.has(x.k)).sort((a,b)=>a.t.localeCompare(b.t,'fr'));
+  openModal(`<h3 id="modal-title">Ajouter à « ${esc(S[2])} »</h3>
+    <input class="in" id="gpk-q" type="search" placeholder="Filtrer par titre…" aria-label="Filtrer" autocomplete="off">
+    <div class="gpk-l" id="gpk-l">${L.map(x=>`<button type="button" class="gpk-i" data-gaddk="${esc(x.k)}" data-t="${esc(norm(x.t))}"><span>${x.f?esc(formEmoji(x.f)):'📄'}</span>${esc(x.t)}<small>${x.f?'Formulaire':'Document'}</small></button>`).join('')||'<p class="hint">Tout est déjà dans cette situation.</p>'}</div>
+    <div class="btns"><button class="secondary" data-close>Fermer</button></div>`);
+  const q=$('#gpk-q'); q&&q.focus(); q&&(q.oninput=()=>{ const v=norm(q.value.trim()); document.querySelectorAll('#gpk-l .gpk-i').forEach(b=>b.hidden=!!v&&!b.dataset.t.includes(v)); });
+  $('#gpk-l').onclick=e=>{ const b=e.target.closest('[data-gaddk]'); if(!b) return; const g=gchFix(), k=b.dataset.gaddk;
+    g.add[id]=[...new Set([...(g.add[id]||[]),k])]; g.del[id]=(g.del[id]||[]).filter(x=>x!==k);
+    b.remove(); gchSave('Ajouté au guichet'); };
 }
 const gchKind=x=>x.f?'f':(x.d.modele?'f':'d');
 function gchCard(x,i){
   const look=x.f?`<span class="gm-form"><span class="gm-em" aria-hidden="true">${esc(formEmoji(x.f))}</span><span class="gm-ft">${esc(x.t)}</span><i></i><i></i><i class="s"></i><i class="b"></i><i class="b s"></i></span>`
     :(thumbSrc(x.d)?`<img src="${thumbSrc(x.d)}" alt="" loading="lazy">`:`<span class="gm-ph">${esc((kind(x.d.ext)||[])[1]||'📄')}</span>`);
-  return `<button type="button" class="gm-c k-${gchKind(x)}" style="--i:${Math.min(i,14)}" data-gk="${esc(x.k)}"><span class="gm-pg">${look}</span><span class="gm-t">${esc(x.t)}</span><span class="gm-kd">${x.f?'Formulaire':x.d.modele?'Modèle à remplir':'Document'}</span></button>`;
+  const card=`<button type="button" class="gm-c k-${gchKind(x)}" style="--i:${Math.min(i,14)}" data-gk="${esc(x.k)}"><span class="gm-pg">${look}</span><span class="gm-t">${esc(x.t)}</span><span class="gm-kd">${x.f?'Formulaire':x.d.modele?'Modèle à remplir':'Document'}${x.mine&&isAdmin?' · ajouté à la main':''}</span></button>`;
+  return isAdmin?`<div class="gm-cw" style="--i:${Math.min(i,14)}">${card}<button type="button" class="gm-del" data-gdel="${esc(x.k)}" title="Retirer de cette situation" aria-label="Retirer « ${esc(x.t)} » de cette situation">×</button></div>`:card;
 }
 function gchLookHTML(x){
   if(!x) return `<p class="gm-hint">Passez sur une vignette : elle s’ouvre ici en grand.</p>`;
@@ -2628,7 +2648,9 @@ function gchWallHTML(){
   return `<div class="gm" data-gwall>
     <div class="gm-bar"><h3>${S[1]} ${esc(S[2])}<small>${all.length}</small></h3>
       <div class="gm-flt" role="group" aria-label="Afficher">${[['*','Tout',all.length],['f','À remplir',nf],['d','À imprimer',nd]].map(([k,l,n])=>`<button type="button" class="chip" data-gflt="${k}" aria-pressed="${GFLT===k}">${l} <small>${n}</small></button>`).join('')}</div>
-      <button type="button" class="ghost sm" data-gsit="">${ICON.x||'×'} Fermer</button></div>
+      ${isAdmin?`<button type="button" class="secondary sm" data-gadd>${ICON.plus}Ajouter ici</button>${(((DATA.guichet||{}).add||{})[GSIT]||[]).length||(((DATA.guichet||{}).del||{})[GSIT]||[]).length?`<button type="button" class="ghost sm" data-greset>Rangement automatique</button>`:''}`:''}
+      <button type="button" class="ghost sm" data-gsit="">× Fermer</button></div>
+    ${isAdmin?'<p class="hint gm-adm">Mode admin : × retire une vignette de cette situation, « Ajouter ici » en ajoute une. L’équipe voit le même rangement.</p>':''}
     ${L.length?`<div class="gm-in"><div class="gm-wall">${L.map(gchCard).join('')}</div><aside class="gm-look" aria-live="polite">${gchLookHTML(cur)}</aside></div>`
       :`<p class="hint">Rien pour l’instant dans cette situation.${isAdmin?' Ajoutez des mots-clés aux documents et formulaires pour qu’ils apparaissent ici.':''}</p>`}
   </div>`;
@@ -2650,7 +2672,12 @@ function gchRedraw(focusSel){
   if(focusSel){ const el=document.querySelector(focusSel); el&&el.focus({preventScroll:true}); }
 }
 document.addEventListener('click',e=>{
-  const t=e.target.closest&&e.target.closest('.gch [data-gsit],.gch [data-gflt],.gch [data-gk],.gch [data-gfill],.gch [data-gword],.gch [data-gprint],.gch [data-gpile]'); if(!t) return;
+  const t=e.target.closest&&e.target.closest('.gch [data-gsit],.gch [data-gflt],.gch [data-gk],.gch [data-gfill],.gch [data-gword],.gch [data-gprint],.gch [data-gpile],.gch [data-gdel],.gch [data-gadd],.gch [data-greset]'); if(!t) return;
+  if(t.dataset.gdel){ const g=gchFix(), k=t.dataset.gdel, id=GSIT; g.add[id]=(g.add[id]||[]).filter(x=>x!==k);
+    if(gchAuto(id).some(x=>x.k===k)) g.del[id]=[...new Set([...(g.del[id]||[]),k])];
+    const w=t.closest('.gm-cw'); if(w&&!gchRM()){ w.classList.add('gm-out'); setTimeout(()=>gchSave('Retiré de cette situation'),220); } else gchSave('Retiré de cette situation'); return; }
+  if(t.hasAttribute('data-gadd')) return gchAddPick();
+  if(t.hasAttribute('data-greset')){ const g=gchFix(); delete g.add[GSIT]; delete g.del[GSIT]; return gchSave('Rangement automatique rétabli'); }
   if(t.dataset.gsit!==undefined){ const v=t.dataset.gsit; GSIT=GSIT===v?'':v; GFLT='*'; GLOOK=''; gchRedraw(GSIT?`.gch-t[data-gsit="${GSIT}"]`:'');
     if(GSIT){ const w=document.querySelector('.gch .gm'); w&&w.scrollIntoView({behavior:gchRM()?'auto':'smooth',block:'nearest'}); } return; }
   if(t.dataset.gflt){ GFLT=t.dataset.gflt; GLOOK=''; return gchRedraw(`.gch [data-gflt="${GFLT}"]`); }

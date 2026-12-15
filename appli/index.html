@@ -3264,6 +3264,16 @@ button.fs-ch:hover,button.fs-ch:focus-visible{border-color:var(--navy);box-shado
 @keyframes gmPop{40%{transform:scale(1.12)}}
 @media (max-width:1100px){.gm-in{grid-template-columns:1fr}.gm-look{position:static}}
 @media (prefers-reduced-motion:reduce){.gch *, .gm *, .gm{animation:none!important;transition:none!important}}
+.gm-cw{position:relative;animation:gmCard .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*35ms)}
+.gm-cw>.gm-c{animation:none;width:100%}
+.gm-del{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line-strong);background:var(--surface);color:var(--danger,#b3261e);font-size:18px;line-height:1;cursor:pointer;opacity:0;transform:scale(.7);transition:opacity .15s,transform .15s}
+.gm-cw:hover .gm-del,.gm-del:focus-visible{opacity:1;transform:scale(1)}
+.gm-out{transition:opacity .2s,transform .2s;opacity:0;transform:scale(.85) rotate(-3deg)}
+.gm-adm{margin:-4px 0 10px;font-size:var(--fs-2)}
+.gpk-l{display:grid;gap:4px;max-height:50vh;overflow:auto;margin:10px 0}
+.gpk-i{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font:inherit;text-align:left;cursor:pointer}
+.gpk-i:hover,.gpk-i:focus-visible{border-color:var(--navy)}
+.gpk-i small{margin-left:auto;color:var(--text-muted)}
 </style>
 </head>
 <body>
