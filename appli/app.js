@@ -1192,7 +1192,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-15 v153';
+const DOCUBUS_VERSION='2026-12-15 v154';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1321,7 +1321,7 @@ function renderDocs(){
       <button class="secondary ab-home" data-a="admhome">${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}Tableau de bord admin${SG_N+PR_N?`<span class="badge warn">${SG_N+PR_N}</span>`:''}</button></div></div>`:''}
     ${isAdmin&&CF_COPIES.length?cfNoticeHTML():''}
     ${home?startHTML()+renderNews()+renderHomeTiles()+homeAddHTML():''}
-    ${!home&&!ts.length&&filter==='all'?guichetHTML():''}
+    ${!home&&!ts.length&&filter==='all'?guichetHTML(true):''}
     ${!ts.length&&filter==='all'?tilesSec('df','🧡 Mes documents favoris',favItems('d'),'',3)+tilesSec('du','Les plus utilisés sur ce poste',usedItems('d'),'',3):''}
     <div class="panel"${home?' hidden':''}>
       <div class="listhead"><h2 class="sec">${title}</h2>${!isAdmin&&prCan()&&filter!=='kits'?`<button type="button" class="secondary pr-btn" data-propose="doc">${ICON.plus}Proposer un document</button>`:''}${ts.length?`<label class="check srch-txt"><input type="checkbox" id="qtxt" ${TXT_ON?'checked':''}> 📄 Chercher aussi dans le texte des documents <small>(plus lent)</small></label>`:''}${filter!=='kits'||ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
@@ -1344,7 +1344,7 @@ function srchReveal(p,on){ if(query===SR_Q) return; SR_Q=query; const now=Date.n
   p.querySelectorAll('[data-row],.gcard').forEach((r,i)=>{ if(i<14) r.style.setProperty('--i',i); }); void p.offsetWidth; p.classList.add('cascade');
   SR_T=setTimeout(()=>p.classList.remove('cascade'),1100); }
 /* Actions de l'administration (barre des documents, tableau de bord admin) */
-function admAct(k){ const m={admins:adminsOpen,cartes:()=>openForm('__cartes'),accueil:()=>{ formView=null; setTab('forms'); setTimeout(()=>{ const h=[...document.querySelectorAll('#p-forms .fs-h')].find(x=>/accueil et l/.test(x.textContent)); h&&h.scrollIntoView({behavior:smooth(),block:'start'}); },80); },hasprep:()=>hasPrep(),dashboard:()=>dashboard(),backup:()=>backup(),journal:()=>journal(),archives:()=>archives(),txsetup:()=>txSetup(),dico:()=>dicoEdit(),compare:()=>comparer(),tri:()=>{ TRI={step:'dups',i:0,L:null,undo:null,skip:new Set(),use:{},auto:true}; asub='tri'; fdraft=null; setTab('admin'); renderAdmin(); window.scrollTo({top:0}); },inventaire:()=>inventaire(),wizard:()=>wizOpen(),checks:()=>openChecks(),adddocs:()=>addDocs(),addlink:()=>editLink(null),addcat:addCat,emojicat:emojiCat,rescan:rescan,renamecat:renameCat,delcat:delCat,addsous:addSous,delsous:delSous,thumbs:makeAllThumbs,rethumbs:()=>askConfirm('Refaire toutes les miniatures ?','Librejo relit chaque document du dossier pour refaire sa miniature. Cela peut prendre une minute.','Refaire',()=>makeAllThumbs(false,true))}; if(k==='admhome'){ asub='tdb'; fdraft=null; setTab('admin'); window.scrollTo({top:0}); return; } m[k]&&m[k](); }
+function admAct(k){ const m={admins:adminsOpen,cartes:()=>openForm('__cartes'),accueil:()=>{ formView=null; setTab('forms'); setTimeout(()=>{ const h=[...document.querySelectorAll('#p-forms .fs-h')].find(x=>/accueil et l/.test(x.textContent)); const dd=h&&h.closest('details'); if(dd) dd.open=true; h&&h.scrollIntoView({behavior:smooth(),block:'start'}); },80); },hasprep:()=>hasPrep(),dashboard:()=>dashboard(),backup:()=>backup(),journal:()=>journal(),archives:()=>archives(),txsetup:()=>txSetup(),dico:()=>dicoEdit(),compare:()=>comparer(),tri:()=>{ TRI={step:'dups',i:0,L:null,undo:null,skip:new Set(),use:{},auto:true}; asub='tri'; fdraft=null; setTab('admin'); renderAdmin(); window.scrollTo({top:0}); },inventaire:()=>inventaire(),wizard:()=>wizOpen(),checks:()=>openChecks(),adddocs:()=>addDocs(),addlink:()=>editLink(null),addcat:addCat,emojicat:emojiCat,rescan:rescan,renamecat:renameCat,delcat:delCat,addsous:addSous,delsous:delSous,thumbs:makeAllThumbs,rethumbs:()=>askConfirm('Refaire toutes les miniatures ?','Librejo relit chaque document du dossier pour refaire sa miniature. Cela peut prendre une minute.','Refaire',()=>makeAllThumbs(false,true))}; if(k==='admhome'){ asub='tdb'; fdraft=null; setTab('admin'); window.scrollTo({top:0}); return; } m[k]&&m[k](); }
 /* Menu « Outils » de l'administration : trois groupes, une icône par ligne, une description courte sur une ligne */
 function abMenu(home){
   const SKIP=home?['hasprep','backup','inventaire']:[];
@@ -2655,12 +2655,12 @@ function gchWallHTML(){
       :`<p class="hint">Rien pour l’instant dans cette situation.${isAdmin?' Ajoutez des mots-clés aux documents et formulaires pour qu’ils apparaissent ici.':''}</p>`}
   </div>`;
 }
-function guichetHTML(){
-  const anim=!gchRM()&&Date.now()-GCH_T>4000; GCH_T=Date.now();
+function guichetHTML(mini){
+  const anim=!mini&&!gchRM()&&Date.now()-GCH_T>4000; GCH_T=Date.now();
   const n=Object.fromEntries(GCH_SIT.map(S=>[S[0],gchFor(S[0]).length]));
   const tiles=GCH_SIT.filter(S=>n[S[0]]);
   if(!tiles.length) return '';
-  return `<section class="gch${anim?' gch-anim':''}" aria-label="Trouver par situation"><h3 class="gch-q">Qu’est-ce qu’il vous faut ?</h3>
+  return `<section class="gch${anim?' gch-anim':''}${mini?' gch-mini':''}" aria-label="Trouver par situation"><h3 class="gch-q">Qu’est-ce qu’il vous faut ?</h3>
     <div class="gch-tiles">${tiles.map((S,i)=>`<button type="button" class="gch-t" style="--i:${i}" data-gsit="${S[0]}" aria-pressed="${GSIT===S[0]}"><span class="gch-e" aria-hidden="true">${S[1]}</span><span class="gch-l">${esc(S[2])}</span><small>${n[S[0]]}</small></button>`).join('')}</div>
     <div class="gch-wallw">${gchWallHTML()}</div></section>`;
 }
@@ -5521,6 +5521,13 @@ function editForm(id){
 }
 /* Aperçu en direct de l'éditeur : le formulaire tel que l'équipe le remplit, ou le PDF produit */
 let fePv='pdf', feTimer=null, fePdfUrl=null;
+function feTokBtns(f){ return f.champs.filter(c=>c.type!=='fixe').map(c=>`<button type="button" data-tok="${esc(c.label)}" aria-label="Insérer la question ${esc(c.label)}">${esc(c.label)}</button>`).join(''); }
+function feHl(){ const m=$('#fe-modele'), h=$('#fe-hl'); if(!m||!h||!fdraft) return;
+  const known=new Set([...fdraft.champs.map(c=>norm(String(c.label||'').trim())),...Object.keys(AUTO_FIELDS).map(norm)]), v=m.value, RE=/\{([^{}\n]+)\}|\[\[(?:si [^\]\n]+|fin)\]\]/g; let out='', i=0, x;
+  while((x=RE.exec(v))){ out+=esc(v.slice(i,x.index)); out+=x[1]!=null?`<mark class="tk${known.has(norm(x[1].trim()))?'':' tk-x'}"><i>{</i>${esc(x[1])}<i>}</i></mark>`:`<mark class="tk-c">${esc(x[0])}</mark>`; i=RE.lastIndex; }
+  h.innerHTML=out+esc(v.slice(i))+'\n ';
+  const cs=getComputedStyle(m), sb=m.offsetWidth-m.clientWidth-parseFloat(cs.borderLeftWidth)-parseFloat(cs.borderRightWidth);
+  h.style.width=(m.offsetWidth-sb)+'px'; h.style.height=m.offsetHeight+'px'; h.scrollTop=m.scrollTop; }
 function feSchedule(ms=450){ clearTimeout(feTimer); feTimer=setTimeout(feRender,ms); }
 async function feRender(){
   const box=document.getElementById('fe-pv'), f=fdraft; if(!box||!f) return;
@@ -5562,7 +5569,7 @@ function feToQ(label,from,to){ const f=fdraft; label=label.replace(/[{}]/g,'').t
 const feUsed=f=>{ const S=new Set(); String(f.modele||'').replace(/\{([^{}]+)\}/g,(m,k)=>{ S.add(norm(k.trim())); return m; });
   String(f.modele||'').replace(/\[\[\s*si\s+(?:non\s+)?([^\]]+?)\s*\]\]/gi,(m,k)=>{ S.add(norm(k.trim())); return m; }); return S; };
 function feHints(){
-  const f=fdraft, box=$('#asub'); if(!f||!box) return;
+  const f=fdraft, box=$('#asub'); if(!f||!box) return; feHl();
   const used=feUsed(f), auto=Object.keys(AUTO_FIELDS).map(norm), labels=f.champs.map(c=>norm(String(c.label||'').trim()));
   box.querySelectorAll('[data-ci]').forEach(r=>{ const c=f.champs[+r.dataset.ci], h=r.querySelector('.fe-miss'); if(!c||!h) return;
     const off=!!String(c.label||'').trim()&&!used.has(norm(c.label.trim()));
@@ -5603,9 +5610,10 @@ function drawFormEditor(){
     <h4 class="fe-step"><span aria-hidden="true">1</span>Le formulaire</h4>
     <div class="fieldgrid fe-top">
       <label class="field"><span>Titre (imprimé en haut du PDF)</span><input class="in" data-fe="titre" value="${esc(f.titre)}"></label>
-      <label class="field"><span>Rubrique</span><select class="in" data-fe="groupe">${FORM_GROUPS.map(([g,nom,emo])=>`<option value="${g}" ${(f.groupe||'mixte')===g?'selected':''}>${emo} ${esc(nom)}</option>`).join('')}</select></label>
+      <label class="field"><span>Rubrique <small>(page Formulaires)</small></span><select class="in" data-fe="groupe">${FORM_GROUPS.map(([g,nom,emo])=>`<option value="${g}" ${(f.groupe||'mixte')===g?'selected':''}>${emo} ${esc(nom)}</option>`).join('')}</select></label>
       <div class="field fe-emo"><span>Pictogramme</span><details class="fe-emod"><summary class="in" aria-label="Choisir un pictogramme">${esc(f.emoji||'📝')}</summary><div class="fe-emogrid">${PR_EMO.map(x=>`<button type="button" data-emo="${x}" aria-label="${x}">${x}</button>`).join('')}<label class="fe-emoin"><small>ou tapez-en un</small><input class="in w-num" data-fe="emoji" value="${esc(f.emoji||'')}" maxlength="4" placeholder="📝"></label></div></details></div>
-      <label class="field wide"><span>À quoi il sert <small>(affiché et utilisé par la recherche)</small></span><input class="in" data-fe="description" value="${esc(f.description)}"></label>
+      <label class="field"><span>À quoi il sert <small>(aide la recherche)</small></span><input class="in" data-fe="description" value="${esc(f.description)}"></label>
+      <label class="field fe-dos"><span>Aussi dans le dossier <small>(page Documents)</small></span><select class="in" data-fe="categorie">${cats().map(c=>`<option value="${esc(c.id)}" ${c.id===f.categorie?'selected':''}>${esc(c.nom)}</option>`).join('')}</select></label>
     </div>
     <h4 class="fe-step"><span aria-hidden="true">2</span>Les questions <small>ce que l’équipe remplit</small></h4>
     <div class="fe-hd" aria-hidden="true"><span></span><span>Nom</span><span>Type</span><span></span><span></span></div>
@@ -5627,9 +5635,9 @@ function drawFormEditor(){
     <div class="fe-add"><span class="fe-addl">${ICON.plus}Ajouter une question :</span>${FE_PRESETS.map((p,i)=>`<button type="button" class="chip sm" data-cpre="${i}">${esc(p[0])}</button>`).join('')}<button type="button" class="chip sm" data-cadd>Autre…</button><button type="button" class="chip sm" data-ffixe>Texte fixe</button></div>
     <p class="hint muted m-0">Une question ajoutée ici se place aussi dans le texte du PDF, là où était le curseur.</p>
     <h4 class="fe-step"><span aria-hidden="true">3</span>Le texte du PDF</h4>
-    <p class="hint muted m-0">Les mots entre accolades sont remplacés par les réponses. Cliquez sur une étiquette pour l’insérer.</p>
-    <div class="tokens">${f.champs.map(c=>`<button type="button" data-tok="${esc(c.label)}">{${esc(c.label)}}</button>`).join('')}</div>
-    <textarea class="in" id="fe-modele" rows="9">${esc(f.modele)}</textarea>
+    <p class="hint muted m-0">Les étiquettes vertes sont remplacées par les réponses. Cliquez sur une question ci-dessous pour l’insérer là où est le curseur.</p>
+    <div class="tokens">${feTokBtns(f)}</div>
+    <div class="fe-hlw"><div class="fe-hl" id="fe-hl" aria-hidden="true"></div><textarea class="in fe-ta" id="fe-modele" rows="9" aria-describedby="fe-unk">${esc(f.modele)}</textarea></div>
     <div class="prf-txt"><button type="button" class="secondary sm" data-fesel>Faire du mot sélectionné une question</button><span id="fe-par"></span></div>
     <div id="fe-unk" class="fe-unk" aria-live="polite"></div>
     <details class="fe-more"><summary>Aide à la mise en forme <small>· trait, titre centré, passage conditionnel</small></summary><p class="hint muted">Écrivez le texte du PDF. Mettez le nom d'un champ entre accolades pour l'insérer, par ex. {Initiales}. Laissez une ligne vide entre deux paragraphes. Une ligne avec seulement <code>---</code> trace un trait sur toute la largeur ; <code>&gt;&gt; texte &lt;&lt;</code> centre le texte, en gras. <code>[[si Champ]] … [[fin]]</code> n’imprime ce passage que si le champ est rempli (une case cochée, par ex.) ; les champs qui ne servent que là n’apparaissent qu’à ce moment.</p></details>
@@ -5638,7 +5646,6 @@ function drawFormEditor(){
       <label class="field"><span>Destinataires par défaut <small>(facultatif)</small></span><input class="in" data-fe="destinataires" value="${esc(f.destinataires)}" spellcheck="false"></label>
       <label class="field"><span>Objet du mail <small>(sinon le titre)</small></span><input class="in" data-fe="objet" value="${esc(f.objet)}"></label>
       <label class="field"><span>Signataire <small>(sinon celui des réglages)</small></span><input class="in" data-fe="signataire" value="${esc(f.signataire)}" placeholder="${esc(structure.signataire)}"></label>
-      <label class="field"><span>Catégorie</span><select class="in" data-fe="categorie">${cats().map(c=>`<option value="${esc(c.id)}" ${c.id===f.categorie?'selected':''}>${esc(c.nom)}</option>`).join('')}</select></label>
       <label class="field wide"><span>Données de santé ?</span><label class="check"><input type="checkbox" class="sw" data-fe="confidentiel" ${f.confidentiel?'checked':''}> Mention « Confidentiel » (« données de santé » pour les formulaires médicaux)</label></label></div></div>
     <div class="row between"><button class="secondary" data-fprev>${ICON.file}Aperçu du PDF</button>
       <span class="row"><button class="secondary" data-fcancel>Annuler</button><button class="primary" data-fsave>${f._lib?'Ajouter ce formulaire':'Enregistrer le formulaire'}</button></span></div>
@@ -5649,12 +5656,18 @@ function drawFormEditor(){
     <p class="hint muted m-0">Mis à jour pendant que vous écrivez. ${fePv==='pdf'?'Les questions sont remplacées par leur nom entre crochets.':'Remplissez pour essayer : rien n’est enregistré.'}</p>
   </aside></div>`;
   const box=$('#asub'); feSchedule(0); feHints();
-  const mt=$('#fe-modele'); if(mt){ const sc=()=>{ feCaret=mt.selectionStart; feSel=[mt.selectionStart,mt.selectionEnd]; }; mt.addEventListener('select',sc); mt.addEventListener('keyup',sc); mt.addEventListener('click',sc); mt.addEventListener('blur',sc); }
+  const mt=$('#fe-modele'); if(mt){ const sc=()=>{ feCaret=mt.selectionStart; feSel=[mt.selectionStart,mt.selectionEnd]; }; mt.addEventListener('select',sc); mt.addEventListener('keyup',sc); mt.addEventListener('click',sc); mt.addEventListener('blur',sc);
+    // 2026-12-15 : étiquettes colorées sous le texte ; Retour arrière efface une étiquette entière
+    mt.addEventListener('input',feHl); mt.addEventListener('scroll',()=>{ const h=$('#fe-hl'); if(h) h.scrollTop=mt.scrollTop; });
+    mt.addEventListener('keydown',e=>{ if(e.key!=='Backspace'&&e.key!=='Delete'||mt.selectionStart!==mt.selectionEnd) return; const p=mt.selectionStart, v=mt.value;
+      const x=e.key==='Backspace'?/\{[^{}\n]+\}$/.exec(v.slice(0,p)):/^\{[^{}\n]+\}/.exec(v.slice(p)); if(!x) return;
+      if(e.key==='Backspace') mt.setSelectionRange(p-x[0].length,p); else mt.setSelectionRange(p,p+x[0].length); });
+    if(window.ResizeObserver){ new ResizeObserver(()=>feHl()).observe(mt); } feHl(); }
   box.oninput=e=>{ feSchedule(); if(!e.target.closest('#fe-pv')) f._dirty=true; setTimeout(feHints,0); const k=e.target.dataset.fe; if(k){ f[k]=e.target.type==='checkbox'?e.target.checked:e.target.value; return; }
     const r=e.target.closest('[data-ci]'); if(r&&e.target.dataset.ck){ const c=f.champs[+r.dataset.ci], ck=e.target.dataset.ck; const old=c.label;
       c[ck]=e.target.type==='checkbox'?e.target.checked:e.target.value;
       if(ck==='plusieurs'&&c.plusieurs&&(!c.taille||c.taille==='identite')){ c.taille='moyenne'; c.place=c.place||'centre'; }   // plusieurs photos : taille moyenne, centrées
-      if(ck==='label'){ const m=$('#fe-modele'); if(old&&m.value.includes('{'+old+'}')){ m.value=m.value.split('{'+old+'}').join('{'+c.label+'}'); f.modele=m.value; } box.querySelector('.tokens').innerHTML=f.champs.map(x=>`<button type="button" data-tok="${esc(x.label)}">{${esc(x.label)}}</button>`).join(''); } }
+      if(ck==='label'){ const m=$('#fe-modele'); if(old&&m.value.includes('{'+old+'}')){ m.value=m.value.split('{'+old+'}').join('{'+c.label+'}'); f.modele=m.value; } box.querySelector('.tokens').innerHTML=feTokBtns(f); } }
     if(e.target.id==='fe-modele') f.modele=e.target.value; };
   box.onchange=e=>{ feSchedule(); const r=e.target.closest('[data-ci]'); if(r&&(e.target.dataset.ck==='type'||e.target.dataset.ck==='plusieurs')){ if(e.target.dataset.ck==='plusieurs') box.oninput(e); drawFormEditor(); } if(e.target.dataset.fe==='confidentiel'||e.target.dataset.ck==='requis'||e.target.dataset.ck==='multi'||e.target.dataset.ck==='plusieurs') box.oninput(e); };
   box.onclick=async e=>{
@@ -11069,9 +11082,13 @@ function formsByGroupHTML(){
     const h=`<h3 class="fs-h"><span class="fs-he" aria-hidden="true">${emo}</span>${esc(nom)}<small>${l.length}</small></h3>`;
     if(g==='med'&&!l.length&&!meds().length) return `<section class="fsec">${h}<p class="hint">Masqués : les formulaires médicaux ne sont proposés que si des médecins sont enregistrés (Équipe et sécurité › Équipe), ou si vous les activez un par un dans Administration › Contenu › Formulaires et modèles.</p></section>`;
     if(!l.length) return isAdmin?`<section class="fsec">${h}<p class="hint">Aucun formulaire pour l’instant. Créez-en un avec « Créer un formulaire » et choisissez la rubrique « ${esc(nom)} ».</p></section>`:'';
-    return `<section class="fsec">${h}<div class="fs-grid">${l.map(formSheet).join('')}</div></section>`;
+    // 2026-12-15 : rubriques repliables, aperçu des titres quand c'est fermé ; l'état est gardé dans ce navigateur
+    const peek=l.slice(0,3).map(f=>esc(f.titre)).join(' · ')+(l.length>3?' …':'');
+    return `<details class="fsec fsd" data-fg="${g}"${fsOpen().has(g)?' open':''}><summary>${h.replace('</small></h3>',`</small><span class="fs-peek">${peek}</span><span class="fs-chev" aria-hidden="true"></span></h3>`)}</summary><div class="fs-grid">${l.map(formSheet).join('')}</div></details>`;
   }).join('');
 }
+function fsOpen(){ try{ const v=localStorage.getItem('librejo-rubriques'); return new Set(v?JSON.parse(v):[]); }catch(e){ return new Set(); } }
+document.addEventListener('toggle',e=>{ const d=e.target; if(!d.matches||!d.matches('details.fsd')) return; const S=fsOpen(); d.open?S.add(d.dataset.fg):S.delete(d.dataset.fg); try{ localStorage.setItem('librejo-rubriques',JSON.stringify([...S])); }catch(x){} },true);
 
 /* ======================================================================
    20. IMPRIMER AUSSI LES DOCUMENTS WORD, ET TOUT EN UNE SEULE IMPRESSION
