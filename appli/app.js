@@ -1192,7 +1192,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-15 v150';
+const DOCUBUS_VERSION='2026-12-15 v151';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -2688,9 +2688,10 @@ function renderFill(){
             const sel=String(FV[c.id]||'').split('\n').filter(Boolean), op=FOLD.has(c.id)||bad.has(c.id);
             return `<details class="field wide fold" data-fold="${esc(c.id)}"${op?' open':''}><summary><span class="fold-t">${esc(c.label)}${c.requis?'':' <small>(facultatif)</small>'}</span>${sel.length?`<span class="fold-n">${sel.length} coché${sel.length>1?'s':''}</span><span class="fold-s">${esc(sel.join(' · '))}</span>`:''}</summary>${input(c)}</details>`; }
           const t=c.type==='equipe'||c.type==='cases'||c.type==='montants'||c.type==='photo'?'div':'label'; return `<${t} class="field ${c.type==='long'||c.type==='equipe'||c.type==='cases'||c.type==='montants'||c.type==='photo'?'wide':''}"><span>${esc(c.label)}${c.requis?'':' <small>(facultatif)</small>'}${fieldTip(f,c)}</span>${input(c)}</${t}>`; }).join('')}
-        <details class="field wide fold fs-send" data-fold="_send"${FOLD.has('_send')||bad.has('_to')||bad.has('_date')?' open':''}><summary><span class="fold-t">Envoi par mail, date du document</span><span class="fold-s">${FV._to?esc(FV._to)+' · ':''}${FV._date&&FV._date!==today()?'daté du '+esc(frDate(FV._date)):'daté d’aujourd’hui'}</span></summary><div class="fieldgrid">
+        <details class="field wide fold fs-send" data-fold="_send"${FOLD.has('_send')||bad.has('_to')||bad.has('_date')?' open':''}><summary><span class="fold-t">Envoi par mail, date et signature</span><span class="fold-s">${FV._to?esc(FV._to)+' · ':''}${FV._date&&FV._date!==today()?'daté du '+esc(frDate(FV._date)):'daté d’aujourd’hui'} · signé ${esc(fvSign(f))}</span></summary><div class="fieldgrid">
         <label class="field"><span>Envoyer à <small>(adresses séparées par des virgules)</small></span><input class="in${bad.has('_to')?' bad" data-errk="_to':''}" data-f="_to" value="${esc(FV._to||'')}" spellcheck="false"></label>
-        <label class="field"><span>Date du document</span><input class="in${bad.has('_date')?' bad" data-errk="_date':''}" type="date" data-f="_date" value="${esc(FV._date||'')}"></label></div></details>
+        <label class="field"><span>Date du document</span><input class="in${bad.has('_date')?' bad" data-errk="_date':''}" type="date" data-f="_date" value="${esc(FV._date||'')}"></label>
+        <label class="field wide"><span>Signé par <small>(choisissez ou tapez un nom ; vide = ${esc(f.signataire||structure.signataire||'sans signature')})</small></span><input class="in" data-f="_sign" list="fv-sign" value="${esc(FV._sign||'')}" placeholder="${esc(f.signataire||structure.signataire||'')}"><datalist id="fv-sign">${[...new Set([f.signataire,structure.signataire,...meds().map(m=>m.nom),...equipe().map(p=>p.nom+(p.fonction?', '+p.fonction:''))].filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label></div></details>
       </div>
     </div>
     ${errs.length?`<ul class="errors w-form">${errs.map(x=>`<li data-errk="${esc(x.k)}">${esc(x.m)}</li>`).join('')}</ul>`:''}
@@ -2871,7 +2872,7 @@ function formBlob(f,tp){
   let paras=fillTemplate(f,FV); const pl=poliOfForm(f);
   if(pl){ const i=paras.lastIndexOf(pl.line); if(i>=0){ const t=poliText('f:'+f.id,pl); if(t) paras[i]=t; else paras.splice(i,1); } }
   const photos=photosOf(f,FV); paras=withPhotos(f,paras,photos);
-  return makeLetter({titre:f.titre,confidentiel:f.confidentiel&&(f.groupe==='med'||!f.groupe?true:'CONFIDENTIEL'),date:FV._date||today(),paras,signataire:f.signataire||structure.signataire,tp,photos});
+  return makeLetter({titre:f.titre,confidentiel:f.confidentiel&&(f.groupe==='med'||!f.groupe?true:'CONFIDENTIEL'),date:FV._date||today(),paras,signataire:fvSign(f),tp,photos});
 }
 async function makeFormPdf(){
   const f=DATA.formulaires.find(x=>x.id===formView); if(!f) return;
@@ -2885,7 +2886,7 @@ async function makeFormPdf(){
   await pg.done('PDF prêt');
   const file=new File([blob],`${fileSafe(f.titre)}_${isoOr(FV._date)}.pdf`,{type:'application/pdf'});
   const to=String(FV._to||'').split(/[\s,;]+/).filter(Boolean);
-  showSendGeneric({files:[file],to,subject:(f.objet||f.titre)+' – '+frDate(FV._date||today()),body:`Bonjour,\n\nVeuillez trouver ci-joint : ${f.titre}.\n\nCordialement,\n${f.signataire||structure.signataire}`,sensitive:!!f.confidentiel,
+  showSendGeneric({files:[file],to,subject:(f.objet||f.titre)+' – '+frDate(FV._date||today()),body:`Bonjour,\n\nVeuillez trouver ci-joint : ${f.titre}.\n\nCordialement,\n${fvSign(f)}`,sensitive:!!f.confidentiel,
     onDone:()=>{ const o=FV, id=formView; FV={_date:today(),_to:f.destinataires||''}; renderFill(); formClean(); return ()=>{ if(formView!==id) return; FV=o; renderFill(); FORM_DIRTY=true; }; }});
 }
 /* Courrier PDF à l'en-tête de l'association (formulaires créés par l'admin) */
@@ -4615,6 +4616,8 @@ const WNS='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const XMLNS='http://www.w3.org/XML/1998/namespace';
 const AUTO_FIELDS={'date du jour':()=>frDate(today()),'ville':()=>structure.ville||'','association':()=>structure.nom};
 const PREFILL={'signataire':()=>structure.signataire};
+/* 15/12/2026 : la signature se change au moment du document (vide = celle du formulaire, sinon celle des réglages) */
+const fvSign=f=>String(FV._sign||'').trim()||f.signataire||structure.signataire||'';
 /* Médecins : nom tel qu'imprimé + n° RPPS (réglages admin). Le choix du signataire est retenu sur le poste. */
 const DEFAULT_MED_LINE='';
 var LIVE_DRY=false, LIVE_OUT=null;
@@ -5500,7 +5503,7 @@ function drawFormEditor(){
       :c.type==='choix'?`<div class="fe-opt fe-cases"><label class="fe-ol"><span>Les choix proposés <small>séparés par des virgules</small></span><input class="in" data-ck="options" data-feprev="choix" value="${esc(c.options||'')}" placeholder="Madame, Monsieur"></label>
         <div class="fe-pv" aria-hidden="true"><span class="fe-pvh">Ce que la personne verra</span>${feChoixPrev(c.options)}</div><small class="hint">Un seul choix possible. Pour en autoriser plusieurs, prenez « Cases à cocher ».</small></div>`:''}
     </div>`).join('')}</div>
-    <div class="fe-add"><span class="fe-addl">${ICON.plus}Ajouter une question :</span>${FE_PRESETS.map((p,i)=>`<button type="button" class="chip sm" data-cpre="${i}">${esc(p[0])}</button>`).join('')}<button type="button" class="chip sm" data-cadd>Autre…</button></div>
+    <div class="fe-add"><span class="fe-addl">${ICON.plus}Ajouter une question :</span>${FE_PRESETS.map((p,i)=>`<button type="button" class="chip sm" data-cpre="${i}">${esc(p[0])}</button>`).join('')}<button type="button" class="chip sm" data-cadd>Autre…</button><button type="button" class="chip sm" data-ffixe>Texte fixe</button></div>
     <p class="hint muted m-0">Une question ajoutée ici se place aussi dans le texte du PDF, là où était le curseur.</p>
     <h4 class="fe-step"><span aria-hidden="true">3</span>Le texte du PDF</h4>
     <p class="hint muted m-0">Les mots entre accolades sont remplacés par les réponses. Cliquez sur une étiquette pour l’insérer.</p>
@@ -5536,6 +5539,9 @@ function drawFormEditor(){
   box.onclick=async e=>{
     const b=e.target.closest('button'); if(!b) return;
     if(b.dataset.pv){ fePv=b.dataset.pv; return drawFormEditor(); }
+    if(b.hasAttribute('data-ffixe')){ const m=$('#fe-modele'); if(!m) return; const s0=feCaret!=null?feCaret:m.value.length, ph='Votre texte ici', pre=m.value.slice(0,s0), sep=pre&&!/\n$/.test(pre)?'\n':'';
+      m.value=pre+sep+ph+m.value.slice(s0); f.modele=m.value; f._dirty=true; feSchedule(); feHints(); m.focus(); m.selectionStart=s0+sep.length; m.selectionEnd=s0+sep.length+ph.length; feCaret=m.selectionEnd;
+      toast('Tapez votre texte à la place de « Votre texte ici » ; il sera imprimé tel quel.','ok'); return; }
     if(b.hasAttribute('data-fesel')){ const m=$('#fe-modele'); if(m) f.modele=m.value; const [a,z]=feSel; if(a===z){ toast('Sélectionnez d’abord, dans le texte, le mot à remplacer par une question.'); m&&m.focus(); return; }
       const w=f.modele.slice(a,z), mm=w.match(/^\s*\((.*)\)\s*$/); feToQ(mm?mm[1]:w.replace(/[()]/g,''),a,z); feSel=[0,0]; return drawFormEditor(); }
     if(b.dataset.fpar){ const m=$('#fe-modele'); if(m) f.modele=m.value; const want=b.dataset.fpar; let x; PAREN_RE.lastIndex=0; const hits=[];
@@ -9822,12 +9828,22 @@ function prDocOpen(initFile){
 }
 
 /* ---------- Proposer un formulaire : nom et rubrique, ce qu'on remplit, proposer ---------- */
-const PR_TYPES=[['texte','Aa','Texte court'],['long','¶','Texte long'],['date','📅','Date'],['cases','☑','Cases à cocher'],['choix','☰','Choix dans une liste']];
+const PR_TYPES=[['texte','Aa','Texte court'],['long','¶','Texte long'],['date','📅','Date'],['cases','☑','Cases à cocher'],['choix','☰','Choix dans une liste'],['fixe','“ ”','Texte fixe']];
 const PR_EMO=['📝','📄','📋','🧾','✉️','📨','🖊️','📎','📅','🗓️','⏰','📞','🏠','🏥','🩺','💊','💉','🩹','🧠','❤️','🦷','👁️','🧪','🚑','🍽️','🥖','🧺','👕','🚿','🛏️','🚌','🚗','🧳','🪪','⚖️','🏛️','💶','🏦','🧒','👶','👪','🤝','🧑‍🤝‍🧑','🗣️','🌍','📚','🎓','💼','🔑','🐾','♿','⭐'];
 /* 15/12/2026 : le texte du document peut contenir des cases à remplir, {Nom} ; les autres lignes vont en dessous */
 const prInText=(F,l)=>!!l&&String(F.intro||'').includes('{'+l+'}');
 const PAREN_RE=/\(([^(){}\n]{2,40})\)/g;
-function prFormModele(F){ return [F.intro.trim(),F.champs.filter(c=>!prInText(F,c.label)).map(c=>`${c.label} : {${c.label}}`).join('\n')].filter(Boolean).join('\n\n'); }
+/* Lignes sous le texte : un « Texte fixe » et les cases qui le touchent forment une phrase ; les autres cases vont chacune sur leur ligne */
+function prParts(F){ const R=F.champs.filter(c=>c.type==='fixe'?c.label.trim():c.label.trim()&&!prInText(F,c.label)); const P=[]; let cur=null;
+  const ends=c=>/[.!?…]\s*$/.test(c.label.trim());
+  R.forEach((c,i)=>{ const p=R[i-1], n=R[i+1];
+    if(c.type==='fixe'){ if(!cur){ cur=[]; P.push(cur); } cur.push({t:c.label.trim()}); return; }
+    if(cur&&p&&p.type==='fixe'&&!ends(p)) cur.push({c});                    // suite de la phrase
+    else if(n&&n.type==='fixe'){ cur=[{c}]; P.push(cur); }                  // début d'une phrase
+    else { cur=null; P.push({c}); } });                                      // ligne seule : « Nom : … »
+  return P; }
+function prFormModele(F){ const L=prParts(F).map(p=>Array.isArray(p)?p.map(x=>x.t!=null?x.t:`{${x.c.label}}`).join(' '):`${p.c.label} : {${p.c.label}}`);
+  return [F.intro.trim(),L.join('\n')].filter(Boolean).join('\n\n'); }
 function prFormPreview(F,cur){
   const row=(c,i)=>{ const hl=i===cur?' hl':''; const opts=kwParse(c.options);
     if(c.type==='cases') return `<div class="pa-r${hl}"><span>${esc(c.label||'…')}</span><span class="pa-cb">${(opts.length?opts:['…']).map(o=>`<i></i>${esc(o)}`).join(' ')}</span></div>`;
@@ -9835,7 +9851,7 @@ function prFormPreview(F,cur){
     return `<div class="pa-r${hl}${c.type==='long'?' long':''}"><span>${esc(c.label||'…')}</span><i></i>${c.type==='long'?'<i></i><i></i>':''}</div>`; };
   return `<div class="pa4"><div class="pa-hd">${esc(structure.nom||'Votre structure')}<small>${esc([structure.adresse,structure.ville].filter(Boolean).join(' · '))}</small></div>
     <h4>${esc(F.titre||'Titre du formulaire')}</h4>${F.intro.trim()?`<p class="pa-in">${esc(F.intro.trim().slice(0,600)).replace(/\{([^{}]+)\}/g,(m,k)=>`<u class="pa-blank${F.champs[cur]&&F.champs[cur].label===k?' hl':''}">${k}</u>`)}</p>`:''}
-    ${F.champs.length?F.champs.map((c,i)=>prInText(F,c.label)?'':row(c,i)).join(''):'<p class="pa-in muted">Ajoutez les lignes à remplir : elles apparaissent ici.</p>'}
+    ${F.champs.length?prParts(F).map(p=>Array.isArray(p)?`<p class="pa-in">${p.map(x=>x.t!=null?esc(x.t):`<u class="pa-blank${F.champs[cur]===x.c?' hl':''}">${esc(x.c.label)}</u>`).join(' ')}</p>`:row(p.c,F.champs.indexOf(p.c))).join(''):'<p class="pa-in muted">Ajoutez les lignes à remplir : elles apparaissent ici.</p>'}
     <div class="pa-sig">Fait à ${esc(structure.ville||'…')}, le …<br><br>Signature</div></div>`;
 }
 function prFormOpen(){
@@ -9858,16 +9874,16 @@ function prFormOpen(){
       <p class="hint m-0">Le texte reste tel quel ; seules les cases <b>{entre accolades}</b> sont remplies. Les lignes ci-dessous qui ne sont pas dans le texte s’ajoutent en dessous.</p>
       <div class="prf-fs" id="prf-fs">${F.champs.map((c,i)=>`<div class="prf-f${i===cur?' cur':''}" data-i="${i}">
         <span class="prf-mv"><button type="button" data-up ${i?'':'disabled'} aria-label="Monter">▲</button><button type="button" data-dn ${i<F.champs.length-1?'':'disabled'} aria-label="Descendre">▼</button></span>
-        <span class="prf-fb"><input class="in" data-k="label" value="${esc(c.label)}" placeholder="Ce qu’on remplit, ex. : Nom de la personne" maxlength="60">
+        <span class="prf-fb">${c.type==='fixe'?`<textarea class="in prf-fixe" data-k="label" rows="2" maxlength="600" placeholder="Le texte, tel quel, ex. : Je certifie avoir examiné">${esc(c.label)}</textarea>`:`<input class="in" data-k="label" value="${esc(c.label)}" placeholder="Ce qu’on remplit, ex. : Nom de la personne" maxlength="60">`}
           ${c.type==='cases'||c.type==='choix'?`<input class="in sm" data-k="options" value="${esc(c.options)}" placeholder="Les choix, séparés par des virgules" maxlength="300">`:''}</span>
         <select class="in sm" data-k="type">${PR_TYPES.map(([v,,l])=>`<option value="${v}" ${c.type===v?'selected':''}>${l}</option>`).join('')}</select>
-        <label class="check sm"><input type="checkbox" data-k="requis" ${c.requis?'checked':''}> prévenir si vide</label>
+        ${c.type==='fixe'?'<span class="hint sm">imprimé tel quel</span>':`<label class="check sm"><input type="checkbox" data-k="requis" ${c.requis?'checked':''}> prévenir si vide</label>`}
         <button type="button" class="iconbtn" data-rm aria-label="Supprimer cette ligne">×</button></div>`).join('')}</div>
       <div class="prf-add"><b>+ Ajouter une ligne à remplir</b><div class="prf-types">${PR_TYPES.map(([v,ic,l])=>`<button type="button" data-add="${v}"><i>${ic}</i>${l}</button>`).join('')}</div></div>
       <p class="hint prf-alt">📄 Vous avez déjà ce document en Word ? Mettez entre accolades ce qu’on remplit, par exemple {Nom}, puis <button type="button" class="linkbtn" id="prf-word">proposez-le comme document</button> : il deviendra un modèle à remplir.</p>
       <div class="btns"><button class="primary" id="prf-n" ${F.champs.some(c=>c.label.trim())?'':'disabled'}>Suivant : proposer</button><button class="secondary" id="prf-b">← Retour</button></div>`;
     if(step===3) L.innerHTML=`<h3 id="modal-title">${esc(F.titre)}</h3>${steps()}
-      <p>${esc(F.emoji)} <b>${esc(F.titre)}</b> · ${esc((FORM_GROUPS.find(g=>g[0]===F.groupe)||[,''])[1])} · ${F.champs.length} ligne${F.champs.length>1?'s':''} à remplir</p>
+      <p>${esc(F.emoji)} <b>${esc(F.titre)}</b> · ${esc((FORM_GROUPS.find(g=>g[0]===F.groupe)||[,''])[1])} · ${(n=>`${n} ligne${n>1?'s':''} à remplir`)(F.champs.filter(c=>c.type!=='fixe').length)}</p>
       <label class="field"><span>Votre prénom <small>(pour que le coordinateur puisse vous répondre)</small></span><input class="in" id="prf-w" value="${esc(prWho())}" maxlength="60"></label>
       <label class="field"><span>Un mot pour le coordinateur <small>(facultatif)</small></span><textarea class="in" id="prf-m" rows="2" maxlength="300" placeholder="Ex. : on en a besoin pour les orientations du mardi"></textarea></label>
       <p class="hint">🔒 Le formulaire ne contient que des cases vides : jamais de nom ni d’information sur une personne accompagnée.</p>
@@ -9900,6 +9916,7 @@ function prFormOpen(){
       parHint();
       $('#prf-word').onclick=()=>{ modalGuard=null; closeModal(); prDocOpen(); };
       $('.prf-types').onclick=e=>{ const x=e.target.closest('[data-add]'); if(!x) return; F.champs.push({label:'',type:x.dataset.add,options:'',requis:false}); cur=F.champs.length-1; draw(); const ins=document.querySelectorAll('#prf-fs [data-k=label]'); ins[ins.length-1].focus(); };
+      /* le bouton « Suivant » compte aussi les textes fixes */
       fs.addEventListener('focusin',e=>{ const r=e.target.closest('[data-i]'); if(r&&+r.dataset.i!==cur){ cur=+r.dataset.i; document.querySelectorAll('#prf-fs .prf-f').forEach(x=>x.classList.toggle('cur',+x.dataset.i===cur)); pv(); } });
       fs.addEventListener('input',e=>{ const r=e.target.closest('[data-i]'), k=e.target.dataset.k; if(!r||!k) return; const c=F.champs[+r.dataset.i];
         if(k==='label'&&c.label&&F.intro.includes('{'+c.label+'}')){ F.intro=F.intro.split('{'+c.label+'}').join('{'+e.target.value.replace(/[{}]/g,'')+'}'); const t=$('#prf-i'); if(t) t.value=F.intro; }
@@ -9911,9 +9928,10 @@ function prFormOpen(){
         else if(e.target.closest('[data-dn]')&&i<F.champs.length-1){ [F.champs[i+1],F.champs[i]]=[F.champs[i],F.champs[i+1]]; cur=i+1; draw(); } }); }
     if(step===3) $('#prf-ok').onclick=async()=>{ const x=$('#prf-ok'); x.disabled=true; x.textContent='Envoi…';
       const w=$('#prf-w').value.trim(); try{ localStorage.setItem(SG_WHO,w); }catch(_){}
-      const seen=new Set(), champs=F.champs.filter(c=>c.label.trim()).map((c,i)=>{ let l=c.label.trim().replace(/[{}]/g,''); while(seen.has(l)) l+=' (2)'; seen.add(l); return {id:'c'+(i+1),label:l,type:c.type,options:c.options.trim(),requis:!!c.requis}; });
+      const seen=new Set(), rows=F.champs.filter(c=>c.label.trim()).map((c,i)=>{ if(c.type==='fixe') return {type:'fixe',label:c.label.replace(/[{}]/g,'').trim()}; let l=c.label.trim().replace(/[{}]/g,''); while(seen.has(l)) l+=' (2)'; seen.add(l); return {id:'c'+(i+1),label:l,type:c.type,options:c.options.trim(),requis:!!c.requis}; });
+      const champs=rows.filter(c=>c.type!=='fixe');
       F.intro=F.intro.replace(/\{\s*([^{}]+?)\s*\}/g,'{$1}');
-      const form={titre:F.titre.trim(),description:F.description.trim(),groupe:F.groupe,emoji:F.emoji,confidentiel:false,destinataires:'',objet:'',signataire:'',champs,modele:prFormModele({intro:F.intro,champs})};
+      const form={titre:F.titre.trim(),description:F.description.trim(),groupe:F.groupe,emoji:F.emoji,confidentiel:false,destinataires:'',objet:'',signataire:'',champs,modele:prFormModele({intro:F.intro,champs:rows})};
       const meta={id:'p'+rid(),type:'form',quand:new Date().toISOString(),qui:w,poste:stPoste(),titre:form.titre,description:form.description,mot:$('#prf-m').value.trim(),form};
       try{ await prSend(meta); modalGuard=null; closeModal(); toast('Merci ! Le coordinateur le relira avant de le publier.','ok'); }
       catch(e){ x.disabled=false; x.textContent='Proposer au coordinateur'; toast('Envoi impossible : le dossier n’est pas accessible en écriture sur ce poste.'); } };
