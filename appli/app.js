@@ -1192,7 +1192,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-15 v154';
+const DOCUBUS_VERSION='2026-12-15 v155';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1291,12 +1291,12 @@ function renderDocs(){
         <button class="lbtn more" data-more="${esc(d.chemin)}" title="${isAdmin?'Modifier, nouvelle version, archiver…':'Plus d’actions'}" aria-label="${isAdmin?'Gérer':'Plus d’actions pour'} ${esc(d.titre)}" aria-haspopup="menu">${svg('<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>')}${isAdmin?'Gérer':'Plus'}</button>
       </div></td></tr>`; };
   /* « Tous les documents » : rangés par catégorie, dans l'ordre du menu (sinon c'est une longue liste en vrac) */
-  const grp=!ts.length&&filter==='all', groups=grp?[...cats().map(c=>[c,list.filter(d=>!d.kind&&d.categorie===c.id)]),[{id:'',nom:'Sans catégorie'},list.filter(d=>!d.kind&&!DATA.categories.some(c=>c.id===d.categorie))]].filter(([,L])=>L.length):[];
+  const grp=!ts.length&&filter==='all', groups=grp?[...cats().map(c=>[c,list.filter(d=>!d.kind&&d.categorie===c.id)]),[{id:'',nom:'Sans dossier'},list.filter(d=>!d.kind&&!DATA.categories.some(c=>c.id===d.categorie))]].filter(([,L])=>L.length):[];
   const catHead=c=>`<span class="cs-ic" aria-hidden="true">${c.id?catIcon(c):'📄'}</span><span>${esc(c.nom)}</span>`;
   /* Documents en dossiers (01/12/2026) : comme l'accueil, une rangée de dossiers (un par catégorie) ; un clic ouvre le dossier
      et montre tous ses documents dessous, rangés par sous-dossier. On peut toujours y glisser un document pour le ranger (admin). */
   const fold=grp&&groups.length>1, gi=fold?Math.max(0,groups.findIndex(([c])=>(c.id||'_')===DOC_FOLD)):0, shownG=fold?[groups[gi]]:groups; DOC_CUR=fold?groups[gi][0].id:'';
-  const folders=fold?`<section class="hf df" aria-label="Catégories de documents">${isAdmin?'<p class="hint df-tip">Glissez un document sur un dossier pour le ranger.</p>':''}<div class="hf-row df-row" role="tablist">${groups.map(([c,L],i)=>{ const col=c.id?(CAT_COL[DATA.categories.findIndex(x=>x.id===c.id)%CAT_COL.length]||CAT_COL[0])[0]:'#7d8a87', subs=[...new Set(L.map(d=>d.sous).filter(Boolean))].length;
+  const folders=fold?`<section class="hf df" aria-label="Dossiers de documents">${isAdmin?'<p class="hint df-tip">Glissez un document sur un dossier pour le ranger.</p>':''}<div class="hf-row df-row" role="tablist">${groups.map(([c,L],i)=>{ const col=c.id?(CAT_COL[DATA.categories.findIndex(x=>x.id===c.id)%CAT_COL.length]||CAT_COL[0])[0]:'#7d8a87', subs=[...new Set(L.map(d=>d.sous).filter(Boolean))].length;
       return `<button type="button" role="tab" class="hf-f df-f${i===gi?' on':''}" data-dfold="${esc(c.id||'_')}"${c.id?` data-dest="${esc(c.id)}"`:''} aria-selected="${i===gi}" style="--c:${col}">${uvFolder('dc'+i,c.id&&catEmoji(c)!=='📁'?catEmoji(c):'📄')}<span class="hf-l"><b>${esc(c.nom)}</b><small>${L.length} document${L.length>1?'s':''}${subs?` · ${subs} sous-dossier${subs>1?'s':''}`:''}</small></span></button>`; }).join('')}</div></section>`:'';
   const trayV=fold?(()=>{ const [c,L]=groups[gi], subs=[...new Set([...L.map(d=>d.sous||''),...(isAdmin&&c.id?sousOf(c):[])])].sort((a,b)=>a?(b?a.localeCompare(b,'fr'):1):-1);
       const FIC='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
@@ -1311,13 +1311,13 @@ function renderDocs(){
       return (sb?`<tr class="subrow"${c.id?` data-dest="${esc(c.id+'/'+sb)}" style="${catColVars(c.id)}"`:''}><th colspan="5" scope="rowgroup"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><b>${esc(sb)}</b><small>${M.length} document${M.length>1?'s':''}</small></th></tr>`:(subs.length>1?`<tr class="subrow sub0"><th colspan="5" scope="rowgroup"><b>Documents du dossier</b><small>${M.length}</small></th></tr>`:''))
         +(M.length?M.map(d=>(sb?rowOf(d).replace(/^(\s*)<tr\b([^>]*)>/,(m,a,b)=>a+'<tr'+(/\bstyle=/.test(b)?b.replace(/style="/,'style="--c:'+subCol+';'):b+' style="--c:'+subCol+'"')+' data-insub="1">'):rowOf(d))).join(''):(sb?'<tr class="subempty"><td colspan="5">Ce sous-dossier est vide.</td></tr>':'')); }).join(''); };
   const rows=grp?shownG.map(([c,L],i)=>`<tr class="catrow" id="catsec-${i}"${c.id?` data-dest="${esc(c.id)}"`:''} style="${c.id?catColVars(c.id):''}"><th colspan="5" scope="rowgroup">${catHead(c)}<small>${L.length}</small></th></tr>`+subRows(c,L)).join('')+list.filter(x=>x.kind).map(rowOf).join(''):list.map(rowOf).join(''), home=!ts.length&&filter==='recent';
-  const chips=fold?folders:grp&&groups.length>1?`<div class="catchips" role="navigation" aria-label="Aller à une catégorie">${isAdmin?'<span class="catchip-tip">Glissez un document sur une catégorie pour le ranger :</span>':''}${groups.map(([c,L],i)=>`<button type="button" class="catchip" data-catjump="${i}"${c.id?` data-dest="${esc(c.id)}"`:''} style="${c.id?catColVars(c.id):''}">${catHead(c)}<small>${L.length}</small></button>`).join('')}</div>`:'';
+  const chips=fold?folders:grp&&groups.length>1?`<div class="catchips" role="navigation" aria-label="Aller à un dossier">${isAdmin?'<span class="catchip-tip">Glissez un document sur un dossier pour le ranger :</span>':''}${groups.map(([c,L],i)=>`<button type="button" class="catchip" data-catjump="${i}"${c.id?` data-dest="${esc(c.id)}"`:''} style="${c.id?catColVars(c.id):''}">${catHead(c)}<small>${L.length}</small></button>`).join('')}</div>`:'';
   const pt=$('#pagetitle'); if(pt&&tab==='docs'){ pt.hidden=home; pt.textContent='Documents'; }
   if(home) setTimeout(neige,600);
   p.innerHTML=`${home?homeHead():''}
     <div class="bigsearch">${ICON.search}<input class="in" id="q" type="search" placeholder="Rechercher un document ou un formulaire…" value="${esc(query)}" autocomplete="off" aria-label="Rechercher un document"></div>
     ${isAdmin?`<div class="adminbar">
-      <div class="ab-acts"><button class="primary" data-a="adddocs">${ICON.plus}Ajouter un document</button><button class="secondary" data-a="addlink">${ICON.plus}Ajouter un lien</button><button class="secondary" data-a="addcat">${ICON.plus}Nouvelle catégorie</button><button class="secondary" data-a="tri">${svg('<path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5h5"/>')}Ranger et trier</button>
+      <div class="ab-acts"><button class="primary" data-a="adddocs">${ICON.plus}Ajouter un document</button><button class="secondary" data-a="addlink">${ICON.plus}Ajouter un lien</button><button class="secondary" data-a="addcat">${ICON.plus}Nouveau dossier</button><button class="secondary" data-a="tri">${svg('<path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5h5"/>')}Ranger et trier</button>
       <button class="secondary ab-home" data-a="admhome">${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}Tableau de bord admin${SG_N+PR_N?`<span class="badge warn">${SG_N+PR_N}</span>`:''}</button></div></div>`:''}
     ${isAdmin&&CF_COPIES.length?cfNoticeHTML():''}
     ${home?startHTML()+renderNews()+renderHomeTiles()+homeAddHTML():''}
@@ -1325,12 +1325,12 @@ function renderDocs(){
     ${!ts.length&&filter==='all'?tilesSec('df','🧡 Mes documents favoris',favItems('d'),'',3)+tilesSec('du','Les plus utilisés sur ce poste',usedItems('d'),'',3):''}
     <div class="panel"${home?' hidden':''}>
       <div class="listhead"><h2 class="sec">${title}</h2>${!isAdmin&&prCan()&&filter!=='kits'?`<button type="button" class="secondary pr-btn" data-propose="doc">${ICON.plus}Proposer un document</button>`:''}${ts.length?`<label class="check srch-txt"><input type="checkbox" id="qtxt" ${TXT_ON?'checked':''}> 📄 Chercher aussi dans le texte des documents <small>(plus lent)</small></label>`:''}${filter!=='kits'||ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
-      ${bigCat?`<p class="bigcat">📂 <span><b>${docs().filter(d=>d.categorie===filter&&!d.sous).length} documents en vrac dans cette catégorie.</b> Au-delà d’une vingtaine, l’équipe doit beaucoup faire défiler : des sous-dossiers (2 à 4 suffisent) la rendent plus facile à parcourir. Bouton « Nouveau sous-dossier » ci-dessous, puis « Gérer » sur chaque document pour le ranger.</span></p>`:''}
+      ${bigCat?`<p class="bigcat">📂 <span><b>${docs().filter(d=>d.categorie===filter&&!d.sous).length} documents en vrac dans ce dossier.</b> Au-delà d’une vingtaine, l’équipe doit beaucoup faire défiler : des sous-dossiers (2 à 4 suffisent) la rendent plus facile à parcourir. Bouton « Nouveau sous-dossier » ci-dessous, puis « Gérer » sur chaque document pour le ranger.</span></p>`:''}
       ${!ts.length&&filter!=='recent'&&filter!=='kits'&&isAdmin&&catTarget()?(filter.includes('/')?`<div class="row"><button class="ghost danger" data-a="delsous">Supprimer le sous-dossier</button></div>`:`<div class="row cat-acts">${filter==='all'?`<span class="cat-acts-l">Dossier « ${esc(catTarget().nom)} » :</span>`:''}<button class="ghost" data-a="addsous">${ICON.plus}Nouveau sous-dossier</button><button class="ghost" data-a="renamecat">Renommer</button><button class="ghost" data-a="emojicat">Changer l’emoji</button><button class="ghost danger" data-a="delcat">Supprimer</button></div>`):''}
       ${!ts.length&&filter==='kits'?renderKits():view==='vignettes'&&list.some(x=>!x.kind)?(fold?folders+trayV:grp?chips+groups.map(([c,L],i)=>`<h3 class="catsec" id="catsec-${i}"${c.id?` data-dest="${esc(c.id)}"`:''} style="${c.id?catColVars(c.id):''}">${catHead(c)}<small>${L.length}</small></h3><div class="grid">${L.map(d=>gridCard(d,ts,false)).join('')}</div>`).join(''):`<div class="grid">${list.filter(x=>!x.kind).map(d=>gridCard(d,ts,showCat)).join('')}</div>`)+`${list.some(x=>x.kind)?`<div class="tablebox mt-m"><table class="docs"><tbody>${list.filter(x=>x.kind).map(rowOf).join('')}</tbody></table></div>`:''}`:`${chips}<div class="tablebox">${list.length?`<table class="docs"><thead><tr><th scope="col"><span class="sr">Type</span></th>${th('titre','Document')}${th('version','Version')}${th('date','Date')}<th class="right" scope="col">Actions</th></tr></thead><tbody>${rows}</tbody></table>`
         :(ts.length?illu('search','Rien trouvé pour cette recherche','Essayez un autre mot, ou moins de mots. La recherche regarde aussi les descriptions et les mots-clés.',
           (TXT_ON?'':`<button type="button" class="primary" data-txton>📄 Chercher aussi dans le texte des documents</button>`)+(isAdmin?'':`<button type="button" class="secondary" data-askfor>${ICON.mail}Demander ce document à l’admin</button>`)+`<button type="button" class="linkbtn" data-qclear>Effacer la recherche</button>`)
-          :DATA.documents.length?illu('shelf','Rien ici pour l’instant',isAdmin?'Ajoutez un document avec le bouton « Ajouter un document », ou glissez un fichier sur la page.':'Les documents de cette catégorie apparaîtront ici.')
+          :DATA.documents.length?illu('shelf','Rien ici pour l’instant',isAdmin?'Ajoutez un document avec le bouton « Ajouter un document », ou glissez un fichier sur la page.':'Les documents de ce dossier apparaîtront ici.')
           :illu('shelf','Votre bibliothèque est encore vide',isAdmin?'Commencez par « Ajouter un document ».':'Un admin peut ajouter les premiers documents (bouton « Admin », en bas du menu).'))}</div>`}
     </div>`;
   renderSide();
@@ -1353,13 +1353,13 @@ function abMenu(home){
   return `<div class="ab-grp"><h4>Qualité et suivi</h4>${it('hasprep','🏅','Évaluation HAS','Relier documents et critères')}${it('dashboard','📈','Statistiques d’utilisation','Les plus utilisés, par mois')}${it('inventaire','📋','Exporter l’inventaire','Liste complète, tableur ou PDF')}${it('compare','🔀','Comparer deux documents','Deux versions, laquelle garder')}</div>
     <div class="ab-grp"><h4>Créer</h4>${it('cartes','💳','Générateur de cartes','Cartes d’équipe et de membre')}${it('accueil','📌','Pour l’accueil et l’affichage','Numéros utiles, tickets, affichettes, feuilles, CVS, menu')}</div>
     <div class="ab-grp"><h4>Historique et sécurité</h4>${it('admins','👥','Admins et passation','Autres admins, fiche de passation')}${it('backup','💾','Sauvegarde','Télécharger ou restaurer')}${it('journal','📜','Journal des modifications','Qui a fait quoi, et quand')}${it('archives','🗄️','Archives','Anciennes versions, restaurer')}</div>
-    <div class="ab-grp"><h4>Entretien</h4>${it('rescan','🔄','Actualiser depuis le dossier','Fichiers ajoutés à la main')}${th}${it('txsetup','🔎','Recherche dans le texte','Chercher dans le contenu')}${home?`<details class="ab-more"><summary>Maintenance</summary>${it('dico','📖','Dictionnaire du correcteur','Jargon, noms de dispositifs')}${it('checks','🩺','Vérifications du poste','Tester, copier pour l’informatique')}${it('wizard','🧭','Assistant de démarrage','Structure, équipe, catégories')}</details>`:`${it('dico','📖','Dictionnaire du correcteur','Jargon, noms de dispositifs')}${it('checks','🩺','Vérifications du poste','Tester, copier pour l’informatique')}${it('wizard','🧭','Assistant de démarrage','Structure, équipe, catégories')}`}</div>`; }
+    <div class="ab-grp"><h4>Entretien</h4>${it('rescan','🔄','Actualiser depuis le dossier','Fichiers ajoutés à la main')}${th}${it('txsetup','🔎','Recherche dans le texte','Chercher dans le contenu')}${home?`<details class="ab-more"><summary>Maintenance</summary>${it('dico','📖','Dictionnaire du correcteur','Jargon, noms de dispositifs')}${it('checks','🩺','Vérifications du poste','Tester, copier pour l’informatique')}${it('wizard','🧭','Assistant de démarrage','Structure, équipe, dossiers')}</details>`:`${it('dico','📖','Dictionnaire du correcteur','Jargon, noms de dispositifs')}${it('checks','🩺','Vérifications du poste','Tester, copier pour l’informatique')}${it('wizard','🧭','Assistant de démarrage','Structure, équipe, dossiers')}`}</div>`; }
 /* Menu latéral : catégories */
 const FOLDER='<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>';
 function renderSide(){
   const el=$('#sidecats'); if(!el) return;
   const searching=!!query.trim(), on=id=>tab==='docs'&&filter===id&&!searching;
-  el.innerHTML=`<div class="sidelab">Catégories</div>`
+  el.innerHTML=`<div class="sidelab">Dossiers</div>`
     +(DATA.kits.length||isAdmin?`<button class="catbtn" data-filter="kits" aria-pressed="${on('kits')}" title="Lots de documents à imprimer ou envoyer ensemble"><span class="cemo" aria-hidden="true">🧰</span><span class="name">Kits de documents</span><span class="count">${DATA.kits.length}</span></button>`:'')
     +cats().filter(c=>isAdmin||filter===c.id||filter.startsWith(c.id+'/')||docs().some(d=>d.categorie===c.id)||formItems().some(f=>f.categorie===c.id)).map(c=>{ const open=tab==='docs'&&!searching&&(filter===c.id||filter.startsWith(c.id+'/'));
       return `<button class="catbtn" style="${catColVars(c.id)}" data-filter="${esc(c.id)}" aria-pressed="${on(c.id)}" aria-expanded="${open}"><span class="cemo" aria-hidden="true">${catIcon(c)}</span><span class="name">${esc(c.nom)}</span>${(()=>{ const nd=docs().filter(d=>d.categorie===c.id).length, nf=formItems().filter(f=>f.categorie===c.id).length, t=[nd?`${nd} document${nd>1?'s':''}`:'',nf?`${nf} formulaire${nf>1?'s':''}`:''].filter(Boolean).join(' et ')||'vide';
@@ -2025,10 +2025,10 @@ function archiveQuiet(d){
   },'Document archivé');
 }
 function addCat(){
-  askText('Nouvelle catégorie','Nom de la catégorie','',async nom=>{
+  askText('Nouveau dossier','Nom du dossier','',async nom=>{
     const ordre=Math.max(0,...DATA.categories.map(c=>c.ordre||0))+1;
     const id=folderName(nom,ordre);
-    await run(async()=>{ await dirAt(['Documents',id],'readwrite',true); DATA.categories.push({id,nom,ordre}); await saveData(); jlog('Catégorie créée',nom); },'Nouvelle catégorie prête');
+    await run(async()=>{ await dirAt(['Documents',id],'readwrite',true); DATA.categories.push({id,nom,ordre}); await saveData(); jlog('Catégorie créée',nom); },'Nouveau dossier prêt');
     filter=id; renderDocs(); renderForms();
   });
 }
@@ -2049,14 +2049,14 @@ function delSous(){
 }
 function renameCat(){
   const c=catTarget(); if(!c) return;
-  askText('Renommer la catégorie','Nom affiché',c.nom,async nom=>{ const old=c.nom; c.nom=nom; if(!await run(saveData,'Catégorie renommée')) c.nom=old; else jlog('Catégorie renommée',nom,'avant : '+old); renderDocs(); });
+  askText('Renommer le dossier','Nom affiché',c.nom,async nom=>{ const old=c.nom; c.nom=nom; if(!await run(saveData,'Dossier renommé')) c.nom=old; else jlog('Catégorie renommée',nom,'avant : '+old); renderDocs(); });
 }
 function delCat(){
   const c=catTarget(); if(!c) return;
   if(DATA.documents.some(d=>d.categorie===c.id)||DATA.formulaires.some(f=>f.categorie===c.id)){ toast('Archivez ou déplacez d’abord ses documents et formulaires.'); return; }
-  askConfirm('Supprimer la catégorie ?',`« ${esc(c.nom)} » disparaîtra de Librejo. Son dossier reste dans le dossier (avec ses archives éventuelles).`,'Supprimer',async()=>{
+  askConfirm('Supprimer le dossier ?',`« ${esc(c.nom)} » disparaîtra de Librejo. Son dossier reste dans le dossier (avec ses archives éventuelles).`,'Supprimer',async()=>{
     DATA.categories=DATA.categories.filter(x=>x!==c);
-    if(!await run(saveData,'Catégorie supprimée')) DATA.categories.push(c); else jlog('Catégorie supprimée',c.nom);
+    if(!await run(saveData,'Dossier supprimé')) DATA.categories.push(c); else jlog('Catégorie supprimée',c.nom);
     filter='recent'; renderDocs();
   });
 }
@@ -4988,14 +4988,22 @@ function getPdfjs(){
 }
 const TW=240, TH=Math.round(240*1.414);
 function pageCanvas(){ const c=document.createElement('canvas'); c.width=TW; c.height=TH; const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,TW,TH); return [c,x]; }
-async function thumbPdf(file){
+async function thumbPdf(file,mark){
   const lib=await getPdfjs();
   const pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,disableFontFace:false}).promise;
   try{
     const page=await pdf.getPage(1), v1=page.getViewport({scale:1}), vp=page.getViewport({scale:2*TW/v1.width});
     const c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
     const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
-    await page.render({canvasContext:x,viewport:vp}).promise; return c;
+    await page.render({canvasContext:x,viewport:vp}).promise;
+    if(mark){ // 2026-12-15 : dans l'aperçu de l'éditeur, les [questions] surlignées en vert comme dans le texte
+      try{ const tc=await page.getTextContent(); x.save(); x.globalCompositeOperation='multiply'; x.fillStyle='#cfe8e0';
+        for(const it of tc.items){ const str=it.str||''; if(!str.includes('[')||!it.width) continue; const T=lib.Util.transform(vp.transform,it.transform), h=Math.hypot(T[2],T[3]), w=it.width*vp.scale;
+          x.font='10px Helvetica, Arial, sans-serif'; const W=x.measureText(str).width||1, at=k=>w*x.measureText(str.slice(0,k)).width/W;
+          const RE=/\[[^\[\]]+\]/g; let m; while((m=RE.exec(str))){ const a=at(m.index), z=at(m.index+m[0].length); x.fillRect(T[4]+a-1,T[5]-h*.95,z-a+2,h*1.25); } }
+        x.restore(); }catch(_){ }
+    }
+    return c;
   }finally{ pdf.destroy(); }
 }
 async function thumbImage(file){
@@ -5170,10 +5178,10 @@ function secuTools(){ return `<div class="adm-home"><div class="ab-menu adm-tool
    +AD_GRP('Historique',adBtn('journal','📜','Journal des modifications','Qui a fait quoi, et quand')+adBtn('archives','🗄️','Archives','Anciennes versions, restaurer'))
    +AD_GRP('Sauvegarde',adBtn('backup','💾','Sauvegarde','Télécharger ou restaurer'))
    +`</div><details class="ab-more"><summary>Maintenance</summary><div class="ab-menu adm-tools ad-tools">`
-   +AD_GRP('Entretien du poste',adBtn('rescan','🔄','Actualiser depuis le dossier','Fichiers ajoutés à la main')+adBtn('checks','🩺','Vérifications du poste','Tester, copier pour l’informatique')+adBtn('wizard','🧭','Assistant de démarrage','Structure, équipe, catégories'))
+   +AD_GRP('Entretien du poste',adBtn('rescan','🔄','Actualiser depuis le dossier','Fichiers ajoutés à la main')+adBtn('checks','🩺','Vérifications du poste','Tester, copier pour l’informatique')+adBtn('wizard','🧭','Assistant de démarrage','Structure, équipe, dossiers'))
    +`</div></details></div>`; }
 /* Recherche dans l'admin : on tape un mot, la section ou l'outil s'ouvre */
-const ADM_IDX=[['Ajouter un document','nouveau fichier importer pdf','a:adddocs'],['Ajouter un lien','site internet url','a:addlink'],['Nouvelle catégorie','dossier ranger','a:addcat'],
+const ADM_IDX=[['Ajouter un document','nouveau fichier importer pdf','a:adddocs'],['Ajouter un lien','site internet url','a:addlink'],['Nouveau dossier','dossier ranger','a:addcat'],
  ['Ranger et trier','doublons anciens périmés mots-clés rangement','a:tri'],['Statistiques d’utilisation','les plus utilisés mois','a:dashboard'],['Comparer deux documents','versions','a:compare'],
  ['Générateur de cartes','carte équipe membre','a:cartes'],['Accueil et affichage','affiche affichette numéros utiles tickets cvs menu feuille','a:accueil'],['Recherche dans le texte','contenu index','a:txsetup'],
  ['Miniatures','images aperçu','a:thumbs'],['Admins et passation','administrateur fiche de passation','a:admins'],['Journal des modifications','historique qui a fait quoi','a:journal'],
@@ -5207,7 +5215,7 @@ $('#p-admin').addEventListener('click',e=>{ const b=e.target.closest('[data-asub
 function drawAdmHome(){
   const q=(a,t,main,go)=>`<button type="button" class="${main?'primary':'secondary'}" ${go?`data-admgo="${go}"`:`data-a="${a}"`}>${ICON.plus}${t}</button>`;
   $('#asub').innerHTML=`<div class="adm-home">
-    <div class="ad-quick">${q('adddocs','Ajouter un document',1)}${q('addlink','Ajouter un lien')}${q('addcat','Nouvelle catégorie')}<button type="button" class="secondary" data-a="dashboard">${svg('<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>')}Statistiques</button><button type="button" class="secondary" data-a="tri">${svg('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>')}Ranger et trier</button><span class="grow"></span><button type="button" class="linkbtn" data-admguide>${UI_IC.book}Mode d’emploi admin</button></div>
+    <div class="ad-quick">${q('adddocs','Ajouter un document',1)}${q('addlink','Ajouter un lien')}${q('addcat','Nouveau dossier')}<button type="button" class="secondary" data-a="dashboard">${svg('<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>')}Statistiques</button><button type="button" class="secondary" data-a="tri">${svg('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>')}Ranger et trier</button><span class="grow"></span><button type="button" class="linkbtn" data-admguide>${UI_IC.book}Mode d’emploi admin</button></div>
     <div id="adm-db"><p class="hint">Calcul du tableau de bord…</p></div>
   </div>`;
   dashboard($('#adm-db')); }
@@ -5296,7 +5304,7 @@ async function drawTri(){ const box=$('#asub'); if(!box) return;
       <div class="row gap-s wrap"><button type="button" class="primary" data-trimots>Enregistrer</button><button type="button" class="secondary" data-trikeep1>Laisser ainsi</button></div>`; }
   else { const d=x;
     body=`<p class="tri-q">Ce document est dans « ${esc(catName(d.categorie)||'sans catégorie')} ». Où le ranger ?</p>${triDocCard(d)}
-      <label class="field"><span>Catégorie</span><select class="in" data-tridest>${destOptions(d.categorie)}</select></label>
+      <label class="field"><span>Dossier</span><select class="in" data-tridest>${destOptions(d.categorie)}</select></label>
       <div class="row gap-s wrap"><button type="button" class="primary" data-trimove>Ranger ici</button><button type="button" class="secondary" data-trikeep1>Laisser où il est</button></div>`; }
   box.innerHTML=`<div class="tri">${head}<div class="tri-card"><div class="tri-top"><h4>${TRI_STEPS[si][1]}</h4>${pos}</div>${body}${nav}</div></div>`; }
 /* Doublons : la paire s'ouvre dans l'outil « Comparer deux documents », réglé pour le tri
@@ -5553,7 +5561,7 @@ async function feRender(){
   try{
     const blob=makeLetter({titre:f.titre||'Titre du formulaire',confidentiel:f.confidentiel&&(f.groupe==='med'||!f.groupe?true:'CONFIDENTIEL'),date:today(),paras:withPhotos(f,fillTemplate(f,vals),photosOf(f,vals,true)),signataire:f.signataire||structure.signataire||'',tp,photos:photosOf(f,vals,true)});
     if(fePdfUrl) URL.revokeObjectURL(fePdfUrl); fePdfUrl=URL.createObjectURL(blob);
-    const c=await thumbPdf(blob); if(fePv!=='pdf'||!document.getElementById('fe-pv')) return;
+    const c=await thumbPdf(blob,true); if(fePv!=='pdf'||!document.getElementById('fe-pv')) return;
     c.className='fe-page'; c.setAttribute('role','img'); c.setAttribute('aria-label','Première page du PDF');
     box.innerHTML=''; box.appendChild(c);
     const o=document.createElement('button'); o.type='button'; o.className='ghost'; o.textContent='Ouvrir en grand'; o.onclick=()=>previewUrl(fePdfUrl,'Aperçu du formulaire'); box.appendChild(o);
@@ -5646,14 +5654,14 @@ function drawFormEditor(){
       <label class="field"><span>Destinataires par défaut <small>(facultatif)</small></span><input class="in" data-fe="destinataires" value="${esc(f.destinataires)}" spellcheck="false"></label>
       <label class="field"><span>Objet du mail <small>(sinon le titre)</small></span><input class="in" data-fe="objet" value="${esc(f.objet)}"></label>
       <label class="field"><span>Signataire <small>(sinon celui des réglages)</small></span><input class="in" data-fe="signataire" value="${esc(f.signataire)}" placeholder="${esc(structure.signataire)}"></label>
-      <label class="field wide"><span>Données de santé ?</span><label class="check"><input type="checkbox" class="sw" data-fe="confidentiel" ${f.confidentiel?'checked':''}> Mention « Confidentiel » (« données de santé » pour les formulaires médicaux)</label></label></div></div>
+      <label class="field"><span>Données de santé ?</span><label class="check"><input type="checkbox" class="sw" data-fe="confidentiel" ${f.confidentiel?'checked':''}> Mention « Confidentiel » sur le PDF</label></label></div></div>
     <div class="row between"><button class="secondary" data-fprev>${ICON.file}Aperçu du PDF</button>
       <span class="row"><button class="secondary" data-fcancel>Annuler</button><button class="primary" data-fsave>${f._lib?'Ajouter ce formulaire':'Enregistrer le formulaire'}</button></span></div>
   </div>
   <aside class="card top fe-prev" aria-label="Aperçu">
     <div class="fe-prevhead"><b>Aperçu</b><div class="choice"><button type="button" class="chip" data-pv="form" aria-pressed="${fePv==='form'}">Essayer comme l’équipe</button><button type="button" class="chip" data-pv="pdf" aria-pressed="${fePv==='pdf'}">Le PDF</button></div></div>
     <div id="fe-pv"></div>
-    <p class="hint muted m-0">Mis à jour pendant que vous écrivez. ${fePv==='pdf'?'Les questions sont remplacées par leur nom entre crochets.':'Remplissez pour essayer : rien n’est enregistré.'}</p>
+    <p class="hint muted m-0">Mis à jour pendant que vous écrivez. ${fePv==='pdf'?'Les questions apparaissent en vert, entre crochets.':'Remplissez pour essayer : rien n’est enregistré.'}</p>
   </aside></div>`;
   const box=$('#asub'); feSchedule(0); feHints();
   const mt=$('#fe-modele'); if(mt){ const sc=()=>{ feCaret=mt.selectionStart; feSel=[mt.selectionStart,mt.selectionEnd]; }; mt.addEventListener('select',sc); mt.addEventListener('keyup',sc); mt.addEventListener('click',sc); mt.addEventListener('blur',sc);
@@ -6416,7 +6424,11 @@ const AN_PAL=['#26774d','#4f74b0','#9a6214','#b2401f','#7a5aa8','#0e7c86','#a052
 function anCol(t){ const k=norm(t||''); if(AN_COL[k]) return AN_COL[k]; let h=0; for(const c of k) h=(h*31+c.charCodeAt(0))>>>0; return AN_PAL[h%AN_PAL.length]; }
 const AN_SKIP=/^(de|du|des|la|le|les|l|d|et|a|au|aux|en|pour|sur|accueil|jour|maison|centre|point|acces|droit|epicerie|solidaire|ccas|ville|quartier|exemple)$/;
 function anIni(n){ const W=String(n||'').split(/[\s'’()-]+/).filter(Boolean); const caps=W.find(w=>/^[A-ZÉÈ]{2,6}$/.test(w)); if(caps) return caps.slice(0,3);
-  const S=W.filter(w=>!AN_SKIP.test(norm(w))); return ((S[0]||W[0]||'?')[0]+((S[1]||'')[0]||'')).toUpperCase(); }
+  const S=W.filter(w=>!AN_SKIP.test(norm(w)));
+  // 2026-12-15 : toujours 2 lettres (« Accueil de jour Les Platanes » → AP, et non « P »)
+  if(S.length>=2) return (S[0][0]+S[1][0]).toUpperCase();
+  if(S.length===1&&W[0]!==S[0]) return (W[0][0]+S[0][0]).toUpperCase();
+  const w=S[0]||W[0]||'?'; return (w[0]+(W[1]?W[1][0]:w[1]||'')).toUpperCase(); }
 /* Date de vérification de chaque fiche (06/12/2026) : mise à jour quand l'admin enregistre la fiche ou
    clique « C'est à jour ». Au-delà d'un an, ou jamais vérifiée, la fiche est signalée. */
 const AN_VER_J=365;
@@ -8285,7 +8297,7 @@ function renderHome(){
     ds.forEach(d=>{ if(shown>=HOME_MAX) return; const s=d.epingle?'':(d.sous||''); if(s&&s!==cur) rows.push(`<li class="hsub">${esc(s)}</li>`); cur=s; rows.push(homeDocRow(d)); shown++; });
     const more=ff.length+ds.length>shown+ff.length||ff.length>HOME_MAX;
     const body=(rows.join('')||'<li class="hempty">Aucun document pour l’instant.</li>')
-      +`<li class="hmore"><button type="button" class="ghost sm" data-filter="${esc(c.id)}">${more?`Tout voir (${n})`:'Ouvrir la catégorie'} ›</button></li>`;
+      +`<li class="hmore"><button type="button" class="ghost sm" data-filter="${esc(c.id)}">${more?`Tout voir (${n})`:'Ouvrir le dossier'} ›</button></li>`;
     return homeSec('c:'+c.id,catEmoji(c),c.nom,n?[ds.length?`${ds.length} document${ds.length>1?'s':''}`:'',ff.length?`${ff.length} formulaire${ff.length>1?'s':''}`:''].filter(Boolean).join(' · '):'vide',body);
   }).join('');
   const kits=DATA.kits.length?homeSec('kits',HICO.kits,'Kits de documents',`${DATA.kits.length} kit${DATA.kits.length>1?'s':''}`,
@@ -8980,7 +8992,7 @@ const WZ_CATS={csapa:['Accueil','Soins','Réduction des risques','Social','Parte
 const WZ_PACKS={csapa:['droits','qualite','social','addicto','liaison'],caarud:['droits','social','addicto','liaison'],chrs:['droits','qualite','social','asile','liaison'],
   mecs:['droits','qualite','enfance'],ehpad:['droits','qualite','agees','liaison'],handicap:['droits','qualite','handicap','liaison'],asile:['droits','social','asile','liaison'],
   accueil:['droits','social','liaison'],autre:['droits','qualite']};
-const WZ_STEPS=['Bienvenue','Votre structure','Votre équipe','Catégories et noms','Vos modèles','Le mail','Le mot de passe','C’est parti'];
+const WZ_STEPS=['Bienvenue','Votre structure','Votre équipe','Dossiers et noms','Vos modèles','Le mail','Le mot de passe','C’est parti'];
 let WZ=null;
 function wizNeeded(){ return PAR.assistant==='a-faire'||(!PAR.assistant&&!((PAR.attestation||{}).nom)); }
 function wizDraft(){ let d=null; try{ d=JSON.parse(localStorage.getItem(WZ_KEY)||'null'); }catch(e){}
@@ -9030,9 +9042,9 @@ function wizBody(){ const W=WZ, s=W.step;
       <div id="wz-meds">${(W.meds.length?W.meds:[{nom:'',rpps:''}]).map((m,i)=>`<div class="wz-med"><input class="in" data-med="${i}" data-k="nom" value="${esc(m.nom)}" placeholder="Dr Prénom NOM" aria-label="Nom du médecin"><input class="in" data-med="${i}" data-k="rpps" value="${esc(m.rpps)}" placeholder="RPPS (11 chiffres)" inputmode="numeric" aria-label="RPPS"><button type="button" class="iconbtn" data-meddel="${i}" aria-label="Retirer ${m.nom?esc(m.nom):'ce médecin'}">×</button></div>`).join('')}</div>
       <button type="button" class="ghost sm" id="wz-medadd">${ICON.plus}Ajouter un médecin</button>`:W.medecins==='non'?'<p class="hint">Les formulaires médicaux (certificats, ordonnance, relais de traitement) ne seront pas proposés. Vous pourrez les activer plus tard.</p>':''}`;
   if(s===3){ if(!W.cats) W.cats=(WZ_CATS[W.type]||WZ_CATS.autre).slice();
-    return `<h2 id="wz-h">Vos catégories</h2><p class="wz-lead">Les rubriques où ranger vos documents. ${W.type?'Voici une proposition pour votre type de structure : ':''}renommez, supprimez ou ajoutez. Les dossiers seront créés tout seuls.</p>
-    <div id="wz-cats">${W.cats.map((c,i)=>`<div class="wz-cat"><span class="wz-n">${i+1}</span><input class="in" data-cat="${i}" value="${esc(c)}" aria-label="Catégorie ${i+1}"><button type="button" class="iconbtn" data-catdel="${i}" aria-label="Retirer ${esc(c)}">×</button></div>`).join('')}</div>
-    <button type="button" class="ghost sm" id="wz-catadd">${ICON.plus}Ajouter une catégorie</button>
+    return `<h2 id="wz-h">Vos dossiers</h2><p class="wz-lead">Les rubriques où ranger vos documents. ${W.type?'Voici une proposition pour votre type de structure : ':''}renommez, supprimez ou ajoutez. Les dossiers seront créés tout seuls.</p>
+    <div id="wz-cats">${W.cats.map((c,i)=>`<div class="wz-cat"><span class="wz-n">${i+1}</span><input class="in" data-cat="${i}" value="${esc(c)}" aria-label="Dossier ${i+1}"><button type="button" class="iconbtn" data-catdel="${i}" aria-label="Retirer ${esc(c)}">×</button></div>`).join('')}</div>
+    <button type="button" class="ghost sm" id="wz-catadd">${ICON.plus}Ajouter un dossier</button>
     <div class="wz-nom"><h3>📛 Nom des fichiers et des dossiers</h3><p class="hint">La règle que Librejo suivra pour nommer chaque fichier rangé et chaque dossier de catégorie. Modifiable plus tard dans les Réglages.</p>
       <div class="fieldgrid"><label class="field wide"><span>Nom des fichiers</span><select class="in" data-w="nomFichier">${NOM_PRESETS.map(([v,l])=>`<option value="${esc(v)}" ${(W.nomFichier||NOM_DEF.fichier)===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
         <label class="field"><span>Entre les mots du titre</span><select class="in" data-w="nomSep">${[['-','tiret'],['_','tiret bas'],[' ','espace']].map(([v,l])=>`<option value="${v}" ${(W.nomSep||'-')===v?'selected':''}>${l}</option>`).join('')}</select></label>
@@ -9054,7 +9066,7 @@ function wizBody(){ const W=WZ, s=W.step;
   return `<h2 id="wz-h">C’est parti</h2><p class="wz-lead">Vérifiez, puis lancez : Librejo écrit les réglages dans le dossier de la structure.</p>
     <dl class="wz-recap"><dt>Structure</dt><dd>${esc(W.nom||'—')} · ${esc(typ)}${W.ville?' · '+esc(W.ville):''}</dd>
       <dt>Équipe</dt><dd>${esc(W.signataire||'—')}${W.medecins==='oui'?` · ${W.meds.filter(m=>m.nom).length} médecin(s)`:' · pas de formulaires médicaux'}</dd>
-      <dt>Catégories</dt><dd>${(W.cats||[]).filter(Boolean).map(esc).join(', ')||'—'}</dd>
+      <dt>Dossiers</dt><dd>${(W.cats||[]).filter(Boolean).map(esc).join(', ')||'—'}</dd>
       <dt>Noms</dt><dd><code>${esc(applyNom(W.nomFichier||NOM_DEF.fichier,{titre:'Protocole douleur',v:1,date:month()},W.nomSep||'-'))}.pdf</code></dd>
       <dt>Modèles</dt><dd>${nf} modèles (${(W.packs||[]).map(k=>esc((MODELE_PACKS.find(p=>p[0]===k)||[])[1]||k)).join(', ')||'aucun'})</dd>
       <dt>Mail</dt><dd>${W.mailmode==='outlook'?'Outlook':W.mailmode==='web'?'Messagerie web':W.mailmode==='aucun'?'Pas de mail':'—'}</dd>
@@ -9161,7 +9173,7 @@ function pwLikeName(pw,nom){ const k=x=>norm(x).replace(/[^a-z0-9]/g,''), p=k(pw
 function wizCheck(s){ const W=WZ;
   if(s===1){ if(!W.nom.trim()) return 'Indiquez le nom de la structure.'; if(!W.type) return 'Choisissez le type de structure.'; if(W.mail.trim()&&!MAIL.test(W.mail.trim())) return 'L’adresse mail de la structure semble incorrecte.'; }
   if(s===2){ if(!W.medecins) return 'Répondez à la question sur les médecins.'; if(W.medecins==='oui'){ const bad=W.meds.find(m=>m.nom.trim()&&m.rpps.trim()&&!/^\d{11}$/.test(m.rpps.replace(/\s/g,''))); if(bad) return `Le RPPS de ${bad.nom} doit avoir 11 chiffres.`; if(!W.meds.some(m=>m.nom.trim())) return 'Indiquez au moins un médecin, ou répondez « Non ».'; } }
-  if(s===3&&!(W.cats||[]).some(c=>c.trim())) return 'Gardez au moins une catégorie.';
+  if(s===3&&!(W.cats||[]).some(c=>c.trim())) return 'Gardez au moins un dossier.';
   if(s===5){ if(!W.mailmode) return 'Choisissez comment vous envoyez vos mails.'; const bad=W.envoi.split(/[\s,;]+/).filter(Boolean).find(m=>!MAIL.test(m)); if(bad) return 'Adresse incorrecte : '+bad; }
   if(s===6){ if(W.pw.length<6) return 'Le mot de passe doit avoir au moins 6 caractères.'; if(W.pw!==W.pw2) return 'Les deux mots de passe ne sont pas identiques.'; if(/^(docubus|librejo|motdepasse|123456)$/i.test(W.pw)) return 'Choisissez un mot de passe moins évident.';
     if(pwLikeName(W.pw,W.nom)) return `Ce mot de passe ressemble trop au nom de la structure (« ${W.nom.trim()} ») : quelqu’un qui connaît la structure le devinerait. Choisissez autre chose, par exemple trois mots sans rapport entre eux.`; }
@@ -9652,7 +9664,7 @@ async function archives(){
   if(!A.length){ b.innerHTML=illu('inbox','Aucune archive pour l’instant','Les anciennes versions des documents arrivent ici : rien n’est jamais écrasé.'); return; }
   const n=t=>A.filter(a=>a.type===t||(t==='version'&&a.type==='oldarch')).length;
   b.innerHTML=`<div class="ar-tools"><input class="in" id="ar-q" type="search" placeholder="Chercher dans les archives">
-      <div class="choice" role="group" aria-label="Trier par">${[['date','📅 Date'],['nom','🔤 Nom'],['cat','📁 Catégorie']].map(([k,l])=>`<button type="button" class="chip" data-arsort="${k}" aria-pressed="${archSort===k}">${l}</button>`).join('')}</div></div>
+      <div class="choice" role="group" aria-label="Trier par">${[['date','📅 Date'],['nom','🔤 Nom'],['cat','📁 Dossier']].map(([k,l])=>`<button type="button" class="chip" data-arsort="${k}" aria-pressed="${archSort===k}">${l}</button>`).join('')}</div></div>
     <p class="hint">${n('version')} ancienne${n('version')>1?'s':''} version${n('version')>1?'s':''} · ${n('doc')} document${n('doc')>1?'s':''} archivé${n('doc')>1?'s':''}${n('fichier')?` · ${n('fichier')} autre${n('fichier')>1?'s':''} fichier${n('fichier')>1?'s':''}`:''}</p>
     <div id="ar-list" class="ar-list"></div>`;
   const icon=e=>e==='pdf'?'📕':['doc','docx','odt','rtf'].includes(e)?'📘':['xls','xlsx','ods','csv'].includes(e)?'📗':['png','jpg','jpeg','webp','gif'].includes(e)?'🖼️':'📄';
@@ -9682,7 +9694,7 @@ async function restoreArch(a){
       if(await newVersion(d,new File([f],a.fichier,{type:f.type}))){ jlog('Restauration',d.titre,`ancienne v${a.version||'?'} remise en place (v${d.version})`); renderDocs(); } });
     return; }
   if(a.type==='doc'&&a.meta){ const m=a.meta, cat=DATA.categories.some(c=>c.id===m.categorie)?m.categorie:(cats()[0]||{}).id;
-    if(!cat){ toast('Créez d’abord une catégorie.'); return; }
+    if(!cat){ toast('Créez d’abord un dossier.'); return; }
     askConfirm('Remettre ce document dans Librejo ?',`« ${esc(m.titre)} » revient dans « ${esc(catName(cat))} »${m.sous?' › '+esc(m.sous):''}, avec sa description et ses mots-clés.`,'Restaurer',async()=>{
       const ok=await run(async()=>{ const dest=`Documents/${cat}${m.sous&&cat===m.categorie?'/'+m.sous:''}`;
         const rel=await uniqueRel(dest,a.fichier.replace(/\.[^.]+$/,''),a.ext); await moveRel(a.rel,rel);
@@ -9927,7 +9939,7 @@ function prDocOpen(initFile){
     <p class="hint m-0">Le coordinateur le relit, puis le publie. Rien n’apparaît pour l’équipe avant.</p>
     <label class="dropzone pr-drop" id="pr-drop"><span id="pr-dz">${svg('<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>')}<b>Glissez le fichier ici</b><span>ou cliquez pour le choisir (PDF, Word, image…)</span></span><input type="file" id="pr-file" hidden></label>
     <label class="field"><span>Titre</span><input class="in" id="pr-t" maxlength="120" placeholder="Ex. : Orientation vers la PASS"></label>
-    <div class="field"><span>Catégorie</span><div class="choice" id="pr-cat">${C.map((c,i)=>`<button type="button" class="chip" data-prcat="${esc(c.id)}" aria-pressed="${i===0}">${esc(c.nom)}</button>`).join('')}</div></div>
+    <div class="field"><span>Dossier</span><div class="choice" id="pr-cat">${C.map((c,i)=>`<button type="button" class="chip" data-prcat="${esc(c.id)}" aria-pressed="${i===0}">${esc(c.nom)}</button>`).join('')}</div></div>
     <div class="field"><span>Mots-clés <small>(pour qu’on le retrouve en tapant ces mots ; Entrée ou virgule pour valider)</small></span><div class="pr-kw in" id="pr-kwb"><span id="pr-kwl"></span><input id="pr-kw" placeholder="ajouter…" maxlength="40"></div></div>
     <label class="field"><span>En une phrase, à quoi il sert</span><textarea class="in" id="pr-d" rows="2" maxlength="300"></textarea></label>
     <label class="field"><span>Votre prénom <small>(pour que le coordinateur puisse vous répondre)</small></span><input class="in" id="pr-w" value="${esc(prWho())}" maxlength="60"></label>
@@ -10181,7 +10193,7 @@ async function dashboard(into){
       <section><h5>🖨️ Les plus imprimés <small>(impression rapide comprise, en exemplaires)</small></h5>${bars(top(u=>(u.p||0)+(u.q||0),k=>isD(k)||k.startsWith('k:')),'')}</section>
       <section><h5>✉️ Les plus envoyés par mail</h5>${bars(top(u=>u.e||0,k=>isD(k)||k.startsWith('k:')),'')}</section>
       <section><h5>🧩 Formulaires les plus remplis</h5>${bars(top(u=>(u.g||0)||(u.o||0),isF),'')}</section>
-      <section><h5>📁 Utilisation par catégorie</h5>${bars(catL.slice(0,8),'')}</section>
+      <section><h5>📁 Utilisation par dossier</h5>${bars(catL.slice(0,8),'')}</section>
       <section><h5>💤 Les moins utilisés</h5><p><button type="button" class="linkbtn" data-dbshow="unusedD"><b>${unusedD.length}</b> document${unusedD.length>1?'s':''} jamais ouvert${unusedD.length>1?'s':''} ni imprimé${unusedD.length>1?'s':''}</button><br><button type="button" class="linkbtn" data-dbshow="unusedF"><b>${unusedF.length}</b> formulaire${unusedF.length>1?'s':''} jamais utilisé${unusedF.length>1?'s':''}</button></p><p class="hint">Candidats à l’archivage, ou à mieux faire connaître à l’équipe.</p></section>
     </div>
     <div id="db-list"></div>
@@ -10225,7 +10237,7 @@ async function dashboard(into){
     const go=e.target.closest('[data-dbgo]'); if(go){ const k=go.dataset.dbgo; closeModal(); if(k==='backup') backup(); else if(k==='has') hasPrep(); else if(k==='tx') txSetup(); else if(k==='cerfa'){ const f=window.cerfaCheck||(typeof cerfaCheck==='function'?cerfaCheck:null); f?f():setTab('forms'); } } };
   if($('#db-csv')) $('#db-csv').onclick=()=>{ const c=v=>`"${String(v??'').replace(/"/g,'""')}"`;
     const rows=[...D.map(d=>['Document',d.titre,catName(d.categorie),T['d:'+d.id]||{}]),...F.map(f=>['Formulaire',f.titre,'',T['f:'+f.id]||{}])];
-    const L=[['Type','Titre','Catégorie','Ouvertures','Impressions','Exemplaires (impression rapide)','Envois par mail','Documents produits'].map(c).join(';'),...rows.map(([ty,t,ca,u])=>[ty,t,ca,u.o||0,u.p||0,u.q||0,u.e||0,u.g||0].map(c).join(';'))];
+    const L=[['Type','Titre','Dossier','Ouvertures','Impressions','Exemplaires (impression rapide)','Envois par mail','Documents produits'].map(c).join(';'),...rows.map(([ty,t,ca,u])=>[ty,t,ca,u.o||0,u.p||0,u.q||0,u.e||0,u.g||0].map(c).join(';'))];
     downloadBlob(new Blob(['﻿'+L.join('\r\n')],{type:'text/csv;charset=utf-8'}),`Statistiques-Librejo_${perLab[dbPer].replace(/\s/g,'-')}_${today()}.csv`); toast('Statistiques téléchargées'); };
 }
 
@@ -10445,7 +10457,7 @@ function invRows(){
   const ord={'Document':0,'Cerfa (PDF à cases)':1,'Lien':2,'Formulaire':3,'Formulaire intégré':4};
   return R.sort((a,b)=>(ord[a.type]-ord[b.type])||a.categorie.localeCompare(b.categorie,'fr')||a.titre.localeCompare(b.titre,'fr'));
 }
-const INV_COLS=[['type','Type'],['titre','Titre'],['categorie','Catégorie'],['sous','Sous-dossier'],['version','Version'],['date','Date du document'],['ajoute','Ajouté le'],['modifie','Modifié le'],
+const INV_COLS=[['type','Type'],['titre','Titre'],['categorie','Dossier'],['sous','Sous-dossier'],['version','Version'],['date','Date du document'],['ajoute','Ajouté le'],['modifie','Modifié le'],
   ['format','Format'],['taille','Taille'],['emplacement','Fichier, lien ou contenu'],['archives','Versions archivées'],['epingle','Épinglé'],['equipe','Proposé à l’équipe'],['cerfa','N° Cerfa'],['cerfaVerif','Cerfa vérifié le'],['modele','Modèle d’origine'],['motscles','Mots-clés']];
 function inventaire(){
   const R=invRows(), c=t=>R.filter(r=>r.type===t).length, pl=(k,a,b)=>`${k} ${k>1?b:a}`, nm=R.filter(r=>r.equipe==='masqué').length;
@@ -10462,7 +10474,7 @@ function inventaire(){
 }
 function invPdf(R){
   const {jsPDF}=window.jspdf, doc=new jsPDF({unit:'mm',format:'a4',orientation:'landscape'}), F=PF(), NAVY=pdfRGB('--navy'), INK=[30,36,48], MUTED=[93,103,121];
-  const cols=[['titre','Titre',86],['categorie','Catégorie',40],['version','Version',16],['date','Date',22],['ajoute','Ajouté le',22],['modifie','Modifié le',22],['format','Format',20],['extra','Précisions',39]];
+  const cols=[['titre','Titre',86],['categorie','Dossier',40],['version','Version',16],['date','Date',22],['ajoute','Ajouté le',22],['modifie','Modifié le',22],['format','Format',20],['extra','Précisions',39]];
   let y=0, page=0;
   const head=()=>{ page++; doc.setFont(F,'bold'); doc.setFontSize(14); doc.setTextColor(...NAVY); doc.text('Inventaire des documents et formulaires',14,16);
     doc.setFont(F,'normal'); doc.setFontSize(9); doc.setTextColor(...MUTED); doc.text(`${structure.nom||''} · ${frDate(today())}`,14,22); doc.text(`page ${page}`,283,22,{align:'right'}); y=30; };
@@ -11884,7 +11896,7 @@ const CF_FILES={'app/parametres.js':['parametres','DOCUBUS_PARAMETRES','les rég
 const CF_LAB={parametres:{attestation:'En-tête et bas de page',fiche:'Infos de la structure (Cerfa)',typeStructure:'Type de structure',equipe:'Équipe',medecins:'Médecins',medecinLigne:'Ligne des médecins',
     destinataires:'Destinataires de la délivrance',envoi:'Adresses d’envoi',mail:'Messagerie',webmail:'Messagerie',sansMail:'Messagerie',motdepasse:'Mot de passe admin',tampon:'Tampon',
     apparence:'Apparence (couleurs, logo)',mise:'Papier à en-tête',formsOff:'Formulaires proposés',formsOn:'Formulaires proposés',nommage:'Nom des fichiers et des dossiers',demarrage:'Liste de démarrage',assistant:'Assistant de démarrage'},
-  donnees:{categories:'Catégories',documents:'Documents',formulaires:'Formulaires',kits:'Kits',semaine:'Impression rapide',formsEpingles:'Formulaires épinglés',archives:'Archives',synonymes:'Mots de la recherche',ordoListes:'Listes de l’ordonnance',sauvegarde:'Sauvegarde',aArchiver:'Documents à archiver'},
+  donnees:{categories:'Dossiers',documents:'Documents',formulaires:'Formulaires',kits:'Kits',semaine:'Impression rapide',formsEpingles:'Formulaires épinglés',archives:'Archives',synonymes:'Mots de la recherche',ordoListes:'Listes de l’ordonnance',sauvegarde:'Sauvegarde',aArchiver:'Documents à archiver'},
   annuaire:{partenaires:'Fiches de l’annuaire',types:'Types de partenaires',origine:'Import de l’annuaire'}};
 const CF_SKIP=new Set(['maj','migrations']);
 const CF_NAME={documents:d=>d.titre,formulaires:f=>f.titre,categories:c=>c.nom,kits:k=>k.titre,partenaires:p=>p.nom||p.structure,equipe:p=>p.nom,medecins:m=>m.nom,destinataires:d=>d.nom};
@@ -12027,7 +12039,7 @@ const AIDE={
       'Pour un document, cliquez sur son titre pour l’ouvrir, ou sur <b>Imprimer</b> ou <b>Envoyer</b>.',
       'Le reste est dans le menu de gauche : <b>Formulaires</b>, <b>Annuaire</b> et les <b>catégories</b> de documents.',
       'Le cœur, à côté d’un titre, l’ajoute à vos <b>favoris</b> (sur ce poste).'],
-    admin:['<b>Ajouter un document</b>, <b>Ajouter un lien</b>, <b>Nouvelle catégorie</b> : en haut de la page. Vous pouvez aussi glisser des fichiers sur la page.',
+    admin:['<b>Ajouter un document</b>, <b>Ajouter un lien</b>, <b>Nouveau dossier</b> : en haut de la page. Vous pouvez aussi glisser des fichiers sur la page.',
       'Le menu <b>Outils</b> : évaluation HAS, tableau de bord, sauvegarde, journal, archives, assistant de démarrage, vérifications du poste.',
       '<b>Épinglés</b> : épinglez un document (<b>Gérer</b>, sur sa ligne) ou un formulaire (<b>Épingler à l’accueil</b>, en haut du formulaire) ; il apparaît sur l’accueil de tous les postes.',
       'La liste de démarrage reste affichée ici tant qu’elle n’est pas terminée.']},
@@ -12290,7 +12302,7 @@ const AIDE_WIZ=[
       'Répondez : des médecins prescrivent-ils dans votre structure ?',
       'Si oui : le nom et le RPPS (11 chiffres) de chacun, avec <b>Ajouter un médecin</b>.',
       'Si non, les formulaires médicaux ne seront pas proposés. Vous pourrez les activer plus tard.']},
-  {but:'Les catégories où ranger vos documents, et la façon de nommer les fichiers.',
+  {but:'Les dossiers où ranger vos documents, et la façon de nommer les fichiers.',
     etapes:['Renommez, retirez (×) ou ajoutez des catégories avec <b>Ajouter une catégorie</b>.',
       'Choisissez le <b>Nom des fichiers</b>, le séparateur et le <b>Nom des dossiers</b> : l’exemple se met à jour.',
       'Cliquez sur <b>Suivant</b>. Les dossiers seront créés tout seuls.']},
@@ -12344,7 +12356,7 @@ function aidePage(){
     if(String(query||'').trim()) return aideR('recherche',{saisie:true});
     if(filter==='recent') return aideR('accueil',{saisie:true});
     if(filter==='kits') return aideR('kits');
-    const [fc,fs]=splitDest(filter); return aideR('categorie',{k:'cat:'+filter,titre:(catName(fc)||'Catégorie')+(fs?' › '+fs:'')});
+    const [fc,fs]=splitDest(filter); return aideR('categorie',{k:'cat:'+filter,titre:(catName(fc)||'Dossier')+(fs?' › '+fs:'')});
   }
   if(tab==='forms'){
     if(formView&&String(formView).startsWith('cerfa:')){ const d=DATA.documents.find(x=>'cerfa:'+x.id===formView); return aideR('cerfa',{k:'cerfa:'+formView,titre:(d&&d.titre)||'Cerfa pré-rempli'}); }
