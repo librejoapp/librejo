@@ -1192,7 +1192,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-15 v151';
+const DOCUBUS_VERSION='2026-12-15 v152';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1321,6 +1321,7 @@ function renderDocs(){
       <button class="secondary ab-home" data-a="admhome">${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}Tableau de bord admin${SG_N+PR_N?`<span class="badge warn">${SG_N+PR_N}</span>`:''}</button></div></div>`:''}
     ${isAdmin&&CF_COPIES.length?cfNoticeHTML():''}
     ${home?startHTML()+renderNews()+renderHomeTiles()+homeAddHTML():''}
+    ${!home&&!ts.length&&filter==='all'?guichetHTML():''}
     ${!ts.length&&filter==='all'?tilesSec('df','🧡 Mes documents favoris',favItems('d'),'',3)+tilesSec('du','Les plus utilisés sur ce poste',usedItems('d'),'',3):''}
     <div class="panel"${home?' hidden':''}>
       <div class="listhead"><h2 class="sec">${title}</h2>${!isAdmin&&prCan()&&filter!=='kits'?`<button type="button" class="secondary pr-btn" data-propose="doc">${ICON.plus}Proposer un document</button>`:''}${ts.length?`<label class="check srch-txt"><input type="checkbox" id="qtxt" ${TXT_ON?'checked':''}> 📄 Chercher aussi dans le texte des documents <small>(plus lent)</small></label>`:''}${filter!=='kits'||ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
@@ -2576,6 +2577,98 @@ function ckCam(){ let stream=null;
     cv.toBlob(b=>{ stop(); closeModal(); setTimeout(()=>ckPhoto(new File([b],'photo-webcam.jpg',{type:'image/jpeg'})),50); },'image/jpeg',.92); };
 }
 
+
+/* ======================================================================
+   LE GUICHET (15/12/2026) : on part de la situation (tuiles), puis un mur de vignettes
+   qui mélange formulaires et documents, avec un aperçu en grand. Animations douces,
+   coupées si l'ordinateur demande moins d'animations.
+   ====================================================================== */
+const GCH_SIT=[
+  ['accueil','🚪','Une personne arrive','accueil,admission,livret d accueil,reglement de fonctionnement,fiche d accueil,consentement,rgpd,dipc,contrat de sejour,inscription,charte,premier entretien,ticket'],
+  ['attest','📜','Faire une attestation','attestation,certificat,sur l honneur,justificatif,atteste,certifie'],
+  ['orient','🧭','Orienter, écrire à un partenaire','orientation,orienter,courrier,liaison,partenaire,medecin traitant,ccas,relais,adresser'],
+  ['soin','🩺','Soins et santé','ordonnance,medical,medicale,soin,soins,sante,traitement,naloxone,vaccin,depistage,tso,infirmier,prescription,malaise,hygiene,reduction des risques'],
+  ['droits','⚖️','Droits et démarches','c2s,ame,caf,cpam,mdph,domiciliation,election de domicile,rsa,logement,cerfa,allocation,assurance maladie,ouvrir ses droits,titre de sejour,acces au dossier'],
+  ['afficher','📢','Afficher, informer','affiche,affichette,affichettes,horaires,numeros utiles,fermeture,plan d acces,flyer,panneau,menu,adresses utiles'],
+  ['urgence','🚨','Urgence, mise à l’abri','urgence,urgences,115,violences,mise a l abri,hebergement d urgence,incident,malaise'],
+  ['equipe','👥','Pour l’équipe','conges,planning,protocole,procedure,note de service,reunion,carte professionnelle,fiche de poste,astreinte,nouveau salarie']];
+let GSIT='', GFLT='*', GLOOK='', GCH_T=0;
+const gchN=s=>' '+norm(s).replace(/[^a-z0-9]+/g,' ').trim()+' ';
+const gchRM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+function gchItems(){
+  const F=formItems().filter(f=>!f.sd&&!(formGroup(f)==='med'&&!meds().length&&!isAdmin)).map(f=>({k:'f:'+f.id,f,t:f.titre,txt:gchN([f.titre,f.description,(f.motscles||[]).join(' ')].join(' '))}));
+  const D=docs().filter(d=>!d.kind&&!d.ranger).map(d=>({k:'d:'+d.id,d,t:d.titre,txt:gchN([d.titre,d.description,(d.motscles||[]).join(' '),catName(d.categorie),d.sous||''].join(' '))}));
+  return F.concat(D);
+}
+function gchFor(id){ const S=GCH_SIT.find(x=>x[0]===id); if(!S) return [];
+  const T=S[3].split(',').map(w=>gchN(w));
+  return gchItems().map(x=>{ const ti=gchN(x.t); let sc=0; T.forEach(w=>{ if(ti.includes(w)) sc+=3; else if(x.txt.includes(w)) sc+=1; }); return {...x,sc}; })
+    .filter(x=>x.sc>=2).sort((a,b)=>b.sc-a.sc||a.t.localeCompare(b.t,'fr'));
+}
+const gchKind=x=>x.f?'f':(x.d.modele?'f':'d');
+function gchCard(x,i){
+  const look=x.f?`<span class="gm-form"><span class="gm-em" aria-hidden="true">${esc(formEmoji(x.f))}</span><span class="gm-ft">${esc(x.t)}</span><i></i><i></i><i class="s"></i><i class="b"></i><i class="b s"></i></span>`
+    :(thumbSrc(x.d)?`<img src="${thumbSrc(x.d)}" alt="" loading="lazy">`:`<span class="gm-ph">${esc((kind(x.d.ext)||[])[1]||'📄')}</span>`);
+  return `<button type="button" class="gm-c k-${gchKind(x)}" style="--i:${Math.min(i,14)}" data-gk="${esc(x.k)}"><span class="gm-pg">${look}</span><span class="gm-t">${esc(x.t)}</span><span class="gm-kd">${x.f?'Formulaire':x.d.modele?'Modèle à remplir':'Document'}</span></button>`;
+}
+function gchLookHTML(x){
+  if(!x) return `<p class="gm-hint">Passez sur une vignette : elle s’ouvre ici en grand.</p>`;
+  const big=x.f?`<div class="gm-bigf"><span class="gm-em">${esc(formEmoji(x.f))}</span><b>${esc(x.t)}</b><i></i><i></i><i class="s"></i><i class="b"></i><i class="b"></i><i class="b s"></i></div>`
+    :(thumbSrc(x.d)?`<img class="gm-bigi" src="${thumbSrc(x.d)}" alt="">`:`<div class="gm-bigf"><b>${esc(x.t)}</b></div>`);
+  const desc=x.f?(x.f.description||''):(x.d.description||catName(x.d.categorie));
+  const acts=x.f?`<button class="primary" data-gfill="${esc(x.f.id)}">${ICON.pen}Remplir</button>`
+    :`${x.d.modele?`<button class="primary" data-gword="${esc(x.d.id)}">${ICON.pen}Remplir</button>`:''}<a class="${x.d.modele?'secondary':'primary'} btnlink" href="${hrefOf(x.d.chemin)}" target="_blank" rel="noopener">${ICON.open}Ouvrir</a>${printable(x.d)?`<button class="secondary" data-gprint="${esc(x.d.id)}">${ICON.print}Imprimer</button><button class="secondary" data-gpile="${esc(x.d.id)}">${ICON.plus}Impression rapide</button>`:''}`;
+  return `<div class="gm-lk">${big}<div class="gm-lt"><h4>${esc(x.t)}</h4>${desc?`<p>${esc(String(desc).slice(0,220))}</p>`:''}<div class="gm-acts">${acts}</div></div></div>`;
+}
+function gchWallHTML(){
+  if(!GSIT) return '';
+  const all=gchFor(GSIT), nf=all.filter(x=>gchKind(x)==='f').length, nd=all.length-nf, L=all.filter(x=>GFLT==='*'||gchKind(x)===GFLT);
+  const S=GCH_SIT.find(x=>x[0]===GSIT);
+  const cur=L.find(x=>x.k===GLOOK)||L[0];
+  return `<div class="gm" data-gwall>
+    <div class="gm-bar"><h3>${S[1]} ${esc(S[2])}<small>${all.length}</small></h3>
+      <div class="gm-flt" role="group" aria-label="Afficher">${[['*','Tout',all.length],['f','À remplir',nf],['d','À imprimer',nd]].map(([k,l,n])=>`<button type="button" class="chip" data-gflt="${k}" aria-pressed="${GFLT===k}">${l} <small>${n}</small></button>`).join('')}</div>
+      <button type="button" class="ghost sm" data-gsit="">${ICON.x||'×'} Fermer</button></div>
+    ${L.length?`<div class="gm-in"><div class="gm-wall">${L.map(gchCard).join('')}</div><aside class="gm-look" aria-live="polite">${gchLookHTML(cur)}</aside></div>`
+      :`<p class="hint">Rien pour l’instant dans cette situation.${isAdmin?' Ajoutez des mots-clés aux documents et formulaires pour qu’ils apparaissent ici.':''}</p>`}
+  </div>`;
+}
+function guichetHTML(){
+  const anim=!gchRM()&&Date.now()-GCH_T>4000; GCH_T=Date.now();
+  const n=Object.fromEntries(GCH_SIT.map(S=>[S[0],gchFor(S[0]).length]));
+  const tiles=GCH_SIT.filter(S=>n[S[0]]);
+  if(!tiles.length) return '';
+  return `<section class="gch${anim?' gch-anim':''}" aria-label="Trouver par situation"><h3 class="gch-q">Qu’est-ce qu’il vous faut ?</h3>
+    <div class="gch-tiles">${tiles.map((S,i)=>`<button type="button" class="gch-t" style="--i:${i}" data-gsit="${S[0]}" aria-pressed="${GSIT===S[0]}"><span class="gch-e" aria-hidden="true">${S[1]}</span><span class="gch-l">${esc(S[2])}</span><small>${n[S[0]]}</small></button>`).join('')}</div>
+    <div class="gch-wallw">${gchWallHTML()}</div></section>`;
+}
+function gchRedraw(focusSel){
+  document.querySelectorAll('.gch').forEach(g=>{
+    g.querySelectorAll('.gch-t').forEach(t=>t.setAttribute('aria-pressed',String(t.dataset.gsit===GSIT)));
+    const w=g.querySelector('.gch-wallw'); if(w){ w.innerHTML=gchWallHTML(); if(GSIT&&!gchRM()) w.firstElementChild&&w.firstElementChild.classList.add('gm-in-anim'); }
+  });
+  if(focusSel){ const el=document.querySelector(focusSel); el&&el.focus({preventScroll:true}); }
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest&&e.target.closest('.gch [data-gsit],.gch [data-gflt],.gch [data-gk],.gch [data-gfill],.gch [data-gword],.gch [data-gprint],.gch [data-gpile]'); if(!t) return;
+  if(t.dataset.gsit!==undefined){ const v=t.dataset.gsit; GSIT=GSIT===v?'':v; GFLT='*'; GLOOK=''; gchRedraw(GSIT?`.gch-t[data-gsit="${GSIT}"]`:'');
+    if(GSIT){ const w=document.querySelector('.gch .gm'); w&&w.scrollIntoView({behavior:gchRM()?'auto':'smooth',block:'nearest'}); } return; }
+  if(t.dataset.gflt){ GFLT=t.dataset.gflt; GLOOK=''; return gchRedraw(`.gch [data-gflt="${GFLT}"]`); }
+  if(t.dataset.gfill){ return openForm(t.dataset.gfill); }
+  if(t.dataset.gword){ const d=docById(t.dataset.gword); return d&&fillWord(d); }
+  if(t.dataset.gprint){ const d=docById(t.dataset.gprint); return d&&printDocAny(d); }
+  if(t.dataset.gpile){ const d=docById(t.dataset.gpile); if(!d) return; qpQte[d.id]=(qpQte[d.id]||0)+1;
+    t.classList.remove('gm-pop'); void t.offsetWidth; t.classList.add('gm-pop'); return toast(`« ${d.titre} » ajouté à l’impression rapide (${qpQte[d.id]})`,'ok'); }
+  if(t.dataset.gk){ const x=gchItems().find(y=>y.k===t.dataset.gk); if(!x) return;
+    if(x.f) return openForm(x.f.id); if(x.d.modele) return fillWord(x.d); window.open(hrefOf(x.d.chemin),'_blank','noopener'); }
+});
+const gchShow=t=>{ const c=t.closest&&t.closest('.gch [data-gk]'); if(!c||c.dataset.gk===GLOOK) return; GLOOK=c.dataset.gk;
+  const g=c.closest('.gch'), a=g&&g.querySelector('.gm-look'); if(!a) return; const x=gchItems().find(y=>y.k===GLOOK);
+  a.innerHTML=gchLookHTML(x); if(!gchRM()){ a.classList.remove('gm-swap'); void a.offsetWidth; a.classList.add('gm-swap'); }
+  g.querySelectorAll('.gm-c').forEach(b=>b.classList.toggle('on',b===c)); };
+document.addEventListener('mouseover',e=>gchShow(e.target));
+document.addEventListener('focusin',e=>gchShow(e.target));
+
 function renderForms(){
   const p=$('#p-forms');
   if(formView==='__cartes'&&(!isAdmin||!CKP_KEY)){ formView=null; if(location.hash.startsWith('#formulaires/')) history.replaceState(null,'','#formulaires'); }   // cartes : réservé à l'admin (03/12/2026)
@@ -2584,6 +2677,7 @@ function renderForms(){
   if(formView&&formView!=='__deliv'){ return renderFill(); }
   p.innerHTML=`<div class="stickhead"><h2 class="sec">Formulaires</h2>${!isAdmin&&prCan()?`<button type="button" class="secondary pr-btn" data-propose="form">${ICON.plus}Proposer un formulaire</button>`:''}</div>
     <p class="hint">Remplissez, Librejo crée le PDF à l'en-tête de la structure, puis prépare le mail.</p>
+    ${guichetHTML()}
     ${SANS?sdEnteteHTML():''}
     ${draftsHTML()}${formSheetSec('🧡 Mes favoris',favItems('f').map(x=>x[1]))+formSheetSec('Les plus utilisés sur ce poste',usedItems('f').map(x=>x[1]).slice(0,6))}
     ${formsByGroupHTML()}${SANS?sdPacksHTML():''}
