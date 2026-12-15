@@ -3166,6 +3166,33 @@ img.land{object-fit:contain!important;object-position:center!important}
 /* 12/12/2026 : menu « … » d'un document, en familles pour l'admin */
 .menu .menu-h{font-size:var(--fs-2);font-weight:700;color:var(--text-2);padding:10px var(--sp-3) 2px}
 .menu .menu-h:not(:first-child){border-top:1px solid var(--line);margin-top:4px}
+/* 15/12/2026 : éditeur de formulaire, étapes, questions toutes prêtes, oublis, essai */
+.fe-step{display:flex;align-items:center;gap:10px;margin:22px 0 8px;font-size:var(--fs-4);color:var(--navy)}
+.fe-step>span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;font-size:var(--fs-2);flex:none}
+.fe-step small{font-weight:400;color:var(--text-muted);font-size:var(--fs-2)}
+.fe-top{grid-template-columns:minmax(0,1.6fr) minmax(270px,1.4fr) 96px!important}
+.fe-row .fe-miss{grid-column:2/-1;margin:0;font-size:var(--fs-2);color:var(--warn)}
+.fe-add{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px}
+.fe-addl{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--navy);margin-right:4px}
+.fe-addl svg{width:16px;height:16px}
+.fe-unk:empty{display:none}
+.fe-unk{margin-top:6px}
+.fe-unk1{margin:2px 0;font-size:var(--fs-2);color:var(--warn)}
+.fe-envoi{border:1.5px dashed var(--line-strong);border-radius:12px;padding:10px 14px}
+.fe-emod{position:relative}
+.fe-emod>summary{list-style:none;cursor:pointer;width:72px;text-align:center;font-size:22px;line-height:1.2}
+.fe-emod>summary::-webkit-details-marker{display:none}
+.fe-emogrid{position:absolute;z-index:30;right:0;top:calc(100% + 6px);display:grid;grid-template-columns:repeat(6,40px);gap:4px;padding:10px;background:var(--surface);border:1.5px solid var(--line-strong);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+.fe-emogrid>button{border:0;background:none;font-size:22px;border-radius:8px;height:40px;cursor:pointer}
+.fe-emogrid>button:hover,.fe-emogrid>button:focus-visible{background:var(--surface-3)}
+.fe-emoin{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin-top:4px}
+.fs-choices{display:grid;gap:10px;margin:8px 0 14px}
+.fs-ch{display:grid;gap:4px;text-align:left;border:1.5px solid var(--line-strong);border-radius:12px;padding:12px 14px;background:var(--surface);font:inherit;color:var(--text)}
+button.fs-ch{cursor:pointer}
+button.fs-ch:hover,button.fs-ch:focus-visible{border-color:var(--navy);box-shadow:2px 2px 0 var(--navy)}
+.fs-ch b{color:var(--navy)}
+.fs-ch small{color:var(--text-muted)}
+.fs-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 </style>
 </head>
 <body>
