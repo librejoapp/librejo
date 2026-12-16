@@ -1192,7 +1192,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-16 v161';
+const DOCUBUS_VERSION='2026-12-16 v162';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -2702,7 +2702,7 @@ function renderForms(){
   if(formView==='__cartes') return renderCartes();
   if(PT[formView]) return renderPT();
   if(formView&&formView!=='__deliv'){ return renderFill(); }
-  p.innerHTML=`<div class="stickhead"><h2 class="sec">Formulaires</h2>${!isAdmin&&prCan()?`<button type="button" class="secondary pr-btn" data-propose="form">${ICON.plus}Proposer un formulaire</button>`:''}</div>
+  p.innerHTML=`<div class="stickhead"><h2 class="sec">Formulaires</h2><button type="button" class="secondary pr-btn" data-pdfx>📄 Remplir un PDF reçu</button>${!isAdmin&&prCan()?`<button type="button" class="secondary pr-btn" data-propose="form">${ICON.plus}Proposer un formulaire</button>`:''}</div>
     <p class="hint">Remplissez, Librejo crée le PDF à l'en-tête de la structure, puis prépare le mail.</p>
     ${guichetHTML()}
     ${SANS?sdEnteteHTML():''}
@@ -4678,8 +4678,10 @@ const ZN_TYPES=[['texte','Texte (une ligne)'],['long','Texte long (plusieurs lig
 const zoneDocs=()=>docs().filter(d=>d.ext==='pdf'&&Array.isArray(d.zones)&&d.zones.length);
 const znSort=Z=>Z.slice().sort((a,b)=>a.p-b.p||(Math.abs(a.y-b.y)<.012?a.x-b.x:a.y-b.y));
 const ZN_PG=new Map();
-async function znPages(d){ const k=d.id+'|'+txSig(d); if(ZN_PG.has(k)) return ZN_PG.get(k);
-  const f=await readRel(d.chemin), lib=await getPdfjs(), pdf=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise, out=[];
+/* un PDF rangé dans Librejo, ou un PDF reçu (d._file : jamais enregistré, oublié en quittant) */
+const znFile=d=>d._file?Promise.resolve(d._file):readRel(d.chemin);
+async function znPages(d){ const k=d.id+'|'+(d._file?'tmp':txSig(d)); if(ZN_PG.has(k)) return ZN_PG.get(k);
+  const f=await znFile(d), lib=await getPdfjs(), pdf=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise, out=[];
   try{ for(let n=1;n<=Math.min(pdf.numPages,30);n++){ const pg=await pdf.getPage(n), v1=pg.getViewport({scale:1}), sc=Math.min(2.2,1500/v1.width), vp=pg.getViewport({scale:sc}), c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
       const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); await pg.render({canvasContext:x,viewport:vp}).promise; out.push({url:c.toDataURL('image/jpeg',.85),w:v1.width,h:v1.height,rot:pg.rotate||0}); c.width=c.height=0; } }
   finally{ pdf.destroy(); }
@@ -4689,17 +4691,17 @@ const znAuto=z=>z.t==='auto:date'?frDate(today()):z.t==='auto:asso'?(structure.n
 const znVal=(z,V)=>{ const a=znAuto(z); if(a!=null) return a; const v=V[z.id]; if(z.t==='case') return v?'X':''; if(z.t==='date') return v?frDate(v):''; return String(v||''); };
 const znBoxHTML=(z,P,txt,cls)=>`<div class="zn-z ${cls||''} ${z.t==='case'?'case':z.t==='long'?'long':''}" data-zid="${esc(z.id)}" style="left:${z.x*100}%;top:${z.y*100}%;width:${z.w*100}%;height:${z.h*100}%;font-size:${znSize(z,P)/P.w*100}cqw">${txt}</div>`;
 /* ---- côté admin : poser les zones ---- */
-async function zonesEdit(d){
+async function zonesEdit(d,o){ o=o||{};
   let P; try{ P=await znPages(d); }catch(e){ if(e instanceof Cancel) return; toast('Lecture du PDF impossible : '+(fsErr(e)||e.message||e)); return; }
   let Z=(d.zones||[]).map(z=>({...z})), pi=0, sel=null, grp=d.zonesGroupe||'mixte', dirty=false, nAcro=0;
-  try{ await needLib('pdflib'); const pd=await PDFLib.PDFDocument.load(await (await readRel(d.chemin)).arrayBuffer(),{ignoreEncryption:true}); nAcro=pd.getForm().getFields().length; }catch(e){}
-  openModal(`<h3 id="modal-title">🖊️ Zones à remplir : ${esc(d.titre)}</h3>
-    <p class="hint m-0">Dessinez un rectangle à chaque endroit où l’on écrit d’habitude au stylo, puis donnez-lui un nom. L’équipe remplira ces zones à l’écran ; le PDF lui-même ne change pas.</p>
-    <div class="zn-ed"><div class="zn-left"><div class="zn-nav"><button type="button" class="secondary sm" id="zn-prev" aria-label="Page précédente">‹</button><span id="zn-pn"></span><button type="button" class="secondary sm" id="zn-next" aria-label="Page suivante">›</button>${nAcro?`<button type="button" class="secondary sm" id="zn-acro">Reprendre les ${nAcro} champs du PDF</button>`:''}</div>
+  try{ await needLib('pdflib'); const pd=await PDFLib.PDFDocument.load(await (await znFile(d)).arrayBuffer(),{ignoreEncryption:true}); nAcro=pd.getForm().getFields().length; }catch(e){}
+  openModal(`<h3 id="modal-title">🖊️ ${o.tmp?'Vérifier les zones trouvées':'Zones à remplir'} : ${esc(d.titre)}</h3>
+    <p class="hint m-0">${o.tmp?'Librejo a cherché seul les endroits où l’on écrit (en bleu). Corrigez si besoin : déplacez, agrandissez, supprimez, ou dessinez une zone qui manque. Le PDF reste sur ce poste.':'Dessinez un rectangle à chaque endroit où l’on écrit d’habitude au stylo, puis donnez-lui un nom, ou cliquez sur « Détecter les zones ». L’équipe remplira ces zones à l’écran ; le PDF lui-même ne change pas.'}</p>
+    <div class="zn-ed"><div class="zn-left"><div class="zn-nav"><button type="button" class="secondary sm" id="zn-prev" aria-label="Page précédente">‹</button><span id="zn-pn"></span><button type="button" class="secondary sm" id="zn-next" aria-label="Page suivante">›</button><button type="button" class="secondary sm" id="zn-det">🔎 Détecter les zones</button>${nAcro&&!o.tmp?`<button type="button" class="secondary sm" id="zn-acro">Reprendre les ${nAcro} champs du PDF</button>`:''}</div>
       <div class="zn-page edit" id="zn-page"></div></div>
       <div class="zn-side"><div id="zn-prop"></div><h4>Zones (<span id="zn-n">0</span>)</h4><ol class="zn-list" id="zn-list"></ol>
-        <label class="field"><span>Rubrique dans Formulaires</span><select class="in" id="zn-grp">${FORM_GROUPS.map(([g,n,e])=>`<option value="${g}" ${g===grp?'selected':''}>${e} ${esc(n)}</option>`).join('')}</select></label></div></div>
-    <div class="btns"><button class="primary" id="zn-ok">Enregistrer les zones</button><button class="secondary" data-close>Annuler</button></div>`,'wide zn-modal');
+        ${o.tmp?'':`<label class="field"><span>Rubrique dans Formulaires</span><select class="in" id="zn-grp">${FORM_GROUPS.map(([g,n,e])=>`<option value="${g}" ${g===grp?'selected':''}>${e} ${esc(n)}</option>`).join('')}</select></label>`}</div></div>
+    <div class="btns"><button class="primary" id="zn-ok">${o.tmp?'Remplir le document':'Enregistrer les zones'}</button><button class="secondary" data-close>Annuler</button></div>`,'wide zn-modal');
   modalGuard=()=>dirty?'Fermer sans enregistrer les zones ?':'';
   const page=$('#zn-page'), tlab=t=>(ZN_TYPES.find(x=>x[0]===t)||[,t])[1];
   const draw=()=>{ const pg=P[pi]; $('#zn-pn').textContent=`Page ${pi+1} / ${P.length}`; $('#zn-prev').disabled=!pi; $('#zn-next').disabled=pi>=P.length-1; $('#zn-n').textContent=Z.length;
@@ -4713,7 +4715,14 @@ async function zonesEdit(d){
     if(z){ $('#zp-l').oninput=e=>{ z.label=e.target.value; dirty=true; const el=page.querySelector(`[data-zid="${z.id}"] span`); if(el) el.textContent=z.label; };
       $('#zp-l').onchange=()=>{ const b=$('#zn-list').querySelector(`[data-zsel="${z.id}"]`); if(b) b.textContent=z.label; }; $('#zp-t').onchange=e=>{ z.t=e.target.value; dirty=true; draw(); }; $('#zp-s').onchange=e=>{ z.size=+e.target.value||0; if(!z.size) delete z.size; dirty=true; draw(); };
       $('#zp-r').onchange=e=>{ z.requis=e.target.checked; dirty=true; }; $('#zp-del').onclick=()=>{ Z=Z.filter(x=>x!==z); sel=null; dirty=true; draw(); }; } };
-  $('#zn-prev').onclick=()=>{ pi--; sel=null; draw(); }; $('#zn-next').onclick=()=>{ pi++; sel=null; draw(); }; $('#zn-grp').onchange=e=>{ grp=e.target.value; dirty=true; };
+  $('#zn-prev').onclick=()=>{ pi--; sel=null; draw(); }; $('#zn-next').onclick=()=>{ pi++; sel=null; draw(); }; const zg=$('#zn-grp'); if(zg) zg.onchange=e=>{ grp=e.target.value; dirty=true; };
+  /* 16/12/2026 : le détecteur de zones (champs du PDF, pointillés, traits, cases) ; les zones déjà posées sont gardées */
+  const runDet=async(quiet)=>{ const b=$('#zn-det'); if(b){ b.disabled=true; b.textContent='🔎 Recherche…'; }
+    try{ const N=await znDetect(await znFile(d)); let n=0; N.forEach(z=>{ if(!Z.some(q=>q.p===z.p&&znOver(q,z)>.3)){ Z.push(z); n++; } });
+      if(n) dirty=true; draw(); if(!quiet||!n) toast(n?`${n} zone${n>1?'s':''} trouvée${n>1?'s':''} : vérifiez-les, corrigez si besoin`:'Aucune zone de plus trouvée : dessinez celles qui manquent'); }
+    catch(e){ console.warn(e); toast('Détection impossible sur ce PDF : dessinez les zones à la main.'); }
+    if(b&&$('#zn-det')){ b.disabled=false; b.textContent='🔎 Détecter les zones'; } };
+  $('#zn-det').onclick=()=>runDet(false);
   $('#zn-list').onclick=e=>{ const b=e.target.closest('[data-zsel]'); if(!b) return; const z=Z.find(x=>x.id===b.dataset.zsel); if(z){ sel=z.id; pi=z.p; draw(); const i=$('#zp-l'); i&&i.focus(); } };
   /* dessiner, déplacer, redimensionner */
   let act=null; const pos=e=>{ const r=page.getBoundingClientRect(); return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]; };
@@ -4728,20 +4737,99 @@ async function zonesEdit(d){
     if(a.k==='new'){ if(z.w<.012||z.h<.006){ sel=null; draw(); return; }
       const pg=P[pi], wp=z.w*pg.w, hp=z.h*pg.h; z.t=wp<22&&hp<22?'case':hp>34?'long':'texte'; z.label=(z.t==='case'?'Case ':'Champ ')+(Z.length+1); Z.push(z); sel=z.id; dirty=true; draw(); const i=$('#zp-l'); if(i){ i.focus(); i.select(); } }
     else { if(a.moved) dirty=true; draw(); } };
-  const ac=$('#zn-acro'); if(ac) ac.onclick=async()=>{ ac.disabled=true; try{ const pd=await PDFLib.PDFDocument.load(await (await readRel(d.chemin)).arrayBuffer(),{ignoreEncryption:true}), pages=pd.getPages(); let n=0;
+  const ac=$('#zn-acro'); if(ac) ac.onclick=async()=>{ ac.disabled=true; try{ const pd=await PDFLib.PDFDocument.load(await (await znFile(d)).arrayBuffer(),{ignoreEncryption:true}), pages=pd.getPages(); let n=0;
       pd.getForm().getFields().forEach(f=>{ const kind=f.constructor&&f.constructor.name||''; f.acroField.getWidgets().forEach(w=>{ const r=w.getRectangle(); let ix=pages.findIndex(pg=>pg.ref===w.P()); if(ix<0) ix=pages.findIndex(pg=>{ try{ return (pg.node.Annots()?.asArray()||[]).some(a=>a===w.ref||pd.context.lookup(a)===w.dict); }catch(e){ return false; } }); if(ix<0||ix>=P.length||!r.width||!r.height) return;
         const b=pages[ix].getCropBox(), z={id:'z'+rid(),p:ix,x:(r.x-b.x)/b.width,y:1-(r.y-b.y+r.height)/b.height,w:r.width/b.width,h:r.height/b.height,t:/CheckBox|Radio/.test(kind)?'case':(r.height>34?'long':'texte'),label:String(f.getName()||'Champ').replace(/[_.\[\]0-9]+/g,' ').trim().slice(0,80)||'Champ'};
         if(z.x<-.01||z.y<-.01||z.x+z.w>1.01||z.y+z.h>1.01) return; if(!Z.some(q=>q.p===z.p&&Math.abs(q.x-z.x)<.01&&Math.abs(q.y-z.y)<.01)){ Z.push(z); n++; } }); });
       dirty=dirty||n>0; draw(); toast(n?`${n} zone${n>1?'s':''} reprise${n>1?'s':''} : vérifiez leurs noms`:'Aucune zone à reprendre'); }catch(e){ toast('Lecture des champs impossible'); } ac.disabled=false; };
+  if(o.tmp&&!Z.length) runDet(true);
   $('#zn-ok').onclick=async()=>{ const bad=Z.find(z=>!String(z.label||'').trim()); if(bad){ sel=bad.id; pi=bad.p; draw(); toast('Donnez un nom à chaque zone.'); return; }
+    if(o.tmp){ if(!Z.length){ toast('Aucune zone : dessinez au moins un endroit où écrire.'); return; } d.zones=Z.map(z=>({...z,label:z.label.trim()})); modalGuard=null; closeModal(); o.onDone&&o.onDone(); return; }
     const keep=[d.zones,d.zonesGroupe]; d.zones=Z.map(z=>({id:z.id,p:z.p,x:+z.x.toFixed(4),y:+z.y.toFixed(4),w:+z.w.toFixed(4),h:+z.h.toFixed(4),t:z.t,label:z.label.trim(),...(z.size?{size:z.size}:{}),...(z.requis?{requis:true}:{})})); if(!d.zones.length) delete d.zones; d.zonesGroupe=grp; d.zonesSig=txSig(d);
     if(await run(saveData,d.zones?`${d.zones.length} zone${d.zones.length>1?'s':''} enregistrée${d.zones.length>1?'s':''} : le document est dans Formulaires`:'Zones retirées')){ jlog('Zones à remplir',d.titre,d.zones?d.zones.length+' zone(s)':'retirées'); modalGuard=null; dirty=false; closeModal(); renderDocs(); renderForms(); } else { d.zones=keep[0]; d.zonesGroupe=keep[1]; } };
   draw();
 }
+/* ======================================================================
+   Détecteur de zones (16/12/2026) : trouve seul les endroits où l'on écrit dans un PDF, tout sur ce poste.
+   1. les champs remplissables du PDF (exacts) ; 2. dans le texte : pointillés « Nom : ……… », traits « ____ »,
+   cases ☐, libellé « Adresse : » suivi d'un blanc ; 3. dans l'image de la page (marche aussi pour un scan) :
+   traits horizontaux avec du blanc au-dessus, petits carrés vides. On corrige ensuite à la main.
+   ====================================================================== */
+const znOver=(a,b)=>{ const ix=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)), iy=Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)); return ix*iy/Math.max(1e-9,Math.min(a.w*a.h,b.w*b.h)); };
+const ZN_DATE=/\b(date|n[ée]\(?e?\)?\s*le|naissance|fait\s+le)\b|^le$/i;
+function znLabel(t){ return String(t||'').replace(/[._…_]{2,}/g,' ').replace(/[☐□▢❑❒◻◽⬜]/g,' ').replace(/\s+/g,' ').replace(/[\s:;,\-–(]+$/,'').trim().slice(-60).replace(/^[\s:;,\-–)]+/,''); }
+async function znDetect(file){
+  const lib=await getPdfjs(), pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise, out=[];
+  try{ for(let n=1;n<=Math.min(pdf.numPages,30);n++){
+    const pg=await pdf.getPage(n), vp=pg.getViewport({scale:1}), W=vp.width, H=vp.height, pi=n-1, Z=[];
+    const add=(x,y,w,h,t,label)=>{ if(w<4||h<4) return; const z={id:'z'+rid(),p:pi,x:x/W,y:y/H,w:w/W,h:h/H,t,label:znLabel(label)};
+      if(z.x<-.005||z.y<-.005||z.x+z.w>1.005||z.y+z.h>1.005) return; if(Z.some(q=>znOver(q,z)>.3)) return; Z.push(z); };
+    /* 1. champs du PDF */
+    try{ (await pg.getAnnotations()).forEach(a=>{ if(a.subtype!=='Widget'||!a.rect||a.hidden) return; const r=lib.Util.normalizeRect(vp.convertToViewportRectangle(a.rect));
+      add(r[0],r[1],r[2]-r[0],r[3]-r[1],a.checkBox||a.radioButton?'case':(r[3]-r[1]>34?'long':'texte'),(a.alternativeText||a.fieldName||'Champ').replace(/[_.\[\]0-9]+/g,' ')); }); }catch(e){}
+    /* 2. le texte */
+    const tc=await pg.getTextContent(), I=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>{ const T=lib.Util.transform(vp.transform,i.transform); return {s:i.str,x:T[4],y:T[5],w:i.width,h:Math.hypot(T[2],T[3])||10}; });
+    const hs=I.map(i=>i.h).sort((a,b)=>a-b), th=hs.length?hs[hs.length>>1]:11;
+    const lines=[]; I.sort((a,b)=>a.y-b.y||a.x-b.x).forEach(i=>{ const L=lines.find(l=>Math.abs(l.y-i.y)<Math.max(2,i.h*.45)); if(L) L.it.push(i); else lines.push({y:i.y,it:[i]}); });
+    const mc=document.createElement('canvas').getContext('2d'); mc.font='10px Helvetica, Arial, sans-serif';
+    lines.forEach(L=>{ L.it.sort((a,b)=>a.x-b.x); let before='';
+      L.it.forEach((i,k)=>{ const s=i.s, tot=mc.measureText(s).width||1, at=j=>i.x+i.w*mc.measureText(s.slice(0,j)).width/tot; let last=0, m;
+        const RE=/[._…][._…\s\/]{2,}[._…]|_{3,}|[☐□▢❑❒◻◽⬜]/g;
+        while((m=RE.exec(s))){ const lab=(before+' '+s.slice(last,m.index)).trim(), x0=at(m.index), x1=at(m.index+m[0].length);
+          if(/[☐□▢❑❒◻◽⬜]/.test(m[0])){ const after=s.slice(m.index+1).split(/[☐□▢❑❒◻◽⬜]/)[0]||((L.it[k+1]&&L.it[k+1].s)||''); add(x0-1,i.y-i.h*.85,i.h*.95,i.h*.95,'case',after.trim()||lab||'Case'); }
+          else { const l=znLabel(lab)||'Champ'; add(x0,i.y-i.h*1.3,Math.max(20,x1-x0),i.h*1.2,ZN_DATE.test(l)&&x1-x0<160?'date':'texte',l); }
+          before=''; last=m.index+m[0].length; }
+        const rest=s.slice(last);
+        /* « Adresse : » suivi d'un grand blanc sur la ligne */
+        if(/:\s*$/.test(rest)&&rest.trim().length>1){ const end=i.x+i.w, nx=L.it[k+1]?L.it[k+1].x:W-36;
+          if(nx-end>50) add(end+4,i.y-i.h*1.05,nx-end-10,i.h*1.35,ZN_DATE.test(znLabel(before+' '+rest))&&nx-end<180?'date':'texte',before+' '+rest); before=''; }
+        else before=(before+' '+rest).trim().slice(-80); }); });
+    /* 3. l'image de la page : traits avec du blanc au-dessus, petits carrés vides */
+    try{ const sc=Math.min(1.6,1100/W), cw=Math.round(W*sc), ch=Math.round(H*sc), c=document.createElement('canvas'); c.width=cw; c.height=ch; const x=c.getContext('2d',{willReadFrequently:true}); x.fillStyle='#fff'; x.fillRect(0,0,cw,ch);
+      await pg.render({canvasContext:x,viewport:pg.getViewport({scale:sc})}).promise; const D=x.getImageData(0,0,cw,ch).data; c.width=c.height=0;
+      const dark=(px,py)=>{ const o=(py*cw+px)*4; return D[o]*.3+D[o+1]*.59+D[o+2]*.11<120; };
+      const runs=[]; for(let py=0;py<ch;py++){ let a=-1; for(let px=0;px<=cw;px++){ const dk=px<cw&&dark(px,py); if(dk&&a<0) a=px; if(!dk&&a>=0){ if(px-a>=8) runs.push([py,a,px]); a=-1; } } }
+      const tpx=th*sc, used=new Set();
+      runs.forEach((r,ri)=>{ if(used.has(ri)) return; const [py,a,b]=r, len=b-a;
+        /* trait d'écriture : long (6 % à 75 % de la page), fin, blanc juste au-dessus */
+        if(len>=cw*.06&&len<=cw*.9){ let t=1; runs.forEach((q,qi)=>{ if(qi!==ri&&q[0]>py&&q[0]<=py+3&&Math.abs(q[1]-a)<4&&Math.abs(q[2]-b)<4){ used.add(qi); t++; } }); if(t>4) return;
+          const top=Math.max(0,Math.round(py-tpx*1.3)); let n=0, tot=0; for(let yy=top;yy<py-1;yy++) for(let xx=a;xx<b;xx+=2){ tot++; if(dark(xx,yy)) n++; }
+          if(tot&&n/tot<.02){ const y0=py/sc, x0=a/sc, x1=b/sc; const near=I.filter(i=>i.x+i.w<=x0+4&&Math.abs(i.y-y0)<th*1.2).sort((p,q)=>(q.x+q.w)-(p.x+p.w))[0];
+            add(x0,y0-th*1.4,x1-x0,th*1.35,near&&ZN_DATE.test(znLabel(near.s))&&x1-x0<170?'date':'texte',near?near.s:'Champ'); } return; }
+        /* petit carré vide : bord haut, bord bas à la même largeur, côtés foncés, intérieur blanc */
+        if(len>=cw*.008&&len<=cw*.03){ const q=runs.find(o=>o[0]>=py+len-3&&o[0]<=py+len+3&&Math.abs(o[1]-a)<=2&&Math.abs(o[2]-b)<=2); if(!q) return;
+          let side=0, inner=0, tot=0; for(let yy=py;yy<=q[0];yy++){ if(dark(a,yy)||dark(a+1,yy)) side++; if(dark(b-1,yy)||dark(b-2,yy)) side++; }
+          for(let yy=py+3;yy<q[0]-2;yy++) for(let xx=a+3;xx<b-3;xx++){ tot++; if(dark(xx,yy)) inner++; }
+          const sx=a/sc, sy=py/sc, ss=(b-a)/sc, onText=I.some(i=>sx+ss/2>=i.x-1&&sx+ss/2<=i.x+i.w+1&&sy+ss/2>=i.y-i.h&&sy+ss/2<=i.y+i.h*.3);
+          if(!onText&&side>=(q[0]-py)*1.6&&tot&&inner/tot<.08){ const x0=sx, y0=sy, sz=ss; const nxt=I.filter(i=>i.x>=x0+sz-2&&Math.abs(i.y-(y0+sz))<th).sort((p,r)=>p.x-r.x)[0]; add(x0,y0,sz,sz,'case',nxt?nxt.s:'Case'); } } });
+    }catch(e){ console.warn('zones image',e); }
+    let k=0; znSort(Z).forEach(z=>{ if(z.label&&z.label!=='Champ'&&z.label!=='Case') return;
+      const up=z.t!=='case'&&znSort(Z).filter(q=>q!==z&&q.t!=='case'&&q.y<z.y&&z.y-q.y<.06&&q.label&&!/^Champ \d/.test(q.label)).pop();   // lignes de suite sous « Motif : »
+      z.label=up?up.label.replace(/ \(suite\)$/,'')+' (suite)':(z.t==='case'?'Case ':'Champ ')+(++k); }); out.push(...Z); } }
+  finally{ pdf.destroy(); }
+  return out; }
+/* ce qu'on propose d'écrire dans une zone, d'après son nom ; rien n'est rempli sans clic */
+function znSuggest(z){ const L=norm(z.label||''), I=IDENT, S=structure||{};
+  if(z.t==='case') return '';
+  if(/(structure|etablissement|organisme|association|service)/.test(L)&&!/adresse|tel|mail/.test(L)) return S.nom||'';
+  if(/adresse/.test(L)&&/(structure|etablissement|organisme|service)/.test(L)) return [S.adresse,[S.cp,S.ville].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  if(/^fait a\b|^a$|^ville/.test(L)) return S.ville||'';
+  if(z.t==='date'&&/(fait le|date du jour|^date$|^le$|^date de la demande)/.test(L)) return today();
+  if(I){ if(/naissance|ne le|nee le|ne e le/.test(L)) return z.t==='date'?idIso(I.ddn):I.ddn;
+    if(/nom.*prenom|prenom.*nom/.test(L)) return [I.nom,I.prenom].filter(Boolean).join(' ');
+    if(/prenom/.test(L)) return I.prenom||''; if(/^nom\b|nom de famille|nom de naissance|nom d.usage/.test(L)) return I.nom||''; }
+  return ''; }
+/* « Remplir un PDF reçu », ou un PDF de Librejo sans zones posées : les zones trouvées seules, à corriger */
+let ZTMP=null;
+function znAdhoc(file,titre,src){ ZTMP={id:'tmp'+rid(),titre:titre||String(file.name||'Document').replace(/\.pdf$/i,''),ext:'pdf',_file:file,_src:src||null,zones:[]}; ZF=null;
+  zonesEdit(ZTMP,{tmp:true,onDone:()=>openForm('pdf:'+ZTMP.id)}); }
+async function znAdhocDoc(d){ try{ const f=await readRel(d.chemin); znAdhoc(new File([f],d.fichier||'document.pdf',{type:'application/pdf'}),d.titre,d.id); }catch(e){ if(e instanceof Cancel) return; toast('Lecture du PDF impossible : '+(fsErr(e)||e.message||e)); } }
+function znPick(){ const i=document.createElement('input'); i.type='file'; i.accept='application/pdf,.pdf'; i.onchange=()=>{ const f=i.files[0]; if(!f) return; if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){ toast('Choisissez un fichier PDF.'); return; } znAdhoc(f); }; i.click(); }
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-pdfx]')){ e.preventDefault(); znPick(); } });
 /* ---- côté équipe : remplir ---- */
 let ZF=null;
 async function renderPdfFill(){
-  const d=zoneDocs().find(x=>'pdf:'+x.id===formView), p=$('#p-forms'); if(!d){ formView=null; return renderForms(); }
+  const d=(ZTMP&&'pdf:'+ZTMP.id===formView?ZTMP:null)||zoneDocs().find(x=>'pdf:'+x.id===formView), p=$('#p-forms'); if(!d){ formView=null; return renderForms(); }
   if(!ZF||ZF.id!==d.id) ZF={id:d.id,V:{},err:false};
   p.innerHTML=`<button class="backlink" data-back>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button><h2 class="sec"><span class="temoji" aria-hidden="true">🖊️</span>${esc(d.titre)}</h2><p class="hint">Préparation du document…</p>`;
   let P; try{ P=await znPages(d); }catch(e){ if(formView!=='pdf:'+d.id) return; p.querySelector('.hint').textContent='Document illisible : '+(fsErr(e)||e.message||'accès au dossier refusé'); return; }
@@ -4749,22 +4837,26 @@ async function renderPdfFill(){
   const Z=znSort(d.zones), ask=Z.filter(z=>!z.t.startsWith('auto:')), V=ZF.V, miss=z=>ZF.err&&z.requis&&!znVal(z,V);
   p.innerHTML=`<button class="backlink" data-back>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button>
     <h2 class="sec"><span class="temoji" aria-hidden="true">🖊️</span>${esc(d.titre)}</h2>
-    ${isAdmin&&d.zonesSig&&d.zonesSig!==txSig(d)?`<div class="cz-warn">Le PDF a changé depuis que les zones ont été posées : vérifiez qu’elles tombent toujours au bon endroit. <button class="secondary sm" data-znedit>Revoir les zones</button></div>`:''}
+    ${d._file?`<div class="zx-band"><span>📄 PDF ${d._src?'de Librejo, rempli':'reçu, rempli'} sur ce poste : rien n’est enregistré. Les zones ont été trouvées seules : corrigez-les si l’une tombe mal.</span><button class="secondary sm" data-znedit>Corriger les zones</button>${d._src?'':`<button class="secondary sm" data-zkeep>Garder vierge pour l’équipe</button>`}</div>`:''}
+    ${!d._file&&isAdmin&&d.zonesSig&&d.zonesSig!==txSig(d)?`<div class="cz-warn">Le PDF a changé depuis que les zones ont été posées : vérifiez qu’elles tombent toujours au bon endroit. <button class="secondary sm" data-znedit>Revoir les zones</button></div>`:''}
     <div class="zn-fill"><div class="card top zn-form">
         ${ask.map(z=>z.t==='case'?`<label class="zn-ck"><input type="checkbox" data-zf="${esc(z.id)}" ${V[z.id]?'checked':''}> ${esc(z.label)}</label>`
-          :`<label class="field${miss(z)?' bad':''}"><span>${esc(z.label)}${z.requis?'':' <small>(facultatif)</small>'}</span>${z.t==='long'?`<textarea class="in" rows="3" data-zf="${esc(z.id)}">${esc(V[z.id]||'')}</textarea>`:`<input class="in" ${z.t==='date'?'type="date"':'autocomplete="off"'} data-zf="${esc(z.id)}" value="${esc(V[z.id]||'')}">`}</label>`).join('')||'<p class="hint">Ce document n’a que des zones automatiques.</p>'}
+          :`<label class="field${miss(z)?' bad':''}"><span>${esc(z.label)}${z.requis?'':' <small>(facultatif)</small>'}</span>${z.t==='long'?`<textarea class="in" rows="3" data-zf="${esc(z.id)}">${esc(V[z.id]||'')}</textarea>`:`<input class="in" ${z.t==='date'?'type="date"':'autocomplete="off"'} data-zf="${esc(z.id)}" value="${esc(V[z.id]||'')}">`}${(v=>v&&!V[z.id]?`<button type="button" class="zn-sug" data-zsug="${esc(z.id)}" data-v="${esc(v)}">↵ ${esc(z.t==='date'?frDate(v):v)}</button>`:'')(znSuggest(z))}</label>`).join('')||'<p class="hint">Ce document n’a que des zones automatiques.</p>'}
         <div class="row"><button class="primary" data-zdo="pdf">${ICON.file}Aperçu PDF</button><button class="secondary" data-zdo="print">${ICON.print}Imprimer</button><button class="secondary" data-zdo="dl">${ICON.dl}Télécharger</button><button class="secondary" data-zdo="send">${ICON.mail}Envoyer</button></div>
         <div class="row end"><button class="ghost danger" data-zdo="clear">${ICON.trash}Tout effacer</button></div></div>
       <div class="zn-prev">${P.map((pg,i)=>`<div class="zn-page" style="aspect-ratio:${pg.w} / ${pg.h}"><img src="${pg.url}" alt="Page ${i+1}" draggable="false">${Z.filter(z=>z.p===i).map(z=>znBoxHTML(z,pg,esc(znVal(z,V)),'fill')).join('')}</div>`).join('')}</div></div>`;
   p.querySelectorAll('[data-zf]').forEach(el=>{ el.oninput=()=>{ const z=Z.find(q=>q.id===el.dataset.zf); V[z.id]=el.type==='checkbox'?el.checked:el.value; const b=p.querySelector(`.zn-prev [data-zid="${z.id}"]`); if(b) b.textContent=znVal(z,V); }; el.onfocus=()=>{ const b=p.querySelector(`.zn-prev [data-zid="${el.dataset.zf}"]`); if(b){ p.querySelectorAll('.zn-z.cur').forEach(x=>x.classList.remove('cur')); b.classList.add('cur'); b.scrollIntoView({block:'nearest',behavior:smooth()}); } }; });
   p.querySelectorAll('.zn-prev .zn-z').forEach(b=>{ b.onclick=()=>{ const i=p.querySelector(`[data-zf="${b.dataset.zid}"]`); i&&i.focus(); }; });
-  const ze=p.querySelector('[data-znedit]'); if(ze) ze.onclick=()=>zonesEdit(d);
+  const ze=p.querySelector('[data-znedit]'); if(ze) ze.onclick=()=>d._file?zonesEdit(d,{tmp:true,onDone:()=>renderPdfFill()}):zonesEdit(d);
+  const zk=p.querySelector('[data-zkeep]'); if(zk) zk.onclick=()=>{ if(isAdmin) addDocs([d._file],(cats()[0]||{}).id||'',{}); else prDocOpen(d._file); };
+  /* suggestions d'après le nom de la zone : rien n'est rempli sans clic */
+  p.querySelectorAll('[data-zsug]').forEach(b=>{ b.onclick=()=>{ const el=p.querySelector(`[data-zf="${b.dataset.zsug}"]`); if(!el) return; el.value=b.dataset.v; el.dispatchEvent(new Event('input')); b.remove(); }; });
   p.querySelectorAll('[data-zdo]').forEach(b=>{ b.onclick=()=>znDo(d,b.dataset.zdo); });
 }
 const znSafe=t=>dpTxt(t).replace(/[^\n\u0020-\u007e\u00a0-\u00ff\u0152\u0153\u0160\u0161\u0178\u017d\u017e\u20ac\u2018\u2019\u201a\u201c\u201d\u201e\u2013\u2014\u2022\u2026\u2030]/g,'?');
 async function znBuild(d){
   const Z=d.zones, V=ZF.V, miss=Z.filter(z=>z.requis&&!znVal(z,V)); if(miss.length&&!MISS_OK){ ZF.err=true; await renderPdfFill(); toast(`À remplir : ${miss.map(z=>z.label).join(', ')}`); return null; }
-  await needLib('pdflib'); const pd=await PDFLib.PDFDocument.load(await (await readRel(d.chemin)).arrayBuffer(),{ignoreEncryption:true}), font=await pd.embedFont(PDFLib.StandardFonts.Helvetica), pages=pd.getPages(), ink=PDFLib.rgb(.04,.08,.3);
+  await needLib('pdflib'); const pd=await PDFLib.PDFDocument.load(await (await znFile(d)).arrayBuffer(),{ignoreEncryption:true}), font=await pd.embedFont(PDFLib.StandardFonts.Helvetica), pages=pd.getPages(), ink=PDFLib.rgb(.04,.08,.3);
   Z.forEach(z=>{ const pg=pages[z.p]; if(!pg) return; let txt=znSafe(znVal(z,V)); if(!txt.trim()) return; const b=pg.getCropBox(), x=b.x+z.x*b.width, top=b.y+b.height-z.y*b.height, w=z.w*b.width, h=z.h*b.height; let size=znSize(z,{w:b.width,h:b.height});
     const W=t=>{ try{ return font.widthOfTextAtSize(t,size); }catch(e){ return t.length*size*.5; } };
     try{
@@ -4784,7 +4876,7 @@ async function znDo(d,a){
   const pg=progOpen({titre:'Création du PDF',nom:d.titre,texte:'Création du PDF…',delai:350});
   let f; try{ f=await znBuild(d); }catch(e){ pg.close(); if(e instanceof Cancel) return; console.error(e); toast('Création du PDF impossible : '+(fsErr(e)||e.message||e)); return; } if(!f){ pg.close(); return; }
   await pg.done('PDF prêt');
-  stBump('f:pdf:'+d.id,'g');
+  if(!d._file) stBump('f:pdf:'+d.id,'g');
   if(a==='pdf'){ if(ZN_URL) URL.revokeObjectURL(ZN_URL); ZN_URL=URL.createObjectURL(f); previewUrl(ZN_URL,d.titre); }
   if(a==='print') printBlob(f,true);
   if(a==='dl'){ downloadBlob(f,f.name); toast('PDF téléchargé'); }
@@ -4922,7 +5014,7 @@ function moreMenu(btn,d){
     upd:['Mettre à jour : nouvelle version ou correction',ICON.pen,()=>modifyDoc(d)],
     info:['Titre, description, archive…',SLIDERS,()=>editDoc(d)],
     mark:isAdmin&&tpOK(d.ext)?['Marquer : nom, version, n° de page, logo',ICON.pen,()=>markDoc(d)]:null,
-    fill:zones?['Remplir à l’écran',ICON.pen,()=>openForm('pdf:'+d.id)]:null,
+    fill:zones?['Remplir à l’écran',ICON.pen,()=>openForm('pdf:'+d.id)]:d.ext==='pdf'?['Remplir à l’écran (zones trouvées seules)',ICON.pen,()=>znAdhocDoc(d)]:null,
     zon:d.ext==='pdf'&&FSA&&isAdmin?[zones?'Modifier les zones à remplir':'Rendre remplissable à l’écran',ICON.pen,()=>zonesEdit(d)]:null,
     word:d.ext==='pdf'&&FSA?['Créer une version Word (.docx)',ICON.file,()=>toWord(d)]:null,
     pdf:d.ext==='docx'&&FSA?['Créer une version PDF',ICON.file,()=>toPdf(d)]:null,
@@ -5220,6 +5312,7 @@ function docSheet(d){
       ${d.description?`<p class="dsh-d">${esc(d.description)}</p>`:''}
       <div class="dsh-acts">
         ${d.modele?`<button type="button" class="primary" data-dsh="fill">${ICON.pen}Remplir</button>`:''}
+        ${d.ext==='pdf'?`<button type="button" class="secondary dsh-wide" data-dsh="zfill">${ICON.pen}Remplir à l’écran</button>`:''}
         ${printable(d)?`<button type="button" class="${d.modele?'secondary':'primary'}" data-dsh="print">${ICON.print}Imprimer</button>`:''}
         <button type="button" class="secondary" data-dsh="send">${ICON.mail}Envoyer par mail</button>
         <button type="button" class="secondary" data-dsh="dl">${svg('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>')}Télécharger</button>
@@ -5248,6 +5341,7 @@ function docSheet(d){
       catch(err){ if(err instanceof Cancel) return; const a=document.createElement('a'); a.href=href; a.download=d.fichier||''; document.body.appendChild(a); a.click(); a.remove(); } return; }
     closeModal();
     if(k==='fill') return fillWord(d);
+    if(k==='zfill') return d.zones&&d.zones.length?openForm('pdf:'+d.id):znAdhocDoc(d);
     if(k==='print'){ stBump('d:'+d.id,'p'); return printDocAny(d); }
     if(k==='send'){ stBump('d:'+d.id,'e'); return sendDoc(d); }
     if(k==='sig') return signaler('d:'+d.id);
