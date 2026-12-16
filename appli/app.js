@@ -1192,7 +1192,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-15 v155';
+const DOCUBUS_VERSION='2026-12-16 v156';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -2802,6 +2802,7 @@ function renderFill(){
   $('#p-forms').innerHTML=`<button class="backlink" data-back>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button>
     <h2 class="sec"><span class="temoji" aria-hidden="true">${esc(formEmoji(f))}</span>${esc(f.titre)}${guideBtn(f,'inh')}</h2>
     ${f.description?`<p class="hint w-form">${esc(f.description)}</p>`:''}
+    ${fixOfferHTML(f)}
     <div class="card top w-form">
       <div class="fieldgrid">
         ${fieldsShown(f).map(c=>{ if(c.type==='cases'&&caseOpts(c.options).length>3){
@@ -2815,11 +2816,53 @@ function renderFill(){
         <label class="field wide"><span>Signé par <small>(choisissez ou tapez un nom ; vide = ${esc(f.signataire||structure.signataire||'sans signature')})</small></span><input class="in" data-f="_sign" list="fv-sign" value="${esc(FV._sign||'')}" placeholder="${esc(f.signataire||structure.signataire||'')}"><datalist id="fv-sign">${[...new Set([f.signataire,structure.signataire,...meds().map(m=>m.nom),...equipe().map(p=>p.nom+(p.fonction?', '+p.fonction:''))].filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label></div></details>
       </div>
     </div>
+    ${f.modele&&!f.fige?ftxHTML(f):''}
     ${errs.length?`<ul class="errors w-form">${errs.map(x=>`<li data-errk="${esc(x.k)}">${esc(x.m)}</li>`).join('')}</ul>`:''}
     ${poliOfForm(f)?`<div class="card top w-form">${poliHTML('f:'+f.id,poliOfForm(f))}</div>`:''}
     <div class="row w-form"><button class="primary big" data-mkpdf>${ICON.mail}Créer le PDF et préparer l'envoi</button></div>
     <div class="row w-form end"><button class="ghost" data-signal="f:${esc(f.id)}">🚩 Signaler un problème</button><button class="ghost danger" data-fclear>${ICON.trash}Tout effacer</button></div>`;
+  ftxPaint();
 }
+/* ===== Modifier le texte pour cette fois (16/12/2026) =====
+   L'équipe peut corriger la formulation d'un formulaire pour UN document : le texte modifié vit dans FV._modele,
+   en mémoire comme le reste de la saisie, et disparaît avec « Tout effacer » ou après l'envoi. Le modèle n'est pas touché.
+   Après le PDF, on propose d'envoyer la correction au coordinateur (le texte du modèle seulement, jamais les réponses).
+   L'admin peut verrouiller un formulaire (f.fige). Chaque retouche est comptée (stats « t »), sans contenu. */
+let FIXO=null;
+const ftxChanged=f=>FV._modele!=null&&String(FV._modele).trim()!==String(f.modele||'').trim();
+function ftxHTML(f){ const on=FV._modele!=null;
+  return `<details class="card top w-form fold ftx" data-fold="_txt"${on||FOLD.has('_txt')?' open':''}><summary><span class="fold-t">${ICON.pen}Modifier le texte pour cette fois</span><span class="fold-s">le formulaire lui-même ne change pas</span></summary>
+    <div class="ftx-ban"${ftxChanged(f)?'':' hidden'}><span>✏️ Texte modifié pour ce document uniquement</span><button type="button" class="linkbtn" data-ftxreset>Revenir au texte d’origine</button></div>
+    <div class="fe-hlw"><div class="fe-hl ftx-hl" aria-hidden="true"></div><textarea class="in fe-ta" data-ftx rows="8" aria-label="Texte du document">${esc(on?FV._modele:f.modele)}</textarea></div>
+    <p class="hint m-0">Les étiquettes vertes se remplacent par vos réponses. Une étiquette orange ne correspond à aucune question : elle restera telle quelle sur le PDF.</p></details>`; }
+function ftxPaint(){ const m=document.querySelector('[data-ftx]'), f=DATA.formulaires.find(x=>x.id===formView); if(!m||!f) return;
+  hlPaint(m,document.querySelector('.ftx-hl'),hlKnown(f));
+  if(!m._ro&&window.ResizeObserver){ m._ro=new ResizeObserver(()=>ftxPaint()); m._ro.observe(m); } }
+document.addEventListener('input',e=>{ const m=e.target; if(!m.matches||!m.matches('[data-ftx]')) return; const f=DATA.formulaires.find(x=>x.id===formView); if(!f) return;
+  FV._modele=m.value.trim()===String(f.modele||'').trim()?null:m.value; FORM_DIRTY=true; ftxPaint();
+  const b=document.querySelector('.ftx-ban'); if(b) b.hidden=!ftxChanged(f); });
+document.addEventListener('keydown',e=>{ if(e.target.matches&&e.target.matches('[data-ftx]')) tokDel(e); });
+document.addEventListener('scroll',e=>{ const m=e.target; if(m.matches&&m.matches('[data-ftx]')){ const h=document.querySelector('.ftx-hl'); if(h) h.scrollTop=m.scrollTop; } },true);
+document.addEventListener('toggle',e=>{ if(e.target.dataset&&e.target.dataset.fold==='_txt'&&e.target.open) ftxPaint(); },true);
+function fixOfferHTML(f){ if(!FIXO||FIXO.fid!==f.id) return '';
+  return `<div class="card top w-form ftx-offer" role="status"><span class="ftx-oi" aria-hidden="true">💡</span><div>
+    <b>${isAdmin?'Garder ce texte pour tout le monde ?':'Votre changement de texte servirait aux autres ?'}</b>
+    <p class="hint m-0">${isAdmin?'Le formulaire prendra le texte que vous venez d’utiliser. Vous pourrez toujours le retoucher dans l’éditeur.':'Le coordinateur verra l’ancien et le nouveau texte, et pourra l’adopter. Seul le texte du modèle part, jamais vos réponses.'}</p>
+    <div class="row gap-s">${isAdmin?'<button type="button" class="primary sm" data-fixsave>Garder ce texte</button>':'<button type="button" class="primary sm" data-fixsend>Proposer au coordinateur</button>'}<button type="button" class="ghost sm" data-fixno>Non merci</button></div></div></div>`; }
+document.addEventListener('click',async e=>{ const t=e.target.closest&&e.target.closest('[data-ftxreset],[data-fixno],[data-fixsend],[data-fixsave]'); if(!t) return;
+  const f=DATA.formulaires.find(x=>x.id===formView); if(!f) return;
+  if(t.dataset.ftxreset!=null){ FV._modele=null; renderFill(); return; }
+  if(t.dataset.fixno!=null){ FIXO=null; renderFill(); return; }
+  if(!FIXO) return;
+  /* une réponse recopiée dans le texte (« Durand » au lieu de {Nom}) ne doit jamais partir */
+  const leak=(FIXO.vals||[]).find(v=>v.length>=3&&FIXO.neu.toLowerCase().includes(v.toLowerCase()));
+  if(leak){ toast(`Proposition impossible : le texte contient « ${leak} », une de vos réponses. Une réponse ne quitte jamais ce poste. Pour proposer la correction, refaites-la avec les étiquettes des questions.`); FIXO=null; renderFill(); return; }
+  if(t.dataset.fixsave!=null){ const old=f.modele; f.modele=FIXO.neu;
+    if(await run(saveData,'Texte gardé pour « '+f.titre+' »')){ jlog('Formulaire modifié',f.titre,'texte repris d’un document fait avec un texte retouché'); FIXO=null; renderFill(); } else f.modele=old; return; }
+  if(!prCan()){ prNoCan(); return; }
+  const meta={id:'p'+rid(),type:'fix',quand:new Date().toISOString(),qui:prWho(),poste:stPoste(),titre:f.titre,fid:f.id,old:String(f.modele||''),neu:FIXO.neu};
+  try{ await prSend(meta); FIXO=null; renderFill(); toast('Merci ! Le coordinateur verra votre proposition.','ok'); }
+  catch(err){ toast('Envoi impossible : le dossier n’est pas accessible en écriture sur ce poste.'); } });
 function validateFill(f){
   const errs=[];
   fieldsShown(f).forEach(c=>{ if(c.requis&&!(c.type==='photo'?phList(FV[c.id]).length:String(FV[c.id]??'').trim())) errs.push({k:c.id,m:`« ${c.label} » est à remplir.`}); });
@@ -2990,7 +3033,7 @@ function fillTemplate(f,vals){
     .split(/\n{2,}/).map(p=>p.trim()).filter(Boolean);
 }
 function formBlob(f,tp){
-  let paras=fillTemplate(f,FV); const pl=poliOfForm(f);
+  let paras=fillTemplate(FV._modele!=null&&!f.fige?{...f,modele:FV._modele}:f,FV); const pl=poliOfForm(f);
   if(pl){ const i=paras.lastIndexOf(pl.line); if(i>=0){ const t=poliText('f:'+f.id,pl); if(t) paras[i]=t; else paras.splice(i,1); } }
   const photos=photosOf(f,FV); paras=withPhotos(f,paras,photos);
   return makeLetter({titre:f.titre,confidentiel:f.confidentiel&&(f.groupe==='med'||!f.groupe?true:'CONFIDENTIEL'),date:FV._date||today(),paras,signataire:fvSign(f),tp,photos});
@@ -3005,10 +3048,12 @@ async function makeFormPdf(){
   await new Promise(r=>setTimeout(r,30)); /* laisse l'anneau s'afficher avant le calcul */
   let blob; try{ blob=formBlob(f,tp); }catch(e){ pg.close(); throw e; }
   await pg.done('PDF prêt');
+  const fix=!f.fige&&ftxChanged(f)?String(FV._modele):null; if(fix){ stBump('f:'+f.id,'t'); jlog('Texte retouché',f.titre,'pour un seul document'); }
+  const fixVals=fix?Object.entries(FV).filter(([k,v])=>!k.startsWith('_')&&typeof v==='string').flatMap(([,v])=>v.split('\n')).map(v=>v.trim()).filter(Boolean):[];
   const file=new File([blob],`${fileSafe(f.titre)}_${isoOr(FV._date)}.pdf`,{type:'application/pdf'});
   const to=String(FV._to||'').split(/[\s,;]+/).filter(Boolean);
   showSendGeneric({files:[file],to,subject:(f.objet||f.titre)+' – '+frDate(FV._date||today()),body:`Bonjour,\n\nVeuillez trouver ci-joint : ${f.titre}.\n\nCordialement,\n${fvSign(f)}`,sensitive:!!f.confidentiel,
-    onDone:()=>{ const o=FV, id=formView; FV={_date:today(),_to:f.destinataires||''}; renderFill(); formClean(); return ()=>{ if(formView!==id) return; FV=o; renderFill(); FORM_DIRTY=true; }; }});
+    onDone:()=>{ const o=FV, id=formView; if(fix) FIXO={fid:f.id,neu:fix,vals:fixVals}; FV={_date:today(),_to:f.destinataires||''}; renderFill(); formClean(); return ()=>{ if(formView!==id) return; FV=o; renderFill(); FORM_DIRTY=true; }; }});
 }
 /* Courrier PDF à l'en-tête de l'association (formulaires créés par l'admin) */
 function makeLetter({titre,confidentiel,date,paras,signataire,tp,photos}){
@@ -5530,12 +5575,18 @@ function editForm(id){
 /* Aperçu en direct de l'éditeur : le formulaire tel que l'équipe le remplit, ou le PDF produit */
 let fePv='pdf', feTimer=null, fePdfUrl=null;
 function feTokBtns(f){ return f.champs.filter(c=>c.type!=='fixe').map(c=>`<button type="button" data-tok="${esc(c.label)}" aria-label="Insérer la question ${esc(c.label)}">${esc(c.label)}</button>`).join(''); }
-function feHl(){ const m=$('#fe-modele'), h=$('#fe-hl'); if(!m||!h||!fdraft) return;
-  const known=new Set([...fdraft.champs.map(c=>norm(String(c.label||'').trim())),...Object.keys(AUTO_FIELDS).map(norm)]), v=m.value, RE=/\{([^{}\n]+)\}|\[\[(?:si [^\]\n]+|fin)\]\]/g; let out='', i=0, x;
+/* Étiquettes colorées sous un texte de modèle (éditeur admin et « Modifier le texte pour cette fois ») */
+function hlPaint(m,h,known){ if(!m||!h) return; const v=m.value, RE=/\{([^{}\n]+)\}|\[\[(?:si [^\]\n]+|sinon|fin)\]\]/g; let out='', i=0, x;
   while((x=RE.exec(v))){ out+=esc(v.slice(i,x.index)); out+=x[1]!=null?`<mark class="tk${known.has(norm(x[1].trim()))?'':' tk-x'}"><i>{</i>${esc(x[1])}<i>}</i></mark>`:`<mark class="tk-c">${esc(x[0])}</mark>`; i=RE.lastIndex; }
   h.innerHTML=out+esc(v.slice(i))+'\n ';
   const cs=getComputedStyle(m), sb=m.offsetWidth-m.clientWidth-parseFloat(cs.borderLeftWidth)-parseFloat(cs.borderRightWidth);
   h.style.width=(m.offsetWidth-sb)+'px'; h.style.height=m.offsetHeight+'px'; h.scrollTop=m.scrollTop; }
+const hlKnown=f=>new Set([...(f.champs||[]).map(c=>norm(String(c.label||'').trim())),...Object.keys(AUTO_FIELDS).map(norm)]);
+/* Retour arrière / Suppr juste à côté d'une étiquette : on la sélectionne entière (la touche l'efface ensuite, Ctrl+Z la remet) */
+function tokDel(e){ const m=e.target; if(e.key!=='Backspace'&&e.key!=='Delete'||m.selectionStart!==m.selectionEnd) return; const p=m.selectionStart, v=m.value;
+  const x=e.key==='Backspace'?/\{[^{}\n]+\}$/.exec(v.slice(0,p)):/^\{[^{}\n]+\}/.exec(v.slice(p)); if(!x) return;
+  if(e.key==='Backspace') m.setSelectionRange(p-x[0].length,p); else m.setSelectionRange(p,p+x[0].length); }
+function feHl(){ if(fdraft) hlPaint($('#fe-modele'),$('#fe-hl'),hlKnown(fdraft)); }
 function feSchedule(ms=450){ clearTimeout(feTimer); feTimer=setTimeout(feRender,ms); }
 async function feRender(){
   const box=document.getElementById('fe-pv'), f=fdraft; if(!box||!f) return;
@@ -5654,7 +5705,8 @@ function drawFormEditor(){
       <label class="field"><span>Destinataires par défaut <small>(facultatif)</small></span><input class="in" data-fe="destinataires" value="${esc(f.destinataires)}" spellcheck="false"></label>
       <label class="field"><span>Objet du mail <small>(sinon le titre)</small></span><input class="in" data-fe="objet" value="${esc(f.objet)}"></label>
       <label class="field"><span>Signataire <small>(sinon celui des réglages)</small></span><input class="in" data-fe="signataire" value="${esc(f.signataire)}" placeholder="${esc(structure.signataire)}"></label>
-      <label class="field"><span>Données de santé ?</span><label class="check"><input type="checkbox" class="sw" data-fe="confidentiel" ${f.confidentiel?'checked':''}> Mention « Confidentiel » sur le PDF</label></label></div></div>
+      <label class="field"><span>Données de santé ?</span><label class="check"><input type="checkbox" class="sw" data-fe="confidentiel" ${f.confidentiel?'checked':''}> Mention « Confidentiel » sur le PDF</label></label>
+      <label class="field wide"><span>Texte verrouillé ?</span><label class="check"><input type="checkbox" class="sw" data-fe="fige" ${f.fige?'checked':''}> L’équipe ne peut pas retoucher le texte, même pour un seul document <small class="muted">(certificats, attestations engageantes)</small></label></label></div></div>
     <div class="row between"><button class="secondary" data-fprev>${ICON.file}Aperçu du PDF</button>
       <span class="row"><button class="secondary" data-fcancel>Annuler</button><button class="primary" data-fsave>${f._lib?'Ajouter ce formulaire':'Enregistrer le formulaire'}</button></span></div>
   </div>
@@ -5667,9 +5719,7 @@ function drawFormEditor(){
   const mt=$('#fe-modele'); if(mt){ const sc=()=>{ feCaret=mt.selectionStart; feSel=[mt.selectionStart,mt.selectionEnd]; }; mt.addEventListener('select',sc); mt.addEventListener('keyup',sc); mt.addEventListener('click',sc); mt.addEventListener('blur',sc);
     // 2026-12-15 : étiquettes colorées sous le texte ; Retour arrière efface une étiquette entière
     mt.addEventListener('input',feHl); mt.addEventListener('scroll',()=>{ const h=$('#fe-hl'); if(h) h.scrollTop=mt.scrollTop; });
-    mt.addEventListener('keydown',e=>{ if(e.key!=='Backspace'&&e.key!=='Delete'||mt.selectionStart!==mt.selectionEnd) return; const p=mt.selectionStart, v=mt.value;
-      const x=e.key==='Backspace'?/\{[^{}\n]+\}$/.exec(v.slice(0,p)):/^\{[^{}\n]+\}/.exec(v.slice(p)); if(!x) return;
-      if(e.key==='Backspace') mt.setSelectionRange(p-x[0].length,p); else mt.setSelectionRange(p,p+x[0].length); });
+    mt.addEventListener('keydown',tokDel);
     if(window.ResizeObserver){ new ResizeObserver(()=>feHl()).observe(mt); } feHl(); }
   box.oninput=e=>{ feSchedule(); if(!e.target.closest('#fe-pv')) f._dirty=true; setTimeout(feHints,0); const k=e.target.dataset.fe; if(k){ f[k]=e.target.type==='checkbox'?e.target.checked:e.target.value; return; }
     const r=e.target.closest('[data-ci]'); if(r&&e.target.dataset.ck){ const c=f.champs[+r.dataset.ci], ck=e.target.dataset.ck; const old=c.label;
@@ -10089,7 +10139,7 @@ function prFormOpen(){
 function prHtml(L){
   if(!L.length) return '';
   return `<section class="pr-box"><h4 class="db-h">Propositions à relire <span class="badge warn">${L.length}</span></h4>
-    ${L.map(p=>{ const f=p.type==='form', g=f&&FORM_GROUPS.find(x=>x[0]===p.form.groupe);
+    ${L.map(p=>{ if(p.type==='fix') return prFixHtml(p); const f=p.type==='form', g=f&&FORM_GROUPS.find(x=>x[0]===p.form.groupe);
       return `<div class="pr-it" data-prid="${esc(p.id)}">${f?`<span class="pr-fpg" aria-hidden="true">${esc(p.form.emoji||'📝')}</span>`:`<span class="pr-pg"><img alt="" data-prthumb="${esc(p.id)}" hidden></span>`}
       <div><b>${esc(p.titre)}</b><div class="pr-meta">${f?`Formulaire · ${esc(g?g[1]:'')} · ${p.form.champs.length} ligne${p.form.champs.length>1?'s':''} à remplir`:`Document · ${esc(catName(p.categorie)||'sans catégorie')} · ${esc((p.ext||'').toUpperCase())}`} · proposé ${p.qui?'par '+esc(p.qui)+', ':''}le ${frDate(String(p.quand).slice(0,10))}</div>
       ${!f&&(p.motscles||[]).length?`<div class="pr-kws">${p.motscles.map(k=>`<span class="pr-k">${esc(k)}</span>`).join('')}</div>`:''}
@@ -10098,10 +10148,25 @@ function prHtml(L){
         :`<button type="button" class="primary sm" data-prok>Relire</button><button type="button" class="secondary sm" data-propen>Ouvrir le fichier</button>`}<button type="button" class="ghost danger sm" data-prno>Refuser…</button></div></div></div>`; }).join('')}
     <p class="hint">« Relire » montre la proposition déjà mise en forme ; elle n’est visible par l’équipe qu’une fois que vous cliquez sur « Publier ».</p></section>`;
 }
+/* correction de texte proposée depuis « Modifier le texte pour cette fois » : ancien et nouveau texte, mots changés surlignés */
+function prDiff(a,b){ const A=String(a).split(/(\s+)/), B=String(b).split(/(\s+)/); let i=0; while(i<A.length&&i<B.length&&A[i]===B[i]) i++;
+  let j=0; while(j<A.length-i&&j<B.length-i&&A[A.length-1-j]===B[B.length-1-j]) j++;
+  const pre=A.slice(0,i).join(''), post=A.slice(A.length-j).join(''), cut=s=>s.length>140?'…'+s.slice(-140):s, cutE=s=>s.length>140?s.slice(0,140)+'…':s;
+  return `<p class="pr-df">${esc(cut(pre))}<del>${esc(A.slice(i,A.length-j).join(''))}</del><ins>${esc(B.slice(i,B.length-j).join(''))}</ins>${esc(cutE(post))}</p>`; }
+function prFixHtml(p){ const F=DATA.formulaires.find(x=>x.id===p.fid);
+  return `<div class="pr-it" data-prid="${esc(p.id)}"><span class="pr-fpg" aria-hidden="true">✏️</span><div><b>Correction de texte : ${esc(p.titre)}</b>
+    <div class="pr-meta">Formulaire · proposée ${p.qui?'par '+esc(p.qui)+', ':''}le ${frDate(String(p.quand).slice(0,10))}${F&&String(F.modele).trim()!==String(p.old).trim()?' · <span class="badge warn">le texte a changé depuis</span>':''}</div>
+    ${prDiff(p.old,p.neu)}
+    <details class="pr-dfall"><summary>Voir tout le nouveau texte</summary><pre>${esc(p.neu)}</pre></details>
+    <div class="pr-acts">${F?'<button type="button" class="primary sm" data-prfix>Adopter</button><button type="button" class="secondary sm" data-prfix data-edit="1">Adopter et retoucher</button>':'<span class="hint">Ce formulaire n’existe plus.</span>'}<button type="button" class="ghost danger sm" data-prno>Refuser…</button></div></div></div>`; }
 let PR_LIST=[];
 async function prFillThumbs(root){ for(const img of root.querySelectorAll('[data-prthumb]')){ try{ const f=await readRel(`${PR_DIR}/${img.dataset.prthumb}.jpg`); img.src=URL.createObjectURL(f); img.hidden=false; }catch(e){} } }
 async function prDone(p){ await prRemove(p); PR_LIST=PR_LIST.filter(x=>x.id!==p.id); PR_N=PR_LIST.length; const b=$('#adm-db'); if(b) dashboard(b); else renderDocs(); }
 document.addEventListener('click',async e=>{ const it=e.target.closest&&e.target.closest('[data-prid]'); if(!it||!isAdmin) return; const p=PR_LIST.find(x=>x.id===it.dataset.prid); if(!p) return;
+  const fx=e.target.closest('[data-prfix]'); if(fx){ const F=DATA.formulaires.find(x=>x.id===p.fid); if(!F) return; const ed=!!fx.dataset.edit;
+    const go=async()=>{ const old=F.modele; F.modele=p.neu;
+      if(await run(saveData,`Texte adopté dans « ${F.titre} »`)){ jlog('Formulaire modifié',F.titre,'correction de texte proposée'+(p.qui?' par '+p.qui:'')); await prDone(p); if(ed){ setTab('admin'); asub='forms'; editForm(F.id); } } else F.modele=old; };
+    if(String(F.modele).trim()!==String(p.old).trim()) askConfirm('Le texte a changé depuis','Le formulaire a été modifié après cette proposition. Adopter remplacera tout le texte actuel par celui proposé.','Adopter quand même',go); else go(); return; }
   if(e.target.closest('[data-propen]')){ try{ const f=await readRel(`${PR_DIR}/${p.id}.${p.ext}`); window.open(URL.createObjectURL(f),'_blank','noopener'); }catch(err){ toast('Fichier introuvable.'); } return; }
   if(e.target.closest('[data-prsee]')){ const g=FORM_GROUPS.find(x=>x[0]===p.form.groupe);
     openModal(`<h3 id="modal-title">Relire : ${esc(p.form.emoji||'')} ${esc(p.titre)}</h3><p class="hint m-0">Formulaire · ${esc(g?g[1]:'')} · proposé ${p.qui?'par '+esc(p.qui)+', ':''}le ${frDate(String(p.quand).slice(0,10))}${p.form.description?' · « '+esc(p.form.description)+' »':''}</p>${p.mot?`<p class="pr-q">💬 ${esc(p.mot)}</p>`:''}
@@ -10151,6 +10216,7 @@ async function dashboard(into){
   const card=(ic,n,lab,sub,act,level)=>({ic,n,lab,sub,act,level});
   const rl=D.filter(d=>relState(d)==='late'), rs=D.filter(d=>relState(d)==='soon'), hOk=HAS_CRIT.filter(c=>hasStatus(c)==='ok').length, hImp=HAS_CRIT.filter(c=>c.imp), hImpOk=hImp.filter(c=>hasStatus(c)==='ok').length;
   const PM=perimeScan(), pmN=PM.reduce((a,x)=>a+x.L.length,0);
+  const retF=F.filter(f=>T['f:'+f.id]&&T['f:'+f.id].t>0).sort((a,b)=>T['f:'+b.id].t-T['f:'+a.id].t);
   const todo=[
     ...(PAR.nasUNC||DEMO?[]:[card('🌐','—','adresse réseau du dossier non renseignée','Pour que chaque poste retrouve le dossier au démarrage',`<button type="button" class="linkbtn" data-admgo="reg:fichiers">Renseigner</button>`,'warn')]),
     card('🕰️',PM.length,'documents peut-être périmés',!Object.keys(TXT||{}).length?'Préparez d’abord la recherche dans le texte':pmN?`${pmN} indice${pmN>1?'s':''} : ancienne coordonnée, date dépassée`:'Aucune ancienne coordonnée ni date dépassée repérée',PM.length?`<button type="button" class="linkbtn" data-dbshow="perime">Voir</button>`:'',PM.length?'warn':'ok'),
@@ -10160,6 +10226,7 @@ async function dashboard(into){
     card('💾',bk==null?'Jamais':Math.round(bk)+' j','depuis la dernière sauvegarde',bk==null||bk>30?'Faites une sauvegarde complète':'',`<button type="button" class="linkbtn" data-dbgo="backup">Sauvegarder</button>`,bk==null||bk>30?'warn':'ok'),
     card('🔁',popOld.length,'documents très utilisés mais vieux de plus d’un an','À revoir en priorité',popOld.length?`<button type="button" class="linkbtn" data-dbshow="popold">Voir</button>`:'',popOld.length?'warn':'ok'),
     ...(ANNU&&ANNU.partenaires&&ANNU.partenaires.length?[(n=>card('📇',n,'fiches de l’annuaire à vérifier','Jamais vérifiées, ou pas depuis plus d’un an',n?`<button type="button" class="linkbtn" data-anverf>Voir</button>`:'',n?'warn':'ok'))(ANNU.partenaires.filter(anVerOld).length)]:[]),
+    card('✏️',retF.length,'formulaires dont l’équipe a retouché le texte','Un texte souvent retouché est peut-être mal rédigé',retF.length?`<button type="button" class="linkbtn" data-dbshow="retouch">Voir</button>`:'',retF.length?'warn':'ok'),
     card('👯',dups.length,'doublons possibles','Fichier, titre ou texte presque identiques',dups.length?`<button type="button" class="linkbtn" data-a="tri">Trier</button>`:'',dups.length?'warn':'ok'),
     card('🏷️',noDesc.length,'documents sans description ni mots-clés','La recherche les trouve mal',noDesc.length?`<button type="button" class="linkbtn" data-dbshow="nodesc">Voir</button>`:'',noDesc.length>5?'warn':''),
     card('🏛️',cz.length,'Cerfa non vérifiés depuis 3 mois','',cz.length?`<button type="button" class="linkbtn" data-dbgo="cerfa">Vérifier</button>`:'',cz.length?'warn':'ok'),
@@ -10173,6 +10240,7 @@ async function dashboard(into){
     dups:['👯 Doublons possibles',dups.map(p=>`${esc(p.a.titre)} ↔ ${esc(p.b.titre)} <small>${esc(p.why)}</small>`)],
     nodesc:['🏷️ Sans description ni mots-clés',noDesc.map(d=>`${esc(d.titre)} <small>${esc(destName(destOf(d)))}</small>`)],
     unusedD:['💤 Documents jamais utilisés sur la période',unusedD.map(d=>`${esc(d.titre)} <small>${esc(destName(destOf(d)))} · ajouté ${d.ajoute?'le '+frDate(d.ajoute):'il y a longtemps'}</small>`)],
+    retouch:['✏️ Textes retouchés par l’équipe',retF.map(f=>`${esc(f.titre)} <small>${T['f:'+f.id].t} document${T['f:'+f.id].t>1?'s':''} fait${T['f:'+f.id].t>1?'s':''} avec un texte retouché</small>`)],
     unusedF:['💤 Formulaires jamais utilisés sur la période',unusedF.map(f=>`${esc(f.titre)}`)]};
   // usage par catégorie et par mois
   const byCat={}; Object.entries(T).forEach(([k,u])=>{ if(!isD(k)) return; const d=DATA.documents.find(x=>x.id===k.slice(2)); if(!d) return; const c=catName(d.categorie)||'?'; byCat[c]=(byCat[c]||0)+tot(u); });
