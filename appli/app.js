@@ -1192,7 +1192,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-16 v162';
+const DOCUBUS_VERSION='2026-12-16 v163';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -4674,7 +4674,7 @@ async function toPdf(d){
    un formulaire classique et Librejo écrit au bon endroit sur le PDF. La mise en page d'origine ne bouge pas.
    Les zones sont rangées avec le document (d.zones, en fractions de la page). Rien de ce qui est saisi n'est enregistré.
    ====================================================================== */
-const ZN_TYPES=[['texte','Texte (une ligne)'],['long','Texte long (plusieurs lignes)'],['date','Date'],['case','Case à cocher'],['auto:date','Automatique : date du jour'],['auto:asso','Automatique : nom de la structure'],['auto:ville','Automatique : ville']];
+const ZN_TYPES=[['texte','Texte (une ligne)'],['long','Texte long (plusieurs lignes)'],['date','Date'],['case','Case à cocher'],['signature','Signature (dessinée à la main)'],['auto:date','Automatique : date du jour'],['auto:asso','Automatique : nom de la structure'],['auto:ville','Automatique : ville']];
 const zoneDocs=()=>docs().filter(d=>d.ext==='pdf'&&Array.isArray(d.zones)&&d.zones.length);
 const znSort=Z=>Z.slice().sort((a,b)=>a.p-b.p||(Math.abs(a.y-b.y)<.012?a.x-b.x:a.y-b.y));
 const ZN_PG=new Map();
@@ -4688,7 +4688,7 @@ async function znPages(d){ const k=d.id+'|'+(d._file?'tmp':txSig(d)); if(ZN_PG.h
   ZN_PG.clear(); ZN_PG.set(k,out); return out; }
 const znSize=(z,P)=>z.size||(z.t==='long'?10:Math.max(7,Math.min(11,Math.round(z.h*P.h*.62*2)/2)));
 const znAuto=z=>z.t==='auto:date'?frDate(today()):z.t==='auto:asso'?(structure.nom||''):z.t==='auto:ville'?(structure.ville||''):null;
-const znVal=(z,V)=>{ const a=znAuto(z); if(a!=null) return a; const v=V[z.id]; if(z.t==='case') return v?'X':''; if(z.t==='date') return v?frDate(v):''; return String(v||''); };
+const znVal=(z,V)=>{ const a=znAuto(z); if(a!=null) return a; const v=V[z.id]; if(z.t==='signature') return v?'✓':''; if(z.t==='case') return v?'X':''; if(z.t==='date') return v?frDate(v):''; return String(v||''); };
 const znBoxHTML=(z,P,txt,cls)=>`<div class="zn-z ${cls||''} ${z.t==='case'?'case':z.t==='long'?'long':''}" data-zid="${esc(z.id)}" style="left:${z.x*100}%;top:${z.y*100}%;width:${z.w*100}%;height:${z.h*100}%;font-size:${znSize(z,P)/P.w*100}cqw">${txt}</div>`;
 /* ---- côté admin : poser les zones ---- */
 async function zonesEdit(d,o){ o=o||{};
@@ -4718,7 +4718,7 @@ async function zonesEdit(d,o){ o=o||{};
   $('#zn-prev').onclick=()=>{ pi--; sel=null; draw(); }; $('#zn-next').onclick=()=>{ pi++; sel=null; draw(); }; const zg=$('#zn-grp'); if(zg) zg.onchange=e=>{ grp=e.target.value; dirty=true; };
   /* 16/12/2026 : le détecteur de zones (champs du PDF, pointillés, traits, cases) ; les zones déjà posées sont gardées */
   const runDet=async(quiet)=>{ const b=$('#zn-det'); if(b){ b.disabled=true; b.textContent='🔎 Recherche…'; }
-    try{ const N=await znDetect(await znFile(d)); let n=0; N.forEach(z=>{ if(!Z.some(q=>q.p===z.p&&znOver(q,z)>.3)){ Z.push(z); n++; } });
+    try{ const N=await znDetect(await znFile(d),{onOcr:()=>{ if(b&&$('#zn-det')) b.textContent='🔎 Lecture du scan…'; toast('PDF scanné : Librejo lit le texte de l’image, cela peut prendre une minute.'); }}); let n=0; N.forEach(z=>{ if(!Z.some(q=>q.p===z.p&&znOver(q,z)>.3)){ Z.push(z); n++; } });
       if(n) dirty=true; draw(); if(!quiet||!n) toast(n?`${n} zone${n>1?'s':''} trouvée${n>1?'s':''} : vérifiez-les, corrigez si besoin`:'Aucune zone de plus trouvée : dessinez celles qui manquent'); }
     catch(e){ console.warn(e); toast('Détection impossible sur ce PDF : dessinez les zones à la main.'); }
     if(b&&$('#zn-det')){ b.disabled=false; b.textContent='🔎 Détecter les zones'; } };
@@ -4758,7 +4758,7 @@ async function zonesEdit(d,o){ o=o||{};
 const znOver=(a,b)=>{ const ix=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)), iy=Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)); return ix*iy/Math.max(1e-9,Math.min(a.w*a.h,b.w*b.h)); };
 const ZN_DATE=/\b(date|n[ée]\(?e?\)?\s*le|naissance|fait\s+le)\b|^le$/i;
 function znLabel(t){ return String(t||'').replace(/[._…_]{2,}/g,' ').replace(/[☐□▢❑❒◻◽⬜]/g,' ').replace(/\s+/g,' ').replace(/[\s:;,\-–(]+$/,'').trim().slice(-60).replace(/^[\s:;,\-–)]+/,''); }
-async function znDetect(file){
+async function znDetect(file,opt){ opt=opt||{}; let ocrR=null;
   const lib=await getPdfjs(), pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise, out=[];
   try{ for(let n=1;n<=Math.min(pdf.numPages,30);n++){
     const pg=await pdf.getPage(n), vp=pg.getViewport({scale:1}), W=vp.width, H=vp.height, pi=n-1, Z=[];
@@ -4768,7 +4768,10 @@ async function znDetect(file){
     try{ (await pg.getAnnotations()).forEach(a=>{ if(a.subtype!=='Widget'||!a.rect||a.hidden) return; const r=lib.Util.normalizeRect(vp.convertToViewportRectangle(a.rect));
       add(r[0],r[1],r[2]-r[0],r[3]-r[1],a.checkBox||a.radioButton?'case':(r[3]-r[1]>34?'long':'texte'),(a.alternativeText||a.fieldName||'Champ').replace(/[_.\[\]0-9]+/g,' ')); }); }catch(e){}
     /* 2. le texte */
-    const tc=await pg.getTextContent(), I=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>{ const T=lib.Util.transform(vp.transform,i.transform); return {s:i.str,x:T[4],y:T[5],w:i.width,h:Math.hypot(T[2],T[3])||10}; });
+    const tc=await pg.getTextContent(); let I=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>{ const T=lib.Util.transform(vp.transform,i.transform); return {s:i.str,x:T[4],y:T[5],w:i.width,h:Math.hypot(T[2],T[3])||10}; });
+    /* page scannée (aucun texte) : on lit l'image avec la reconnaissance de texte de Librejo, sur ce poste */
+    if(!I.length&&opt.ocr!==false){ if(!ocrR){ opt.onOcr&&opt.onOcr(); try{ ocrR=await ocrPdf(file,null,5); }catch(e){ console.warn('ocr',e); ocrR={lines:[]}; } }
+      I=ocrR.lines.filter(l=>l.p===n).map(l=>{ if(l.c!=null&&l.c<35){ const m=l.t.match(/^\s*([A-Za-zÀ-ÿ'’ ]{3,40}?)\s*[:!;]/); if(!m) return null; return {...l,t:m[1].trim()+' :'}; } return l; }).filter(Boolean).map(l=>({s:l.t,x:l.r.x*W,y:(l.r.y+l.r.h*.85)*H,w:l.r.w*W,h:Math.max(6,l.r.h*H*.8),ocr:1})); }
     const hs=I.map(i=>i.h).sort((a,b)=>a-b), th=hs.length?hs[hs.length>>1]:11;
     const lines=[]; I.sort((a,b)=>a.y-b.y||a.x-b.x).forEach(i=>{ const L=lines.find(l=>Math.abs(l.y-i.y)<Math.max(2,i.h*.45)); if(L) L.it.push(i); else lines.push({y:i.y,it:[i]}); });
     const mc=document.createElement('canvas').getContext('2d'); mc.font='10px Helvetica, Arial, sans-serif';
@@ -4777,34 +4780,50 @@ async function znDetect(file){
         const RE=/[._…][._…\s\/]{2,}[._…]|_{3,}|[☐□▢❑❒◻◽⬜]/g;
         while((m=RE.exec(s))){ const lab=(before+' '+s.slice(last,m.index)).trim(), x0=at(m.index), x1=at(m.index+m[0].length);
           if(/[☐□▢❑❒◻◽⬜]/.test(m[0])){ const after=s.slice(m.index+1).split(/[☐□▢❑❒◻◽⬜]/)[0]||((L.it[k+1]&&L.it[k+1].s)||''); add(x0-1,i.y-i.h*.85,i.h*.95,i.h*.95,'case',after.trim()||lab||'Case'); }
-          else { const l=znLabel(lab)||'Champ'; add(x0,i.y-i.h*1.3,Math.max(20,x1-x0),i.h*1.2,ZN_DATE.test(l)&&x1-x0<160?'date':'texte',l); }
+          else { const l=znLabel(lab)||'Champ'; add(x0,i.y-i.h*1.5,Math.max(20,x1-x0),i.h*1.45,ZN_DATE.test(l)&&x1-x0<160?'date':'texte',l); }
           before=''; last=m.index+m[0].length; }
         const rest=s.slice(last);
         /* « Adresse : » suivi d'un grand blanc sur la ligne */
-        if(/:\s*$/.test(rest)&&rest.trim().length>1){ const end=i.x+i.w, nx=L.it[k+1]?L.it[k+1].x:W-36;
-          if(nx-end>50) add(end+4,i.y-i.h*1.05,nx-end-10,i.h*1.35,ZN_DATE.test(znLabel(before+' '+rest))&&nx-end<180?'date':'texte',before+' '+rest); before=''; }
+        if(/:\s*$/.test(rest)&&rest.trim().length>1){ const end=i.x+i.w, nx=L.it[k+1]?L.it[k+1].x:W-36, lb=znLabel(before+' '+rest);
+          if(/signature|sign[ée]/i.test(lb)) add(end+4,i.y-i.h*1.6,Math.max(120,Math.min(220,nx-end-10)),i.h*4.2,'signature',lb);
+          else if(nx-end>50) add(end+4,i.y-i.h*1.05,nx-end-10,i.h*1.35,ZN_DATE.test(lb)&&nx-end<180?'date':'texte',lb); before=''; }
         else before=(before+' '+rest).trim().slice(-80); }); });
     /* 3. l'image de la page : traits avec du blanc au-dessus, petits carrés vides */
     try{ const sc=Math.min(1.6,1100/W), cw=Math.round(W*sc), ch=Math.round(H*sc), c=document.createElement('canvas'); c.width=cw; c.height=ch; const x=c.getContext('2d',{willReadFrequently:true}); x.fillStyle='#fff'; x.fillRect(0,0,cw,ch);
       await pg.render({canvasContext:x,viewport:pg.getViewport({scale:sc})}).promise; const D=x.getImageData(0,0,cw,ch).data; c.width=c.height=0;
-      const dark=(px,py)=>{ const o=(py*cw+px)*4; return D[o]*.3+D[o+1]*.59+D[o+2]*.11<120; };
-      const runs=[]; for(let py=0;py<ch;py++){ let a=-1; for(let px=0;px<=cw;px++){ const dk=px<cw&&dark(px,py); if(dk&&a<0) a=px; if(!dk&&a>=0){ if(px-a>=8) runs.push([py,a,px]); a=-1; } } }
-      const tpx=th*sc, used=new Set();
+      const dark=(px,py)=>{ const o=(py*cw+px)*4; return D[o]*.3+D[o+1]*.59+D[o+2]*.11<140; };
+      /* traits pleins, et pointillés (petits points réguliers) traités comme des traits */
+      /* un pointillé est fin : rien de foncé juste au-dessous ni au-dessus des points (sinon ce sont des lettres) */
+      const thin=(py,a,b)=>{ let n=0, d=0; for(let xx=a;xx<b;xx+=2){ n++; if((py+4<ch&&dark(xx,py+4))||(py-4>=0&&dark(xx,py-4))) d++; } return n&&d/n<.08; };
+      const runs=[], dots=[]; for(let py=0;py<ch;py++){ let a=-1, ch0=null; const flush=()=>{ if(ch0&&ch0.n>=8&&ch0.b-ch0.a>=cw*.04&&thin(py,ch0.a,ch0.b)) dots.push([py,ch0.a,ch0.b]); ch0=null; };
+        for(let px=0;px<=cw;px++){ const dk=px<cw&&dark(px,py); if(dk&&a<0) a=px;
+          if(!dk&&a>=0){ const l=px-a; if(l>=8) { runs.push([py,a,px]); flush(); } else if(l<=5){ if(ch0&&a-ch0.b<=7){ ch0.b=px; ch0.n++; } else { flush(); ch0={a,b:px,n:1}; } } a=-1; } }
+        flush(); }
+      const tpx=th*sc, used=new Set(), cand=[];
+      [...runs.map(r=>[...r,0]),...dots.map(r=>[...r,1])].forEach(r=>{ const len=r[2]-r[1]; if(len>=cw*.04&&len<=cw*.9) cand.push({y:r[0],a:r[1],b:r[2],dot:r[3],n:1}); });
+      /* un trait un peu penché (scan) arrive en morceaux sur plusieurs rangées : on recolle */
+      cand.sort((p,q)=>p.a-q.a); const LN=[]; cand.forEach(c=>{ const L=LN.find(l=>Math.abs(l.ly-c.y)<=4&&c.a<=l.b+14&&c.b>=l.a-14); if(L){ L.a=Math.min(L.a,c.a); L.b=Math.max(L.b,c.b); L.y0=Math.min(L.y0,c.y); L.y1=Math.max(L.y1,c.y); if(c.b>=L.b-1) L.ly=c.y; L.n++; L.dot=L.dot&&c.dot; } else LN.push({...c,ly:c.y,y0:c.y,y1:c.y}); });
+      LN.forEach(L=>{ L.y=Math.round((L.y0+L.y1)/2); L.n=Math.max(1,L.n-(L.y1-L.y0)); });
+      LN.forEach(L=>{ const len=L.b-L.a; if(len<cw*(L.dot?.04:.06)||len>cw*.9) return; if(!L.dot&&L.n>40) return;   // un aplat épais (cadre plein, logo) n'est pas un trait
+        const top=Math.max(0,Math.round(L.y0-tpx*1.3)); let n=0, tot=0; for(let yy=top;yy<L.y0-4;yy++) for(let xx=L.a;xx<L.b;xx+=2){ tot++; if(dark(xx,yy)) n++; }
+        if(tot&&n/tot<.035){ const y0=L.y/sc, x0=L.a/sc, x1=L.b/sc; const near=I.filter(i=>i.x<x0-4&&Math.abs(i.y-y0)<th*1.3).sort((p,q)=>q.x-p.x)[0];
+          const nlab=near?(near.x+near.w<=x0+6?near.s:near.s.slice(0,Math.max(0,Math.round((x0-near.x)/near.w*near.s.length)))):'';   // une ligne lue au scan : seulement ce qui est avant le trait
+          const zy=(y0-th*1.45)/H, zh=th*1.4/H; if(Z.some(q=>Math.abs((q.y+q.h/2)-(zy+zh/2))<th*1.2/H&&Math.min(q.x+q.w,x1/W)-Math.max(q.x,x0/W)>Math.min(q.w,(x1-x0)/W)*.3)) return;   // déjà trouvée par le texte
+          add(x0,y0-th*1.45,x1-x0,th*1.4,nlab&&ZN_DATE.test(znLabel(nlab))&&x1-x0<170?'date':'texte',znLabel(nlab)?nlab:'Champ'); } });
       runs.forEach((r,ri)=>{ if(used.has(ri)) return; const [py,a,b]=r, len=b-a;
-        /* trait d'écriture : long (6 % à 75 % de la page), fin, blanc juste au-dessus */
-        if(len>=cw*.06&&len<=cw*.9){ let t=1; runs.forEach((q,qi)=>{ if(qi!==ri&&q[0]>py&&q[0]<=py+3&&Math.abs(q[1]-a)<4&&Math.abs(q[2]-b)<4){ used.add(qi); t++; } }); if(t>4) return;
-          const top=Math.max(0,Math.round(py-tpx*1.3)); let n=0, tot=0; for(let yy=top;yy<py-1;yy++) for(let xx=a;xx<b;xx+=2){ tot++; if(dark(xx,yy)) n++; }
-          if(tot&&n/tot<.02){ const y0=py/sc, x0=a/sc, x1=b/sc; const near=I.filter(i=>i.x+i.w<=x0+4&&Math.abs(i.y-y0)<th*1.2).sort((p,q)=>(q.x+q.w)-(p.x+p.w))[0];
-            add(x0,y0-th*1.4,x1-x0,th*1.35,near&&ZN_DATE.test(znLabel(near.s))&&x1-x0<170?'date':'texte',near?near.s:'Champ'); } return; }
         /* petit carré vide : bord haut, bord bas à la même largeur, côtés foncés, intérieur blanc */
-        if(len>=cw*.008&&len<=cw*.03){ const q=runs.find(o=>o[0]>=py+len-3&&o[0]<=py+len+3&&Math.abs(o[1]-a)<=2&&Math.abs(o[2]-b)<=2); if(!q) return;
+        if(len>=cw*.008&&len<=cw*.03){ const q=runs.find(o=>o[0]>=py+len-4&&o[0]<=py+len+4&&Math.abs(o[1]-a)<=3&&Math.abs(o[2]-b)<=3); if(!q) return;
           let side=0, inner=0, tot=0; for(let yy=py;yy<=q[0];yy++){ if(dark(a,yy)||dark(a+1,yy)) side++; if(dark(b-1,yy)||dark(b-2,yy)) side++; }
           for(let yy=py+3;yy<q[0]-2;yy++) for(let xx=a+3;xx<b-3;xx++){ tot++; if(dark(xx,yy)) inner++; }
-          const sx=a/sc, sy=py/sc, ss=(b-a)/sc, onText=I.some(i=>sx+ss/2>=i.x-1&&sx+ss/2<=i.x+i.w+1&&sy+ss/2>=i.y-i.h&&sy+ss/2<=i.y+i.h*.3);
-          if(!onText&&side>=(q[0]-py)*1.6&&tot&&inner/tot<.08){ const x0=sx, y0=sy, sz=ss; const nxt=I.filter(i=>i.x>=x0+sz-2&&Math.abs(i.y-(y0+sz))<th).sort((p,r)=>p.x-r.x)[0]; add(x0,y0,sz,sz,'case',nxt?nxt.s:'Case'); } } });
+          const sx=a/sc, sy=py/sc, ss=(b-a)/sc, onText=I.some(i=>!i.ocr&&sx+ss/2>=i.x-1&&sx+ss/2<=i.x+i.w+1&&sy+ss/2>=i.y-i.h&&sy+ss/2<=i.y+i.h*.3);
+          const corner=[[a+1,py+1],[b-2,py+1],[a+1,q[0]-1],[b-2,q[0]-1]].filter(([cx,cy])=>dark(cx,cy)).length;   // coins carrés, pas ronds (lettres o, e, d…)
+          const mid=Math.round((py+q[0])/2); let sl=0, sr=0; while(sl<8&&dark(a+sl,mid)) sl++; while(sr<8&&dark(b-1-sr,mid)) sr++; if(sl>4||sr>4) return;   // trait fin (case), pas une lettre grasse
+          let nl=0, nr=0; for(let yy=py;yy<=q[0];yy++){ let l=0, r=0; for(let k=2;k<=5;k++){ if(a-k>=0&&dark(a-k,yy)) l=1; if(b-1+k<cw&&dark(b-1+k,yy)) r=1; } nl+=l; nr+=r; } if(Math.max(nl,nr)>(q[0]-py)*.25) return;   // une case est isolée ; une lettre a des voisines
+          if(!onText&&corner>=3&&side>=(q[0]-py)*1.6&&tot&&inner/tot<.08){ const x0=sx, y0=sy, sz=ss; const nxt=I.filter(i=>i.x>=x0+sz-2&&Math.abs(i.y-(y0+sz))<th).sort((p,r)=>p.x-r.x)[0]; add(x0,y0,sz,sz,'case',nxt?nxt.s:'Case'); } } });
     }catch(e){ console.warn('zones image',e); }
+    Z.forEach(z=>{ if(z.t!=='case'&&z.t!=='signature'&&/signature|^sign[ée]/i.test(z.label||'')){ const add=Math.max(0,th*3.6/H-z.h); z.t='signature'; z.y=Math.max(0,z.y-add*.6); z.h+=add; } });
     let k=0; znSort(Z).forEach(z=>{ if(z.label&&z.label!=='Champ'&&z.label!=='Case') return;
-      const up=z.t!=='case'&&znSort(Z).filter(q=>q!==z&&q.t!=='case'&&q.y<z.y&&z.y-q.y<.06&&q.label&&!/^Champ \d/.test(q.label)).pop();   // lignes de suite sous « Motif : »
+      const up=z.t!=='case'&&znSort(Z).filter(q=>q!==z&&q.t!=='case'&&q.y<z.y&&z.y-q.y<.06&&z.x<=q.x+.06&&z.x+z.w>q.x&&q.label&&!/^Champ \d/.test(q.label)).pop();   // lignes de suite sous « Motif : »
       z.label=up?up.label.replace(/ \(suite\)$/,'')+' (suite)':(z.t==='case'?'Case ':'Champ ')+(++k); }); out.push(...Z); } }
   finally{ pdf.destroy(); }
   return out; }
@@ -4826,6 +4845,25 @@ function znAdhoc(file,titre,src){ ZTMP={id:'tmp'+rid(),titre:titre||String(file.
 async function znAdhocDoc(d){ try{ const f=await readRel(d.chemin); znAdhoc(new File([f],d.fichier||'document.pdf',{type:'application/pdf'}),d.titre,d.id); }catch(e){ if(e instanceof Cancel) return; toast('Lecture du PDF impossible : '+(fsErr(e)||e.message||e)); } }
 function znPick(){ const i=document.createElement('input'); i.type='file'; i.accept='application/pdf,.pdf'; i.onchange=()=>{ const f=i.files[0]; if(!f) return; if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){ toast('Choisissez un fichier PDF.'); return; } znAdhoc(f); }; i.click(); }
 document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-pdfx]')){ e.preventDefault(); znPick(); } });
+/* Signer à la main (16/12/2026) : à la souris, au doigt ou au stylet. L'image reste en mémoire avec le reste de la saisie, jamais enregistrée. */
+function sigPad(done){
+  openModal(`<h3 id="modal-title">✍️ Signer à la main</h3><p class="hint m-0">Signez dans le cadre, à la souris, au doigt ou au stylet. La signature n’est enregistrée nulle part : elle va seulement dans ce document.</p>
+    <canvas class="sig-pad" id="sig-c" width="1200" height="400" aria-label="Zone de signature"></canvas>
+    <div class="btns"><button class="primary" id="sig-ok">Valider la signature</button><button class="secondary" id="sig-clr">Effacer</button><button class="ghost" data-close>Annuler</button></div>`,'sig-dlg');
+  const c=$('#sig-c'), x=c.getContext('2d'); let on=false, any=false, last=null;
+  x.lineWidth=5; x.lineCap='round'; x.lineJoin='round'; x.strokeStyle='#0a1a4d';
+  const pt=e=>{ const r=c.getBoundingClientRect(); return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]; };
+  c.onpointerdown=e=>{ e.preventDefault(); c.setPointerCapture(e.pointerId); on=true; last=pt(e); x.beginPath(); x.arc(last[0],last[1],2.4,0,7); x.fillStyle=x.strokeStyle; x.fill(); any=true; };
+  c.onpointermove=e=>{ if(!on) return; const p=pt(e); x.beginPath(); x.moveTo(last[0],last[1]); x.lineTo(p[0],p[1]); x.stroke(); last=p; };
+  c.onpointerup=c.onpointercancel=()=>{ on=false; };
+  $('#sig-clr').onclick=()=>{ x.clearRect(0,0,c.width,c.height); any=false; };
+  $('#sig-ok').onclick=()=>{ if(!any){ toast('Signez d’abord dans le cadre.'); return; }
+    /* on rogne autour du trait, sur fond transparent */
+    const D=x.getImageData(0,0,c.width,c.height).data; let x0=c.width,y0=c.height,x1=0,y1=0;
+    for(let yy=0;yy<c.height;yy+=2) for(let xx=0;xx<c.width;xx+=2) if(D[(yy*c.width+xx)*4+3]>20){ if(xx<x0)x0=xx; if(xx>x1)x1=xx; if(yy<y0)y0=yy; if(yy>y1)y1=yy; }
+    const m=8; x0=Math.max(0,x0-m); y0=Math.max(0,y0-m); x1=Math.min(c.width,x1+m); y1=Math.min(c.height,y1+m);
+    const o=document.createElement('canvas'); o.width=x1-x0; o.height=y1-y0; o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);
+    const url=o.toDataURL('image/png'); closeModal(); done(url); }; }
 /* ---- côté équipe : remplir ---- */
 let ZF=null;
 async function renderPdfFill(){
@@ -4840,14 +4878,17 @@ async function renderPdfFill(){
     ${d._file?`<div class="zx-band"><span>📄 PDF ${d._src?'de Librejo, rempli':'reçu, rempli'} sur ce poste : rien n’est enregistré. Les zones ont été trouvées seules : corrigez-les si l’une tombe mal.</span><button class="secondary sm" data-znedit>Corriger les zones</button>${d._src?'':`<button class="secondary sm" data-zkeep>Garder vierge pour l’équipe</button>`}</div>`:''}
     ${!d._file&&isAdmin&&d.zonesSig&&d.zonesSig!==txSig(d)?`<div class="cz-warn">Le PDF a changé depuis que les zones ont été posées : vérifiez qu’elles tombent toujours au bon endroit. <button class="secondary sm" data-znedit>Revoir les zones</button></div>`:''}
     <div class="zn-fill"><div class="card top zn-form">
-        ${ask.map(z=>z.t==='case'?`<label class="zn-ck"><input type="checkbox" data-zf="${esc(z.id)}" ${V[z.id]?'checked':''}> ${esc(z.label)}</label>`
+        ${ask.map(z=>z.t==='signature'?`<div class="field"><span>${esc(z.label)}${z.requis?'':' <small>(facultatif)</small>'}</span><div class="zn-sigf">${V[z.id]?`<img src="${V[z.id]}" alt="Signature dessinée">`:''}<button type="button" class="secondary sm" data-zsig="${esc(z.id)}">✍️ ${V[z.id]?'Signer à nouveau':'Signer à la main'}</button>${V[z.id]?`<button type="button" class="ghost sm" data-zsigx="${esc(z.id)}">Effacer</button>`:''}</div></div>`
+          :z.t==='case'?`<label class="zn-ck"><input type="checkbox" data-zf="${esc(z.id)}" ${V[z.id]?'checked':''}> ${esc(z.label)}</label>`
           :`<label class="field${miss(z)?' bad':''}"><span>${esc(z.label)}${z.requis?'':' <small>(facultatif)</small>'}</span>${z.t==='long'?`<textarea class="in" rows="3" data-zf="${esc(z.id)}">${esc(V[z.id]||'')}</textarea>`:`<input class="in" ${z.t==='date'?'type="date"':'autocomplete="off"'} data-zf="${esc(z.id)}" value="${esc(V[z.id]||'')}">`}${(v=>v&&!V[z.id]?`<button type="button" class="zn-sug" data-zsug="${esc(z.id)}" data-v="${esc(v)}">↵ ${esc(z.t==='date'?frDate(v):v)}</button>`:'')(znSuggest(z))}</label>`).join('')||'<p class="hint">Ce document n’a que des zones automatiques.</p>'}
         <div class="row"><button class="primary" data-zdo="pdf">${ICON.file}Aperçu PDF</button><button class="secondary" data-zdo="print">${ICON.print}Imprimer</button><button class="secondary" data-zdo="dl">${ICON.dl}Télécharger</button><button class="secondary" data-zdo="send">${ICON.mail}Envoyer</button></div>
         <div class="row end"><button class="ghost danger" data-zdo="clear">${ICON.trash}Tout effacer</button></div></div>
-      <div class="zn-prev">${P.map((pg,i)=>`<div class="zn-page" style="aspect-ratio:${pg.w} / ${pg.h}"><img src="${pg.url}" alt="Page ${i+1}" draggable="false">${Z.filter(z=>z.p===i).map(z=>znBoxHTML(z,pg,esc(znVal(z,V)),'fill')).join('')}</div>`).join('')}</div></div>`;
+      <div class="zn-prev">${P.map((pg,i)=>`<div class="zn-page" style="aspect-ratio:${pg.w} / ${pg.h}"><img src="${pg.url}" alt="Page ${i+1}" draggable="false">${Z.filter(z=>z.p===i).map(z=>znBoxHTML(z,pg,z.t==='signature'?(V[z.id]?`<img class="zn-sigimg" src="${V[z.id]}" alt="">`:''):esc(znVal(z,V)),'fill')).join('')}</div>`).join('')}</div></div>`;
   p.querySelectorAll('[data-zf]').forEach(el=>{ el.oninput=()=>{ const z=Z.find(q=>q.id===el.dataset.zf); V[z.id]=el.type==='checkbox'?el.checked:el.value; const b=p.querySelector(`.zn-prev [data-zid="${z.id}"]`); if(b) b.textContent=znVal(z,V); }; el.onfocus=()=>{ const b=p.querySelector(`.zn-prev [data-zid="${el.dataset.zf}"]`); if(b){ p.querySelectorAll('.zn-z.cur').forEach(x=>x.classList.remove('cur')); b.classList.add('cur'); b.scrollIntoView({block:'nearest',behavior:smooth()}); } }; });
   p.querySelectorAll('.zn-prev .zn-z').forEach(b=>{ b.onclick=()=>{ const i=p.querySelector(`[data-zf="${b.dataset.zid}"]`); i&&i.focus(); }; });
   const ze=p.querySelector('[data-znedit]'); if(ze) ze.onclick=()=>d._file?zonesEdit(d,{tmp:true,onDone:()=>renderPdfFill()}):zonesEdit(d);
+  p.querySelectorAll('[data-zsig]').forEach(b=>{ b.onclick=()=>sigPad(img=>{ V[b.dataset.zsig]=img; renderPdfFill(); }); });
+  p.querySelectorAll('[data-zsigx]').forEach(b=>{ b.onclick=()=>{ delete V[b.dataset.zsigx]; renderPdfFill(); }; });
   const zk=p.querySelector('[data-zkeep]'); if(zk) zk.onclick=()=>{ if(isAdmin) addDocs([d._file],(cats()[0]||{}).id||'',{}); else prDocOpen(d._file); };
   /* suggestions d'après le nom de la zone : rien n'est rempli sans clic */
   p.querySelectorAll('[data-zsug]').forEach(b=>{ b.onclick=()=>{ const el=p.querySelector(`[data-zf="${b.dataset.zsug}"]`); if(!el) return; el.value=b.dataset.v; el.dispatchEvent(new Event('input')); b.remove(); }; });
@@ -4857,7 +4898,10 @@ const znSafe=t=>dpTxt(t).replace(/[^\n\u0020-\u007e\u00a0-\u00ff\u0152\u0153\u01
 async function znBuild(d){
   const Z=d.zones, V=ZF.V, miss=Z.filter(z=>z.requis&&!znVal(z,V)); if(miss.length&&!MISS_OK){ ZF.err=true; await renderPdfFill(); toast(`À remplir : ${miss.map(z=>z.label).join(', ')}`); return null; }
   await needLib('pdflib'); const pd=await PDFLib.PDFDocument.load(await (await znFile(d)).arrayBuffer(),{ignoreEncryption:true}), font=await pd.embedFont(PDFLib.StandardFonts.Helvetica), pages=pd.getPages(), ink=PDFLib.rgb(.04,.08,.3);
-  Z.forEach(z=>{ const pg=pages[z.p]; if(!pg) return; let txt=znSafe(znVal(z,V)); if(!txt.trim()) return; const b=pg.getCropBox(), x=b.x+z.x*b.width, top=b.y+b.height-z.y*b.height, w=z.w*b.width, h=z.h*b.height; let size=znSize(z,{w:b.width,h:b.height});
+  for(const z of Z.filter(q=>q.t==='signature'&&String(V[q.id]||'').startsWith('data:image/png'))){ const pg=pages[z.p]; if(!pg) continue;
+    try{ const im=await pd.embedPng(V[z.id]), b=pg.getCropBox(), x=b.x+z.x*b.width, top=b.y+b.height-z.y*b.height, w=z.w*b.width, h=z.h*b.height, k=Math.min(w/im.width,h/im.height);
+      pg.drawImage(im,{x:x+2,y:top-h+(h-im.height*k)/2,width:im.width*k,height:im.height*k}); }catch(e){ console.warn('signature',e); } }
+  Z.forEach(z=>{ const pg=pages[z.p]; if(!pg||z.t==='signature') return; let txt=znSafe(znVal(z,V)); if(!txt.trim()) return; const b=pg.getCropBox(), x=b.x+z.x*b.width, top=b.y+b.height-z.y*b.height, w=z.w*b.width, h=z.h*b.height; let size=znSize(z,{w:b.width,h:b.height});
     const W=t=>{ try{ return font.widthOfTextAtSize(t,size); }catch(e){ return t.length*size*.5; } };
     try{
       if(z.t==='case'){ const sz=Math.max(6,Math.min(w,h)*.85); pg.drawText('X',{x:x+(w-font.widthOfTextAtSize('X',sz))/2,y:top-h+(h-sz*.72)/2,size:sz,font,color:ink}); return; }
@@ -9572,7 +9616,7 @@ async function cmpThumbs(file,w){
   return out;
 }
 /* OCR (PDF scannés seulement) : Tesseract.js, en français, entièrement sur le poste */
-async function ocrPdf(file,prog){
+async function ocrPdf(file,prog,minConf){ if(minConf==null) minConf=35;
   if(location.protocol==='file:') throw new Error('La lecture des scans n’est possible que dans l’application installée (pas en ouvrant le fichier depuis le dossier).');
   if(!window.Tesseract) await loadScript('app/lib/ocr/tesseract.min.js');
   const lib=await getPdfjs(), pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;
@@ -9584,8 +9628,8 @@ async function ocrPdf(file,prog){
     const c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height); const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
     await pg.render({canvasContext:x,viewport:vp}).promise;
     const {data}=await worker.recognize(c);
-    (data.lines||[]).forEach(l=>{ const t=String(l.text||'').replace(/\s+/g,' ').trim(); if(t.length<2||(l.confidence!=null&&l.confidence<35)) return;
-      const b=l.bbox; L.push({t,p:n,r:{x:b.x0/c.width,y:b.y0/c.height,w:(b.x1-b.x0)/c.width,h:(b.y1-b.y0)/c.height}}); });
+    (data.lines||[]).forEach(l=>{ const t=String(l.text||'').replace(/\s+/g,' ').trim(); if(t.length<2||(l.confidence!=null&&l.confidence<minConf)) return;
+      const b=l.bbox; L.push({t,p:n,c:l.confidence,r:{x:b.x0/c.width,y:b.y0/c.height,w:(b.x1-b.x0)/c.width,h:(b.y1-b.y0)/c.height}}); });
     c.width=c.height=0; } }
   finally{ await worker.terminate(); pdf.destroy(); }
   return {lines:L,pages:pdf.numPages,sizes,pdf:true,ocr:true,partial:pdf.numPages>N};
