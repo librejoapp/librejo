@@ -3359,6 +3359,25 @@ html:has(.stickyfoot){scroll-padding-bottom:110px}
 .gd-solo{margin:8px 0 0;line-height:1.55}
 .fieldgrid>.field{align-content:start}
 .fe-row input.in.fe-aide{height:34px;min-height:34px;border-style:dashed;font-size:var(--fs-3)}
+
+/* 2026-12-16 : fiche d'un document, et page Documents sans dossier ouvert d'office */
+.dialog.dsh-dlg{max-width:860px;width:min(860px,94vw)}
+.dsh{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start}
+.dsh-pv{display:grid;place-items:center;aspect-ratio:1/1.414;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(23,48,47,.08)}
+.dsh-pv img,.dsh-cv{width:100%;height:100%;object-fit:contain;display:block}
+.dsh-ext{font-weight:800;font-size:28px;color:var(--text-3)}
+.dsh-cat{margin:0 0 4px;font-size:var(--fs-3);color:var(--text-3);font-weight:600}
+.dsh h3{margin:0 0 10px}
+.dsh-t{margin:0 0 10px;padding:8px 12px;border-radius:var(--r-sm);font-weight:600;font-size:var(--fs-3)}
+.dsh-t.ok{background:#e8f5ef;color:#14533f}
+.dsh-t.warn{background:var(--warn-bg);color:var(--text)}
+.dsh-d{margin:0 0 14px;line-height:1.55;color:var(--text-2,var(--text))}
+.dsh-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.dsh-acts>*{justify-content:center;display:inline-flex;align-items:center;gap:8px}
+.dsh-acts svg{width:18px;height:18px}
+.dsh-more{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding-top:12px;border-top:1px solid var(--line)}
+@media (max-width:720px){.dsh{grid-template-columns:1fr}.dsh-pv{max-width:240px}}
+.df-none{margin:18px 0 6px;padding:18px;border:1.5px dashed var(--line-strong);border-radius:12px;text-align:center;color:var(--text-3)}
 </style>
 </head>
 <body>

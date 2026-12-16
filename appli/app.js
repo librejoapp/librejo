@@ -1192,7 +1192,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-16 v158';
+const DOCUBUS_VERSION='2026-12-16 v159';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1295,10 +1295,10 @@ function renderDocs(){
   const catHead=c=>`<span class="cs-ic" aria-hidden="true">${c.id?catIcon(c):'📄'}</span><span>${esc(c.nom)}</span>`;
   /* Documents en dossiers (01/12/2026) : comme l'accueil, une rangée de dossiers (un par catégorie) ; un clic ouvre le dossier
      et montre tous ses documents dessous, rangés par sous-dossier. On peut toujours y glisser un document pour le ranger (admin). */
-  const fold=grp&&groups.length>1, gi=fold?Math.max(0,groups.findIndex(([c])=>(c.id||'_')===DOC_FOLD)):0, shownG=fold?[groups[gi]]:groups; DOC_CUR=fold?groups[gi][0].id:'';
+  const fold=grp&&groups.length>1, gi=fold?groups.findIndex(([c])=>(c.id||'_')===DOC_FOLD):0, shownG=fold?(gi<0?[]:[groups[gi]]):groups; DOC_CUR=fold&&gi>=0?groups[gi][0].id:'';  // 16/12/2026 : aucun dossier ouvert d'office, la page reste calme
   const folders=fold?`<section class="hf df" aria-label="Dossiers de documents">${isAdmin?'<p class="hint df-tip">Glissez un document sur un dossier pour le ranger.</p>':''}<div class="hf-row df-row" role="tablist">${groups.map(([c,L],i)=>{ const col=c.id?(CAT_COL[DATA.categories.findIndex(x=>x.id===c.id)%CAT_COL.length]||CAT_COL[0])[0]:'#7d8a87', subs=[...new Set(L.map(d=>d.sous).filter(Boolean))].length;
       return `<button type="button" role="tab" class="hf-f df-f${i===gi?' on':''}" data-dfold="${esc(c.id||'_')}"${c.id?` data-dest="${esc(c.id)}"`:''} aria-selected="${i===gi}" style="--c:${col}">${uvFolder('dc'+i,c.id&&catEmoji(c)!=='📁'?catEmoji(c):'📄')}<span class="hf-l"><b>${esc(c.nom)}</b><small>${L.length} document${L.length>1?'s':''}${subs?` · ${subs} sous-dossier${subs>1?'s':''}`:''}</small></span></button>`; }).join('')}</div></section>`:'';
-  const trayV=fold?(()=>{ const [c,L]=groups[gi], subs=[...new Set([...L.map(d=>d.sous||''),...(isAdmin&&c.id?sousOf(c):[])])].sort((a,b)=>a?(b?a.localeCompare(b,'fr'):1):-1);
+  const trayV=fold&&gi<0?`<p class="df-none">Ouvrez un dossier, ou tapez quelques mots dans la recherche : elle peut aussi chercher dans le texte des documents.</p>`:fold?(()=>{ const [c,L]=groups[gi], subs=[...new Set([...L.map(d=>d.sous||''),...(isAdmin&&c.id?sousOf(c):[])])].sort((a,b)=>a?(b?a.localeCompare(b,'fr'):1):-1);
       const FIC='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
       return `<div class="df-tray" role="tabpanel" style="${c.id?catColVars(c.id):''};--c:${c.id?(CAT_COL[DATA.categories.findIndex(x=>x.id===c.id)%CAT_COL.length]||CAT_COL[0])[0]:'#7d8a87'}"${c.id?` data-dest="${esc(c.id)}"`:''}>${subs.map(sb=>{ const M=L.filter(d=>(d.sous||'')===sb), grid=M.length?`<div class="grid">${M.map(d=>gridCard(d,ts,false)).join('')}</div>`:'<p class="hint df-empty">Ce sous-dossier est vide.</p>';
         return sb?`<section class="df-subf"${c.id?` data-dest="${esc(c.id+'/'+sb)}"`:''} aria-label="Sous-dossier ${esc(sb)}"><h3 class="df-sub">${FIC}<b>${esc(sb)}</b><small>${M.length} document${M.length>1?'s':''}</small></h3>${grid}</section>`
@@ -4304,8 +4304,8 @@ function renderHomeTiles(){
     <div class="hf-tray" role="tabpanel" style="--c:${cur[1]}">${L.length?shown.map(([t,x,p])=>hfItem(t,x,p)).join('')+(L.length>6?`<button type="button" class="hf-more" data-tall="hf" aria-expanded="${all}">${all?'Réduire':`Voir les ${L.length}`}</button>`:''):`<p class="tempty">${ILLU[cur[0]==='pin'?'pin':'heart']}<span>${cur[5]}</span></p>`}</div></section>`;
 }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-hf]'); if(!b) return; HF=b.dataset.hf; TILE_ALL.delete('hf'); try{ localStorage.setItem(HF_K,HF); }catch(_){ } hfRedraw(); requestAnimationFrame(()=>{ const n=document.querySelector(`[data-hf="${HF}"]`); n&&n.focus({preventScroll:true}); }); });
-const DF_K='librejo-docs-dossier'; let DOC_FOLD=(()=>{ try{ return localStorage.getItem(DF_K)||''; }catch(e){ return ''; } })();
-document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-dfold]'); if(!b) return; DOC_FOLD=b.dataset.dfold; try{ localStorage.setItem(DF_K,DOC_FOLD); }catch(_){ }
+const DF_K='librejo-docs-dossier'; let DOC_FOLD='';   // un clic ouvre un dossier, un second clic le referme
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-dfold]'); if(!b) return; DOC_FOLD=DOC_FOLD===b.dataset.dfold?'':b.dataset.dfold; try{ localStorage.setItem(DF_K,DOC_FOLD); }catch(_){ }
   renderDocs(); requestAnimationFrame(()=>{ const n=document.querySelector(`[data-dfold="${CSS.escape(DOC_FOLD)}"]`); n&&n.focus({preventScroll:true}); }); });
 /* ---------- Épinglés (page d'accueil) ---------- */
 function renderPinned(){
@@ -5195,6 +5195,55 @@ function thumbHtml(d,cls){
   window.addEventListener('scroll',hide,true); document.addEventListener('click',hide,true);
 })();
 
+/* ---------- Fiche d'un document (16/12/2026) ----------
+   Un clic sur un document ouvre sa fiche au lieu du fichier : grand aperçu, « à jour ? », et les actions
+   qui font la différence avec un explorateur (imprimer, envoyer, télécharger). Ctrl+clic ou clic du milieu
+   ouvrent toujours le fichier directement, comme le bouton « Ouvrir » des vignettes. */
+window.addEventListener('click',e=>{ if(e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey) return;
+  const a=e.target.closest&&e.target.closest('a[href]'); if(!a||a.classList.contains('iconbtn')||a.classList.contains('btnlink')||a.closest('#modal')) return;
+  const r=a.closest('[data-row]'); if(!r||!r.closest('#p-docs')) return;
+  const d=DATA.documents.find(x=>x.chemin===r.dataset.row); if(!d||isLink(d)) return;
+  e.preventDefault(); e.stopImmediatePropagation(); docSheet(d); },true);
+function docSheet(d){
+  const href=hrefOf(d.chemin), rs=relState(d), sig=SG_PENDING.has('d:'+d.id), when=d.modifie||d.ajoute;
+  stBump('d:'+d.id,'o');
+  const trust=sig?`<p class="dsh-t warn">🚩 Un problème a été signalé sur ce document : l’admin va le vérifier.</p>`
+    :rs==='late'?`<p class="dsh-t warn">⏰ À relire depuis le ${frDate(d.relire)} : vérifiez qu’il est toujours juste.</p>`
+    :`<p class="dsh-t ok">✅ Version en vigueur${d.version?' (v'+esc(d.version)+')':''}${when?' · mise à jour le '+frDate(when):''}${d.relire?' · prochaine relecture le '+frDate(d.relire):''}</p>`;
+  openModal(`<div class="dsh">
+    <a class="dsh-pv" href="${href}" target="_blank" rel="noopener" aria-label="Ouvrir ${esc(d.titre)} en grand">${thumbSrc(d)?`<img src="${thumbSrc(d)}" alt="">`:`<span class="dsh-ext">${esc(String(d.ext||'').toUpperCase())}</span>`}</a>
+    <div class="dsh-i">
+      <p class="dsh-cat">${esc(catName(d.categorie))}${d.sous?' › '+esc(d.sous):''}</p>
+      <h3 id="modal-title">${esc(d.titre)}</h3>
+      ${trust}
+      ${d.description?`<p class="dsh-d">${esc(d.description)}</p>`:''}
+      <div class="dsh-acts">
+        ${d.modele?`<button type="button" class="primary" data-dsh="fill">${ICON.pen}Remplir</button>`:''}
+        ${printable(d)?`<button type="button" class="${d.modele?'secondary':'primary'}" data-dsh="print">${ICON.print}Imprimer</button>`:''}
+        <button type="button" class="secondary" data-dsh="send">${ICON.mail}Envoyer par mail</button>
+        <button type="button" class="secondary" data-dsh="dl">${svg('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>')}Télécharger</button>
+        <a class="secondary btnlink" href="${href}" target="_blank" rel="noopener">${ICON.open}Ouvrir en grand</a>
+      </div>
+      <div class="dsh-more">
+        ${printable(d)?`<button type="button" class="linkbtn" data-dsh="pile">Ajouter à l’impression rapide</button>`:''}
+        ${favBtn('d:'+d.id)}
+        <button type="button" class="linkbtn" data-dsh="sig">Signaler un problème</button>
+        ${isAdmin?`<button type="button" class="linkbtn" data-dsh="edit">Modifier les infos</button>`:''}
+      </div>
+    </div></div>`,'dsh-dlg');
+  /* aperçu net : la première page redessinée en grand (la miniature reste affichée en attendant) */
+  if(['pdf','png','jpg','jpeg','webp','docx'].includes(d.ext)) readRel(d.chemin).then(f=>makeThumb(f,d.ext)).then(c=>{ const pv=document.querySelector('.dsh-pv'); if(c&&pv){ pv.innerHTML=''; c.className='dsh-cv'; pv.appendChild(c); } }).catch(()=>{});
+  $('#modal-box').querySelector('.dsh').onclick=async e=>{ const b=e.target.closest('[data-dsh]'); if(!b) return; const k=b.dataset.dsh;
+    if(k==='pile'){ qpQte[d.id]=(qpQte[d.id]||0)+1; toast(`« ${d.titre} » ajouté à l’impression rapide (${qpQte[d.id]})`,'ok'); return; }
+    if(k==='dl'){ try{ const f=await readRel(d.chemin); downloadBlob(new Blob([f],{type:MIME[d.ext]||f.type}),d.fichier||d.chemin.split('/').pop()); toast('Document téléchargé','ok'); }
+      catch(err){ if(err instanceof Cancel) return; const a=document.createElement('a'); a.href=href; a.download=d.fichier||''; document.body.appendChild(a); a.click(); a.remove(); } return; }
+    closeModal();
+    if(k==='fill') return fillWord(d);
+    if(k==='print'){ stBump('d:'+d.id,'p'); return printDocAny(d); }
+    if(k==='send'){ stBump('d:'+d.id,'e'); return sendDoc(d); }
+    if(k==='sig') return signaler('d:'+d.id);
+    if(k==='edit') return editDoc(d); };
+}
 /* ---------- Vue en vignettes ---------- */
 let view='liste'; try{ view=localStorage.getItem('docubus-vue')||'liste'; }catch(e){}
 let viewChosen=false; try{ viewChosen=!!localStorage.getItem('docubus-vue'); }catch(e){}
