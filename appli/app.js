@@ -1192,7 +1192,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-16 v159';
+const DOCUBUS_VERSION='2026-12-16 v160';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -10115,12 +10115,24 @@ function prFormPreview(F,cur){
     ${F.champs.length?prParts(F).map(p=>Array.isArray(p)?`<p class="pa-in">${p.map(x=>x.t!=null?esc(x.t):`<u class="pa-blank${F.champs[cur]===x.c?' hl':''}">${esc(x.c.label)}</u>`).join(' ')}</p>`:row(p.c,F.champs.indexOf(p.c))).join(''):'<p class="pa-in muted">Ajoutez les lignes à remplir : elles apparaissent ici.</p>'}
     <div class="pa-sig">Fait à ${esc(structure.ville||'…')}, le …<br><br>Signature</div></div>`;
 }
+/* le formulaire tel qu'il sera publié (servira à l'aperçu PDF et à l'envoi) */
+function prfBuild(F){ const seen=new Set(), rows=F.champs.filter(c=>c.label.trim()).map((c,i)=>{ if(c.type==='fixe') return {type:'fixe',label:c.label.replace(/[{}]/g,'').trim()}; let l=c.label.trim().replace(/[{}]/g,''); while(seen.has(l)) l+=' (2)'; seen.add(l); return {id:'c'+(i+1),label:l,type:c.type,options:c.options.trim(),requis:!!c.requis,...(String(c.aide||'').trim()?{aide:String(c.aide).trim()}:{})}; });
+  const champs=rows.filter(c=>c.type!=='fixe'), intro=F.intro.replace(/\{\s*([^{}]+?)\s*\}/g,'{$1}');
+  return {titre:F.titre.trim(),description:F.description.trim(),groupe:F.groupe,emoji:F.emoji,confidentiel:false,destinataires:'',objet:'',signataire:'',champs,modele:prFormModele({intro,champs:rows}),...(String(F.aide||'').trim()?{aide:String(F.aide).trim()}:{})}; }
 function prFormOpen(){
   if(!prCan()){ prNoCan(); return; }
   const F={titre:'',groupe:'mixte',emoji:'📝',description:'',intro:'',champs:[]}; let step=1, cur=-1;
   openModal(`<div class="prf"><div class="prf-l" id="prf-l"></div><div class="prf-r"><b>Aperçu du PDF, mis à jour en direct</b><div id="prf-pv"></div></div></div>`,'wide prfdlg');
   modalGuard=()=>F.titre||F.champs.length?'Fermer sans proposer ce formulaire ? Ce que vous avez préparé sera perdu.':'';
-  const pv=()=>{ $('#prf-pv').innerHTML=prFormPreview(F,cur); };
+  /* 16/12/2026 : le vrai PDF, comme dans l'éditeur admin (les questions surlignées en vert) ; l'ancien aperçu reste en secours */
+  let pvT=0, pvN=0;
+  const pv=()=>{ clearTimeout(pvT); pvT=setTimeout(async()=>{ const box=$('#prf-pv'); if(!box) return; const n=++pvN;
+    try{ await pdfReady(); const f=prfBuild(F); f.titre=f.titre||'Titre du formulaire'; const vals={}; f.champs.forEach(c=>vals[c.id]=c.type==='date'?today():`[${c.label}]`);
+      let tp=null; try{ tp=await loadTampon(); }catch(_){}
+      const blob=makeLetter({titre:f.titre,confidentiel:false,date:today(),paras:fillTemplate(f,vals),signataire:structure.signataire||'',tp});
+      const c=await thumbPdf(blob,true); if(n!==pvN||!$('#prf-pv')) return; c.className='fe-page'; c.setAttribute('role','img'); c.setAttribute('aria-label','Première page du PDF'); box.innerHTML=''; box.appendChild(c); }
+    catch(e){ if(n===pvN&&$('#prf-pv')) $('#prf-pv').innerHTML=prFormPreview(F,cur); } },250); };
+  const hl=()=>{ const t=$('#prf-i'); if(t) hlPaint(t,$('#prf-hl'),new Set([...F.champs.filter(c=>c.type!=='fixe').map(c=>norm(c.label.trim())),...Object.keys(AUTO_FIELDS).map(norm)])); };
   const steps=()=>`<div class="prf-steps">${['Nom et rubrique','Ce qu’on remplit','Proposer'].map((t,i)=>`<span class="${i+1<step?'done':i+1===step?'cur':''}"><b>${i+1<step?'✓':i+1}</b>${t}</span>`).join('')}</div>`;
   const draw=()=>{ const L=$('#prf-l'); if(!L) return;
     if(step===1) L.innerHTML=`<h3 id="modal-title">Proposer un formulaire</h3><p class="hint">Trois étapes, sans rien de technique. Le coordinateur le relit, puis le publie : l’équipe ne le voit qu’après.</p>${steps()}
@@ -10128,15 +10140,17 @@ function prFormOpen(){
       <div class="field"><span>Rubrique</span><div class="choice" id="prf-g">${FORM_GROUPS.map(([g,n,e])=>`<button type="button" class="chip" data-g="${g}" aria-pressed="${F.groupe===g}">${e} ${esc(n)}</button>`).join('')}</div></div>
       <div class="field"><span>Pictogramme</span><div class="choice prf-emo" id="prf-e">${PR_EMO.map(e=>`<button type="button" class="chip" data-e="${e}" aria-pressed="${F.emoji===e}">${e}</button>`).join('')}</div></div>
       <label class="field"><span>En une phrase, à quoi il sert</span><input class="in" id="prf-d" maxlength="200" value="${esc(F.description)}"></label>
+      <label class="field"><span>Aide pour l’équipe <small>(s’affiche en haut du formulaire ; facultatif)</small></span><textarea class="in" id="prf-a" rows="2" maxlength="600" placeholder="Ex. : à faire signer par la personne ; une copie va dans le dossier social.">${esc(F.aide||'')}</textarea></label>
       <div class="btns"><button class="primary" id="prf-n">Suivant : ce qu’on remplit</button><button class="secondary" data-close>Annuler</button></div>`;
     if(step===2) L.innerHTML=`<h3 id="modal-title">${esc(F.titre)}</h3>${steps()}
-      <label class="field"><span>Le texte du document <small>(facultatif)</small></span><textarea class="in" id="prf-i" rows="4" placeholder="Ex. : Je soussigné(e) (Nom Prénom), (Fonction), certifie avoir reçu…">${esc(F.intro)}</textarea></label>
+      <label class="field"><span>Le texte du document <small>(facultatif)</small></span><div class="fe-hlw"><div class="fe-hl" id="prf-hl" aria-hidden="true"></div><textarea class="in fe-ta" id="prf-i" rows="5" placeholder="Ex. : Je soussigné(e) (Nom Prénom), (Fonction), certifie avoir reçu…">${esc(F.intro)}</textarea></div></label>
       <div class="prf-txt"><button type="button" class="secondary sm" id="prf-sel">Faire du mot sélectionné une case à remplir</button><span id="prf-par"></span></div>
-      <p class="hint m-0">Le texte reste tel quel ; seules les cases <b>{entre accolades}</b> sont remplies. Les lignes ci-dessous qui ne sont pas dans le texte s’ajoutent en dessous.</p>
+      <p class="hint m-0">Le texte reste tel quel ; les <b>étiquettes vertes</b> sont les cases remplies par l’équipe. Une étiquette orange ne correspond à aucune ligne ci-dessous. Les lignes qui ne sont pas dans le texte s’ajoutent en dessous.</p>
       <div class="prf-fs" id="prf-fs">${F.champs.map((c,i)=>`<div class="prf-f${i===cur?' cur':''}" data-i="${i}">
         <span class="prf-mv"><button type="button" data-up ${i?'':'disabled'} aria-label="Monter">▲</button><button type="button" data-dn ${i<F.champs.length-1?'':'disabled'} aria-label="Descendre">▼</button></span>
         <span class="prf-fb">${c.type==='fixe'?`<textarea class="in prf-fixe" data-k="label" rows="2" maxlength="600" placeholder="Le texte, tel quel, ex. : Je certifie avoir examiné">${esc(c.label)}</textarea>`:`<input class="in" data-k="label" value="${esc(c.label)}" placeholder="Ce qu’on remplit, ex. : Nom de la personne" maxlength="60">`}
-          ${c.type==='cases'||c.type==='choix'?`<input class="in sm" data-k="options" value="${esc(c.options)}" placeholder="Les choix, séparés par des virgules" maxlength="300">`:''}</span>
+          ${c.type==='cases'||c.type==='choix'?`<input class="in sm" data-k="options" value="${esc(c.options)}" placeholder="Les choix, séparés par des virgules" maxlength="300">`:''}
+          ${c.type==='fixe'?'':`<input class="in sm prf-aide" data-k="aide" value="${esc(c.aide||'')}" placeholder="ℹ️ Aide sous la question (facultatif)" maxlength="200">`}</span>
         <select class="in sm" data-k="type">${PR_TYPES.map(([v,,l])=>`<option value="${v}" ${c.type===v?'selected':''}>${l}</option>`).join('')}</select>
         ${c.type==='fixe'?'<span class="hint sm">imprimé tel quel</span>':`<label class="check sm"><input type="checkbox" data-k="requis" ${c.requis?'checked':''}> prévenir si vide</label>`}
         <button type="button" class="iconbtn" data-rm aria-label="Supprimer cette ligne">×</button></div>`).join('')}</div>
@@ -10154,7 +10168,7 @@ function prFormOpen(){
   const bind=()=>{
     const n=$('#prf-n'), b=$('#prf-b');
     if(step===1){ const t=$('#prf-t'); t.focus(); n.disabled=!F.titre.trim(); t.oninput=()=>{ F.titre=t.value; n.disabled=!F.titre.trim(); pv(); };
-      $('#prf-d').oninput=e=>{ F.description=e.target.value; };
+      $('#prf-d').oninput=e=>{ F.description=e.target.value; }; $('#prf-a').oninput=e=>{ F.aide=e.target.value; };
       $('#prf-g').onclick=e=>{ const x=e.target.closest('[data-g]'); if(!x) return; F.groupe=x.dataset.g; $('#prf-g').querySelectorAll('[data-g]').forEach(y=>y.setAttribute('aria-pressed',y===x)); };
       $('#prf-e').onclick=e=>{ const x=e.target.closest('[data-e]'); if(!x) return; F.emoji=x.dataset.e; $('#prf-e').querySelectorAll('[data-e]').forEach(y=>y.setAttribute('aria-pressed',y===x)); }; }
     if(n) n.onclick=()=>{ step++; cur=-1; draw(); };
@@ -10166,7 +10180,9 @@ function prFormOpen(){
       const toField=(label,from,to)=>{ label=label.replace(/[{}]/g,'').trim().slice(0,60); if(!label) return;
         let c=F.champs.find(x=>norm(x.label)===norm(label)); if(!c){ c={label,type:'texte',options:'',requis:false}; F.champs.push(c); }
         F.intro=F.intro.slice(0,from)+'{'+c.label+'}'+F.intro.slice(to); };
-      ti.oninput=e=>{ F.intro=e.target.value; parHint(); pv(); };
+      ti.oninput=e=>{ F.intro=e.target.value; parHint(); hl(); pv(); };
+      ti.addEventListener('keydown',tokDel); ti.addEventListener('scroll',()=>{ const h=$('#prf-hl'); if(h) h.scrollTop=ti.scrollTop; });
+      if(window.ResizeObserver) new ResizeObserver(()=>hl()).observe(ti); hl();
       const keep=()=>{ sel=[ti.selectionStart,ti.selectionEnd]; }; ti.addEventListener('keyup',keep); ti.addEventListener('mouseup',keep); ti.addEventListener('select',keep);
       $('#prf-sel').onclick=()=>{ let [a,z]=sel; if(a===z){ toast('Sélectionnez d’abord, dans le texte, le mot à remplacer par une case.'); ti.focus(); return; }
         let w=F.intro.slice(a,z); const m=w.match(/^\s*\((.*)\)\s*$/); toField(m?m[1]:w.replace(/[()]/g,''),a,z); cur=F.champs.length-1; draw(); };
@@ -10181,7 +10197,7 @@ function prFormOpen(){
       fs.addEventListener('focusin',e=>{ const r=e.target.closest('[data-i]'); if(r&&+r.dataset.i!==cur){ cur=+r.dataset.i; document.querySelectorAll('#prf-fs .prf-f').forEach(x=>x.classList.toggle('cur',+x.dataset.i===cur)); pv(); } });
       fs.addEventListener('input',e=>{ const r=e.target.closest('[data-i]'), k=e.target.dataset.k; if(!r||!k) return; const c=F.champs[+r.dataset.i];
         if(k==='label'&&c.label&&F.intro.includes('{'+c.label+'}')){ F.intro=F.intro.split('{'+c.label+'}').join('{'+e.target.value.replace(/[{}]/g,'')+'}'); const t=$('#prf-i'); if(t) t.value=F.intro; }
-        if(k==='requis') c.requis=e.target.checked; else c[k]=e.target.value; $('#prf-n').disabled=!F.champs.some(x=>x.label.trim()); pv(); });
+        if(k==='requis') c.requis=e.target.checked; else c[k]=e.target.value; $('#prf-n').disabled=!F.champs.some(x=>x.label.trim()); hl(); pv(); });
       fs.addEventListener('change',e=>{ if(e.target.dataset.k==='type') draw(); });
       fs.addEventListener('click',e=>{ const r=e.target.closest('[data-i]'); if(!r) return; const i=+r.dataset.i;
         if(e.target.closest('[data-rm]')){ F.champs.splice(i,1); cur=-1; draw(); }
@@ -10189,10 +10205,7 @@ function prFormOpen(){
         else if(e.target.closest('[data-dn]')&&i<F.champs.length-1){ [F.champs[i+1],F.champs[i]]=[F.champs[i],F.champs[i+1]]; cur=i+1; draw(); } }); }
     if(step===3) $('#prf-ok').onclick=async()=>{ const x=$('#prf-ok'); x.disabled=true; x.textContent='Envoi…';
       const w=$('#prf-w').value.trim(); try{ localStorage.setItem(SG_WHO,w); }catch(_){}
-      const seen=new Set(), rows=F.champs.filter(c=>c.label.trim()).map((c,i)=>{ if(c.type==='fixe') return {type:'fixe',label:c.label.replace(/[{}]/g,'').trim()}; let l=c.label.trim().replace(/[{}]/g,''); while(seen.has(l)) l+=' (2)'; seen.add(l); return {id:'c'+(i+1),label:l,type:c.type,options:c.options.trim(),requis:!!c.requis}; });
-      const champs=rows.filter(c=>c.type!=='fixe');
-      F.intro=F.intro.replace(/\{\s*([^{}]+?)\s*\}/g,'{$1}');
-      const form={titre:F.titre.trim(),description:F.description.trim(),groupe:F.groupe,emoji:F.emoji,confidentiel:false,destinataires:'',objet:'',signataire:'',champs,modele:prFormModele({intro:F.intro,champs:rows})};
+      const form=prfBuild(F);
       const meta={id:'p'+rid(),type:'form',quand:new Date().toISOString(),qui:w,poste:stPoste(),titre:form.titre,description:form.description,mot:$('#prf-m').value.trim(),form};
       try{ await prSend(meta); modalGuard=null; closeModal(); toast('Merci ! Le coordinateur le relira avant de le publier.','ok'); }
       catch(e){ x.disabled=false; x.textContent='Proposer au coordinateur'; toast('Envoi impossible : le dossier n’est pas accessible en écriture sur ce poste.'); } };
