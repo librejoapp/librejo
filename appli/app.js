@@ -1192,7 +1192,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-16 v160';
+const DOCUBUS_VERSION='2026-12-16 v161';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -5211,8 +5211,9 @@ function docSheet(d){
     :rs==='late'?`<p class="dsh-t warn">⏰ À relire depuis le ${frDate(d.relire)} : vérifiez qu’il est toujours juste.</p>`
     :`<p class="dsh-t ok">✅ Version en vigueur${d.version?' (v'+esc(d.version)+')':''}${when?' · mise à jour le '+frDate(when):''}${d.relire?' · prochaine relecture le '+frDate(d.relire):''}</p>`;
   openModal(`<div class="dsh">
-    <a class="dsh-pv" href="${href}" target="_blank" rel="noopener" aria-label="Ouvrir ${esc(d.titre)} en grand">${thumbSrc(d)?`<img src="${thumbSrc(d)}" alt="">`:`<span class="dsh-ext">${esc(String(d.ext||'').toUpperCase())}</span>`}</a>
+    <div class="dsh-pv" tabindex="0" aria-label="Aperçu de ${esc(d.titre)}">${thumbSrc(d)?`<img src="${thumbSrc(d)}" alt="">`:`<span class="dsh-ext">${esc(String(d.ext||'').toUpperCase())}</span>`}</div>
     <div class="dsh-i">
+      <button type="button" class="dsh-x" data-close aria-label="Fermer la fiche">×</button>
       <p class="dsh-cat">${esc(catName(d.categorie))}${d.sous?' › '+esc(d.sous):''}</p>
       <h3 id="modal-title">${esc(d.titre)}</h3>
       ${trust}
@@ -5232,7 +5233,15 @@ function docSheet(d){
       </div>
     </div></div>`,'dsh-dlg');
   /* aperçu net : la première page redessinée en grand (la miniature reste affichée en attendant) */
-  if(['pdf','png','jpg','jpeg','webp','docx'].includes(d.ext)) readRel(d.chemin).then(f=>makeThumb(f,d.ext)).then(c=>{ const pv=document.querySelector('.dsh-pv'); if(c&&pv){ pv.innerHTML=''; c.className='dsh-cv'; pv.appendChild(c); } }).catch(()=>{});
+  /* le document entier, lisible : toutes les pages d'un PDF (jusqu'à 30) les unes sous les autres */
+  if(d.ext==='pdf') readRel(d.chemin).then(async f=>{ const lib=await getPdfjs(), pdf=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise;
+      const pv=document.querySelector('.dsh-pv'); if(!pv) return; pv.innerHTML=''; pv.classList.add('all'); const W=Math.min(1400,Math.round((pv.clientWidth||520)*(window.devicePixelRatio||1)));
+      for(let i=1;i<=Math.min(pdf.numPages,30);i++){ if(!document.querySelector('.dsh-pv')) break; const pg=await pdf.getPage(i), v1=pg.getViewport({scale:1}), vp=pg.getViewport({scale:W/v1.width});
+        const c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height); c.className='dsh-cv'; c.setAttribute('role','img'); c.setAttribute('aria-label','Page '+i);
+        await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise; pv.appendChild(c); }
+      if(pdf.numPages>30) pv.insertAdjacentHTML('beforeend',`<p class="hint">… ${pdf.numPages-30} autres pages : « Ouvrir en grand » pour tout voir.</p>`);
+      pdf.destroy(); }).catch(()=>{});
+  else if(['png','jpg','jpeg','webp','docx'].includes(d.ext)) readRel(d.chemin).then(f=>makeThumb(f,d.ext)).then(c=>{ const pv=document.querySelector('.dsh-pv'); if(c&&pv){ pv.innerHTML=''; c.className='dsh-cv'; pv.appendChild(c); } }).catch(()=>{});
   $('#modal-box').querySelector('.dsh').onclick=async e=>{ const b=e.target.closest('[data-dsh]'); if(!b) return; const k=b.dataset.dsh;
     if(k==='pile'){ qpQte[d.id]=(qpQte[d.id]||0)+1; toast(`« ${d.titre} » ajouté à l’impression rapide (${qpQte[d.id]})`,'ok'); return; }
     if(k==='dl'){ try{ const f=await readRel(d.chemin); downloadBlob(new Blob([f],{type:MIME[d.ext]||f.type}),d.fichier||d.chemin.split('/').pop()); toast('Document téléchargé','ok'); }
