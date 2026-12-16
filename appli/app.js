@@ -846,6 +846,8 @@ DATA.kits=DATA.kits||[]; DATA.documents.forEach(d=>{ if(!d.id) d.id='d'+rid(); }
 const baseDir=(()=>{ try{ let p=decodeURIComponent(location.pathname).replace(/\/[^/]*$/,''); if(/^\/[A-Za-z]:/.test(p)) p=p.slice(1); return location.protocol==='file:'?(location.host?'\\\\'+location.host:'')+p.replace(/\//g,'\\'):p; }catch(e){ return ''; } })();
 const winPath=rel=>baseDir+(location.protocol==='file:'?'\\'+rel.replace(/\//g,'\\'):'/'+rel);
 const hrefOf=rel=>rel.split('/').map(encodeURIComponent).join('/');
+/* l'adresse à mettre dans un lien : le fichier, ou l'adresse web d'un document « lien » (16/12/2026 : le guichet ouvrait « lien:… » → page introuvable) */
+const docHref=d=>d&&d.ext==='lien'?esc(safeHref(d.url)||'#'):hrefOf(d.chemin);
 const MIME={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',
   doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',odt:'application/vnd.oasis.opendocument.text',txt:'text/plain'};
@@ -1192,7 +1194,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-16 v163';
+const DOCUBUS_VERSION='2026-12-16 v164';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1274,7 +1276,7 @@ function renderDocs(){
       <td class="t"><a href="#" data-filter="kits">${hl(d.titre,ts)}</a><span class="badge accent">Kit</span><span class="desc">${hl(excerpt(d.description||kitDocs(d).map(x=>x.titre).join(', '),ts),ts)}</span></td>
       <td class="num"></td><td class="num"></td>
       <td><div class="act"><button class="lbtn ico" data-kprint="${esc(d.id)}" title="Imprimer tous les documents du kit" aria-label="Imprimer le kit ${esc(d.titre)}">${ICON.print}</button><button class="lbtn ico" data-ksend="${esc(d.id)}" title="Envoyer tous les documents du kit" aria-label="Envoyer le kit ${esc(d.titre)}">${ICON.mail}</button></div></td></tr>`;
-    const [k,lab]=kind(d.ext), href=hrefOf(d.chemin);
+    const [k,lab]=kind(d.ext), href=docHref(d);
     return `<tr data-row="${esc(d.chemin)}"${isAdmin?' draggable="true"':''}><td class="col-actions">${thumbHtml(d,'thumb')}</td>
       <td class="t"><a href="${href}" target="_blank" rel="noopener">${hl(d.titre,ts)}</a>${d.modele?'<span class="badge accent">Modèle à remplir</span>':''}${stBadge(d)}${isAdmin?relBadge(d):''}${favBtn('d:'+d.id)}${isAdmin&&d.epingle?' <span title="Épinglé en accueil">★</span>':''}
         <small>${showCat?esc(destName(destOf(d)))+' · ':(d.sous&&!filter.includes('/')?esc(d.sous)+' · ':'')}${esc(d.fichier)}</small>
@@ -2637,7 +2639,7 @@ function gchLookHTML(x){
     :(thumbSrc(x.d)?`<img class="gm-bigi" src="${thumbSrc(x.d)}" alt="">`:`<div class="gm-bigf"><b>${esc(x.t)}</b></div>`);
   const desc=x.f?(x.f.description||''):(x.d.description||catName(x.d.categorie));
   const acts=x.f?`<button class="primary" data-gfill="${esc(x.f.id)}">${ICON.pen}Remplir</button>`
-    :`${x.d.modele?`<button class="primary" data-gword="${esc(x.d.id)}">${ICON.pen}Remplir</button>`:''}<a class="${x.d.modele?'secondary':'primary'} btnlink" href="${hrefOf(x.d.chemin)}" target="_blank" rel="noopener">${ICON.open}Ouvrir</a>${printable(x.d)?`<button class="secondary" data-gprint="${esc(x.d.id)}">${ICON.print}Imprimer</button><button class="secondary" data-gpile="${esc(x.d.id)}">${ICON.plus}Impression rapide</button>`:''}`;
+    :`${x.d.modele?`<button class="primary" data-gword="${esc(x.d.id)}">${ICON.pen}Remplir</button>`:''}<a class="${x.d.modele?'secondary':'primary'} btnlink" href="${docHref(x.d)}" target="_blank" rel="noopener">${ICON.open}Ouvrir</a>${printable(x.d)?`<button class="secondary" data-gprint="${esc(x.d.id)}">${ICON.print}Imprimer</button><button class="secondary" data-gpile="${esc(x.d.id)}">${ICON.plus}Impression rapide</button>`:''}`;
   return `<div class="gm-lk">${big}<div class="gm-lt"><h4>${esc(x.t)}</h4>${desc?`<p>${esc(String(desc).slice(0,220))}</p>`:''}<div class="gm-acts">${acts}</div></div></div>`;
 }
 function gchWallHTML(){
@@ -2687,7 +2689,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.gpile){ const d=docById(t.dataset.gpile); if(!d) return; qpQte[d.id]=(qpQte[d.id]||0)+1;
     t.classList.remove('gm-pop'); void t.offsetWidth; t.classList.add('gm-pop'); return toast(`« ${d.titre} » ajouté à l’impression rapide (${qpQte[d.id]})`,'ok'); }
   if(t.dataset.gk){ const x=gchItems().find(y=>y.k===t.dataset.gk); if(!x) return;
-    if(x.f) return openForm(x.f.id); if(x.d.modele) return fillWord(x.d); window.open(hrefOf(x.d.chemin),'_blank','noopener'); }
+    if(x.f) return openForm(x.f.id); if(x.d.modele) return fillWord(x.d); window.open(isLink(x.d)?x.d.url:hrefOf(x.d.chemin),'_blank','noopener'); }
 });
 const gchShow=t=>{ const c=t.closest&&t.closest('.gch [data-gk]'); if(!c||c.dataset.gk===GLOOK) return; GLOOK=c.dataset.gk;
   const g=c.closest('.gch'), a=g&&g.querySelector('.gm-look'); if(!a) return; const x=gchItems().find(y=>y.k===GLOOK);
@@ -3346,7 +3348,7 @@ async function kitPrint(k){
 function kitOthers(list,none){
   openModal(`<h3 id="modal-title">${none?'Documents à imprimer depuis Word':'À imprimer aussi'}</h3>
     <p>${none?'Ce kit ne contient que des documents Word ou Excel :':'Ces documents ne peuvent pas être fusionnés à l’impression :'} ouvrez-les puis Ctrl+P.</p>
-    <div class="vlist">${list.map(d=>`<a href="${hrefOf(d.chemin)}" target="_blank" rel="noopener">${esc(d.titre)} (${esc(d.ext.toUpperCase())})</a>`).join('')}</div>
+    <div class="vlist">${list.map(d=>`<a href="${docHref(d)}" target="_blank" rel="noopener">${esc(d.titre)} (${esc(d.ext.toUpperCase())})</a>`).join('')}</div>
     <button class="secondary" data-close>OK</button>`);
 }
 async function kitDownload(k){
@@ -3368,7 +3370,7 @@ function renderKits(){
   const ks=DATA.kits;
   return `<div class="cards">${ks.map(k=>{ const ds=kitDocs(k); return `<div class="fcard" data-kit="${esc(k.id)}">
       <b>${esc(k.titre)}${k.epingle&&isAdmin?' ★':''}</b><span>${esc(k.description||'')}</span>
-      <ol class="how compact">${ds.map(d=>`<li><a class="ink" href="${hrefOf(d.chemin)}" target="_blank" rel="noopener">${esc(d.titre)}</a></li>`).join('')||'<li>Vide</li>'}</ol>
+      <ol class="how compact">${ds.map(d=>`<li><a class="ink" href="${docHref(d)}" target="_blank" rel="noopener">${esc(d.titre)}</a></li>`).join('')||'<li>Vide</li>'}</ol>
       <div class="row gap-s">
         <button class="iconbtn" data-kprint="${esc(k.id)}" title="Imprimer tout" aria-label="Imprimer tout le kit ${esc(k.titre)}">${ICON.print}</button>
         <button class="iconbtn" data-ksend="${esc(k.id)}" title="Envoyer tout par mail" aria-label="Envoyer tout le kit ${esc(k.titre)}">${ICON.mail}</button>
@@ -5399,7 +5401,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 function gridCard(d,ts,showCat){
   if(d.kind) return '';
   if(isLink(d)) return linkCard(d,ts,showCat);
-  const href=hrefOf(d.chemin);
+  const href=docHref(d);
   return `<div class="gcard" style="${catColVars(d.categorie)}" data-row="${esc(d.chemin)}"${isAdmin?' draggable="true"':''}>
     <div class="gpgw"><a class="gthumb" href="${href}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true" aria-label="Ouvrir ${esc(d.titre)}${d.ext?`, fichier ${esc(String(d.ext).toUpperCase())}`:''}">${thumbSrc(d)?`<img src="${thumbSrc(d)}" alt="" loading="lazy" data-land data-err="noimg">`:''}<span class="gext" aria-hidden="true">${esc((d.ext||'').toUpperCase())}</span></a>
     <div class="gact">
@@ -5524,7 +5526,7 @@ function triDocCard(d,extra){ const src=thumbSrc(d), u=TRI.use[d.id]||0;
     <div class="tri-info"><b>${esc(d.titre)}</b><small>${esc(catName(d.categorie))}${d.sous?' › '+esc(d.sous):''} · v${esc(d.version||'1')} · ${esc((d.ext||'').toUpperCase())}${d.taille?' · '+sizeTxt(d.taille):''}</small>
       <small>Ajouté le ${triAge(d.ajoute)}${d.modifie&&d.modifie!==d.ajoute?' · modifié le '+triAge(d.modifie):''}</small>
       <small>${u?`Ouvert, imprimé ou envoyé ${u} fois`:'Jamais ouvert, imprimé ni envoyé'}</small>
-      <a class="linkbtn" href="${hrefOf(d.chemin)}" target="_blank" rel="noopener">${ICON.open}Ouvrir dans un onglet</a>${extra||''}</div></div>`; }
+      <a class="linkbtn" href="${docHref(d)}" target="_blank" rel="noopener">${ICON.open}Ouvrir dans un onglet</a>${extra||''}</div></div>`; }
 async function drawTri(){ const box=$('#asub'); if(!box) return;
   if(!TRI.L){ box.innerHTML=`<p class="hint">Librejo passe le dossier en revue…</p>`; TRI.L=await triLists(); }
   const counts=Object.fromEntries(TRI_STEPS.map(([k])=>[k,(TRI.L[k]||[]).filter(x=>!TRI.skip.has(k+':'+(x.k||(x.d||x).id))).length]));
@@ -6924,7 +6926,7 @@ async function semPrint(l){
   const pr=rows.filter(x=>PRINT_EXT.includes(x.d.ext)), other=rows.filter(x=>!pr.includes(x));
   const othersModal=none=>openModal(`<h3 id="modal-title">${none?'Documents à imprimer depuis leur logiciel':'À imprimer aussi'}</h3>
     <p>Ces documents (Excel, PowerPoint…) ne peuvent pas être imprimés depuis Librejo : ouvrez-les, puis Ctrl+P en indiquant le nombre de copies.</p>
-    <div class="vlist">${other.map(x=>`<a href="${hrefOf(x.d.chemin)}" target="_blank" rel="noopener">${esc(x.d.titre)} (${esc(x.d.ext.toUpperCase())}) — <b>${x.n} exemplaire${x.n>1?'s':''}</b></a>`).join('')}</div>
+    <div class="vlist">${other.map(x=>`<a href="${docHref(x.d)}" target="_blank" rel="noopener">${esc(x.d.titre)} (${esc(x.d.ext.toUpperCase())}) — <b>${x.n} exemplaire${x.n>1?'s':''}</b></a>`).join('')}</div>
     <button class="secondary" data-close>OK</button>`);
   if(!pr.length){ othersModal(true); return; }
   try{
@@ -8545,7 +8547,7 @@ function homeFormRow(f){
 function homeDocRow(d){
   if(isLink(d)) return `<li><div class="hrow"><span class="hi lien" aria-hidden="true">🔗</span><a class="hn" href="${esc(safeHref(d.url)||'#')}" target="_blank" rel="noopener"><b>${esc(d.titre)}</b><small>${esc('Lien web · '+linkHost(d.url))}</small></a>
     <span class="ha">${favBtn('d:'+d.id)}<button class="iconbtn" data-lsend="${esc(d.id)}" title="Envoyer le lien" aria-label="Envoyer le lien ${esc(d.titre)}">${ICON.mail}</button></span></div></li>`;
-  return `<li><div class="hrow"><span class="hi thumb" aria-hidden="true">${thumbHtml(d,'')}</span><a class="hn" href="${hrefOf(d.chemin)}" target="_blank" rel="noopener"><b>${esc(d.titre)}</b><small>${esc(String(d.ext||'').toUpperCase())}</small></a>
+  return `<li><div class="hrow"><span class="hi thumb" aria-hidden="true">${thumbHtml(d,'')}</span><a class="hn" href="${docHref(d)}" target="_blank" rel="noopener"><b>${esc(d.titre)}</b><small>${esc(String(d.ext||'').toUpperCase())}</small></a>
     <span class="ha">${favBtn('d:'+d.id)}${d.modele?`<button class="lbtn" data-fillword="${esc(d.id)}">${ICON.pen}Remplir</button>`:''}${printable(d)?`<button class="iconbtn" data-print="${esc(d.chemin)}" title="Imprimer" aria-label="Imprimer ${esc(d.titre)}">${ICON.print}</button>`:''}<button class="iconbtn" data-send="${esc(d.chemin)}" title="Envoyer" aria-label="Envoyer ${esc(d.titre)}">${ICON.mail}</button></span></div></li>`;
 }
 function renderHome(){
@@ -10056,7 +10058,7 @@ async function pmAfterPartner(p){ try{ await txLoad(); }catch(e){ return; }
   const H=perimeScan().map(x=>({d:x.d,L:x.L.filter(w=>w.txt.includes(' de '+p.nom+' :'))})).filter(x=>x.L.length); if(!H.length) return;
   openModal(`<h3 id="modal-title">🕰️ ${H.length} document${H.length>1?'s citent':' cite'} encore les anciennes coordonnées</h3>
     <p>Vous venez de modifier la fiche de <b>${esc(p.nom)}</b>. Ces documents sont à corriger :</p>
-    <ul class="pm-list">${H.map(x=>`<li><a href="${hrefOf(x.d.chemin)}" target="_blank" rel="noopener"><b>${esc(x.d.titre)}</b></a><small>${esc(destName(destOf(x.d)))}</small>${x.L.map(w=>`<span>${esc(w.txt)}</span>`).join('')}</li>`).join('')}</ul>
+    <ul class="pm-list">${H.map(x=>`<li><a href="${docHref(x.d)}" target="_blank" rel="noopener"><b>${esc(x.d.titre)}</b></a><small>${esc(destName(destOf(x.d)))}</small>${x.L.map(w=>`<span>${esc(w.txt)}</span>`).join('')}</li>`).join('')}</ul>
     <p class="hint m-0">Corrigez le fichier, puis déposez-le sur la ligne du document : « Nouvelle version ». La liste reste dans Administration › Aujourd’hui.</p>
     <div class="btns"><button class="primary" data-close>Compris</button></div>`,'wide'); }
 
@@ -10458,7 +10460,7 @@ async function dashboard(into){
     card('🔎',txN==null||!Object.keys(TXT||{}).length?'—':txN,txN==null||!Object.keys(TXT||{}).length?'recherche dans le texte non préparée':'documents à ajouter à la recherche dans le texte',(n=>n?`${n} PDF scanné${n>1?'s':''} à lire (OCR)`:'')(Object.values(TXT||{}).filter(x=>x.scan&&!x.vide).length),`<button type="button" class="linkbtn" data-dbgo="tx">Préparer</button>`,txN?'':'ok'),
   ];
   const lists={
-    perime:['🕰️ Peut-être périmés',PM.map(x=>`<a href="${hrefOf(x.d.chemin)}" target="_blank" rel="noopener">${esc(x.d.titre)}</a> <small>${esc(destName(destOf(x.d)))}</small>${x.L.map(w=>`<span class="pm-w">${esc(w.txt)} <button type="button" class="linkbtn" data-pmok="${esc(pmKey(x.d,w.k))}">ce n’est pas périmé</button></span>`).join('')}`)],
+    perime:['🕰️ Peut-être périmés',PM.map(x=>`<a href="${docHref(x.d)}" target="_blank" rel="noopener">${esc(x.d.titre)}</a> <small>${esc(destName(destOf(x.d)))}</small>${x.L.map(w=>`<span class="pm-w">${esc(w.txt)} <button type="button" class="linkbtn" data-pmok="${esc(pmKey(x.d,w.k))}">ce n’est pas périmé</button></span>`).join('')}`)],
     aval:['⏳ En attente de validation et brouillons',D.filter(d=>!isPub(d)).map(d=>`${esc(d.titre)} <small>${ST_LAB[d.statut]} · ${esc(destName(destOf(d)))}</small>`)],
     relire:['⏰ À revoir (relecture périodique)',[...rl,...rs].map(d=>`${esc(d.titre)} <small>${relState(d)==='late'?'en retard depuis le':'avant le'} ${frDate(d.relire)} · ${esc(destName(destOf(d)))}</small>`)],
     popold:['🔁 Très utilisés, vieux de plus d’un an',popOld.map(d=>`${esc(d.titre)} <small>${tot(T['d:'+d.id])} utilisations · ${docDate(d.date)}</small>`)],
