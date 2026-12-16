@@ -1192,7 +1192,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-16 v156';
+const DOCUBUS_VERSION='2026-12-16 v157';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -2803,13 +2803,14 @@ function renderFill(){
     <h2 class="sec"><span class="temoji" aria-hidden="true">${esc(formEmoji(f))}</span>${esc(f.titre)}${guideBtn(f,'inh')}</h2>
     ${f.description?`<p class="hint w-form">${esc(f.description)}</p>`:''}
     ${fixOfferHTML(f)}
+    ${gdBox(f)}
     <div class="card top w-form">
       <div class="fieldgrid">
         ${fieldsShown(f).map(c=>{ if(c.type==='cases'&&caseOpts(c.options).length>3){
             /* longues listes de cases (ordonnances…) : repliées, avec ce qui est coché visible sur la ligne du titre */
             const sel=String(FV[c.id]||'').split('\n').filter(Boolean), op=FOLD.has(c.id)||bad.has(c.id);
             return `<details class="field wide fold" data-fold="${esc(c.id)}"${op?' open':''}><summary><span class="fold-t">${esc(c.label)}${c.requis?'':' <small>(facultatif)</small>'}</span>${sel.length?`<span class="fold-n">${sel.length} coché${sel.length>1?'s':''}</span><span class="fold-s">${esc(sel.join(' · '))}</span>`:''}</summary>${input(c)}</details>`; }
-          const t=c.type==='equipe'||c.type==='cases'||c.type==='montants'||c.type==='photo'?'div':'label'; return `<${t} class="field ${c.type==='long'||c.type==='equipe'||c.type==='cases'||c.type==='montants'||c.type==='photo'?'wide':''}"><span>${esc(c.label)}${c.requis?'':' <small>(facultatif)</small>'}${fieldTip(f,c)}</span>${input(c)}</${t}>`; }).join('')}
+          const t=c.type==='equipe'||c.type==='cases'||c.type==='montants'||c.type==='photo'?'div':'label'; return `<${t} class="field ${c.type==='long'||c.type==='equipe'||c.type==='cases'||c.type==='montants'||c.type==='photo'?'wide':''}"><span>${esc(c.label)}${c.requis?'':' <small>(facultatif)</small>'}</span>${input(c)}${fieldHelp(f,c)}</${t}>`; }).join('')}
         <details class="field wide fold fs-send" data-fold="_send"${FOLD.has('_send')||bad.has('_to')||bad.has('_date')?' open':''}><summary><span class="fold-t">Envoi par mail, date et signature</span><span class="fold-s">${FV._to?esc(FV._to)+' · ':''}${FV._date&&FV._date!==today()?'daté du '+esc(frDate(FV._date)):'daté d’aujourd’hui'} · signé ${esc(fvSign(f))}</span></summary><div class="fieldgrid">
         <label class="field"><span>Envoyer à <small>(adresses séparées par des virgules)</small></span><input class="in${bad.has('_to')?' bad" data-errk="_to':''}" data-f="_to" value="${esc(FV._to||'')}" spellcheck="false"></label>
         <label class="field"><span>Date du document</span><input class="in${bad.has('_date')?' bad" data-errk="_date':''}" type="date" data-f="_date" value="${esc(FV._date||'')}"></label>
@@ -4167,6 +4168,19 @@ document.addEventListener('click',e=>{ const t=e.target; if(!t.closest) return;
   if(t.closest('[data-gfalc]')&&GUIDE_OPEN){ guidePrint(GUIDE_OPEN,'falc'); return; }
   const ft=t.closest('[data-ftip]'); if(ft){ e.preventDefault(); const s=ft.nextElementSibling; if(s){ s.hidden=!s.hidden; ft.setAttribute('aria-expanded',String(!s.hidden)); } } },true);
 /* « ? » à côté des champs sensibles d'un formulaire qui a un guide */
+/* 16/12/2026 : les aides se voient sans clic. En haut du formulaire : le résumé du guide (repères juridiques, sources)
+   et l'aide écrite par l'admin (f.aide, ou la note « Chez nous » du guide). Sous une question : l'aide de l'admin (c.aide)
+   et le conseil du guide pour ce champ. Le cadre du haut se replie ; le choix est gardé sur ce poste. */
+function gdFold(){ try{ return new Set(JSON.parse(localStorage.getItem('librejo-aides-repliees')||'[]')); }catch(e){ return new Set(); } }
+document.addEventListener('toggle',e=>{ const d=e.target; if(!d.dataset||!d.dataset.gdbox) return; const S=gdFold(); d.open?S.delete(d.dataset.gdbox):S.add(d.dataset.gdbox); try{ localStorage.setItem('librejo-aides-repliees',JSON.stringify([...S].slice(-300))); }catch(_){} },true);
+function gdBox(f){ const k=guideKey(f), G=k&&GUIDES[k], aide=String(f.aide!=null?f.aide:((k&&(DATA.guidesNotes||{})[k])||'')).trim(); if(!G&&!aide) return '';
+  const vieux=G&&(Date.now()-new Date(G.verifie).getTime())>365*864e5;
+  return `<details class="gdbox w-form" data-gdbox="${esc(f.id)}"${gdFold().has(f.id)?'':' open'}><summary><span aria-hidden="true">${G?'📘':'💡'}</span> ${G?'À savoir avant de remplir':'Aide pour remplir'}</summary>
+    ${G?`<div class="gd-g"><p class="m-0">${G.resume}</p><div class="gd-act"><button type="button" class="secondary sm" data-guide="${esc(k)}">Lire le guide complet</button><small>${vieux?'⚠️ à revérifier · ':''}vérifié le ${frDate(G.verifie)} · repères, pas un avis juridique</small></div></div>`:''}
+    ${aide?(G?`<div class="gd-note"><b>🏠 Chez nous</b><p class="m-0">${esc(aide).replace(/\n/g,'<br>')}</p></div>`:`<p class="gd-solo">${esc(aide).replace(/\n/g,'<br>')}</p>`):''}</details>`; }
+function fieldHelp(f,c){ const k=guideKey(f), G=k&&GUIDES[k], m=G&&G.champs&&G.champs.find(([re])=>new RegExp(re,'i').test(c.label||'')), a=String(c.aide||'').trim();
+  if(!a&&!m) return '';
+  return `<small class="f-aide">${a?`<span>ℹ️ ${esc(a)}</span>`:''}${m?`<span>📘 ${esc(m[1])}</span>`:''}</small>`; }
 function fieldTip(f,c){ const k=guideKey(f), G=k&&GUIDES[k]; if(!G||!G.champs) return '';
   const m=G.champs.find(([re])=>new RegExp(re,'i').test(c.label)); if(!m) return '';
   return ` <button type="button" class="ftip" data-ftip aria-expanded="false" aria-label="Conseil pour ce champ">?</button><small class="ftip-t" hidden>${esc(m[1])}</small>`; }
@@ -5673,6 +5687,7 @@ function drawFormEditor(){
       <div class="field fe-emo"><span>Pictogramme</span><details class="fe-emod"><summary class="in" aria-label="Choisir un pictogramme">${esc(f.emoji||'📝')}</summary><div class="fe-emogrid">${PR_EMO.map(x=>`<button type="button" data-emo="${x}" aria-label="${x}">${x}</button>`).join('')}<label class="fe-emoin"><small>ou tapez-en un</small><input class="in w-num" data-fe="emoji" value="${esc(f.emoji||'')}" maxlength="4" placeholder="📝"></label></div></details></div>
       <label class="field"><span>À quoi il sert <small>(aide la recherche)</small></span><input class="in" data-fe="description" value="${esc(f.description)}"></label>
       <label class="field fe-dos"><span>Aussi dans le dossier <small>(page Documents)</small></span><select class="in" data-fe="categorie">${cats().map(c=>`<option value="${esc(c.id)}" ${c.id===f.categorie?'selected':''}>${esc(c.nom)}</option>`).join('')}</select></label>
+      <label class="field wide"><span>Aide pour l’équipe <small>(s’affiche en haut du formulaire ; facultatif)</small></span><textarea class="in" data-fe="aide" rows="2" placeholder="Ex. : faire relire par le médecin avant l’envoi ; une copie va dans le dossier social.">${esc(f.aide!=null?f.aide:((DATA.guidesNotes||{})[guideKey(f)]||''))}</textarea></label>
     </div>
     <h4 class="fe-step"><span aria-hidden="true">2</span>Les questions <small>ce que l’équipe remplit</small></h4>
     <div class="fe-hd" aria-hidden="true"><span></span><span>Nom</span><span>Type</span><span></span><span></span></div>
@@ -5682,6 +5697,7 @@ function drawFormEditor(){
       <select class="in" data-ck="type" aria-label="Type du champ ${i+1}">${TYPES.map(([v,l])=>`<option value="${v}" ${c.type===v?'selected':''}>${l}</option>`).join('')}</select>
       <label class="chk fe-req" title="Si la case reste vide, Librejo le signale ; on peut créer le document quand même"><input type="checkbox" data-ck="requis" ${c.requis?'checked':''}><span>Prévenir si vide</span></label>
       <button type="button" class="iconbtn" data-cdel="${i}" aria-label="Supprimer le champ « ${esc(c.label||i+1)} »">${ICON.trash}</button>
+      ${c.type==='fixe'?'':`<input class="in fe-aide" data-ck="aide" value="${esc(c.aide||'')}" placeholder="ℹ️ Aide sous la question (facultatif)" aria-label="Aide sous la question ${i+1}">`}
       <p class="fe-miss" hidden>N’apparaît pas sur le PDF. <button type="button" class="linkbtn" data-cins="${i}">Ajouter au texte</button></p>
       ${c.type==='equipe'?`<div class="fe-opt"><label class="chk"><input type="checkbox" data-ck="multi" ${c.multi?'checked':''}> Plusieurs personnes possibles</label>
         <div class="choice">${EQ_INFOS.map(([k,l])=>`<button type="button" class="chip sm" data-cinfo="${k}" aria-pressed="${(c.infos||['fonction','tel']).includes(k)}">${l}</button>`).join('')}</div></div>`
