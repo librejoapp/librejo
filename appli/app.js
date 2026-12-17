@@ -1194,7 +1194,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-17 v167';
+const DOCUBUS_VERSION='2026-12-17 v168';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -2854,6 +2854,7 @@ const ftxChanged=f=>FV._modele!=null&&String(FV._modele).trim()!==String(f.model
 function ftxHTML(f){ const on=FV._modele!=null;
   return `<details class="card top w-form fold ftx" data-fold="_txt"${on||FOLD.has('_txt')?' open':''}><summary><span class="fold-t">${ICON.pen}Modifier le texte pour cette fois</span><span class="fold-s">le formulaire lui-même ne change pas</span></summary>
     <div class="ftx-ban"${ftxChanged(f)?'':' hidden'}><span>✏️ Texte modifié pour ce document uniquement</span><button type="button" class="linkbtn" data-ftxreset>Revenir au texte d’origine</button></div>
+    ${rtBar('[data-ftx]')}
     <div class="fe-hlw"><div class="fe-hl ftx-hl" aria-hidden="true"></div><textarea class="in fe-ta" data-ftx rows="8" aria-label="Texte du document">${esc(on?FV._modele:f.modele)}</textarea></div>
     <p class="hint m-0">Les étiquettes vertes se remplacent par vos réponses. Une étiquette orange ne correspond à aucune question : elle restera telle quelle sur le PDF.</p></details>`; }
 function ftxPaint(){ const m=document.querySelector('[data-ftx]'), f=DATA.formulaires.find(x=>x.id===formView); if(!m||!f) return;
@@ -3095,6 +3096,18 @@ async function makeFormPdf(){
     onDone:()=>{ const o=FV, id=formView; if(fix) FIXO={fid:f.id,neu:fix,vals:fixVals}; FV={_date:today(),_to:f.destinataires||''}; renderFill(); formClean(); return ()=>{ if(formView!==id) return; FV=o; renderFill(); FORM_DIRTY=true; }; }});
 }
 /* Courrier PDF à l'en-tête de l'association (formulaires créés par l'admin) */
+/* une ligne avec des **mots en gras** coupée à la largeur W : [{runs:[[texte,gras]],w}] */
+function richLines(doc,line,W){ const parts=String(line).split(/(\*\*[^*]+\*\*)/).filter(x=>x!==''), words=[];
+  parts.forEach(p=>{ const b=/^\*\*[^*]+\*\*$/.test(p), t=b?p.slice(2,-2):p; t.split(/(\s+)/).forEach(w=>{ if(w!=='') words.push([w,b]); }); });
+  const wid=([t,b])=>{ doc.setFont(PF(),b?'bold':'normal'); return doc.getTextWidth(t); };
+  const out=[]; let cur=[], cw=0;
+  words.forEach(w=>{ const sp=/^\s+$/.test(w[0]); if(sp&&!cur.length) return; const ww=wid(w);
+    if(!sp&&cw+ww>W&&cur.length){ while(cur.length&&/^\s+$/.test(cur[cur.length-1][0])){ cw-=wid(cur.pop()); } out.push({runs:cur,w:cw}); cur=[]; cw=0; }
+    if(!sp&&ww>W){ doc.setFont(PF(),w[1]?'bold':'normal'); doc.splitTextToSize(w[0],W).forEach((l,i,a)=>{ if(i<a.length-1) out.push({runs:[[l,w[1]]],w:wid([l,w[1]])}); else { cur=[[l,w[1]]]; cw=wid(cur[0]); } }); return; }
+    cur.push(w); cw+=ww; });
+  while(cur.length&&/^\s+$/.test(cur[cur.length-1][0])) cw-=wid(cur.pop());
+  if(cur.length||!out.length) out.push({runs:cur.length?cur:[['',false]],w:cw});
+  doc.setFont(PF(),'normal'); return out; }
 function makeLetter({titre,confidentiel,date,paras,signataire,tp,photos}){
   const {jsPDF}=window.jspdf; const doc=new jsPDF({unit:'mm',format:'a4'}); const st=structure;
   const NAVY=pdfRGB('--navy'),ORANGE=pdfRGB('--accent'),GREY=[93,103,121],INK=[20,32,58]; const {L,R,W,PL}=GEO();
@@ -3123,9 +3136,12 @@ function makeLetter({titre,confidentiel,date,paras,signataire,tp,photos}){
   paras=paras.flatMap(({t,ids})=>{ const out=[]; if(t) out.push(t); ids.forEach(id=>out.push('\u0001'+id)); return out; });
   paras.forEach(p=>{ if(p[0]==='\u0001'){ drawPh(p.slice(1)); return; } if(p.trim()==='---'){ room(10); doc.setDrawColor(...INK); doc.setLineWidth(.5); doc.line(L,y-1,R,y-1); y+=7; return; }
     p.split('\n').forEach(line=>{ const c=line.trim().match(/^>>\s*(.*?)\s*<<$/); /* « >> texte << » : centré, en gras */
-      if(c){ doc.setFont(PF(),'bold'); let fs=10.5; doc.setFontSize(fs); while(fs>8&&doc.getTextWidth(c[1])>W){ fs-=.25; doc.setFontSize(fs); } /* plus petit plutôt que sur deux lignes */
-        doc.splitTextToSize(c[1],W).forEach(l=>{ room(5.5); doc.text(l,L+W/2,y,{align:'center'}); y+=5.2; }); doc.setFontSize(11.5); doc.setFont(PF(),'normal'); return; }
-      doc.splitTextToSize(line,W).forEach(l=>{ room(6); doc.text(l,L,y); y+=6; }); });
+      if(c){ const t=c[1].replace(/\*\*/g,''); doc.setFont(PF(),'bold'); let fs=10.5; doc.setFontSize(fs); while(fs>8&&doc.getTextWidth(t)>W){ fs-=.25; doc.setFontSize(fs); } /* plus petit plutôt que sur deux lignes */
+        doc.splitTextToSize(t,W).forEach(l=>{ room(5.5); doc.text(l,L+W/2,y,{align:'center'}); y+=5.2; }); doc.setFontSize(11.5); doc.setFont(PF(),'normal'); return; }
+      /* 17/12/2026 : « >>> texte » à droite, « ><  texte » centré (sans gras), « **mots** » en gras dans la ligne */
+      const r=line.match(/^\s*>>>\s?(.*)$/), m=!r&&line.match(/^\s*><\s?(.*)$/), al=r?'right':m?'center':'left';
+      richLines(doc,r?r[1]:m?m[1]:line,W).forEach(ws=>{ room(6); let x=al==='left'?L:al==='right'?R-ws.w:L+(W-ws.w)/2;
+        ws.runs.forEach(([t,b])=>{ doc.setFont(PF(),b?'bold':'normal'); doc.text(t,x,y); x+=doc.getTextWidth(t); }); y+=6; }); doc.setFont(PF(),'normal'); });
     y+=p.split('\n').every(l=>/^>>.*<<$/.test(l.trim()))?.5:4; }); /* intitulé centré : le trait suivant vient tout près */
   let tw=0,th=0; if(tp){ tw=40; th=tw*tp.h/tp.w; if(th>32){ th=32; tw=th*tp.w/tp.h; } }
   y+=6; const wL=String(signataire||'').trim()&&MISE().sigLogo==='oui'&&window.DOCUBUS_LOGO_ASSO; room(20+(tp?th+4:0)+(wL?19:0));
@@ -5822,6 +5838,26 @@ function editForm(id){
 }
 /* Aperçu en direct de l'éditeur : le formulaire tel que l'équipe le remplit, ou le PDF produit */
 let fePv='pdf', feTimer=null, fePdfUrl=null;
+/* Mise en forme du texte d'un modèle (17/12/2026) : boutons qui posent les repères à la place de l'utilisateur */
+function rtBar(sel){ return `<div class="rtbar" role="toolbar" aria-label="Mise en forme du texte" data-rtfor="${esc(sel)}">
+  <button type="button" data-rt="b" title="Mettre en gras le texte sélectionné"><b>G</b> Gras</button>
+  <button type="button" data-rt="l" title="Ligne alignée à gauche (normal)">⇤ À gauche</button>
+  <button type="button" data-rt="c" title="Centrer la ligne">↔ Centrer</button>
+  <button type="button" data-rt="r" title="Aligner la ligne à droite">⇥ À droite</button>
+  <button type="button" data-rt="t" title="Titre centré en gras">Titre</button>
+  <button type="button" data-rt="h" title="Un trait sur toute la largeur">— Trait</button>
+  <span class="rt-tip">Entrée : à la ligne · une ligne vide : nouveau paragraphe</span></div>`; }
+document.addEventListener('mousedown',e=>{ if(e.target.closest&&e.target.closest('[data-rt]')) e.preventDefault(); });   // garde la sélection dans le texte
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-rt]'); if(!b) return; const bar=b.closest('[data-rtfor]'), t=bar&&document.querySelector(bar.dataset.rtfor); if(!t) return;
+  const v=t.value, a=t.selectionStart, z=t.selectionEnd, k=b.dataset.rt; let nv=v, na=a, nz=z;
+  const ls=v.lastIndexOf('\n',a-1)+1, le0=v.indexOf('\n',z), le=le0<0?v.length:le0, raw=v.slice(ls,le);
+  const bare=l=>l.replace(/^\s*(>>>\s?|><\s?|>>\s*)/,'').replace(/\s*<<\s*$/,'');
+  const lines=raw.split('\n');
+  if(k==='b'){ if(a===z){ toast('Sélectionnez d’abord les mots à mettre en gras.'); t.focus(); return; } const s0=v.slice(a,z);
+    const on=/^\*\*[\s\S]*\*\*$/.test(s0); const rep=on?s0.slice(2,-2):'**'+s0.trim()+'**'; nv=v.slice(0,a)+rep+v.slice(z); na=a; nz=a+rep.length; }
+  else if(k==='h'){ const ins=(a&&v[a-1]!=='\n'?'\n':'')+'---\n'; nv=v.slice(0,a)+ins+v.slice(z); na=nz=a+ins.length; }
+  else { const pre={l:'',c:'>< ',r:'>>> ',t:'>> '}[k], post=k==='t'?' <<':''; const L2=lines.map(l=>l.trim()?pre+bare(l)+post:l).join('\n'); nv=v.slice(0,ls)+L2+v.slice(le); na=ls; nz=ls+L2.length; }
+  t.value=nv; t.focus(); t.setSelectionRange(na,nz); t.dispatchEvent(new Event('input',{bubbles:true})); });
 function feTokBtns(f){ return f.champs.filter(c=>c.type!=='fixe').map(c=>`<button type="button" data-tok="${esc(c.label)}" aria-label="Insérer la question ${esc(c.label)}">${esc(c.label)}</button>`).join(''); }
 /* Étiquettes colorées sous un texte de modèle (éditeur admin et « Modifier le texte pour cette fois ») */
 function hlPaint(m,h,known){ if(!m||!h) return; const v=m.value, RE=/\{([^{}\n]+)\}|\[\[(?:si [^\]\n]+|sinon|fin)\]\]/g; let out='', i=0, x;
@@ -5946,6 +5982,7 @@ function drawFormEditor(){
     <h4 class="fe-step"><span aria-hidden="true">3</span>Le texte du PDF</h4>
     <p class="hint muted m-0">Les étiquettes vertes sont remplacées par les réponses. Cliquez sur une question ci-dessous pour l’insérer là où est le curseur.</p>
     <div class="tokens">${feTokBtns(f)}</div>
+    ${rtBar('#fe-modele')}
     <div class="fe-hlw"><div class="fe-hl" id="fe-hl" aria-hidden="true"></div><textarea class="in fe-ta" id="fe-modele" rows="9" aria-describedby="fe-unk">${esc(f.modele)}</textarea></div>
     <div class="prf-txt"><button type="button" class="secondary sm" data-fesel>Faire du mot sélectionné une question</button><span id="fe-par"></span></div>
     <div id="fe-unk" class="fe-unk" aria-live="polite"></div>
@@ -10328,7 +10365,7 @@ function prFormOpen(){
       <label class="field"><span>Aide pour l’équipe <small>(s’affiche en haut du formulaire ; facultatif)</small></span><textarea class="in" id="prf-a" rows="2" maxlength="600" placeholder="Ex. : à faire signer par la personne ; une copie va dans le dossier social.">${esc(F.aide||'')}</textarea></label>
       <div class="btns"><button class="primary" id="prf-n">Suivant : ce qu’on remplit</button><button class="secondary" data-close>Annuler</button></div>`;
     if(step===2) L.innerHTML=`<h3 id="modal-title">${esc(F.titre)}</h3>${steps()}
-      <label class="field"><span>Le texte du document <small>(facultatif)</small></span><div class="fe-hlw"><div class="fe-hl" id="prf-hl" aria-hidden="true"></div><textarea class="in fe-ta" id="prf-i" rows="5" placeholder="Ex. : Je soussigné(e) (Nom Prénom), (Fonction), certifie avoir reçu…">${esc(F.intro)}</textarea></div></label>
+      <label class="field"><span>Le texte du document <small>(facultatif)</small></span>${rtBar('#prf-i')}<div class="fe-hlw"><div class="fe-hl" id="prf-hl" aria-hidden="true"></div><textarea class="in fe-ta" id="prf-i" rows="5" placeholder="Ex. : Je soussigné(e) (Nom Prénom), (Fonction), certifie avoir reçu…">${esc(F.intro)}</textarea></div></label>
       <div class="prf-txt"><button type="button" class="secondary sm" id="prf-sel">Faire du mot sélectionné une case à remplir</button><span id="prf-par"></span></div>
       <p class="hint m-0">Le texte reste tel quel ; les <b>étiquettes vertes</b> sont les cases remplies par l’équipe. Une étiquette orange ne correspond à aucune ligne ci-dessous. Les lignes qui ne sont pas dans le texte s’ajoutent en dessous.</p>
       <div class="prf-fs" id="prf-fs">${F.champs.map((c,i)=>`<div class="prf-f${i===cur?' cur':''}" data-i="${i}">
