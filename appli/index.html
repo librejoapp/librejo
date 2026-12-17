@@ -3405,6 +3405,12 @@ html:has(.stickyfoot){scroll-padding-bottom:110px}
 .case-plus{justify-self:start}
 .case-plus{display:inline-flex;align-items:center;gap:6px}
 .case-plus svg{width:16px;height:16px;flex:none}
+/* 2026-12-17 : « Lire le texte de la page » lisible : le texte prend la place de l'image, l'aperçu défile s'il le faut */
+#livepv{max-height:calc(100vh - 104px);overflow:auto}
+#livepv:has(.lp-txt[open]) .lp-page,#livepv:has(.lp-txt[open]) .lp-skip{display:none}
+#livepv .lp-txt[open] .lp-tx{max-height:none;font-size:var(--fs-3);line-height:1.55;padding:12px 14px;background:#fff;color:var(--text)}
+#livepv .lp-txt[open] .lp-tx p{margin:0 0 8px}
+#livepv .lp-txt[open] summary::after{content:" (revoir l’image : cliquer ici)";font-weight:400;color:var(--text-3)}
 </style>
 </head>
 <body>
