@@ -1194,7 +1194,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-17 v168';
+const DOCUBUS_VERSION='2026-12-17 v169';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -5246,7 +5246,7 @@ async function thumbPdf(file,mark){
     const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
     await page.render({canvasContext:x,viewport:vp}).promise;
     if(mark){ // 2026-12-15 : dans l'aperçu de l'éditeur, les [questions] surlignées en vert comme dans le texte
-      try{ const tc=await page.getTextContent(); x.save(); x.globalCompositeOperation='multiply'; x.fillStyle='#cfe8e0';
+      try{ const tc=await page.getTextContent(); c._rows=pvRows(tc,lib,vp,c.height); x.save(); x.globalCompositeOperation='multiply'; x.fillStyle='#cfe8e0';
         for(const it of tc.items){ const str=it.str||''; if(!str.includes('[')||!it.width) continue; const T=lib.Util.transform(vp.transform,it.transform), h=Math.hypot(T[2],T[3]), w=it.width*vp.scale;
           x.font='10px Helvetica, Arial, sans-serif'; const W=x.measureText(str).width||1, at=k=>w*x.measureText(str.slice(0,k)).width/W;
           const RE=/\[[^\[\]]+\]/g; let m; while((m=RE.exec(str))){ const a=at(m.index), z=at(m.index+m[0].length); x.fillRect(T[4]+a-1,T[5]-h*.95,z-a+2,h*1.25); } }
@@ -5838,6 +5838,59 @@ function editForm(id){
 }
 /* Aperçu en direct de l'éditeur : le formulaire tel que l'équipe le remplit, ou le PDF produit */
 let fePv='pdf', feTimer=null, fePdfUrl=null;
+/* ===== Clic dans l'aperçu (17/12/2026) =====
+   Un clic sur une ligne de l'aperçu ouvre un petit menu : remplir la case de cette ligne, modifier la ligne pour
+   ce document (équipe) ; dans l'éditeur, modifier, mettre en forme, insérer une question, supprimer (admin).
+   La ligne cliquée est retrouvée dans le texte du modèle d'après ses mots. */
+function pvRows(tc,lib,vp,H){ const R=[]; tc.items.forEach(it=>{ if(!it.str||!it.str.trim()) return; const T=lib.Util.transform(vp.transform,it.transform), h=Math.hypot(T[2],T[3])||10;
+    const r=R.find(q=>Math.abs(q.yb-T[5])<h*.5); if(r){ r.it.push([T[4],it.str]); } else R.push({yb:T[5],h,it:[[T[4],it.str]]}); });
+  return R.map(r=>({y0:(r.yb-r.h)/H,y1:(r.yb+r.h*.3)/H,t:r.it.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join(' ').replace(/\s+/g,' ').trim()})); }
+function pvRowAt(rows,cv,e){ const r=cv.getBoundingClientRect(), y=(e.clientY-r.top)/r.height; let best=null, bd=1e9;
+  (rows||[]).forEach(q=>{ const d=y<q.y0?q.y0-y:y>q.y1?y-q.y1:0; if(d<bd){ bd=d; best=q; } }); return bd<.025?best:null; }
+const pvWords=t=>norm(String(t)).replace(/[^a-z0-9]+/g,' ').split(' ').filter(w=>w.length>=3);
+/* l'index de la ligne du modèle qui donne ce texte ; show(clé) donne ce que devient une étiquette */
+function pvTplLine(src,txt,show){ const W=pvWords(txt); if(!W.length) return -1; let bi=-1, bs=0;
+  String(src).split('\n').forEach((l,i)=>{ if(/^\s*\[\[/.test(l)) return; const r=l.replace(/^\s*(>>>\s?|><\s?|>>\s*)/,'').replace(/\s*<<\s*$/,'').replace(/\*\*/g,'').replace(/\{([^{}]+)\}/g,(m,k)=>show(k.trim())); const S=new Set(pvWords(r)); if(!S.size) return;
+    const sc=W.filter(w=>S.has(w)).length/W.length; if(sc>bs){ bs=sc; bi=i; } }); return bs>=.5?bi:-1; }
+function pvMenu(e,items,cv,row){ pvMenuClose(); const m=document.createElement('div'); m.className='pvmenu'; m.setAttribute('role','menu');
+  m.innerHTML=items.map((it,i)=>it==='-'?'<hr>':it.h?`<p class="pvm-h">${esc(it.h)}</p>`:`<button type="button" role="menuitem" data-pvm="${i}">${it.l}</button>`).join('');
+  document.body.appendChild(m); const W=m.offsetWidth, H=m.offsetHeight; m.style.left=Math.max(8,Math.min(innerWidth-W-8,e.clientX-W-6))+'px'; m.style.top=Math.max(8,Math.min(innerHeight-H-8,e.clientY-12))+'px';
+  if(cv&&row){ const r=cv.getBoundingClientRect(), hl=document.createElement('div'); hl.className='pvm-hl'; Object.assign(hl.style,{left:r.left+'px',width:r.width+'px',top:(r.top+row.y0*r.height-2)+'px',height:((row.y1-row.y0)*r.height+4)+'px'}); document.body.appendChild(hl); }
+  m.onclick=ev=>{ const b=ev.target.closest('[data-pvm]'); if(!b) return; const it=items[+b.dataset.pvm]; pvMenuClose(); it.f&&it.f(); };
+  const f=m.querySelector('button'); f&&f.focus(); }
+function pvMenuClose(){ document.querySelectorAll('.pvmenu,.pvm-hl').forEach(x=>x.remove()); }
+document.addEventListener('mousedown',e=>{ if(document.querySelector('.pvmenu')&&!e.target.closest('.pvmenu')) pvMenuClose(); },true);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.querySelector('.pvmenu')){ e.stopPropagation(); pvMenuClose(); } },true);
+window.addEventListener('scroll',()=>pvMenuClose(),true);
+/* sélectionne la ligne i d'un texte et applique une mise en forme (ou rien : on se place juste dessus) */
+function taLine(t,i,k){ const L=t.value.split('\n'); if(i<0||i>=L.length) return; const a=L.slice(0,i).reduce((n,l)=>n+l.length+1,0), z=a+L[i].length;
+  t.scrollIntoView({behavior:smooth(),block:'center'}); t.focus(); t.setSelectionRange(k==='b'?a+L[i].length-L[i].trimStart().length:a,z);
+  if(k==='del'){ t.setSelectionRange(a,Math.min(t.value.length,z+1)); document.execCommand('delete'); t.dispatchEvent(new Event('input',{bubbles:true})); return; }
+  if(k==='hr'){ t.setSelectionRange(z,z); document.execCommand('insertText',false,'\n---'); t.dispatchEvent(new Event('input',{bubbles:true})); return; }
+  if(k&&k.startsWith('{')){ t.setSelectionRange(z,z); document.execCommand('insertText',false,' '+k); t.dispatchEvent(new Event('input',{bubbles:true})); return; }
+  if(k) rtApply(t,k); }
+const PV_FMT=[['b','<b>G</b> Mettre la ligne en gras'],['c','↔ Centrer la ligne'],['r','⇥ Aligner à droite'],['l','⇤ Remettre à gauche'],['t','Titre centré en gras']];
+function pvFillMenu(f,cv,e){ const row=pvRowAt(LIVE.rows,cv,e); if(!row) return liveZoom();
+  const V=fvOut(f), src=FV._modele!=null&&!f.fige?FV._modele:String(f.modele||''), sh=k=>{ const c=(f.champs||[]).find(x=>norm(x.label)===norm(k)); return c?String(V[c.id]||''):''; };
+  const i=pvTplLine(src,row.t,sh), line=i>=0?src.split('\n')[i]:'', items=[];
+  const shown=fieldsShown(f), tok=[...line.matchAll(/\{([^{}]+)\}/g)].map(m=>shown.find(c=>norm(c.label)===norm(m[1].trim()))).filter(Boolean);
+  /* sinon : une réponse qui se lit dans la ligne (case cochée, ligne ajoutée…) */
+  if(!tok.length) shown.forEach(c=>{ const v=String(V[c.id]||''); if(v.split('\n').some(x=>x.trim().length>2&&norm(row.t).includes(norm(x.trim()).slice(0,40)))) tok.push(c); });
+  [...new Set(tok)].forEach(c=>items.push({l:`✏️ Remplir « ${esc(c.label)} »`,f:()=>fillGoto(c)}));
+  if(f.modele&&!f.fige&&i>=0){ if(items.length) items.push('-'); items.push({h:'Pour ce document seulement'},{l:'Modifier ce texte',f:()=>ftxGo(f,i)});
+    PV_FMT.forEach(([k,l])=>items.push({l,f:()=>ftxGo(f,i,k)})); items.push({l:'🗑 Retirer cette ligne',f:()=>ftxGo(f,i,'del')}); }
+  items.push('-',{l:'🔍 Voir la page en grand',f:liveZoom}); pvMenu(e,items,cv,row); }
+function fillGoto(c){ const d=document.querySelector(`#p-forms details[data-fold="${CSS.escape(c.id)}"]`); if(d) d.open=true;
+  const el=document.querySelector(`#p-forms [data-f="${CSS.escape(c.id)}"],#p-forms [data-case="${CSS.escape(c.id)}"],#p-forms [data-choice="${CSS.escape(c.id)}"]`)||document.querySelector(`#p-forms [data-errk="${CSS.escape(c.id)}"]`);
+  if(!el) return toast('Cette case est plus bas dans le formulaire.'); el.scrollIntoView({behavior:smooth(),block:'center'}); el.focus&&el.focus({preventScroll:true}); el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'),1600); }
+function ftxGo(f,i,k){ const d=document.querySelector('.ftx'); if(!d) return; d.open=true; ftxPaint(); const t=document.querySelector('[data-ftx]'); if(t) setTimeout(()=>taLine(t,i,k),30); }
+/* dans l'éditeur admin : l'aperçu PDF (#fe-pv) */
+document.addEventListener('click',e=>{ const cv=e.target.closest&&e.target.closest('#fe-pv canvas'); if(!cv||!fdraft) return; const row=pvRowAt(cv._rows,cv,e); if(!row) return;
+  const t=$('#fe-modele'); if(!t) return; const i=pvTplLine(t.value,row.t,k=>'['+k+']'); if(i<0){ toast('Cette ligne vient de l’en-tête ou du bas de page : elle se règle dans Réglages.'); return; }
+  const items=[{l:'Modifier ce texte',f:()=>taLine(t,i)},...PV_FMT.map(([k,l])=>({l,f:()=>taLine(t,i,k)})),'-',{h:'Insérer une question à la fin de la ligne'},
+    ...fdraft.champs.filter(c=>c.type!=='fixe'&&String(c.label||'').trim()).slice(0,14).map(c=>({l:`＋ ${esc(c.label)}`,f:()=>taLine(t,i,'{'+c.label.trim()+'}')})),'-',
+    {l:'— Ajouter un trait dessous',f:()=>taLine(t,i,'hr')},{l:'🗑 Supprimer la ligne',f:()=>taLine(t,i,'del')}];
+  pvMenu(e,items,cv,row); });
 /* Mise en forme du texte d'un modèle (17/12/2026) : boutons qui posent les repères à la place de l'utilisateur */
 function rtBar(sel){ return `<div class="rtbar" role="toolbar" aria-label="Mise en forme du texte" data-rtfor="${esc(sel)}">
   <button type="button" data-rt="b" title="Mettre en gras le texte sélectionné"><b>G</b> Gras</button>
@@ -5848,8 +5901,9 @@ function rtBar(sel){ return `<div class="rtbar" role="toolbar" aria-label="Mise 
   <button type="button" data-rt="h" title="Un trait sur toute la largeur">— Trait</button>
   <span class="rt-tip">Entrée : à la ligne · une ligne vide : nouveau paragraphe</span></div>`; }
 document.addEventListener('mousedown',e=>{ if(e.target.closest&&e.target.closest('[data-rt]')) e.preventDefault(); });   // garde la sélection dans le texte
-document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-rt]'); if(!b) return; const bar=b.closest('[data-rtfor]'), t=bar&&document.querySelector(bar.dataset.rtfor); if(!t) return;
-  const v=t.value, a=t.selectionStart, z=t.selectionEnd, k=b.dataset.rt; let nv=v, na=a, nz=z;
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-rt]'); if(!b) return; const bar=b.closest('[data-rtfor]'), t=bar&&document.querySelector(bar.dataset.rtfor); if(!t) return; rtApply(t,b.dataset.rt); });
+function rtApply(t,k){
+  const v=t.value, a=t.selectionStart, z=t.selectionEnd; let nv=v, na=a, nz=z;
   const ls=v.lastIndexOf('\n',a-1)+1, le0=v.indexOf('\n',z), le=le0<0?v.length:le0, raw=v.slice(ls,le);
   const bare=l=>l.replace(/^\s*(>>>\s?|><\s?|>>\s*)/,'').replace(/\s*<<\s*$/,'');
   const lines=raw.split('\n');
@@ -5857,7 +5911,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
     const on=/^\*\*[\s\S]*\*\*$/.test(s0); const rep=on?s0.slice(2,-2):'**'+s0.trim()+'**'; nv=v.slice(0,a)+rep+v.slice(z); na=a; nz=a+rep.length; }
   else if(k==='h'){ const ins=(a&&v[a-1]!=='\n'?'\n':'')+'---\n'; nv=v.slice(0,a)+ins+v.slice(z); na=nz=a+ins.length; }
   else { const pre={l:'',c:'>< ',r:'>>> ',t:'>> '}[k], post=k==='t'?' <<':''; const L2=lines.map(l=>l.trim()?pre+bare(l)+post:l).join('\n'); nv=v.slice(0,ls)+L2+v.slice(le); na=ls; nz=ls+L2.length; }
-  t.value=nv; t.focus(); t.setSelectionRange(na,nz); t.dispatchEvent(new Event('input',{bubbles:true})); });
+  t.value=nv; t.focus(); t.setSelectionRange(na,nz); t.dispatchEvent(new Event('input',{bubbles:true})); }
 function feTokBtns(f){ return f.champs.filter(c=>c.type!=='fixe').map(c=>`<button type="button" data-tok="${esc(c.label)}" aria-label="Insérer la question ${esc(c.label)}">${esc(c.label)}</button>`).join(''); }
 /* Étiquettes colorées sous un texte de modèle (éditeur admin et « Modifier le texte pour cette fois ») */
 function hlPaint(m,h,known){ if(!m||!h) return; const v=m.value, RE=/\{([^{}\n]+)\}|\[\[(?:si [^\]\n]+|sinon|fin)\]\]/g; let out='', i=0, x;
@@ -8954,7 +9008,8 @@ function liveBox(){
     if(e.target.closest('[data-lpoff]')){ if(LIVE_NARROW.matches){ LIVE.peek=false; liveSoon(0); setTimeout(()=>{ const t=document.getElementById('livepv-tab'); t&&!t.hidden&&t.focus(); },20); } else liveSet(true); return; }
     const bg=e.target.closest('[data-lpbig]'); if(bg){ const on=b.classList.toggle('big'); bg.setAttribute('aria-pressed',String(on)); bg.textContent=on?'Réduire':'Agrandir'; try{ localStorage.setItem('librejo-apercu-grand',on?'1':'0'); }catch(err){} return; }
     if(e.target.closest('[data-lppdf]')) return livePdf();
-    if(e.target.closest('[data-lpzoom]')) liveZoom();
+    if(e.target.closest('[data-lpzoom]')){ const f=DATA.formulaires.find(x=>x.id===formView), cv=b.querySelector('canvas');
+      if(tab==='forms'&&f&&LIVE.rows&&cv&&!cv.hidden&&e.clientX) return pvFillMenu(f,cv,e); liveZoom(); }
   });
   return b;
 }
@@ -9015,7 +9070,7 @@ async function liveRefresh(){
     const off=document.createElement('canvas'); off.width=Math.round(vp.width); off.height=Math.round(vp.height);
     await page.render({canvasContext:off.getContext('2d'),viewport:vp}).promise; const n=pdf.numPages;
     // alternative texte : les lignes de la page, dans l'ordre de lecture
-    let lines=[]; try{ const tc=await page.getTextContent(), rows={}; tc.items.forEach(it=>{ if(!it.str.trim()) return; const y=Math.round(it.transform[5]/3); (rows[y]=rows[y]||[]).push(it); });
+    let lines=[]; try{ const tc=await page.getTextContent(), rows={}; LIVE.rows=pvRows(tc,lib,vp,off.height); tc.items.forEach(it=>{ if(!it.str.trim()) return; const y=Math.round(it.transform[5]/3); (rows[y]=rows[y]||[]).push(it); });
       lines=Object.keys(rows).map(Number).sort((a,c)=>c-a).map(y=>rows[y].sort((a,c)=>a.transform[4]-c.transform[4]).map(x=>x.str).join(' ').replace(/\s+/g,' ').replace(/[\uFB50-\uFDFF\uFE70-\uFEFC]/g,c=>c.normalize('NFKC')).trim()).filter(Boolean); }catch(e){}   // lam-alif : lettres de base
     pdf.destroy();
     const tx=b.querySelector('.lp-tx'); if(tx&&seq===LIVE.seq) tx.innerHTML=lines.length?lines.map(l=>`<p>${esc(l)}</p>`).join(''):'<p class="hint">Pas de texte lisible.</p>';

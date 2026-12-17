@@ -3423,6 +3423,16 @@ html:has(.stickyfoot){scroll-padding-bottom:110px}
 .rtbar button:hover{background:#eef8f4;border-color:#9fd3c3}
 .rtbar button b{font-weight:900}
 .rt-tip{font-size:var(--fs-3);color:var(--text-3);margin-left:4px}
+/* 2026-12-17 : menu au clic dans l'aperçu */
+.pvmenu{position:fixed;z-index:60;min-width:230px;max-width:320px;max-height:70vh;overflow:auto;background:var(--surface);border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 12px 32px rgba(20,40,40,.22);padding:6px}
+.pvmenu button{display:block;width:100%;text-align:left;font:inherit;font-size:var(--fs-3);padding:8px 10px;min-height:0;border:0;border-radius:8px;background:none;color:var(--text);cursor:pointer;white-space:normal}
+.pvmenu button:hover,.pvmenu button:focus-visible{background:#eef8f4;color:var(--navy);outline:none}
+.pvmenu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+.pvm-h{margin:6px 10px 2px;font-size:12px;font-weight:700;color:var(--text-3)}
+.pvm-hl{position:fixed;z-index:59;pointer-events:none;background:rgba(90,168,146,.18);border:1.5px solid #5aa892;border-radius:4px}
+#fe-pv canvas{cursor:context-menu}
+#livepv .lp-page{cursor:context-menu}
+.flash{outline:3px solid #5aa892!important;outline-offset:3px;transition:outline-color .3s}
 </style>
 </head>
 <body>
