@@ -1194,7 +1194,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-17 v166';
+const DOCUBUS_VERSION='2026-12-17 v167';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -2706,12 +2706,30 @@ function renderForms(){
   if(formView&&formView!=='__deliv'){ return renderFill(); }
   p.innerHTML=`<div class="stickhead"><h2 class="sec">Formulaires</h2><button type="button" class="secondary pr-btn" data-pdfx>📄 Remplir un PDF reçu</button>${!isAdmin&&prCan()?`<button type="button" class="secondary pr-btn" data-propose="form">${ICON.plus}Proposer un formulaire</button>`:''}</div>
     <p class="hint">Remplissez, Librejo crée le PDF à l'en-tête de la structure, puis prépare le mail.</p>
+    <div class="fq"><span class="fq-ic" aria-hidden="true">${ICON.search||'🔎'}</span><input type="search" class="in" id="fq" placeholder="Chercher un formulaire : attestation, certificat, CCAS, hébergement…" aria-label="Chercher un formulaire" value="${esc(FQ)}" autocomplete="off"></div>
+    <div id="fq-res" aria-live="polite"></div>
+    <div id="fq-rest">
     ${guichetHTML()}
     ${SANS?sdEnteteHTML():''}
     ${draftsHTML()}${formSheetSec('🧡 Mes favoris',favItems('f').map(x=>x[1]))+formSheetSec('Les plus utilisés sur ce poste',usedItems('f').map(x=>x[1]).slice(0,6))}
     ${formsByGroupHTML()}${SANS?sdPacksHTML():''}
+    </div>
     ${isAdmin?`<div class="adminbar"><b>Mode admin</b><button class="secondary" data-newform>${ICON.plus}Créer un formulaire</button>${cerfaDocs().length?`<button class="secondary" data-czcheck>Vérifier les Cerfa${cerfaDocs().some(d=>czAge(d)>CZ_DAYS)?' (à faire)':''}</button>`:''}<span class="hint">Les formulaires se modifient dans l'onglet Administration.</span></div>`:''}`;
+  fqUpdate();
 }
+/* Recherche dans les formulaires (17/12/2026, à la demande) : titre, description et mots-clés, accents ignorés,
+   synonymes de la recherche compris ; les résultats remplacent les rubriques tant qu'on tape. */
+let FQ='';
+function fqUpdate(){ const res=$('#fq-res'), rest=$('#fq-rest'); if(!res||!rest) return; const q=norm(FQ).replace(/[^a-z0-9]+/g,' ').trim();
+  if(!q){ res.innerHTML=''; rest.hidden=false; return; }
+  const terms=q.split(' ').filter(t=>t.length>1||/\d/.test(t)), hit=(hay,t)=>expandTerm(t).some(w=>hay.includes(' '+gchN(w).trim()));
+  const L=formItems().map(f=>{ const T=gchN(f.titre), H=gchN([f.titre,f.description,(f.motscles||[]).join(' ')].join(' '));
+      if(!terms.every(t=>hit(H,t))) return null; return {f,sc:terms.filter(t=>hit(T,t)).length}; }).filter(Boolean).sort((a,b)=>b.sc-a.sc||String(a.f.titre).localeCompare(b.f.titre,'fr')).map(x=>x.f);
+  rest.hidden=true;
+  res.innerHTML=L.length?formSheetSec(`🔎 Pour « ${esc(FQ.trim())} »`,L)
+    :`<p class="fq-none">Aucun formulaire pour « ${esc(FQ.trim())} ». Essayez un autre mot, ou <button type="button" class="linkbtn" data-pdfx>remplissez un PDF reçu</button>.</p>`; }
+document.addEventListener('input',e=>{ if(e.target.id==='fq'){ FQ=e.target.value; fqUpdate(); } });
+document.addEventListener('keydown',e=>{ if(e.target.id==='fq'&&e.key==='Escape'&&FQ){ e.preventDefault(); e.stopPropagation(); FQ=''; e.target.value=''; fqUpdate(); } },true);
 $('#p-forms').addEventListener('click',e=>{
   const f=e.target.closest('[data-fill]'); if(f){ openForm(f.dataset.fill); return; }
   const dr=e.target.closest('[data-fdrop]'); if(dr){ const id=dr.dataset.fdrop, old=id===FV_ID?FV:DRAFTS[id]; if(id===FV_ID) FV_ID=null; delete DRAFTS[id]; if(!draftIds().length) formClean(); renderForms();
