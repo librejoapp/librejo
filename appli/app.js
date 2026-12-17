@@ -1194,7 +1194,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-16 v164';
+const DOCUBUS_VERSION='2026-12-17 v165';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -2799,7 +2799,7 @@ function renderFill(){
     if(c.type==='choix') return `<div class="choice${B}">${kwParse(c.options).map(o=>`<button type="button" class="chip" data-choice="${c.id}" data-v="${esc(o)}" aria-pressed="${v===o}">${esc(o)}</button>`).join('')}</div>`;
     if(c.type==='montants') return mtField(c,B);
     if(c.type==='photo') return photoField(c,B);
-    if(c.type==='cases'){ const sel=new Set(String(v).split('\n')); return `<div class="choice cases${B}">${caseOpts(c.options).map(o=>`<button type="button" class="chip" data-case="${c.id}" data-v="${esc(o)}" aria-pressed="${sel.has(o)}">${esc(o)}</button>`).join('')}</div>`; }
+    if(c.type==='cases'){ const sel=new Set(String(v).split('\n')); return `<div class="choice cases${B}">${caseOpts(c.options).map(o=>`<button type="button" class="chip" data-case="${c.id}" data-v="${esc(o)}" aria-pressed="${sel.has(o)}">${esc(o)}</button>`).join('')}</div>${caseEdHTML(c,sel)}`; }
     return `<input class="in${B}" data-f="${c.id}" value="${esc(v)}" autocomplete="off">`; };
   $('#p-forms').innerHTML=`<button class="backlink" data-back>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button>
     <h2 class="sec"><span class="temoji" aria-hidden="true">${esc(formEmoji(f))}</span>${esc(f.titre)}${guideBtn(f,'inh')}</h2>
@@ -2866,6 +2866,24 @@ document.addEventListener('click',async e=>{ const t=e.target.closest&&e.target.
   const meta={id:'p'+rid(),type:'fix',quand:new Date().toISOString(),qui:prWho(),poste:stPoste(),titre:f.titre,fid:f.id,old:String(f.modele||''),neu:FIXO.neu};
   try{ await prSend(meta); FIXO=null; renderFill(); toast('Merci ! Le coordinateur verra votre proposition.','ok'); }
   catch(err){ toast('Envoi impossible : le dossier n’est pas accessible en écriture sur ce poste.'); } });
+/* 17/12/2026 : une ligne cochée se modifie pour ce document (dose, durée…), et on peut ajouter des lignes libres.
+   FV._ed[champ][ligne proposée] = texte modifié ; FV._add[champ] = lignes ajoutées. Tout s'efface avec le reste. */
+function caseEdHTML(c,sel){ const ed=(FV._ed||{})[c.id]||{}, add=(FV._add||{})[c.id]||[], L=caseOpts(c.options).filter(o=>sel.has(o));
+  return `<div class="case-ed">${L.length||add.length?`<p class="case-edh">✏️ Modifiables pour ce document : dose, durée, précision…</p>`:''}
+    ${L.map(o=>`<div class="case-r"><input class="in sm" data-ced="${esc(c.id)}" data-o="${esc(o)}" value="${esc(ed[o]!=null?ed[o]:o)}" aria-label="Ligne : ${esc(o)}">${ed[o]!=null&&ed[o]!==o?`<button type="button" class="ghost sm" data-cedr="${esc(c.id)}" data-o="${esc(o)}" title="Revenir au texte proposé">↺</button>`:''}</div>`).join('')}
+    ${add.map((t,i)=>`<div class="case-r"><input class="in sm" data-cadd="${esc(c.id)}" data-i="${i}" value="${esc(t)}" placeholder="Votre ligne" aria-label="Ligne ajoutée ${i+1}"><button type="button" class="ghost sm" data-caddx="${esc(c.id)}" data-i="${i}" aria-label="Retirer cette ligne">×</button></div>`).join('')}
+    <button type="button" class="linkbtn case-plus" data-caddn="${esc(c.id)}">${ICON.plus}Ajouter une ligne</button></div>`; }
+function fvOut(f){ const V={...FV};
+  (f.champs||[]).forEach(c=>{ if(c.type!=='cases') return; const ed=(FV._ed||{})[c.id]||{}, add=((FV._add||{})[c.id]||[]).map(x=>String(x).trim()).filter(Boolean);
+    const L=String(FV[c.id]||'').split('\n').filter(Boolean).map(o=>ed[o]!=null&&String(ed[o]).trim()?String(ed[o]).trim():o); V[c.id]=[...L,...add].join('\n'); });
+  return V; }
+document.addEventListener('input',e=>{ const t=e.target; if(!t.dataset) return;
+  if(t.dataset.ced){ FV._ed=FV._ed||{}; (FV._ed[t.dataset.ced]=FV._ed[t.dataset.ced]||{})[t.dataset.o]=t.value; FORM_DIRTY=true; }
+  else if(t.dataset.cadd){ FV._add=FV._add||{}; (FV._add[t.dataset.cadd]=FV._add[t.dataset.cadd]||[])[+t.dataset.i]=t.value; FORM_DIRTY=true; } });
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-caddn],[data-caddx],[data-cedr]'); if(!b) return;
+  if(b.dataset.caddn){ FV._add=FV._add||{}; (FV._add[b.dataset.caddn]=FV._add[b.dataset.caddn]||[]).push(''); renderFill(); const l=[...document.querySelectorAll(`[data-cadd="${b.dataset.caddn}"]`)].pop(); l&&l.focus(); return; }
+  if(b.dataset.caddx){ (FV._add[b.dataset.caddx]||[]).splice(+b.dataset.i,1); renderFill(); return; }
+  if(b.dataset.cedr){ delete ((FV._ed||{})[b.dataset.cedr]||{})[b.dataset.o]; renderFill(); } });
 function validateFill(f){
   const errs=[];
   fieldsShown(f).forEach(c=>{ if(c.requis&&!(c.type==='photo'?phList(FV[c.id]).length:String(FV[c.id]??'').trim())) errs.push({k:c.id,m:`« ${c.label} » est à remplir.`}); });
@@ -3036,7 +3054,7 @@ function fillTemplate(f,vals){
     .split(/\n{2,}/).map(p=>p.trim()).filter(Boolean);
 }
 function formBlob(f,tp){
-  let paras=fillTemplate(FV._modele!=null&&!f.fige?{...f,modele:FV._modele}:f,FV); const pl=poliOfForm(f);
+  let paras=fillTemplate(FV._modele!=null&&!f.fige?{...f,modele:FV._modele}:f,fvOut(f)); const pl=poliOfForm(f);
   if(pl){ const i=paras.lastIndexOf(pl.line); if(i>=0){ const t=poliText('f:'+f.id,pl); if(t) paras[i]=t; else paras.splice(i,1); } }
   const photos=photosOf(f,FV); paras=withPhotos(f,paras,photos);
   return makeLetter({titre:f.titre,confidentiel:f.confidentiel&&(f.groupe==='med'||!f.groupe?true:'CONFIDENTIEL'),date:FV._date||today(),paras,signataire:fvSign(f),tp,photos});
