@@ -58,8 +58,8 @@ function toast(msg,kind,o){ const t=$('#toast'); o=o||{}; const kErr=kind==='err
   const btn=o.annuler?'Annuler':o.action?o.action.label:'';
   /* Une erreur reste affichée jusqu'à ce qu'on la ferme (×) : on a le temps de la lire (03/12/2026) */
   const sticky=kind==='err'&&!o.ms&&(kErr||/impossible|introuvable|erreur|échec|refus|n['’]a pas|n['’]ont pas/i.test(msg));
-  t.className='toast'+(kind?' '+kind:'')+(kind==='ok'?' ck-on':'')+(btn||sticky?' undo':''); t.onmouseenter=t.onmouseleave=null;
-  t.innerHTML=(kind==='ok'?CK_SVG:'')+`<span class="tmsg">${esc(msg)}</span>`+(btn?`<button type="button" class="tundo">${esc(btn)}</button>`+(o.annuler?'<i class="tbar" aria-hidden="true"></i>':''):'')+(sticky?'<button type="button" class="tclose" aria-label="Fermer le message">×</button>':'');
+  t.className='toast'+(kind?' '+kind:'')+(kind==='ok'?' ck-on':'')+(btn||sticky?' undo':'')+(o.sub?' t2':''); t.onmouseenter=t.onmouseleave=null;
+  t.innerHTML=(kind==='ok'?CK_SVG:'')+`<span class="tmsg">${o.sub?`<b>${esc(msg)}</b><small>${esc(o.sub)}</small>`:esc(msg)}</span>`+(btn?`<button type="button" class="tundo">${esc(btn)}</button>`+(o.annuler?'<i class="tbar" aria-hidden="true"></i>':''):'')+(sticky?'<button type="button" class="tclose" aria-label="Fermer le message">×</button>':'');
   t.hidden=false; t.classList.remove('out'); clearTimeout(toast._t); clearTimeout(toast._o); const ms=o.ms||(o.annuler?7000:o.action?6000:3000);
   const arm=d=>{ toast._o=setTimeout(()=>t.classList.add('out'),d-220); toast._t=setTimeout(()=>{ t.hidden=true; t.classList.remove('out'); },d); };
   if(sticky){ t.querySelector('.tclose').onclick=()=>{ t.classList.add('out'); setTimeout(()=>{ t.hidden=true; t.classList.remove('out'); },220); }; return; }
@@ -1194,7 +1194,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-17 v169';
+const DOCUBUS_VERSION='2026-12-18 v170';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1322,7 +1322,7 @@ function renderDocs(){
       <div class="ab-acts"><button class="primary" data-a="adddocs">${ICON.plus}Ajouter un document</button><button class="secondary" data-a="addlink">${ICON.plus}Ajouter un lien</button><button class="secondary" data-a="addcat">${ICON.plus}Nouveau dossier</button><button class="secondary" data-a="tri">${svg('<path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5h5"/>')}Ranger et trier</button>
       <button class="secondary ab-home" data-a="admhome">${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}Tableau de bord admin${SG_N+PR_N?`<span class="badge warn">${SG_N+PR_N}</span>`:''}</button></div></div>`:''}
     ${isAdmin&&CF_COPIES.length?cfNoticeHTML():''}
-    ${home?startHTML()+renderNews()+renderHomeTiles()+homeAddHTML():''}
+    ${home?startHTML()+relHomeHTML()+(ts.length?'':guichetHTML(true,true))+renderNews()+renderHomeTiles()+homeAddHTML():''}
     ${!home&&!ts.length&&filter==='all'?guichetHTML(true):''}
     ${!ts.length&&filter==='all'?tilesSec('df','🧡 Mes documents favoris',favItems('d'),'',3)+tilesSec('du','Les plus utilisés sur ce poste',usedItems('d'),'',3):''}
     <div class="panel"${home?' hidden':''}>
@@ -1346,7 +1346,7 @@ function srchReveal(p,on){ if(query===SR_Q) return; SR_Q=query; const now=Date.n
   p.querySelectorAll('[data-row],.gcard').forEach((r,i)=>{ if(i<14) r.style.setProperty('--i',i); }); void p.offsetWidth; p.classList.add('cascade');
   SR_T=setTimeout(()=>p.classList.remove('cascade'),1100); }
 /* Actions de l'administration (barre des documents, tableau de bord admin) */
-function admAct(k){ const m={admins:adminsOpen,cartes:()=>openForm('__cartes'),accueil:()=>{ formView=null; setTab('forms'); setTimeout(()=>{ const h=[...document.querySelectorAll('#p-forms .fs-h')].find(x=>/accueil et l/.test(x.textContent)); const dd=h&&h.closest('details'); if(dd) dd.open=true; h&&h.scrollIntoView({behavior:smooth(),block:'start'}); },80); },hasprep:()=>hasPrep(),dashboard:()=>dashboard(),backup:()=>backup(),journal:()=>journal(),archives:()=>archives(),txsetup:()=>txSetup(),dico:()=>dicoEdit(),compare:()=>comparer(),tri:()=>{ TRI={step:'dups',i:0,L:null,undo:null,skip:new Set(),use:{},auto:true}; asub='tri'; fdraft=null; setTab('admin'); renderAdmin(); window.scrollTo({top:0}); },inventaire:()=>inventaire(),wizard:()=>wizOpen(),checks:()=>openChecks(),adddocs:()=>addDocs(),addlink:()=>editLink(null),addcat:addCat,emojicat:emojiCat,rescan:rescan,renamecat:renameCat,delcat:delCat,addsous:addSous,delsous:delSous,thumbs:makeAllThumbs,rethumbs:()=>askConfirm('Refaire toutes les miniatures ?','Librejo relit chaque document du dossier pour refaire sa miniature. Cela peut prendre une minute.','Refaire',()=>makeAllThumbs(false,true))}; if(k==='admhome'){ asub='tdb'; fdraft=null; setTab('admin'); window.scrollTo({top:0}); return; } m[k]&&m[k](); }
+function admAct(k){ const m={admins:adminsOpen,cartes:()=>openForm('__cartes'),accueil:()=>{ formView=null; setTab('forms'); setTimeout(()=>{ const h=[...document.querySelectorAll('#p-forms .fs-h')].find(x=>/accueil et l/.test(x.textContent)); const dd=h&&h.closest('details'); if(dd) dd.open=true; h&&h.scrollIntoView({behavior:smooth(),block:'start'}); },80); },hasprep:()=>hasPrep(),dashboard:()=>dashboard(),backup:()=>backup(),journal:()=>journal(),archives:()=>archives(),txsetup:()=>txSetup(),dico:()=>dicoEdit(),compare:()=>comparer(),tri:()=>{ TRI={step:'dups',i:0,L:null,undo:null,skip:new Set(),use:{},auto:true}; asub='tri'; fdraft=null; setTab('admin'); renderAdmin(); window.scrollTo({top:0}); },inventaire:()=>inventaire(),wizard:()=>wizOpen(),checks:()=>posteWizard(),adddocs:()=>addDocs(),addlink:()=>editLink(null),addcat:addCat,emojicat:emojiCat,rescan:rescan,renamecat:renameCat,delcat:delCat,addsous:addSous,delsous:delSous,thumbs:makeAllThumbs,rethumbs:()=>askConfirm('Refaire toutes les miniatures ?','Librejo relit chaque document du dossier pour refaire sa miniature. Cela peut prendre une minute.','Refaire',()=>makeAllThumbs(false,true))}; if(k==='admhome'){ asub='tdb'; fdraft=null; setTab('admin'); window.scrollTo({top:0}); return; } m[k]&&m[k](); }
 /* Menu « Outils » de l'administration : trois groupes, une icône par ligne, une description courte sur une ligne */
 function abMenu(home){
   const SKIP=home?['hasprep','backup','inventaire']:[];
@@ -2657,12 +2657,13 @@ function gchWallHTML(){
       :`<p class="hint">Rien pour l’instant dans cette situation.${isAdmin?' Ajoutez des mots-clés aux documents et formulaires pour qu’ils apparaissent ici.':''}</p>`}
   </div>`;
 }
-function guichetHTML(mini){
+function guichetHTML(mini,home){
   const anim=!mini&&!gchRM()&&Date.now()-GCH_T>4000; GCH_T=Date.now();
   const n=Object.fromEntries(GCH_SIT.map(S=>[S[0],gchFor(S[0]).length]));
   const tiles=GCH_SIT.filter(S=>n[S[0]]);
   if(!tiles.length) return '';
-  return `<section class="gch${anim?' gch-anim':''}${mini?' gch-mini':''}" aria-label="Trouver par situation"><h3 class="gch-q">Qu’est-ce qu’il vous faut ?</h3>
+  /* 18/12/2026 : aussi sur l'accueil, juste sous la recherche : avec une personne en face, on part de sa situation */
+  return `<section class="gch${anim?' gch-anim':''}${mini?' gch-mini':''}${home?' gch-home':''}" aria-label="Trouver par situation"><h3 class="gch-q">${home?'Une personne en face ? Partez de sa situation':'Qu’est-ce qu’il vous faut ?'}</h3>
     <div class="gch-tiles">${tiles.map((S,i)=>`<button type="button" class="gch-t" style="--i:${i}" data-gsit="${S[0]}" aria-pressed="${GSIT===S[0]}"><span class="gch-e" aria-hidden="true">${S[1]}</span><span class="gch-l">${esc(S[2])}</span><small>${n[S[0]]}</small></button>`).join('')}</div>
     <div class="gch-wallw">${gchWallHTML()}</div></section>`;
 }
@@ -2681,7 +2682,7 @@ document.addEventListener('click',e=>{
   if(t.hasAttribute('data-gadd')) return gchAddPick();
   if(t.hasAttribute('data-greset')){ const g=gchFix(); delete g.add[GSIT]; delete g.del[GSIT]; return gchSave('Rangement automatique rétabli'); }
   if(t.dataset.gsit!==undefined){ const v=t.dataset.gsit; GSIT=GSIT===v?'':v; GFLT='*'; GLOOK=''; gchRedraw(GSIT?`.gch-t[data-gsit="${GSIT}"]`:'');
-    if(GSIT){ const w=document.querySelector('.gch .gm'); w&&w.scrollIntoView({behavior:gchRM()?'auto':'smooth',block:'nearest'}); } return; }
+    if(GSIT){ const w=document.querySelector('.gch .gm'); w&&w.scrollIntoView({behavior:gchRM()?'auto':'smooth',block:w.offsetHeight>innerHeight*.5?'start':'nearest'}); } return; }
   if(t.dataset.gflt){ GFLT=t.dataset.gflt; GLOOK=''; return gchRedraw(`.gch [data-gflt="${GFLT}"]`); }
   if(t.dataset.gfill){ return openForm(t.dataset.gfill); }
   if(t.dataset.gword){ const d=docById(t.dataset.gword); return d&&fillWord(d); }
@@ -3298,8 +3299,10 @@ function deliver({files,title,steps,mail,sensitive,onDone,sante}){
       :`Votre messagerie s’ouvre avec le destinataire et le texte. <b>Joignez le PDF</b> téléchargé (bouton Joindre).`);
   };
   box.querySelector('#dv-done').onclick=()=>{ closeModal(); sendUrls.forEach(u=>URL.revokeObjectURL(u)); sendUrls=[]; const undo=onDone&&onDone();
-    if(!created.length){ toast('Formulaire vidé','ok',typeof undo==='function'?{annuler:undo}:{}); return; }
-    openModal(`<h3 id="modal-title">Formulaire vidé. ${created.length>1?`Restent ${created.length} fichiers`:'Reste un fichier'} sur ce poste</h3>
+    /* 18/12/2026 : dire clairement ce qui est effacé, et que rien n'a été gardé ailleurs */
+    if(!created.length){ toast('Saisie effacée de ce poste','ok',{sub:'Rien n’a été gardé : ni ici, ni dans le dossier de la structure, ni sur Internet.',ms:6500,...(typeof undo==='function'?{annuler:undo}:{})}); return; }
+    openModal(`<h3 id="modal-title">Saisie effacée de ce poste. ${created.length>1?`Restent ${created.length} fichiers`:'Reste un fichier'} dans Téléchargements</h3>
+      <p class="dv-erased">${CK_SVG}<span>Librejo n’a rien gardé : ni ici, ni dans le dossier de la structure, ni sur Internet. Seul${created.length>1?'s':''} ${created.length>1?'les fichiers':'le fichier'} que vous avez ${created.length>1?'créés':'créé'} reste${created.length>1?'nt':''} sur l’ordinateur.</span></p>
       <div class="dv-perso"><b>${created.length>1?'Ces fichiers sont':'Ce fichier est'} encore dans Téléchargements${sensitive?', avec des données personnelles':''}.</b>
         <span>Supprimez-${created.length>1?'les':'le'} dès ${created.length>1?'qu’ils sont envoyés ou imprimés':'qu’il est envoyé ou imprimé'} :</span>
         <ul>${created.map(n=>`<li><code>${esc(n)}</code></li>`).join('')}</ul></div>
@@ -5487,7 +5490,7 @@ function secuTools(){ return `<div class="adm-home"><div class="ab-menu adm-tool
    +AD_GRP('Historique',adBtn('journal','📜','Journal des modifications','Qui a fait quoi, et quand')+adBtn('archives','🗄️','Archives','Anciennes versions, restaurer'))
    +AD_GRP('Sauvegarde',adBtn('backup','💾','Sauvegarde','Télécharger ou restaurer'))
    +`</div><details class="ab-more"><summary>Maintenance</summary><div class="ab-menu adm-tools ad-tools">`
-   +AD_GRP('Entretien du poste',adBtn('rescan','🔄','Actualiser depuis le dossier','Fichiers ajoutés à la main')+adBtn('checks','🩺','Vérifications du poste','Tester, copier pour l’informatique')+adBtn('wizard','🧭','Assistant de démarrage','Structure, équipe, dossiers'))
+   +AD_GRP('Entretien du poste',adBtn('rescan','🔄','Actualiser depuis le dossier','Fichiers ajoutés à la main')+adBtn('checks','🩺','Installer et tester ce poste','Tester, copier pour l’informatique')+adBtn('wizard','🧭','Assistant de démarrage','Structure, équipe, dossiers'))
    +`</div></details></div>`; }
 /* Recherche dans l'admin : on tape un mot, la section ou l'outil s'ouvre */
 const ADM_IDX=[['Ajouter un document','nouveau fichier importer pdf','a:adddocs'],['Ajouter un lien','site internet url','a:addlink'],['Nouveau dossier','dossier ranger','a:addcat'],
@@ -7980,6 +7983,7 @@ function openGuide(i=0){
     ${g.p.map(x=>`<p>${x}</p>`).join('')}
     ${last?`<p class="guide-about">Librejo, ${esc((($('#gen-ver')||{}).textContent||'').replace(/^V/,'v'))}${DATA.maj?' · liste des documents mise à jour le '+esc(frDate(DATA.maj)):''}</p>`:''}
     <div class="guide-dots" aria-hidden="true">${GUIDE.map((_,k)=>`<span${k===i?' class="on"':''}></span>`).join('')}</div>
+    ${i===0&&!SANS?`<p class="guide-tour"><button type="button" class="linkbtn" data-tourgo>▶ Ou faites la visite guidée, sur les vrais écrans (2 min)</button></p>`:''}
     <div class="row between">${i?`<button class="secondary" data-gprev>Précédent</button>`:`<button class="ghost" data-gskip>Passer</button>`}
       <button class="primary" data-gnext>${last?'C’est parti':'Suivant'}</button></div></div>`);
   const box=$('#modal-box'), done=()=>{ try{ localStorage.setItem('docubus-guide','vu'); }catch(e){} closeModal(); };
@@ -8028,6 +8032,70 @@ function guideInit(){
   if(!guideSeen()&&!SANS&&!SECOURS) setTimeout(()=>{ const wz=document.getElementById('wiz'); if($('#modal').hidden&&!wizNeeded()&&!(wz&&!wz.hidden)) openGuide(0); },700);
 }
 attBind(); mtBind(); guideInit();
+
+/* ======================================================================
+   VISITE GUIDÉE (18/12/2026) : 2 minutes, sur les vrais écrans. Chaque étape éclaire un endroit
+   de Librejo (le reste s'assombrit) avec une bulle : Suivant, Précédent, Quitter (Échap).
+   Pour l'équipe, à la réunion de lancement ou seul. Rien n'est cliqué à la place de la personne,
+   sauf le changement de page. Moins d'animations si l'ordinateur le demande.
+   ====================================================================== */
+let TOUR=null;
+const navBtn=sel=>document.querySelector('nav.top '+sel);
+function tourSteps(){
+  const home=()=>{ const b=navBtn('[data-tab=docs]:not([data-all])'); if(b&&!(tab==='docs'&&!document.querySelector('nav.top [data-all][aria-current]'))) b.click(); };
+  const forms=()=>{ if(tab!=='forms'||formView){ formView=null; const b=navBtn('[data-tab=forms]'); b&&b.click(); } };
+  const L=[
+    {go:home,sel:'#q',t:'Chercher',p:'Tapez ce que vous cherchez : « attestation », « CCAS », « horaires »… Pas besoin de cliquer ici : commencez à taper n’importe où sur l’accueil.'},
+    {go:home,sel:'.gch-home',t:'Une personne en face',p:'Partez de sa situation : « Une personne arrive », « Faire une attestation », « Orienter »… Les formulaires et documents utiles s’affichent, avec un aperçu en grand.'},
+    {go:forms,sel:'#fq',t:'Les formulaires',p:'Cherchez un formulaire ici. Dans un formulaire : « À savoir avant de remplir » donne les règles utiles, et si une phrase ne convient pas, « Modifier le texte pour cette fois » la change pour ce document seulement.'},
+    {go:forms,sel:'[data-pdfx]',t:'Un PDF reçu à remplir',p:'Une demande de cure, un dossier d’un partenaire : Librejo repère les cases, vous tapez à l’écran, vous signez si besoin. Fini l’impression pour remplir au stylo puis scanner.'},
+    {sel:'nav.top [data-tab=docs][data-all]',side:'right',t:'Tous les documents',p:'Rangés en dossiers. Un clic sur un document ouvre sa fiche : la version en vigueur, Imprimer, Envoyer, Télécharger.'},
+    {sel:'nav.top [data-tab=semaine]',side:'right',t:'Impression rapide',p:'Pour préparer les documents de la semaine : un clic par exemplaire, puis « Imprimer la pile ».'},
+    {sel:'#askbtn',side:'right',t:'Une question, un manque',p:'Un document introuvable, un formulaire mal rédigé : écrivez à l’admin d’ici. Vous pouvez aussi proposer un document ou un formulaire : il le relit avant de le publier.'},
+    {sel:null,t:'Et ce que vous tapez ?',p:'Il ne sert qu’à faire le PDF ou le mail. Avec « Terminé : effacer », la saisie disparaît : rien n’est gardé, ni sur ce poste, ni dans le dossier de la structure, ni sur Internet.<br><br>Besoin d’aide sur une page ? Touche <kbd>F1</kbd>, ou le bouton « ? » en haut à droite.'}];
+  return L.filter(x=>{ if(SANS&&!/#fq|data-pdfx|^null$/.test(String(x.sel))&&x.sel) return false;
+    if(x.sel==='.gch-home') return !!guichetHTML(true,true);
+    if(x.sel&&x.sel.startsWith('nav.top')){ const b=document.querySelector(x.sel); return !!(b&&!b.hidden&&b.getClientRects().length); }
+    if(x.sel==='#askbtn') return !!document.getElementById('askbtn')&&!isAdmin;
+    return true; }); }
+function tourStart(){ if(TOUR) return; closeModal(); try{ aideOn&&aideHide(); }catch(e){}
+  TOUR={i:0,L:tourSteps(),from:document.activeElement}; const o=document.createElement('div'); o.id='tour'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true'); o.setAttribute('aria-labelledby','tour-t');
+  o.innerHTML=`<div class="tour-hole" aria-hidden="true"></div><div class="tour-pop" tabindex="-1"></div>`; document.body.appendChild(o); document.body.classList.add('touring');
+  o.addEventListener('click',e=>{ const b=e.target.closest('[data-tour]'); if(!b) return; const a=b.dataset.tour; if(a==='next') tourGo(TOUR.i+1); else if(a==='prev') tourGo(TOUR.i-1); else tourEnd(a==='done'); });
+  tourGo(0); }
+function tourGo(i){ if(!TOUR) return; const L=TOUR.L; if(i>=L.length) return tourEnd(true); if(i<0) i=0; TOUR.i=i; const S=L[i];
+  try{ S.go&&S.go(); }catch(e){}
+  setTimeout(()=>{ if(!TOUR||TOUR.i!==i) return; const el=S.sel&&document.querySelector(S.sel);
+    if(el&&!el.closest('nav.top,.sidefoot')) el.scrollIntoView({block:'center',behavior:'auto'});
+    tourDraw(); const pop=document.querySelector('#tour .tour-pop'); const nb=pop&&pop.querySelector('[data-tour=next],[data-tour=done]'); nb&&nb.focus({preventScroll:true}); },S.go?260:30); }
+function tourDraw(){ const o=document.getElementById('tour'); if(!o||!TOUR) return; const L=TOUR.L, i=TOUR.i, S=L[i], last=i===L.length-1;
+  const el=S.sel&&document.querySelector(S.sel), r=el&&el.getClientRects().length?el.getBoundingClientRect():null;
+  const hole=o.querySelector('.tour-hole'), pop=o.querySelector('.tour-pop'), pad=8, W=innerWidth, H=innerHeight;
+  if(r){ Object.assign(hole.style,{left:Math.max(4,r.left-pad)+'px',top:Math.max(4,r.top-pad)+'px',width:Math.min(W-8,r.width+pad*2)+'px',height:(r.height+pad*2)+'px'}); hole.classList.remove('none'); }
+  else hole.classList.add('none');
+  pop.innerHTML=`<p class="tour-n">${i+1} / ${L.length}</p><h3 id="tour-t">${esc(S.t)}</h3><p>${S.p}</p>
+    <div class="tour-dots" aria-hidden="true">${L.map((_,k)=>`<span${k===i?' class="on"':''}></span>`).join('')}</div>
+    <div class="tour-b"><button type="button" class="ghost sm" data-tour="quit">Quitter</button><span class="grow"></span>${i?'<button type="button" class="secondary sm" data-tour="prev">Précédent</button>':''}<button type="button" class="primary sm" data-tour="${last?'done':'next'}">${last?'Terminer':'Suivant'}</button></div>`;
+  pop.style.left=pop.style.top=''; pop.className='tour-pop'+(r?'':' center');
+  if(!r) return; const pw=Math.min(360,W-24), ph=pop.offsetHeight||200; let x, y;
+  if(S.side==='right'||r.width<140&&r.right+pw+24<W){ x=r.right+pad+14; y=Math.min(Math.max(12,r.top+r.height/2-ph/2),H-ph-12); }
+  else{ x=Math.min(Math.max(12,r.left),W-pw-12); y=r.bottom+pad+14; if(y+ph>H-12) y=r.top-pad-14-ph; if(y<12) y=Math.min(H-ph-12,r.bottom+pad+14); }
+  pop.style.left=x+'px'; pop.style.top=y+'px'; }
+function tourEnd(done){ if(!TOUR) return; const from=TOUR.from; TOUR=null; const o=document.getElementById('tour'); o&&o.remove(); document.body.classList.remove('touring');
+  try{ localStorage.setItem('librejo-visite','vue'); localStorage.setItem('docubus-guide','vu'); }catch(e){}
+  if(done) toast('Visite terminée. Elle se relance avec la touche F1 › « Visite guidée »','ok',{ms:5000});
+  setTimeout(()=>{ const t=from&&from.isConnected&&from.getClientRects().length?from:$('#contenu'); t&&t.focus({preventScroll:true}); },0); }
+window.addEventListener('keydown',e=>{ if(!TOUR) return; const o=document.getElementById('tour');
+  if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); tourEnd(false); return; }
+  if(e.key==='F1'){ e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if(e.key==='ArrowRight'&&!e.altKey){ e.preventDefault(); e.stopImmediatePropagation(); tourGo(TOUR.i+1); return; }
+  if(e.key==='ArrowLeft'&&!e.altKey){ e.preventDefault(); e.stopImmediatePropagation(); tourGo(TOUR.i-1); return; }
+  if(e.key==='Tab'){ const f=[...o.querySelectorAll('button')]; if(!f.length) return; const a=document.activeElement, k=f.indexOf(a);
+    e.preventDefault(); e.stopImmediatePropagation(); (f[(k<0?0:k+(e.shiftKey?-1:1)+f.length)%f.length]).focus(); return; }
+  if(!o.contains(e.target)||e.key.length===1&&e.key!==' '){ e.stopImmediatePropagation(); if(e.key!==' '&&e.key!=='Enter') e.preventDefault(); } },true);
+window.addEventListener('resize',()=>{ if(TOUR) tourDraw(); });
+document.addEventListener('scroll',()=>{ if(TOUR) tourDraw(); },true);
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-tourgo]')) tourStart(); });
 
 
 /* ======================================================================
@@ -9661,12 +9729,9 @@ document.addEventListener('click',async e=>{ const b=e.target.closest('[data-sl]
   if(a==='hide'){ D.masque=true; await run(saveParams,'Liste masquée'); renderDocs(); return; }
   if(a==='adddocs'){ addDocs(); return; } if(a==='annu'){ setTab('annu'); return; } if(a==='docs'){ setTab('docs'); toast('Dans la liste, utilisez l’épingle à côté d’un document.'); return; }
   if(a==='papier'){ await mark('papier'); setTab('admin'); asub='reg'; rsec='courriers'; renderAdmin&&renderAdmin(); setTimeout(()=>{ const x=document.querySelector('.pp-sec'); x&&x.scrollIntoView({block:'start'}); },300); return; }
-  if(a==='postes') openModal(`<h3 id="modal-title">Installer Librejo sur les autres postes</h3>
-    <ol class="wz-howto"><li>Sur chaque poste, ouvrez Librejo dans <b>Microsoft Edge</b> ou <b>Google Chrome</b> (le même fichier ou la même adresse).</li><li>Choisissez le <b>même dossier</b> de la structure (lecteur réseau, NAS ou dossier synchronisé) : les réglages sont déjà dedans.</li>
-      <li>Quand le navigateur le propose, choisissez <b>« Autoriser à chaque visite »</b>.</li><li>Pour une icône sur le bureau : menu du navigateur › <b>Installer Librejo</b>.</li></ol>
-    <p class="hint">Le mode admin n’est utile que sur les postes de ceux qui ajoutent des documents.</p>
-    <div class="btns"><button class="primary" id="sl-postes">C’est fait</button><button class="secondary" data-close>Plus tard</button></div>`);
-  const p=document.getElementById('sl-postes'); if(p) p.onclick=async()=>{ closeModal(); await mark('postes'); }; });
+  if(a==='postes'){ posteWizard().then(()=>{ const bx=$('#modal-box .btns'); if(bx&&!$('#sl-postes')) bx.insertAdjacentHTML('afterbegin','<button class="secondary" id="sl-postes">Tous les postes sont installés</button>');
+      const p=document.getElementById('sl-postes'); if(p) p.onclick=async()=>{ closeModal(); await mark('postes'); }; }); return; }
+});
 setTimeout(()=>{ if(wizNeeded()&&!DEMO) wizOpen(); },400); // en démo, l'assistant reste dans Outils
 
 
@@ -10575,7 +10640,7 @@ async function dashboard(into){
   const todo=[
     ...(PAR.nasUNC||DEMO?[]:[card('🌐','—','adresse réseau du dossier non renseignée','Pour que chaque poste retrouve le dossier au démarrage',`<button type="button" class="linkbtn" data-admgo="reg:fichiers">Renseigner</button>`,'warn')]),
     card('🕰️',PM.length,'documents peut-être périmés',!Object.keys(TXT||{}).length?'Préparez d’abord la recherche dans le texte':pmN?`${pmN} indice${pmN>1?'s':''} : ancienne coordonnée, date dépassée`:'Aucune ancienne coordonnée ni date dépassée repérée',PM.length?`<button type="button" class="linkbtn" data-dbshow="perime">Voir</button>`:'',PM.length?'warn':'ok'),
-    card('⏰',rl.length,'documents à revoir',rs.length?`relecture périodique · et ${rs.length} dans le mois`:'relecture périodique',rl.length+rs.length?`<button type="button" class="linkbtn" data-dbshow="relire">Voir</button>`:'',rl.length?'warn':'ok'),
+    card('⏰',rl.length,'documents à revoir',rs.length?`relecture périodique · et ${rs.length} dans le mois`:'relecture périodique',rl.length+rs.length?`<button type="button" class="linkbtn" data-relrev>Passer en revue</button>`:'',rl.length?'warn':'ok'),
     card('⏳',D.filter(d=>d.statut==='avalider').length,'documents en attente de validation',(n=>n?`et ${n} brouillon${n>1?'s':''}`:'')(D.filter(d=>d.statut==='brouillon').length),D.some(d=>!isPub(d))?`<button type="button" class="linkbtn" data-dbshow="aval">Voir</button>`:'',D.some(d=>d.statut==='avalider')?'warn':'ok'),
     card('🏅',`${hImpOk}/${hImp.length}`,'critères HAS impératifs prouvés',`${hOk}/${HAS_CRIT.length} critères au total`,`<button type="button" class="linkbtn" data-dbgo="has">Préparer</button>`,hImpOk<hImp.length?'warn':'ok'),
     card('💾',bk==null?'Jamais':Math.round(bk)+' j','depuis la dernière sauvegarde',bk==null||bk>30?'Faites une sauvegarde complète':'',`<button type="button" class="linkbtn" data-dbgo="backup">Sauvegarder</button>`,bk==null||bk>30?'warn':'ok'),
@@ -10757,6 +10822,58 @@ function relState(d){ if(!d||!d.relire) return null; const n=(new Date(d.relire+
 function relBadge(d){ const s=relState(d); if(!s||s==='ok') return ''; return `<span class="badge ${s==='late'?'rel-late':'rel-soon'}" title="Prochaine relecture : ${frDate(d.relire)}">⏰ ${s==='late'?'À revoir':'À revoir bientôt'}</span>`; }
 const REL_OPTS=[[0,'Pas de rappel'],[6,'Tous les 6 mois'],[12,'Tous les ans'],[24,'Tous les 2 ans'],[36,'Tous les 3 ans'],[60,'Tous les 5 ans']];
 function relAfterChange(d){ if(+d.relireMois){ d.relu=today(); d.relire=addMonths(today(),d.relireMois); } }
+/* Rappel des documents à relire (18/12/2026) : un bandeau sur l'accueil de l'admin tant qu'un document est en retard
+   ou à relire dans le mois (« Plus tard » le cache 7 jours sur ce poste), une fenêtre pour les passer en revue
+   (« Toujours valable » note la relecture et fixe la suivante), et les dates dans l'agenda du poste (.ics fait ici). */
+const relDue=()=>DATA.documents.filter(d=>{ const s=relState(d); return s==='late'||s==='soon'; }).sort((a,b)=>String(a.relire).localeCompare(String(b.relire)));
+const REL_SNOOZE='librejo-relire-plus-tard';
+function relHomeHTML(){ if(!isAdmin) return ''; const L=relDue(); if(!L.length) return '';
+  let until=0; try{ until=+localStorage.getItem(REL_SNOOZE)||0; }catch(e){} if(Date.now()<until) return '';
+  const late=L.filter(d=>relState(d)==='late').length, n=L.length;
+  const names=L.slice(0,3).map(d=>'« '+esc(d.titre)+' »').join(', ')+(n>3?` et ${n-3} autre${n-3>1?'s':''}`:'');
+  return `<section class="relhome${late?' late':''}" aria-label="Documents à relire"><span class="rh-ic" aria-hidden="true">⏰</span>
+    <p><b>${n} document${n>1?'s':''} à relire${late?` · ${late===n?(n>1?'tous en retard':'en retard'):late+' en retard'}`:' dans le mois'}</b><span>${names}</span></p>
+    <div class="rh-a"><button type="button" class="primary sm" data-relrev>Les passer en revue</button><button type="button" class="ghost sm" data-relsnooze>Plus tard</button></div></section>`; }
+function relReview(){
+  const L=DATA.documents.filter(d=>d.relire).sort((a,b)=>String(a.relire).localeCompare(String(b.relire)));
+  const due=L.filter(d=>relState(d)!=='ok'), later=L.filter(d=>relState(d)==='ok');
+  const row=d=>{ const s=relState(d);
+    return `<li class="rr-${s}" data-relid="${esc(d.id)}"><div class="rr-t"><b>${esc(d.titre)}</b><small>${s==='late'?'en retard depuis le '+frDate(d.relire):s==='soon'?'à relire avant le '+frDate(d.relire):'prochaine relecture le '+frDate(d.relire)}${d.relu?' · relu le '+frDate(d.relu):''} · ${esc(destName(destOf(d)))}</small></div>
+      <div class="rr-a"><a class="ghost sm btnlink" href="${docHref(d)}" target="_blank" rel="noopener">${ICON.open}Ouvrir</a>${s!=='ok'?`<button type="button" class="secondary sm" data-relok="${esc(d.id)}">Toujours valable</button>`:''}<button type="button" class="ghost sm" data-relgerer="${esc(d.id)}">Gérer</button></div></li>`; };
+  openModal(`<h3 id="modal-title">Documents à relire</h3>
+    <p class="hint">Ouvrez le document et vérifiez qu’il est toujours juste. <b>Toujours valable</b> note la relecture d’aujourd’hui et fixe la suivante. S’il faut le corriger, déposez la nouvelle version sur sa ligne dans Documents : l’ancienne part aux archives.</p>
+    ${due.length?`<ul class="rr-l">${due.map(row).join('')}</ul>`:'<p class="hint">Aucun document à relire pour l’instant.</p>'}
+    ${later.length?`<details class="rr-more"><summary>Les ${later.length} autres relectures prévues</summary><ul class="rr-l">${later.map(row).join('')}</ul></details>`:''}
+    ${L.length?'':'<p class="hint">Aucun document n’a de date de relecture. Fixez-en une dans « Gérer » d’un document (⏰ Relecture), ou au moment de l’ajouter.</p>'}
+    <div class="btns">${L.length?`<button type="button" class="secondary" data-relics>${svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}Mettre les dates dans mon agenda</button>`:''}<button class="primary" data-close>Fermer</button></div>`,'wide');
+}
+/* Un fichier d'agenda (.ics), fait sur ce poste : un rendez-vous d'une journée par relecture prévue, avec un rappel 7 jours avant.
+   Outlook, Thunderbird ou l'agenda du téléphone l'importent ; rien ne part sur Internet. */
+function relIcs(){
+  const L=DATA.documents.filter(d=>d.relire); if(!L.length){ toast('Aucune date de relecture à mettre dans l’agenda'); return; }
+  const ic=s=>String(s||'').replace(/\\/g,'\\\\').replace(/[,;]/g,m=>'\\'+m).replace(/\r?\n/g,'\\n');
+  const d8=iso=>String(iso).slice(0,10).replace(/-/g,''), nxt=iso=>{ const d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+1); return d.toISOString().slice(0,10); };
+  const now=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z'), org=(structure&&structure.nom)||'la structure';
+  const fold=l=>{ const o=[]; let x=l; while(x.length>73){ o.push(x.slice(0,73)); x=' '+x.slice(73); } o.push(x); return o.join('\r\n'); };
+  const ev=L.map(d=>{ const day=relState(d)==='late'?today():d.relire;
+    return ['BEGIN:VEVENT',`UID:librejo-relire-${d.id}@librejo`,`DTSTAMP:${now}`,`DTSTART;VALUE=DATE:${d8(day)}`,`DTEND;VALUE=DATE:${d8(nxt(day))}`,
+      `SUMMARY:${ic('Relire : '+d.titre)}`,`DESCRIPTION:${ic(`Document de ${org}, rangé dans ${destName(destOf(d))}. Vérifier qu’il est toujours juste, puis dans Librejo : Administration › Aujourd’hui › documents à revoir › Toujours valable.`)}`,
+      'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${ic('Relire : '+d.titre)}`,'TRIGGER:-P7D','END:VALARM','END:VEVENT']; }).flat();
+  const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Librejo//Relectures//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH',...ev,'END:VCALENDAR'].map(fold).join('\r\n')+'\r\n';
+  downloadBlob(new Blob([txt],{type:'text/calendar;charset=utf-8'}),'Librejo - relectures.ics');
+  toast(`${L.length} relecture${L.length>1?'s':''} : ouvrez le fichier téléchargé pour l’ajouter à votre agenda`,'ok',{ms:6000}); }
+document.addEventListener('click',async e=>{
+  const t=e.target.closest&&e.target.closest('[data-relrev],[data-relsnooze],[data-relok],[data-relgerer],[data-relics]'); if(!t) return;
+  if(t.hasAttribute('data-relrev')){ relReview(); return; }
+  if(t.hasAttribute('data-relics')){ relIcs(); return; }
+  if(t.hasAttribute('data-relsnooze')){ try{ localStorage.setItem(REL_SNOOZE,String(Date.now()+7*864e5)); }catch(_){} renderDocs(); toast('Rappel caché 7 jours sur ce poste. La liste reste dans Administration › Aujourd’hui'); return; }
+  const d=docById(t.dataset.relok||t.dataset.relgerer); if(!d) return;
+  if(t.dataset.relgerer){ closeModal(); editDoc(d); return; }
+  const m=+d.relireMois||12, before={relireMois:d.relireMois,relu:d.relu,relire:d.relire}; d.relireMois=m; d.relu=today(); d.relire=addMonths(today(),m);
+  if(await run(saveData,'Relecture notée : prochaine le '+frDate(d.relire))){ jlog('Relecture',d.titre,'relu, toujours valable · prochaine le '+frDate(d.relire));
+    const li=t.closest('li'); if(li){ li.className='rr-ok'; li.querySelector('small').textContent='relu aujourd’hui · prochaine relecture le '+frDate(d.relire); t.remove(); }
+    if(tab==='docs') renderDocs(); }
+  else Object.assign(d,before); });
 let hasFilt='tous';
 function hasProofs(c){ return [...DATA.documents.filter(d=>hasOf(d).includes(c.id)).map(d=>({k:'d',it:d})),...DATA.formulaires.filter(f=>hasOf(f).includes(c.id)).map(f=>({k:'f',it:f}))]; }
 function hasStatus(c){ const P=hasProofs(c); if(!P.length) return 'none'; if(P.some(p=>p.k==='d'&&relState(p.it)==='late')) return 'late'; return 'ok'; }
@@ -11984,7 +12101,8 @@ const SD_RAISON={api:'Ce navigateur ne sait pas ouvrir le dossier de la structur
   introuvable:'Le dossier de la structure est introuvable depuis ce poste.',
   choix:'Vous travaillez sans le dossier de la structure.'};
 const SD_PACK_EMO={admin:'🗂️',droits:'🤝',qualite:'🏅',social:'🧺',liaison:'🔗',handicap:'♿',enfance:'🧸',agees:'🌿',asile:'🏠',addicto:'🩺'};
-const SD_KIT='https://github.com/librejoapp/librejo#si-lacc%C3%A8s-aux-dossiers-est-bloqu%C3%A9';
+const LJ_SITE='https://librejoapp.github.io/librejo/';
+const SD_KIT=LJ_SITE+'informatique.html#dossiers';   // 18/12/2026 : la page pour le service informatique (avant : le README)
 function sdStart(){
   // modèles de la bibliothèque (pas les liens, pas les modèles médicaux : il faudrait les médecins de la structure)
   setTimeout(baseFormsInject,0);   // formulaires de base, aussi dans la démo
@@ -12300,7 +12418,56 @@ function openChecks(lead){
     <div class="btns"><button class="secondary" data-close>Fermer</button></div>`,'wide');
   return checksInto($('#ck-box')); }
 /* Après le choix d'un dossier sur ce poste : vérifications ; la fenêtre ne s'ouvre que s'il y a quelque chose à faire */
-async function checksAfterPick(){ const L=await ljChecks();
+/* ======================================================================
+   INSTALLER ET TESTER CE POSTE (18/12/2026) : un assistant pas à pas, à faire sur chaque ordinateur.
+   Chaque étape est vérifiée sur ce poste (mêmes vérifications que « Vérifications du poste »), avec
+   l'action qui débloque. Au premier lancement sur un poste, le test passe seul et ne parle que s'il
+   y a un problème. Rien ne sort du poste : « Copier pour l'informatique » ne contient aucune donnée.
+   ====================================================================== */
+const POSTE_TESTE='librejo-poste-teste';
+const pwMark=()=>{ try{ localStorage.setItem(POSTE_TESTE,today()); }catch(e){} };
+function pwSteps(L){ const g=id=>L.find(x=>x.id===id), wr=g('write'), cl=g('cloud')||g('unc');
+  const B=ckBrowser(), inst=ckInstalled()||LANCEUR;
+  return [
+    {n:'Le bon navigateur',x:g('nav'),act:g('nav')&&g('nav').etat==='err'&&!B.mobile?`<div class="row gap-s">${autreNavHTML()}</div>`:''},
+    {n:'Le dossier de la structure',x:g('read'),act:(g('read')||{}).etat==='err'&&!DEMO&&!(SANS&&SANS.raison==='api')?`<button type="button" class="primary sm" data-pw="pick">Choisir le dossier</button>`:(g('read')||{}).etat==='warn'?`<button type="button" class="secondary sm" data-pw="perm">Autoriser maintenant</button>`:''},
+    {n:'Une icône sur le bureau',x:g('app'),act:!inst&&!DEMO&&location.protocol!=='file:'&&(ON_WIN&&FSA||window.LJ_INSTALL)?`<button type="button" class="secondary sm" data-pw="install">Installer Librejo sur ce poste</button>`:''},
+    ...(wr?[{n:'Écrire dans le dossier (admins seulement)',x:wr,act:wr.etat==='info'?`<button type="button" class="secondary sm" data-pw="write">Tester l’écriture</button>`:''}]:[]),
+    ...(cl?[{n:cl.id==='unc'?'Le chemin du dossier':'Le même dossier sur tous les postes',x:cl,act:cl.id==='unc'&&cl.etat==='err'||cl.id==='cloud'&&cl.etat!=='ok'?`<button type="button" class="ghost sm" data-cknas>Lecteur réseau…</button>`:''}]:[]),
+    ...(g('off')?[{n:'Sans Internet',x:g('off'),act:''}]:[])].filter(s=>s.x); }
+async function pwDraw(opt={}){ const box=$('#pw-box'); if(!box) return; box.innerHTML='<p class="hint">Vérification de ce poste…</p>';
+  const L=await ljChecks(opt); if(!box.isConnected) return; pwMark(); const S=pwSteps(L), bad=S.filter(s=>s.x.etat==='err'||s.x.etat==='warn');
+  box.innerHTML=`<p class="pw-sum ${bad.length?'warn':'ok'}">${bad.length?CK_ICO.warn:CK_ICO.ok}<b>${bad.length?`${bad.length} point${bad.length>1?'s':''} à régler sur ce poste`:'Ce poste est prêt'}</b>${bad.length?'':'<span>navigateur, dossier et mode hors ligne vérifiés</span>'}</p>
+    <ol class="pw-l">${S.map((s,i)=>`<li class="pw-s ck-${s.x.etat}"><span class="pw-n" aria-hidden="true">${s.x.etat==='ok'?'✓':i+1}</span><div><b>${esc(s.n)}</b> <span class="pw-st">${CK_MOT[s.x.etat]}</span><p>${esc(s.x.vu)}</p>${s.x.faire&&s.x.etat!=='ok'?`<p class="ck-do">${esc(s.x.faire)}</p>`:''}${s.act?`<div class="pw-act">${s.act}</div>`:''}</div></li>`).join('')}</ol>
+    <div class="row ck-acts"><button type="button" class="secondary sm" data-pw="copyit">${ICON.copy}Copier pour l’informatique</button><button type="button" class="secondary sm" data-pw="colleague">${ICON.copy}Copier les étapes pour un collègue</button><button type="button" class="ghost sm" data-pw="again">Revérifier</button></div>`;
+  box._L=L; }
+function posteWizard(){ pwMark();
+  openModal(`<h3 id="modal-title">Installer et tester ce poste</h3>
+    <p class="hint">À faire une fois sur chaque ordinateur de la structure, dans l’ordre. Chaque étape est vérifiée ici, sur ce poste ; quand tout est vert, ce poste est prêt.</p>
+    <div id="pw-box"></div>
+    ${SANS?'':protectHTML()}
+    <div class="btns"><a class="ghost btnlink" href="${LJ_SITE}informatique.html" target="_blank" rel="noopener">La page pour le service informatique</a><button class="primary" data-close>Fermer</button></div>`,'wide');
+  return pwDraw(); }
+const PW_COLLEGUE=()=>[`Installer Librejo sur ton poste (5 minutes)`,'',
+  `1. Ouvre Microsoft Edge ou Google Chrome (pas Firefox), puis cette adresse : ${location.protocol==='file:'?'le fichier Librejo.html du dossier de la structure':LJ_URL()}`,
+  `2. Choisis le dossier de la structure${dirH&&dirH.name?` (« ${dirH.name} »)`:''}. Quand le navigateur le propose, clique sur « Autoriser à chaque visite ».`,
+  `3. Installe Librejo : bouton « Installer Librejo sur ce poste », en bas du menu à gauche. Une icône Librejo arrive sur le bureau.`,
+  `4. Touche F1 › « Vérifier ce poste » : tout doit être vert.`,'',
+  `Ce que tu tapes dans un formulaire ne sert qu’au PDF ou au mail, puis s’efface : rien n’est gardé.`].join('\n');
+document.addEventListener('click',async e=>{ const b=e.target.closest&&e.target.closest('[data-pw],[data-posteck]'); if(!b) return;
+  if(b.hasAttribute('data-posteck')){ try{ aideOn&&aideHide(); }catch(_){} posteWizard(); return; }
+  const a=b.dataset.pw, box=$('#pw-box');
+  if(a==='again') return pwDraw(); if(a==='write') return pwDraw({askWrite:true});
+  if(a==='pick'){ window.LJ_CHOISIR_DOSSIER&&window.LJ_CHOISIR_DOSSIER(); return; }
+  if(a==='perm'){ try{ const h=dirH||await idb.get('dossier'); if(h) await h.requestPermission({mode:'read'}); }catch(_){} return pwDraw(); }
+  if(a==='install'){ closeModal(); if(ON_WIN&&FSA) lanceurInstall(); else pwaInstall(); return; }
+  if(a==='copyit'){ const ok=await copyText(checksText((box&&box._L)||[])); copiedOn(b,ok); toast(ok?'Copié : collez-le dans un mail à l’informatique':'Copie impossible : faites une capture d’écran'); return; }
+  if(a==='colleague'){ const ok=await copyText(PW_COLLEGUE()); copiedOn(b,ok); toast(ok?'Copié : collez-le dans un mail ou un message à votre collègue':'Copie impossible'); } });
+/* Premier lancement sur un poste déjà relié au dossier : le test passe seul, une fois, et ne dit rien si tout va bien */
+async function posteFirstTest(){ let seen=''; try{ seen=localStorage.getItem(POSTE_TESTE)||''; }catch(e){ return; } if(seen||DEMO||SANS||SECOURS) return; pwMark();
+  const L=await ljChecks(); const bad=L.filter(x=>x.etat==='err'||x.etat==='warn'&&x.id!=='cloud');
+  if(bad.length) toast(`Ce poste n’est pas tout à fait prêt : ${bad.length} point${bad.length>1?'s':''} à régler`,'',{ms:12000,action:{label:'Voir',fn:posteWizard}}); }
+async function checksAfterPick(){ pwMark(); const L=await ljChecks();
   if(L.some(x=>x.etat==='warn'||x.etat==='err')){ if(!$('#modal').hidden) return; openChecks('Librejo a vérifié ce poste après le choix du dossier. Un point au moins mérite votre attention.'); }
   else toast('Vérifications : tout est en ordre sur ce poste'); }
 
@@ -12816,7 +12983,7 @@ function aideHTML(c){
         <li>Pour votre structure : <a href="${esc(DEMO.installer)}">Installer Librejo</a>.</li></ul></section>`:''}
       ${adm?`<section class="aide-adm" aria-labelledby="aide-adm-t"><h3 id="aide-adm-t">En mode admin</h3><p>Ce que vous pouvez régler ici :</p><ul>${c.admin.map(x=>`<li>${x}</li>`).join('')}</ul></section>`:''}
     </div>
-    <div class="aide-f">${guide?'<button type="button" class="linkbtn" id="aide-guide">Ouvrir le mode d’emploi complet</button>':''}<button type="button" class="linkbtn" id="aide-report">Signaler un problème</button><small>Touche <kbd>F1</kbd> : ouvrir ou fermer l’aide · <kbd>Échap</kbd> : fermer l’aide, puis la fenêtre</small></div>`;
+    <div class="aide-f">${guide&&!SANS?'<button type="button" class="linkbtn" data-tourgo>▶ Visite guidée (2 min)</button>':''}${guide?'<button type="button" class="linkbtn" id="aide-guide">Ouvrir le mode d’emploi complet</button>':''}${SANS?'':'<button type="button" class="linkbtn" data-posteck>Vérifier ce poste</button>'}<button type="button" class="linkbtn" id="aide-report">Signaler un problème</button><small>Touche <kbd>F1</kbd> : ouvrir ou fermer l’aide · <kbd>Échap</kbd> : fermer l’aide, puis la fenêtre</small></div>`;
 }
 /* L'aide suit la fenêtre ouverte (assistant, fenêtre de dialogue) : elle y est rattachée pour rester atteignable au clavier */
 function aideHost(){
@@ -12979,5 +13146,6 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 titleSync();
 if(window.LJ_LOADED) requestAnimationFrame(()=>LJ_LOADED());
 if(window.LJ_CHOIX==='dossier'&&!wizNeeded()) setTimeout(()=>checksAfterPick().catch(e=>console.warn('vérifications',e)),700);
-else setTimeout(()=>cfStartup().catch(e=>console.warn('modifications simultanées',e)),900);
+else{ setTimeout(()=>cfStartup().catch(e=>console.warn('modifications simultanées',e)),900);
+  setTimeout(()=>{ if(!wizNeeded()) posteFirstTest().catch(e=>console.warn('test du poste',e)); },5000); }
 })();

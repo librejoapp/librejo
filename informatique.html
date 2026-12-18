@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Librejo pour le service informatique</title>
+<meta name="description" content="Ce que le service informatique doit savoir pour autoriser Librejo : pas de serveur, les données restent dans le dossier de la structure, les adresses et stratégies à autoriser.">
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<script>document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="site.css">
+<style>
+.dsi{max-width:860px}
+.dsi h2{margin:2.2rem 0 .6rem}
+.dsi h3{margin:1.4rem 0 .4rem;font-size:1.05rem}
+.dsi p,.dsi li{line-height:1.6}
+.dsi ul{padding-left:1.2em}
+.dsi li{margin:.3rem 0}
+.dsi code{font-size:.9em;padding:.05em .35em;border-radius:6px;background:rgba(23,79,76,.08);overflow-wrap:anywhere}
+.dsi pre{margin:.6rem 0 1rem;padding:.9rem 1rem;border-radius:12px;background:#17302f;color:#eef4f3;overflow-x:auto;font-size:.86rem;line-height:1.55}
+.dsi pre code{background:none;padding:0;color:inherit}
+.dsi table{width:100%;border-collapse:collapse;margin:.6rem 0 1rem;font-size:.95rem}
+.dsi th,.dsi td{text-align:left;vertical-align:top;padding:.55rem .6rem;border-bottom:1px solid rgba(23,48,47,.14)}
+.dsi th{font-weight:700}
+.dsi .brief{display:grid;gap:.6rem;margin:1rem 0 0;padding:0;list-style:none}
+.dsi .brief li{margin:0;padding:.8rem 1rem;border-radius:12px;background:#fff;border:1px solid rgba(23,48,47,.12)}
+.dsi .brief b{display:block}
+.dsi .toc{display:flex;flex-wrap:wrap;gap:.4rem 1rem;margin:1.2rem 0 0;padding:0;list-style:none;font-size:.95rem}
+</style>
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="slab">
+  <div class="container">
+    <a class="mark" href="index.html"><img src="images/logo.svg" alt="Librejo, accueil" width="118" height="38"></a>
+    <nav aria-label="Pages du site">
+      <a href="guides.html">Guides</a>
+      <a href="faq.html">Questions</a>
+      <a href="telecharger.html">Télécharger</a>
+      <a href="projet.html">Le projet</a>
+    </nav>
+    <a class="btn btn--go" href="installer.html">Installer</a>
+  </div>
+</header>
+<main id="contenu">
+<section class="page-head desk">
+  <div class="container rise">
+    <h1>Librejo pour le service informatique</h1>
+    <p class="lead">Une page web sans serveur, qui range ses documents dans un dossier de la structure. Ce qu’il faut savoir pour l’autoriser.</p>
+  </div>
+</section>
+
+<section class="part">
+  <div class="container dsi">
+    <ul class="brief">
+      <li><b>Aucun serveur, aucun compte, aucune base de données.</b>Le site ne sert que des fichiers fixes (HTML, JavaScript, polices). Il ne reçoit rien et ne pose aucun cookie de mesure d’audience.</li>
+      <li><b>Les données restent dans un dossier de la structure.</b>NAS, lecteur réseau, ou dossier OneDrive, SharePoint, Google Drive synchronisé. Le navigateur l’ouvre avec l’accord de l’utilisateur (File System Access API).</li>
+      <li><b>Rien n’est gardé sur les personnes accompagnées.</b>Ce qui est tapé dans un formulaire sert à fabriquer le PDF sur le poste, puis s’efface. Librejo n’envoie aucun mail lui-même : il prépare un brouillon dans la messagerie de l’utilisateur.</li>
+      <li><b>Code libre.</b>Licence EUPL 1.2, code public sur <a href="https://github.com/librejoapp/librejo">GitHub</a>.</li>
+    </ul>
+    <ul class="toc" aria-label="Sur cette page">
+      <li><a href="#prerequis">Prérequis</a></li><li><a href="#reseau">Adresses</a></li><li><a href="#dossiers">Accès aux dossiers</a></li>
+      <li><a href="#postes">Installer les postes</a></li><li><a href="#extensions">Extensions</a></li><li><a href="#donnees">Données</a></li><li><a href="#securite">Sécurité</a></li><li><a href="#verifier">Vérifier un poste</a></li>
+    </ul>
+
+    <h2 id="prerequis">Prérequis</h2>
+    <ul>
+      <li><b>Microsoft Edge ou Google Chrome</b>, version récente, sur ordinateur (Windows, macOS ou Linux). Firefox et Safari ne savent pas ouvrir un dossier : Librejo y passe en mode « formulaires seulement ».</li>
+      <li><b>Un dossier que tous les postes voient</b> : lecteur réseau avec une lettre, NAS, ou dossier synchronisé sur chaque poste (application OneDrive, Google Drive pour ordinateur, Dropbox). Un dossier ouvert seulement dans Teams ou SharePoint en ligne ne suffit pas.</li>
+      <li><b>Droits sur ce dossier</b> : lecture pour l’équipe, modification pour les personnes qui ajoutent des documents (les admins de Librejo).</li>
+    </ul>
+
+    <h2 id="reseau">Adresses à autoriser</h2>
+    <table>
+      <thead><tr><th scope="col">Adresse</th><th scope="col">À quoi elle sert</th></tr></thead>
+      <tbody>
+        <tr><td><code>https://librejoapp.github.io</code></td><td>Le code de l’application. Indispensable. Une fois chargé, il est gardé sur le poste et Librejo s’ouvre même sans Internet.</td></tr>
+        <tr><td><code>raw.githubusercontent.com</code></td><td>La liste des formulaires Cerfa, mise à jour chaque mois. Facultatif.</td></tr>
+        <tr><td><code>*.service-public.fr</code>, <code>*.gouv.fr</code></td><td>Télécharger les PDF officiels des Cerfa. Facultatif.</td></tr>
+        <tr><td><code>api.open-meteo.com</code>, <code>geocoding-api.open-meteo.com</code></td><td>La météo affichée sur l’accueil, à partir de la ville de la structure. Facultatif.</td></tr>
+        <tr><td><code>translate.googleapis.com</code>, <code>api.mymemory.translated.net</code></td><td>Traduction en ligne des affiches, à la demande et après un avertissement. Jamais pour les formulaires. Facultatif.</td></tr>
+        <tr><td><code>huggingface.co</code>, <code>*.hf.co</code></td><td>Téléchargement, une seule fois, du module de traduction sans Internet, rangé ensuite dans le dossier de la structure. Facultatif.</td></tr>
+      </tbody>
+    </table>
+    <p>La page déclare ces adresses dans sa politique de sécurité du contenu (CSP) : le navigateur refuse toute autre connexion.</p>
+
+    <h2 id="dossiers">Si l’accès aux dossiers est bloqué</h2>
+    <p>Beaucoup de parcs bloquent l’accès aux fichiers depuis le web (stratégies <code>DefaultFileSystemReadGuardSetting</code> et <code>DefaultFileSystemWriteGuardSetting</code> à 2, comme le recommande le référentiel CIS). Gardez ce blocage et ajoutez une exception pour Librejo seulement :</p>
+    <ul>
+      <li><code>FileSystemReadAskForUrls</code> : <code>https://librejoapp.github.io</code> (lecture, pour tous les postes) ;</li>
+      <li><code>FileSystemWriteAskForUrls</code> : <code>https://librejoapp.github.io</code> (écriture, utile seulement sur les postes des admins).</li>
+    </ul>
+    <p>Ces stratégies permettent au site de <b>demander</b> l’accès : l’utilisateur choisit lui-même le dossier, une fois, et peut répondre « Autoriser à chaque visite ». Le site ne voit que ce dossier.</p>
+    <h3>Microsoft Edge (registre ou GPO, Administrative Templates › Microsoft Edge › Content settings)</h3>
+<pre><code>HKLM\SOFTWARE\Policies\Microsoft\Edge\FileSystemReadAskForUrls\1  = "https://librejoapp.github.io"
+HKLM\SOFTWARE\Policies\Microsoft\Edge\FileSystemWriteAskForUrls\1 = "https://librejoapp.github.io"</code></pre>
+    <h3>Google Chrome</h3>
+<pre><code>HKLM\SOFTWARE\Policies\Google\Chrome\FileSystemReadAskForUrls\1  = "https://librejoapp.github.io"
+HKLM\SOFTWARE\Policies\Google\Chrome\FileSystemWriteAskForUrls\1 = "https://librejoapp.github.io"</code></pre>
+    <p>Pour vérifier : redémarrer le navigateur, ouvrir <code>edge://policy</code> ou <code>chrome://policy</code>, « Actualiser les règles ».</p>
+    <p>Sans accès aux dossiers, Librejo ne s’arrête pas : il passe en mode « formulaires seulement » (PDF, impression, mail), sans documents ni annuaire.</p>
+
+    <h2 id="postes">Installer les postes</h2>
+    <ol>
+      <li>Ouvrir <code>https://librejoapp.github.io/librejo/appli/</code> dans Edge ou Chrome.</li>
+      <li>Choisir le dossier de la structure, puis « Autoriser à chaque visite ».</li>
+      <li>Bouton « Installer Librejo sur ce poste », en bas du menu. Sous Windows, il pose par défaut un <b>lanceur protégé</b> : une icône sur le bureau qui ouvre Librejo dans un profil séparé, sans aucune extension du navigateur (<code>--user-data-dir</code> et <code>--disable-extensions</code>). Sinon, l’installation classique du navigateur (application web).</li>
+      <li>Touche <kbd>F1</kbd> › « Vérifier ce poste » : chaque étape est contrôlée, tout doit être vert.</li>
+    </ol>
+    <p>Pour une structure sans Internet, ou si l’installation est interdite, une <a href="telecharger.html#hors-ligne">version hors ligne</a> existe : un dossier à décompresser, ouvert par un fichier <code>Librejo.html</code>, mis à jour à la main.</p>
+
+    <h2 id="extensions">Extensions du navigateur</h2>
+    <p>Une extension qui a le droit de lire les pages peut voir ce qui est tapé dans Librejo, comme sur n’importe quel site. Deux solutions : le lanceur protégé ci-dessus (aucune extension dans sa fenêtre, sans droits administrateur), ou, pour tout le parc, la stratégie <code>ExtensionSettings</code> avec <code>runtime_blocked_hosts</code> sur l’adresse de Librejo : les extensions installées ne peuvent plus lire ni modifier ses pages.</p>
+<pre><code>ExtensionSettings = {"*": {"runtime_blocked_hosts": ["*://librejoapp.github.io"]}}</code></pre>
+    <p>Dans Librejo, <kbd>F1</kbd> › « Vérifier ce poste » › « Protéger Librejo des extensions » donne les fichiers <code>.reg</code> pour Edge et Chrome, et une fiche PDF pour le technicien.</p>
+
+    <h2 id="donnees">Ce qu’il y a dans le dossier</h2>
+    <table>
+      <thead><tr><th scope="col">Fichiers</th><th scope="col">Contenu</th></tr></thead>
+      <tbody>
+        <tr><td>Les documents</td><td>Les fichiers de la structure (PDF, Word, images…), rangés en dossiers ordinaires, lisibles sans Librejo. Les anciennes versions vont aux archives, jamais écrasées.</td></tr>
+        <tr><td><code>app/parametres.js</code>, <code>app/donnees.js</code></td><td>Les réglages (en-tête, couleurs, adresses d’envoi) et la liste des documents et formulaires.</td></tr>
+        <tr><td><code>app/annuaire.js</code></td><td>Les partenaires de la structure : services, professionnels, coordonnées.</td></tr>
+        <tr><td><code>app/journal.json</code></td><td>Qui a ajouté, modifié ou archivé quel document, et quand.</td></tr>
+        <tr><td>Statistiques par poste</td><td>Des compteurs : identifiant d’un document et nombre d’ouvertures, d’impressions, d’envois. Aucun nom de personne, aucun contenu.</td></tr>
+      </tbody>
+    </table>
+    <p>Aucun fichier ne contient la saisie d’un formulaire. Les PDF créés vont où l’utilisateur les met : imprimante, pièce jointe d’un mail, ou dossier Téléchargements (Librejo lui rappelle de les supprimer).</p>
+
+    <h2 id="securite">Sécurité</h2>
+    <ul>
+      <li>Politique de sécurité du contenu stricte : seuls les scripts du site s’exécutent, aucun code dans la page.</li>
+      <li>Dans le dossier, seuls les PDF, images et textes s’ouvrent dans le navigateur ; les autres fichiers (HTML, SVG, Word…) sont téléchargés, jamais exécutés.</li>
+      <li>Le mot de passe admin n’est gardé que sous forme d’empreinte (PBKDF2-SHA-256, sel aléatoire). C’est un verrou contre les fausses manipulations : <b>la vraie protection, ce sont les droits sur le dossier</b>.</li>
+      <li>Librejo refuse de s’afficher dans un cadre (iframe) d’un autre site.</li>
+      <li>Deux admins qui modifient en même temps : Librejo relit le fichier avant d’écrire et n’écrase rien en silence.</li>
+    </ul>
+
+    <h2 id="verifier">Vérifier un poste</h2>
+    <p>Dans Librejo, touche <kbd>F1</kbd> › « Vérifier ce poste ». Librejo contrôle le navigateur, l’autorisation du dossier, l’écriture (avec un fichier d’essai créé puis supprimé), la synchronisation et le mode hors ligne. « Copier pour l’informatique » donne un rapport à coller dans un mail : version, navigateur, résultat de chaque contrôle, sans aucune donnée de personne.</p>
+  </div>
+</section>
+
+<section class="part">
+  <div class="container askgrid">
+    <aside class="note ask">
+      <h2>Une question technique ?</h2>
+      <p>Écrivez-nous : nous répondons à chaque message.</p>
+      <a class="btn btn--card" href="mailto:librejo@proton.me">librejo@proton.me</a>
+    </aside>
+  </div>
+</section>
+</main>
+<footer class="foot" id="pages">
+  <div class="container">
+    <div>
+      <a class="mark" href="index.html"><img src="images/logo.svg" alt="Librejo, accueil" width="118" height="38"></a>
+      <p>Né dans un CSAPA-CAARUD de Marseille. Gratuit et libre.</p>
+    </div>
+    <div>
+      <h2>Démarrer</h2>
+      <ul><li><a href="installer.html">Installer</a></li><li><a href="telecharger.html">Télécharger</a></li><li><a href="telecharger.html#test">Dossier de test</a></li><li><a href="informatique.html">Pour le service informatique</a></li></ul>
+    </div>
+    <div>
+      <h2>Apprendre</h2>
+      <ul><li><a href="guides.html#equipe">Guide de l’équipe</a></li><li><a href="guides.html#admin">Guide de l’admin</a></li><li><a href="faq.html">Questions</a></li></ul>
+    </div>
+    <div>
+      <h2>Le projet</h2>
+      <ul><li><a href="projet.html">Qui sommes-nous</a></li><li><a href="mailto:librejo@proton.me">Nous écrire</a></li><li><a href="https://github.com/librejoapp/librejo">Code source</a></li></ul>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
