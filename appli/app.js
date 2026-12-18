@@ -1194,7 +1194,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-18 v170';
+const DOCUBUS_VERSION='2026-12-18 v171';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -2708,12 +2708,12 @@ function renderForms(){
   p.innerHTML=`<div class="stickhead"><h2 class="sec">Formulaires</h2><button type="button" class="secondary pr-btn" data-pdfx>📄 Remplir un PDF reçu</button>${!isAdmin&&prCan()?`<button type="button" class="secondary pr-btn" data-propose="form">${ICON.plus}Proposer un formulaire</button>`:''}</div>
     <p class="hint">Remplissez, Librejo crée le PDF à l'en-tête de la structure, puis prépare le mail.</p>
     <div class="fq"><span class="fq-ic" aria-hidden="true">${ICON.search||'🔎'}</span><input type="search" class="in" id="fq" placeholder="Chercher un formulaire : attestation, certificat, CCAS, hébergement…" aria-label="Chercher un formulaire" value="${esc(FQ)}" autocomplete="off"></div>
+    ${SANS?'':flChipsHTML()}
     <div id="fq-res" aria-live="polite"></div>
     <div id="fq-rest">
-    ${guichetHTML()}
     ${SANS?sdEnteteHTML():''}
-    ${draftsHTML()}${formSheetSec('🧡 Mes favoris',favItems('f').map(x=>x[1]))+formSheetSec('Les plus utilisés sur ce poste',usedItems('f').map(x=>x[1]).slice(0,6))}
-    ${formsByGroupHTML()}${SANS?sdPacksHTML():''}
+    ${draftsHTML()}
+    <div id="fl-body">${flBodyHTML()}</div>${SANS?sdPacksHTML():''}
     </div>
     ${isAdmin?`<div class="adminbar"><b>Mode admin</b><button class="secondary" data-newform>${ICON.plus}Créer un formulaire</button>${cerfaDocs().length?`<button class="secondary" data-czcheck>Vérifier les Cerfa${cerfaDocs().some(d=>czAge(d)>CZ_DAYS)?' (à faire)':''}</button>`:''}<span class="hint">Les formulaires se modifient dans l'onglet Administration.</span></div>`:''}`;
   fqUpdate();
@@ -2727,7 +2727,7 @@ function fqUpdate(){ const res=$('#fq-res'), rest=$('#fq-rest'); if(!res||!rest)
   const L=formItems().map(f=>{ const T=gchN(f.titre), H=gchN([f.titre,f.description,(f.motscles||[]).join(' ')].join(' '));
       if(!terms.every(t=>hit(H,t))) return null; return {f,sc:terms.filter(t=>hit(T,t)).length}; }).filter(Boolean).sort((a,b)=>b.sc-a.sc||String(a.f.titre).localeCompare(b.f.titre,'fr')).map(x=>x.f);
   rest.hidden=true;
-  res.innerHTML=L.length?formSheetSec(`🔎 Pour « ${esc(FQ.trim())} »`,L)
+  res.innerHTML=L.length?`<div class="fl-cols one">${formListSec(`Pour « ${esc(FQ.trim())} »`,L)}</div>`
     :`<p class="fq-none">Aucun formulaire pour « ${esc(FQ.trim())} ». Essayez un autre mot, ou <button type="button" class="linkbtn" data-pdfx>remplissez un PDF reçu</button>.</p>`; }
 document.addEventListener('input',e=>{ if(e.target.id==='fq'){ FQ=e.target.value; fqUpdate(); } });
 document.addEventListener('keydown',e=>{ if(e.target.id==='fq'&&e.key==='Escape'&&FQ){ e.preventDefault(); e.stopPropagation(); FQ=''; e.target.value=''; fqUpdate(); } },true);
@@ -11626,6 +11626,28 @@ function formSheet(f){
   const d=(f.description||'').replace(/\s+/g,' ').trim();
   return `<div class="fsheet"><button type="button" class="fs-pg" data-fill="${esc(f.id)}"${d?` title="${esc(d)}"`:''}><span class="fs-hd" aria-hidden="true"></span><span class="fs-em" aria-hidden="true">${esc(formEmoji(f))}</span><span class="fs-body" aria-hidden="true"><span class="fs-ti">${esc(f.titre)}</span>${d?`<span class="fs-tx">${esc(d)}</span>`:'<span class="fs-ln"><i></i><i></i><i></i><i></i></span>'}</span><span class="fs-go" aria-hidden="true">${ICON.pen}Remplir</span><span class="sr">${esc(f.titre)}</span></button><span class="fs-t fs-t2">${favBtn('f:'+f.id)}${guideBtn(f,'row')}</span></div>`;
 }
+/* ======================================================================
+   FORMULAIRES EN LISTE (18/12/2026) : une ligne par formulaire (icône, nom, une phrase, favori),
+   toutes les rubriques ouvertes, sur deux colonnes à l'écran. Les situations du guichet deviennent
+   une ligne de filtres : un clic ne garde que les formulaires de cette situation.
+   Les grandes tuiles restent sur l'accueil. Avant : tuiles + rubriques repliées + miniatures.
+   ====================================================================== */
+let FSIT='';
+function formRow(f){ const d=(f.description||'').replace(/\s+/g,' ').trim();
+  return `<li class="fl-row"><button type="button" class="fl-go" data-fill="${esc(f.id)}"${d?` title="${esc(d)}"`:''}><span class="fl-em" aria-hidden="true">${esc(formEmoji(f))}</span><span class="fl-t"><b>${esc(f.titre)}</b>${d?`<span>${esc(d)}</span>`:''}</span></button><span class="fl-x">${favBtn('f:'+f.id)}${guideBtn(f,'row')}</span></li>`; }
+function formListSec(titre,l,emo){ if(!l.length) return '';
+  return `<section class="fl-sec"><h3 class="fl-h">${emo?`<span aria-hidden="true">${emo}</span>`:''}${titre}<small>${l.length}</small></h3><ul class="fl-l">${l.map(formRow).join('')}</ul></section>`; }
+function flChipsHTML(){ const n=id=>gchFor(id).filter(x=>x.f).length;
+  const S=GCH_SIT.filter(x=>n(x[0]));
+  return `<div class="fl-chips" role="group" aria-label="Filtrer par situation"><button type="button" class="fl-chip" data-fsit="" aria-pressed="${!FSIT}">Tous</button>${S.map(x=>`<button type="button" class="fl-chip" data-fsit="${x[0]}" aria-pressed="${FSIT===x[0]}"><span aria-hidden="true">${x[1]}</span>${esc(x[2])}</button>`).join('')}</div>`; }
+function flBodyHTML(){
+  if(FSIT){ const S=GCH_SIT.find(x=>x[0]===FSIT), L=gchFor(FSIT).filter(x=>x.f).map(x=>x.f);
+    return S?`<div class="fl-cols one">${formListSec(esc(S[2]),L,S[1])||'<p class="hint">Aucun formulaire pour cette situation.</p>'}</div><p class="hint fl-more">${gchFor(FSIT).some(x=>x.d)?'Des documents vont aussi avec cette situation : ils sont sur l’accueil, sous « Une personne en face ».':''} <button type="button" class="linkbtn" data-fsit="">Voir tous les formulaires</button></p>`:''; }
+  const fav=favItems('f').map(x=>x[1]);
+  return `${fav.length?`<div class="fl-cols one">${formListSec('Vos favoris',fav,'🧡')}</div>`:''}<div class="fl-cols">${formsByGroupHTML()}</div>`; }
+document.addEventListener('click',e=>{ const c=e.target.closest&&e.target.closest('[data-fsit]'); if(!c||!c.closest('#p-forms')) return;
+  FSIT=c.dataset.fsit; document.querySelectorAll('#p-forms .fl-chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fsit===FSIT)));
+  const B=$('#fl-body'); if(B) B.innerHTML=flBodyHTML(); });
 function formSheetSec(titre,l){ if(!l.length) return ''; return `<section class="fsec"><h3 class="fs-h">${titre}<small>${l.length}</small></h3><div class="fs-grid">${l.map(formSheet).join('')}</div></section>`; }
 function formsByGroupHTML(){
   return FORM_GROUPS.map(([g,nom,emo])=>{
@@ -11634,9 +11656,7 @@ function formsByGroupHTML(){
     const h=`<h3 class="fs-h"><span class="fs-he" aria-hidden="true">${emo}</span>${esc(nom)}<small>${l.length}</small></h3>`;
     if(g==='med'&&!l.length&&!meds().length) return `<section class="fsec">${h}<p class="hint">Masqués : les formulaires médicaux ne sont proposés que si des médecins sont enregistrés (Équipe et sécurité › Équipe), ou si vous les activez un par un dans Administration › Contenu › Formulaires et modèles.</p></section>`;
     if(!l.length) return isAdmin?`<section class="fsec">${h}<p class="hint">Aucun formulaire pour l’instant. Créez-en un avec « Créer un formulaire » et choisissez la rubrique « ${esc(nom)} ».</p></section>`:'';
-    // 2026-12-15 : rubriques repliables, aperçu des titres quand c'est fermé ; l'état est gardé dans ce navigateur
-    const peek=l.slice(0,3).map(f=>esc(f.titre)).join(' · ')+(l.length>3?' …':'');
-    return `<details class="fsec fsd" data-fg="${g}"${fsOpen().has(g)?' open':''}><summary>${h.replace('</small></h3>',`</small><span class="fs-peek">${peek}</span><span class="fs-chev" aria-hidden="true"></span></h3>`)}</summary><div class="fs-grid">${l.map(formSheet).join('')}</div></details>`;
+    return formListSec(esc(nom),l,emo);   // 18/12/2026 : en liste, toujours ouvert (avant : rubriques repliables et miniatures)
   }).join('');
 }
 function fsOpen(){ try{ const v=localStorage.getItem('librejo-rubriques'); return new Set(v?JSON.parse(v):[]); }catch(e){ return new Set(); } }
