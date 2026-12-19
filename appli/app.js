@@ -1194,7 +1194,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-18 v171';
+const DOCUBUS_VERSION='2026-12-19 v172';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -9452,7 +9452,15 @@ const WZ_CATS={csapa:['Accueil','Soins','Réduction des risques','Social','Parte
 const WZ_PACKS={csapa:['droits','qualite','social','addicto','liaison'],caarud:['droits','social','addicto','liaison'],chrs:['droits','qualite','social','asile','liaison'],
   mecs:['droits','qualite','enfance'],ehpad:['droits','qualite','agees','liaison'],handicap:['droits','qualite','handicap','liaison'],asile:['droits','social','asile','liaison'],
   accueil:['droits','social','liaison'],autre:['droits','qualite']};
-const WZ_STEPS=['Bienvenue','Votre structure','Votre équipe','Dossiers et noms','Vos modèles','Le mail','Le mot de passe','C’est parti'];
+const WZ_STEPS=['Bienvenue','Votre structure','Votre équipe','Dossiers et noms','Vos formulaires','Le mail','Le mot de passe','C’est parti'];
+/* 19/12/2026 : formulaires intégrés proposés selon le type de structure (décochés d'office ici, tout reste rajoutable ensuite) */
+const WZ_BOFF={csapa:['__pt_menu'],caarud:['__pt_menu'],chrs:[],mecs:['__ccas','__pt_tk'],ehpad:['__ccas','__pt_tk'],handicap:['__pt_tk'],asile:[],accueil:[],autre:[]};
+function wzFormsInit(W){ if(W.mods&&W.forType===W.type) return;
+  W.forType=W.type; const packs=(WZ_PACKS[W.type]||WZ_PACKS.autre);
+  W.mods=MODELES.filter(m=>packs.includes(m.pack)).map(m=>m.id);
+  W.bOff=PAR.assistant==='fait'&&W.type===PAR.typeStructure?formsOffBase():(WZ_BOFF[W.type]||[]).slice(); }
+const wzMedOk=(W,m)=>W.medecins==='oui'||!m.formulaire||m.formulaire.groupe!=='med';
+function wzBuiltins(W){ return BUILTIN_CARDS.filter(([id])=>id!=='__cartes'&&!(MED_FORMS.includes(id)&&W.medecins!=='oui')&&!(TSO_FORMS.includes(id)&&!['csapa','caarud'].includes(W.type))); }
 let WZ=null;
 function wizNeeded(){ return PAR.assistant==='a-faire'||(!PAR.assistant&&!((PAR.attestation||{}).nom)); }
 function wizDraft(){ let d=null; try{ d=JSON.parse(localStorage.getItem(WZ_KEY)||'null'); }catch(e){}
@@ -9510,9 +9518,16 @@ function wizBody(){ const W=WZ, s=W.step;
         <label class="field"><span>Entre les mots du titre</span><select class="in" data-w="nomSep">${[['-','tiret'],['_','tiret bas'],[' ','espace']].map(([v,l])=>`<option value="${v}" ${(W.nomSep||'-')===v?'selected':''}>${l}</option>`).join('')}</select></label>
         <label class="field"><span>Nom des dossiers</span><select class="in" data-w="nomDossier">${[['{NN} {Nom}','01 Accueil'],['{NN}_{Nom}','01_Accueil'],['{Nom}','Accueil'],['{NN} - {NOM}','01 - ACCUEIL']].map(([v,l])=>`<option value="${esc(v)}" ${(W.nomDossier||NOM_DEF.dossier)===v?'selected':''}>${l}</option>`).join('')}</select></label></div>
       <p class="nm-prev" id="wz-nmprev">${wizNomPrev(true)}</p><p class="hint">Une règle plus précise (avec la catégorie, le jour…) se règle ensuite dans Réglages › Mes fichiers.</p></div>`; }
-  if(s===4){ if(!W.packs) W.packs=(WZ_PACKS[W.type]||WZ_PACKS.autre).slice();
-    return `<h2 id="wz-h">Vos modèles</h2><p class="wz-lead">Des formulaires et des liens prêts à l’emploi, cochés selon votre type de structure. Chaque modèle reste modifiable. <b>À faire relire par votre direction avant usage.</b></p>
-    <div class="wz-packs">${MODELE_PACKS.map(([k,nom,txt])=>{ const n=MODELES.filter(m=>m.pack===k).length; return `<label class="wz-pack"><input type="checkbox" data-pack="${k}" ${W.packs.includes(k)?'checked':''}><span><b>${esc(nom)}</b> <small>${n} modèle${n>1?'s':''}</small><small class="d">${esc(txt)}</small></span></label>`; }).join('')}</div>`; }
+  if(s===4){ wzFormsInit(W); const typ=(WZ_TYPES.find(t=>t[0]===W.type)||[])[1]||'votre structure', B=wzBuiltins(W), off=new Set(W.bOff), on=new Set(W.mods);
+    const em=id=>{ const f=formItems().find(x=>x.id===id); return f?formEmoji(f):(PT[id]&&PT[id].emoji)||'📝'; };
+    return `<h2 id="wz-h">Vos formulaires</h2><p class="wz-lead">Voici ce que Librejo propose ${W.type&&W.type!=='autre'?`pour un <b>${esc(typ)}</b>`:'pour commencer'}. Décochez ce qui ne sert pas : tout se rajoute ensuite dans Administration › Contenu › Formulaires et modèles.</p>
+    <h3 class="wz-sub">Prêts à l’emploi <small id="wz-nb">${B.filter(([id])=>!off.has(id)).length} sur ${B.length}</small></h3>
+    <div class="wz-fl">${B.map(([id,,t,d])=>`<label class="wz-fi" title="${esc(d||'')}"><input type="checkbox" data-wzb="${id}" ${off.has(id)?'':'checked'}><span aria-hidden="true">${esc(em(id))}</span>${esc(t)}</label>`).join('')}</div>
+    ${W.medecins!=='oui'?'<p class="hint">Les certificats et courriers médicaux n’apparaissent que si la structure a des médecins (étape « Votre équipe »).</p>':''}
+    <h3 class="wz-sub">Modèles à ajouter <small>${[...on].filter(id=>{ const m=MODELES.find(x=>x.id===id); return m&&wzMedOk(W,m); }).length} cochés</small></h3><p class="hint">Des trames modifiables, à faire relire avant de les utiliser.</p>
+    <div class="wz-packs2">${MODELE_PACKS.map(([k,nom,txt])=>{ const L=MODELES.filter(m=>m.pack===k&&wzMedOk(W,m)); if(!L.length) return ''; const n=L.filter(m=>on.has(m.id)).length;
+      return `<div class="wz-pk"><label class="wz-pkh"><input type="checkbox" data-wzp="${k}" ${n===L.length?'checked':''} ${n&&n<L.length?'data-mixed="1"':''}><b>${esc(nom)}</b><small>${n} sur ${L.length}</small></label>
+        <details class="wz-pkd"${n&&n<L.length?' open':''}><summary>Voir et choisir les modèles</summary><p class="hint">${esc(txt)}</p><div class="wz-fl">${L.map(m=>`<label class="wz-fi"${m.description?` title="${esc(m.description)}"`:''}><input type="checkbox" data-wzm="${esc(m.id)}" ${on.has(m.id)?'checked':''}><span aria-hidden="true">${esc(m.emoji||'📝')}</span>${esc(m.titre)}${m.lien?' <small>(lien)</small>':''}</label>`).join('')}</div></details></div>`; }).join('')}</div>`; }
   if(s===5) return `<h2 id="wz-h">Le mail</h2><p class="wz-lead">Comment envoyez-vous vos mails ?</p>
     <div class="wz-mailopts">${[['outlook','Outlook est installé sur les postes','Librejo prépare un brouillon Outlook avec le document joint.'],['web','Une messagerie web (Gmail, Outlook web…)','Le document est téléchargé et la messagerie s’ouvre, prête à écrire.'],['aucun','Pas de mail','Librejo propose seulement d’imprimer ou de télécharger.']].map(([v,t,d])=>`<button type="button" class="wz-mo" data-wset="mailmode" data-v="${v}" aria-pressed="${W.mailmode===v}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>
     ${W.mailmode==='web'?`<label class="field"><span>Votre messagerie web</span><select class="in" data-w="webmail">${wzOpt('https://outlook.office.com/mail/deeplink/compose',W.webmail,'Outlook web (Microsoft 365)')}${wzOpt('https://mail.google.com/mail/?view=cm&fs=1',W.webmail,'Gmail')}</select></label>`:''}
@@ -9522,13 +9537,13 @@ function wizBody(){ const W=WZ, s=W.step;
     <div class="privacy"><span class="pemo" aria-hidden="true">🔒</span><span>Ce mot de passe évite les erreurs de manipulation. Librejo n’en garde qu’une empreinte : personne ne peut le relire dans le dossier. Ce sont les droits d’accès au dossier, gérés par votre service informatique, qui protègent les documents.</span></div>
     <div class="fieldgrid"><label class="field"><span>Mot de passe <small>(6 caractères au moins)</small></span><input class="in" type="password" id="wz-pw" value="${esc(W.pw)}" autocomplete="new-password" data-autofocus></label>
       <label class="field"><span>À nouveau</span><input class="in" type="password" id="wz-pw2" value="${esc(W.pw2)}" autocomplete="new-password"></label></div>`;
-  const nf=MODELES.filter(m=>W.packs&&W.packs.includes(m.pack)).length, typ=(WZ_TYPES.find(t=>t[0]===W.type)||[])[1]||'—';
+  wzFormsInit(W); const nf=MODELES.filter(m=>W.mods.includes(m.id)&&wzMedOk(W,m)).length, nb=wzBuiltins(W).filter(([id])=>!W.bOff.includes(id)).length, typ=(WZ_TYPES.find(t=>t[0]===W.type)||[])[1]||'—';
   return `<h2 id="wz-h">C’est parti</h2><p class="wz-lead">Vérifiez, puis lancez : Librejo écrit les réglages dans le dossier de la structure.</p>
     <dl class="wz-recap"><dt>Structure</dt><dd>${esc(W.nom||'—')} · ${esc(typ)}${W.ville?' · '+esc(W.ville):''}</dd>
       <dt>Équipe</dt><dd>${esc(W.signataire||'—')}${W.medecins==='oui'?` · ${W.meds.filter(m=>m.nom).length} médecin(s)`:' · pas de formulaires médicaux'}</dd>
       <dt>Dossiers</dt><dd>${(W.cats||[]).filter(Boolean).map(esc).join(', ')||'—'}</dd>
       <dt>Noms</dt><dd><code>${esc(applyNom(W.nomFichier||NOM_DEF.fichier,{titre:'Protocole douleur',v:1,date:month()},W.nomSep||'-'))}.pdf</code></dd>
-      <dt>Modèles</dt><dd>${nf} modèles (${(W.packs||[]).map(k=>esc((MODELE_PACKS.find(p=>p[0]===k)||[])[1]||k)).join(', ')||'aucun'})</dd>
+      <dt>Formulaires</dt><dd>${nb} prêts à l’emploi · ${nf} modèle${nf>1?'s':''} à ajouter</dd>
       <dt>Mail</dt><dd>${W.mailmode==='outlook'?'Outlook':W.mailmode==='web'?'Messagerie web':W.mailmode==='aucun'?'Pas de mail':'—'}</dd>
       <dt>Mot de passe</dt><dd>${W.pw?'choisi':'<b class="danger">à choisir (étape 7)</b>'}</dd></dl>`;
 }
@@ -9644,6 +9659,7 @@ function wizDraw(){
     <div class="wz-main"><div class="wz-body">${wizBody()}</div><p class="wz-err" id="wz-err" role="alert"></p>
     <div class="wz-foot"><button type="button" class="ghost" id="wz-later">Continuer plus tard</button><span class="sp"></span>${s?'<button type="button" class="secondary" id="wz-prev">Précédent</button>':''}<button type="button" class="primary" id="wz-next">${last?'C’est parti':s?'Suivant':'Commencer'}</button></div></div></div>`;
   const af=o.querySelector('[data-autofocus]'); (af||o.querySelector('#wz-next')).focus();
+  o.querySelectorAll('[data-mixed]').forEach(c=>c.indeterminate=true);
   if(s===1) wizPrev();
   if(s===0) checksInto(document.getElementById('wz-ck')).catch(e=>console.warn('vérifications',e));
 }
@@ -9656,14 +9672,18 @@ async function wizPrev(){ clearTimeout(wzT); wzT=setTimeout(async()=>{ if(!docum
     cv.width=vp.width; cv.height=vp.height; await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise; pdf.destroy();
   }catch(e){ console.warn(e); } finally{ structure=old; window.DOCUBUS_LOGO_ASSO=oldL; } },250); }
 document.addEventListener('input',e=>{ if(!WZ||!e.target.closest('#wiz')) return; const t=e.target;
-  if(t.dataset.w){ WZ[t.dataset.w]=t.value; if(t.dataset.w==='type'){ WZ.cats=null; WZ.packs=null; } if(WZ.step===1) wizPrev(); if(WZ.step===3){ wizSave(); wizNomPrev(); } }
+  if(t.dataset.w){ WZ[t.dataset.w]=t.value; if(t.dataset.w==='type'){ WZ.cats=null; WZ.mods=null; } if(WZ.step===1) wizPrev(); if(WZ.step===3){ wizSave(); wizNomPrev(); } }
   if(t.dataset.med!=null){ while(WZ.meds.length<=+t.dataset.med) WZ.meds.push({nom:'',rpps:''}); WZ.meds[+t.dataset.med][t.dataset.k]=t.value; }
   if(t.dataset.cat!=null) WZ.cats[+t.dataset.cat]=t.value;
   if(t.id==='wz-pw') WZ.pw=t.value; if(t.id==='wz-pw2') WZ.pw2=t.value;
   wizSave(); });
 document.addEventListener('change',e=>{ if(!WZ||!e.target.closest('#wiz')) return; const t=e.target;
-  if(t.dataset.w==='type'||t.dataset.w==='webmail'){ WZ[t.dataset.w]=t.value; if(t.dataset.w==='type'){ WZ.cats=null; WZ.packs=null; } wizSave(); if(WZ.step===1) wizPrev(); }
-  if(t.dataset.pack){ WZ.packs=t.checked?[...new Set([...WZ.packs,t.dataset.pack])]:WZ.packs.filter(k=>k!==t.dataset.pack); wizSave(); }
+  if(t.dataset.w==='type'||t.dataset.w==='webmail'){ WZ[t.dataset.w]=t.value; if(t.dataset.w==='type'){ WZ.cats=null; WZ.mods=null; } wizSave(); if(WZ.step===1) wizPrev(); }
+  if(t.dataset.wzb){ const id=t.dataset.wzb; WZ.bOff=t.checked?WZ.bOff.filter(x=>x!==id):[...new Set([...WZ.bOff,id])]; wizSave(); const nb=$('#wz-nb'), B=wzBuiltins(WZ); if(nb) nb.textContent=`${B.filter(([i])=>!WZ.bOff.includes(i)).length} sur ${B.length}`; }
+  if(t.dataset.wzm||t.dataset.wzp){ const ids=t.dataset.wzm?[t.dataset.wzm]:MODELES.filter(m=>m.pack===t.dataset.wzp&&wzMedOk(WZ,m)).map(m=>m.id);
+    WZ.mods=t.checked?[...new Set([...WZ.mods,...ids])]:WZ.mods.filter(x=>!ids.includes(x)); wizSave(); const sc=['.wz-body','.wz-main','.wz-card'].map(q=>{ const x=$('#wiz '+q); return x?x.scrollTop:0; }), wy=($('#wiz')||{}).scrollTop||0, op=[...document.querySelectorAll('#wiz details.wz-pkd')].map(d=>d.open), sel=t.dataset.wzm?`[data-wzm="${t.dataset.wzm}"]`:`[data-wzp="${t.dataset.wzp}"]`;
+    wizDraw(); document.querySelectorAll('#wiz details.wz-pkd').forEach((d,i)=>{ if(op[i]!=null) d.open=op[i]; });
+    ['.wz-body','.wz-main','.wz-card'].forEach((q,i)=>{ const x=$('#wiz '+q); if(x) x.scrollTop=sc[i]; }); const w=$('#wiz'); if(w) w.scrollTop=wy; const f=$('#wiz '+sel); f&&f.focus({preventScroll:true}); }
   if(t.id==='wz-logo'){ const f=t.files[0]; if(!f) return; if(f.size>2097152){ toast('Image trop lourde (2 Mo max).'); return; }
     const fr=new FileReader(); fr.onload=async()=>{ try{ WZ.logo=await logoForMenu(fr.result); wizSave(); wizDraw(); }catch(err){ toast('Cette image ne s’ouvre pas : essayez un PNG ou un JPEG.'); } }; fr.readAsDataURL(f); } });
 document.addEventListener('click',async e=>{ if(!WZ||!e.target.closest('#wiz')) return; const t=e.target.closest('button'); if(!t) return; const W=WZ, err=document.getElementById('wz-err');
@@ -9699,11 +9719,11 @@ async function wizFinish(){
     handicap:['projet','droit','demarche'],enfance:['droits des familles','famille','droit','admission'],agees:['admission','famille','soin'],asile:['procedure','demarche','admission'],addicto:['soin','reduction','sante']};
   const catFor=pk=>{ for(const w of (WZ_PACKCAT[pk]||[])){ const c=DATA.categories.find(c=>norm(c.nom).includes(w)); if(c) return c.id; } return cat0; };
   // modèles
-  MODELES.filter(m=>W.packs.includes(m.pack)&&(meds.length||!m.formulaire||m.formulaire.groupe!=='med')).forEach(m=>{ const cat=catFor(m.pack); if(DATA.formulaires.some(f=>f.modele_src===m.id)||DATA.documents.some(d=>d.modele_src===m.id)) return;
+  wzFormsInit(W); MODELES.filter(m=>W.mods.includes(m.id)&&(meds.length||!m.formulaire||m.formulaire.groupe!=='med')).forEach(m=>{ const cat=catFor(m.pack); if(DATA.formulaires.some(f=>f.modele_src===m.id)||DATA.documents.some(d=>d.modele_src===m.id)) return;
     if(m.lien){ const x={id:'l'+rid(),ext:'lien',date:month(),ajoute:today(),historique:[],url:m.lien,titre:m.titre,categorie:cat,sous:'',description:m.description,motscles:m.motscles||[],epingle:false,modele_src:m.id};
       Object.assign(x,{chemin:'lien:'+x.id,fichier:linkHost(m.lien),modifie:today()}); DATA.documents.push(x); return; }
     const f=JSON.parse(JSON.stringify(m.formulaire)); f.id='f'+rid(); f.categorie=cat; f.modele_src=m.id; f.champs.forEach(c=>c.id='c'+rid()); if(m.has) f.has=[...m.has]; DATA.formulaires.push(f); });
-  const off=new Set(formsOffBase()); // médicaux et substitution : masqués d'office selon les médecins et le type (formsAuto)
+  const off=new Set(W.bOff); // décochés à l'étape « Vos formulaires » ; médicaux et substitution : masqués d'office selon les médecins et le type (formsAuto)
   PAR={...PAR,attestation:{...(PAR.attestation||{}),...ent},fiche:{...(PAR.fiche||{}),adresse:W.adresse.trim(),cp:W.cp.trim(),ville:W.ville.trim(),tel:W.tel.trim(),mail:W.mail.trim(),siret:W.siret.trim(),finess:W.finess.trim()},
     typeStructure:W.type,medecins:meds,mail:W.mailmode==='aucun'?'outlook':W.mailmode,sansMail:W.mailmode==='aucun',envoi:W.envoi.split(/[\s,;]+/).filter(m=>MAIL.test(m)),webmail:W.webmail,
     motdepasse:await pwHash(W.pw),formsOff:[...off],assistant:'fait',demarrage:{debut:today(),faits:[],masque:false},
