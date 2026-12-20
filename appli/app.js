@@ -1020,6 +1020,7 @@ function setAdmin(v){
   isAdmin=v; setTimeout(updateConn,0); try{ v?sessionStorage.setItem('docubus-admin','1'):sessionStorage.removeItem('docubus-admin'); }catch(e){}
   const b=$('#adminbtn'); b.className='adminbtn'+(v?' on':''); b.innerHTML=`${svg('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0'+(v?'':'v4')+'"/>')}<span>${v?'Quitter admin':'Admin'}</span>`; b.setAttribute('aria-label',v?'Quitter le mode admin':'Accès admin (mot de passe)'); b.title=v?'Quitter le mode admin':'Accès admin';
   document.querySelector('[data-tab=admin]').hidden=!v;
+  if(v&&typeof txAdminAuto==='function') txAdminAuto();
   if(!v&&tab==='admin') setTab('docs');
   renderDocs(); renderForms(); if(typeof renderAnnu==='function'){ renderAnnu(); renderSemaine(); }
   if(typeof drawFormAdmin==='function') drawFormAdmin(tab);
@@ -1131,7 +1132,7 @@ document.addEventListener('keydown',e=>{ const t=e.target.closest&&e.target.clos
   const k=e.key, n=k==='ArrowDown'||k==='ArrowRight'?i+1:k==='ArrowUp'||k==='ArrowLeft'?i-1:k==='Home'?0:k==='End'?tabs.length-1:null; if(n===null) return;
   e.preventDefault(); const nx=tabs[(n+tabs.length)%tabs.length]; nx.click(); setTimeout(()=>{ const again=list.querySelector(`[role=tab][data-tab="${nx.dataset.tab}"],[role=tab][data-rsecgo="${nx.dataset.rsecgo}"]`)||nx; rovingTabs(list); again.focus(); },0); });
 new MutationObserver(()=>{ rovingTabs(document.querySelector('.rsec-nav')); }).observe(document.querySelector('.app'),{subtree:true,attributes:true,attributeFilter:['aria-selected','hidden'],childList:true});
-document.querySelector('nav.top').addEventListener('click',e=>{ const b=e.target.closest('button[data-tab]'); if(b){ if(b.dataset.tab==='forms'){ const away=!(tab==='forms'||FORM_TABS.includes(tab)); if(away&&formView&&FORM_DIRTY){ openForm(formView); return; } formView=null; } if(b.dataset.tab==='docs'){ filter=b.hasAttribute('data-all')?'all':'recent'; query=''; } setTab(b.dataset.tab); if(b.dataset.tab==='docs') renderDocs(); window.scrollTo({top:0}); } });
+document.querySelector('nav.top').addEventListener('click',e=>{ const b=e.target.closest('button[data-tab]'); if(b){ if(b.dataset.tab==='forms'){ const away=!(tab==='forms'||FORM_TABS.includes(tab)); if(away&&formView&&FORM_DIRTY){ openForm(formView); return; } formView=null; } if(b.dataset.tab==='docs'){ filter=b.hasAttribute('data-all')?'all':'recent'; query=''; } vtGo(()=>{ setTab(b.dataset.tab); if(b.dataset.tab==='docs') renderDocs(); window.scrollTo({top:0}); },null,null,'tab'); } });
 
 /* ======================================================================
    1. DOCUMENTS : recherche, impression, copie modifiable, envoi
@@ -1194,7 +1195,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-20 v173';
+const DOCUBUS_VERSION='2026-12-20 v174';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1300,7 +1301,7 @@ function renderDocs(){
   const fold=grp&&groups.length>1, gi=fold?groups.findIndex(([c])=>(c.id||'_')===DOC_FOLD):0, shownG=fold?(gi<0?[]:[groups[gi]]):groups; DOC_CUR=fold&&gi>=0?groups[gi][0].id:'';  // 16/12/2026 : aucun dossier ouvert d'office, la page reste calme
   const folders=fold?`<section class="hf df" aria-label="Dossiers de documents">${isAdmin?'<p class="hint df-tip">Glissez un document sur un dossier pour le ranger.</p>':''}<div class="hf-row df-row" role="tablist">${groups.map(([c,L],i)=>{ const col=c.id?(CAT_COL[DATA.categories.findIndex(x=>x.id===c.id)%CAT_COL.length]||CAT_COL[0])[0]:'#7d8a87', subs=[...new Set(L.map(d=>d.sous).filter(Boolean))].length;
       return `<button type="button" role="tab" class="hf-f df-f${i===gi?' on':''}" data-dfold="${esc(c.id||'_')}"${c.id?` data-dest="${esc(c.id)}"`:''} aria-selected="${i===gi}" style="--c:${col}">${uvFolder('dc'+i,c.id&&catEmoji(c)!=='📁'?catEmoji(c):'📄')}<span class="hf-l"><b>${esc(c.nom)}</b><small>${L.length} document${L.length>1?'s':''}${subs?` · ${subs} sous-dossier${subs>1?'s':''}`:''}</small></span></button>`; }).join('')}</div></section>`:'';
-  const trayV=fold&&gi<0?`<p class="df-none">Ouvrez un dossier, ou tapez quelques mots dans la recherche : elle peut aussi chercher dans le texte des documents.</p>`:fold?(()=>{ const [c,L]=groups[gi], subs=[...new Set([...L.map(d=>d.sous||''),...(isAdmin&&c.id?sousOf(c):[])])].sort((a,b)=>a?(b?a.localeCompare(b,'fr'):1):-1);
+  const trayV=fold&&gi<0?''   /* 20/12/2026 : plus d'encadré « Ouvrez un dossier… » : la barre de recherche le dit déjà */:fold?(()=>{ const [c,L]=groups[gi], subs=[...new Set([...L.map(d=>d.sous||''),...(isAdmin&&c.id?sousOf(c):[])])].sort((a,b)=>a?(b?a.localeCompare(b,'fr'):1):-1);
       const FIC='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
       return `<div class="df-tray" role="tabpanel" style="${c.id?catColVars(c.id):''};--c:${c.id?(CAT_COL[DATA.categories.findIndex(x=>x.id===c.id)%CAT_COL.length]||CAT_COL[0])[0]:'#7d8a87'}"${c.id?` data-dest="${esc(c.id)}"`:''}>${subs.map(sb=>{ const M=L.filter(d=>(d.sous||'')===sb), grid=M.length?`<div class="grid">${M.map(d=>gridCard(d,ts,false)).join('')}</div>`:'<p class="hint df-empty">Ce sous-dossier est vide.</p>';
         return sb?`<section class="df-subf"${c.id?` data-dest="${esc(c.id+'/'+sb)}"`:''} aria-label="Sous-dossier ${esc(sb)}"><h3 class="df-sub">${FIC}<b>${esc(sb)}</b><small>${M.length} document${M.length>1?'s':''}</small></h3>${grid}</section>`
@@ -1323,7 +1324,7 @@ function renderDocs(){
       <button class="secondary ab-home" data-a="admhome">${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}Tableau de bord admin${SG_N+PR_N?`<span class="badge warn">${SG_N+PR_N}</span>`:''}</button></div></div>`:''}
     ${isAdmin&&CF_COPIES.length?cfNoticeHTML():''}
     ${home?startHTML()+relHomeHTML()+(ts.length?'':guichetHTML(true,true))+renderNews()+renderHomeTiles()+homeAddHTML():''}
-    ${!home&&!ts.length&&filter==='all'?guichetHTML(true):''}
+    ${!home&&!ts.length&&filter==='all'?guichetHTML(true,true):''}
     ${!ts.length&&filter==='all'?tilesSec('df','🧡 Mes documents favoris',favItems('d'),'',3)+tilesSec('du','Les plus utilisés sur ce poste',usedItems('d'),'',3):''}
     <div class="panel"${home?' hidden':''}>
       <div class="listhead"><h2 class="sec">${title}</h2>${!isAdmin&&prCan()&&filter!=='kits'?`<button type="button" class="secondary pr-btn" data-propose="doc">${ICON.plus}Proposer un document</button>`:''}${ts.length?`<label class="check srch-txt"><input type="checkbox" id="qtxt" ${TXT_ON?'checked':''}> 📄 Chercher aussi dans le texte des documents <small>(plus lent)</small></label>`:''}${filter!=='kits'||ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
@@ -1379,7 +1380,7 @@ $('#p-docs').addEventListener('click',e=>{
   if(e.target.closest('[data-qclear]')){ const q=$('#q'); if(q){ q.value=''; q.dispatchEvent(new Event('input',{bubbles:true})); q.focus(); } return; }
 });
 $('#p-docs').addEventListener('change',async e=>{ if(e.target.id!=='qtxt') return; TXT_ON=e.target.checked;
-  if(TXT_ON){ await txLoad(); if(!Object.keys(TXT).length){ toast(isAdmin?'Préparez d’abord la recherche dans le texte (Outils)':'La recherche dans le texte n’est pas encore préparée : demandez à l’admin'); } }
+  if(TXT_ON){ await txLoad(); if(!Object.keys(TXT).length){ toast(isAdmin?'La recherche dans le texte se prépare toute seule en arrière-plan : réessayez dans une minute':'La recherche dans le texte n’est pas encore prête : elle se prépare dès que l’admin se connecte'); } }
   renderDocs(); const qi=$('#q'); if(qi){ qi.focus(); const n=qi.value.length; try{ qi.setSelectionRange(n,n); }catch(_){} } });
 /* Recherche au clavier (01/12/2026) : Entrée ouvre le premier résultat (souligné), les flèches descendent et remontent
    dans les résultats ; flèche haut sur le premier revient à la barre de recherche. */
@@ -2674,7 +2675,7 @@ function guichetHTML(mini,home){
   const tiles=GCH_SIT.filter(S=>n[S[0]]);
   if(!tiles.length) return '';
   /* 18/12/2026 : aussi sur l'accueil, juste sous la recherche : avec une personne en face, on part de sa situation */
-  return `<section class="gch${anim?' gch-anim':''}${mini?' gch-mini':''}${home?' gch-home':''}" aria-label="Trouver par situation"><h3 class="gch-q">${home?'Une personne en face ? Partez de sa situation':'Qu’est-ce qu’il vous faut ?'}</h3>
+  return `<section class="gch${anim?' gch-anim':''}${mini?' gch-mini':''}${home?' gch-home':''}" aria-label="Trouver par situation">${home?'<h2 class="gch-q">Une personne en face ? Partez de sa situation</h2>':'<h3 class="gch-q">Qu’est-ce qu’il vous faut ?</h3>'}
     <div class="gch-tiles">${tiles.map((S,i)=>`<button type="button" class="gch-t" style="--i:${i}" data-gsit="${S[0]}" aria-pressed="${GSIT===S[0]}"><span class="gch-e" aria-hidden="true">${S[1]}</span><span class="gch-l">${esc(S[2])}</span><small>${n[S[0]]}</small></button>`).join('')}</div>
     <div class="gch-wallw">${gchWallHTML()}</div></section>`;
 }
@@ -2749,7 +2750,32 @@ $('#p-forms').addEventListener('click',e=>{
   if(e.target.closest('[data-newform]')){ formStart(); }
   if(e.target.closest('[data-czcheck]')&&!formView) cerfaCheck();
 });
+/* ======================================================================
+   OVERDRIVE (20/12/2026) : des transitions qui montrent où l'on va (View Transitions, Chrome et Edge).
+   - la ligne d'un formulaire s'agrandit jusqu'au titre de la page à remplir, et y revient au retour ;
+   - la vignette d'un document s'ouvre en grand dans sa fiche ;
+   - changer de page par le menu : un fondu court qui monte de quelques pixels.
+   Sans l'API, ou si l'ordinateur demande moins d'animations : l'écran change tout de suite, comme avant.
+   ====================================================================== */
+let VT_IN=false, VT_CLICK=null;
+document.addEventListener('pointerdown',e=>{ VT_CLICK=e.target; },true);
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' ') VT_CLICK=e.target; },true);
+const vtOK=()=>!!document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!VT_IN;
+function vtGo(update,src,dstFn,kind){
+  if(!vtOK()){ update(); return; }
+  VT_IN=true; const html=document.documentElement; if(kind) html.dataset.vt=kind;
+  if(src&&src.isConnected) src.style.viewTransitionName='lj-hero';
+  let dst=null;
+  try{
+    const t=document.startViewTransition(()=>{ if(src) src.style.viewTransitionName=''; try{ update(); } finally{ VT_IN=false; }
+      dst=src&&dstFn?dstFn():null; if(dst) dst.style.viewTransitionName='lj-hero'; });
+    t.finished.finally(()=>{ if(dst) dst.style.viewTransitionName=''; delete html.dataset.vt; }).catch(()=>{});
+  }catch(e){ VT_IN=false; if(src) src.style.viewTransitionName=''; delete html.dataset.vt; update(); } }
+function vtSrcFill(id){ const c=VT_CLICK&&VT_CLICK.closest&&VT_CLICK.closest('[data-fill]'); if(!c||c.dataset.fill!==id) return null;
+  return c.querySelector('.fl-t b,.hf-ph i,.gt-t,b')||c; }
+const vtVisible=el=>el&&el.getClientRects().length?el:null;
 function openForm(id){
+  if(vtOK()){ const src=vtSrcFill(id); return vtGo(()=>openForm(id),src,()=>vtVisible(document.querySelector(`#p-${tab} h2.sec`)),'form'); }
   if(PT[id]){ formView=id; setTab('forms'); formHash(id); window.scrollTo({top:0}); return; }   // outils pour l'accueil et l'affichage
   if(id==='__conges'){ formView='__conges'; setTab('forms'); formHash(id); window.scrollTo({top:0}); return; }
   if(id==='__cartes'&&!isAdmin){ toast('Les cartes sont réservées à l’admin','',{action:{label:'Mot de passe admin',fn:()=>$('#adminbtn').click()}}); return; }
@@ -2781,7 +2807,11 @@ function draftsHTML(){ const L=draftIds(); if(!L.length) return '';
   return `<div class="fdraft" role="region" aria-label="Formulaires en cours">${L.map(id=>{ const f=DATA.formulaires.find(x=>x.id===id);
     return `<div class="fd-row"><span class="fd-ic" aria-hidden="true">${ICON.pen}</span><span class="fd-t"><b>En cours : ${esc(f.titre)}</b><small>Gardé sur ce poste jusqu’à la fermeture de Librejo</small></span><button type="button" class="primary" data-fill="${esc(id)}">Reprendre</button><button type="button" class="secondary" data-fdrop="${esc(id)}">Effacer</button></div>`; }).join('')}</div>`; }
 /* Historique : un formulaire ouvert est une étape du navigateur ; Retour revient à la liste des formulaires */
-function formBack(){ if(formHash.prev==='#formulaires'&&location.hash.startsWith('#formulaires/')){ history.back(); return; } formView=null; renderForms(); if(location.hash!=='#formulaires') history.pushState(null,'','#formulaires'); window.scrollTo({top:0}); }
+function formBack(){ const id=formView;
+  if(vtOK()&&id){ const src=vtVisible(document.querySelector('#p-forms > h2.sec'));
+    return vtGo(()=>{ const hist=formHash.prev==='#formulaires'&&location.hash.startsWith('#formulaires/'); formView=null; renderForms(); window.scrollTo({top:0}); if(hist) history.back(); else if(location.hash!=='#formulaires') history.pushState(null,'','#formulaires'); },
+      src,()=>{ const r=document.querySelector(`#p-forms [data-fill="${CSS.escape(id)}"]`); if(!r) return null; r.scrollIntoView({block:'nearest'}); return vtVisible(r.querySelector('.fl-t b'))||vtVisible(r); },'back'); }
+  if(formHash.prev==='#formulaires'&&location.hash.startsWith('#formulaires/')){ history.back(); return; } formView=null; renderForms(); if(location.hash!=='#formulaires') history.pushState(null,'','#formulaires'); window.scrollTo({top:0}); }
 function formHash(id){ const h='#formulaires/'+encodeURIComponent(id); if(location.hash===h) return; formHash.prev=location.hash; if(TAB_POP) history.replaceState(null,'',h); else history.pushState(null,'',h); }
 const fieldKey=c=>c.id;
 /* Champ « montants » : des lignes libellé + montant, le total se calcule tout seul (note de frais, devis, caisse…).
@@ -3078,17 +3108,17 @@ function dropEmpty(txt,empty){
   }
   return t;
 }
-function fillTemplate(f,vals){
-  const map={}; Object.entries(AUTO_FIELDS).forEach(([k,fn])=>{ map[norm(k)]=fn()||''; }); (f.champs||[]).forEach(c=>{ if(c.type==='photo'){ const v=vals[c.id]; map[norm(c.label)]=c.plusieurs?phList(v).map((_,i)=>PH_TOK(`${c.id}-${i}`)).join(''):v?PH_TOK(c.id):''; return; } let v=String(vals[c.id]??'').trim(); if(c.type==='date'&&v) v=frDate(v); map[norm(c.label)]=v; });
+function fillTemplate(f,vals,ph){   /* ph (20/12/2026) : aperçu seulement, une case vide s'affiche « [Intitulé] » pour montrer où ira la réponse ; le PDF n'en a jamais */
+  const map={}; Object.entries(AUTO_FIELDS).forEach(([k,fn])=>{ map[norm(k)]=fn()||''; }); (f.champs||[]).forEach(c=>{ if(c.type==='photo'){ const v=vals[c.id]; map[norm(c.label)]=c.plusieurs?phList(v).map((_,i)=>PH_TOK(`${c.id}-${i}`)).join(''):v?PH_TOK(c.id):''; return; } let v=String(vals[c.id]??'').trim(); if(c.type==='date'&&v) v=frDate(v); if(!v&&ph) v='['+String(c.label).trim()+']'; map[norm(c.label)]=v; });
   Object.keys(map).forEach(k=>{ if(map[k]===BLANK) map[k]=''; });   // « Continuer quand même » : la case vide n'apparaît pas non plus
   return dropEmpty(tplCond(f.modele,k=>!!map[norm(String(k).trim())]),k=>{ const n=norm(String(k).trim()); return n in map&&!map[n]; }).replace(/\{([^{}]+)\}/g,(m,k)=>{ const n=norm(k.trim()); return n in map?map[n]:m; })
     .split(/\n{2,}/).map(p=>p.trim()).filter(Boolean);
 }
-function formBlob(f,tp){
-  let paras=fillTemplate(FV._modele!=null&&!f.fige?{...f,modele:FV._modele}:f,fvOut(f)); const pl=poliOfForm(f);
+function formBlob(f,tp,preview){
+  let paras=fillTemplate(FV._modele!=null&&!f.fige?{...f,modele:FV._modele}:f,fvOut(f),!!preview); const pl=poliOfForm(f);
   if(pl){ const i=paras.lastIndexOf(pl.line); if(i>=0){ const t=poliText('f:'+f.id,pl); if(t) paras[i]=t; else paras.splice(i,1); } }
   const photos=photosOf(f,FV); paras=withPhotos(f,paras,photos);
-  return makeLetter({titre:f.titre,confidentiel:f.confidentiel&&(f.groupe==='med'||!f.groupe?true:'CONFIDENTIEL'),date:FV._date||today(),paras,signataire:fvSign(f),tp,photos});
+  return makeLetter({titre:f.titre,confidentiel:f.confidentiel&&(f.groupe==='med'?true:'CONFIDENTIEL'),date:FV._date||today(),paras,signataire:fvSign(f),tp,photos});
 }
 async function makeFormPdf(){
   const f=DATA.formulaires.find(x=>x.id===formView); if(!f) return;
@@ -3120,6 +3150,7 @@ function richLines(doc,line,W){ const parts=String(line).split(/(\*\*[^*]+\*\*)/
   while(cur.length&&/^\s+$/.test(cur[cur.length-1][0])) cw-=wid(cur.pop());
   if(cur.length||!out.length) out.push({runs:cur.length?cur:[['',false]],w:cw});
   doc.setFont(PF(),'normal'); return out; }
+/* 20/12/2026 : « CONFIDENTIEL – DONNÉES DE SANTÉ » seulement pour la rubrique médicale ; ailleurs « CONFIDENTIEL » */
 function makeLetter({titre,confidentiel,date,paras,signataire,tp,photos}){
   const {jsPDF}=window.jspdf; const doc=new jsPDF({unit:'mm',format:'a4'}); const st=structure;
   const NAVY=pdfRGB('--navy'),ORANGE=pdfRGB('--accent'),GREY=[93,103,121],INK=[20,32,58]; const {L,R,W,PL}=GEO();
@@ -3310,6 +3341,7 @@ function deliver({files,title,steps,mail,sensitive,onDone,sante}){
       :`Votre messagerie s’ouvre avec le destinataire et le texte. <b>Joignez le PDF</b> téléchargé (bouton Joindre).`);
   };
   box.querySelector('#dv-done').onclick=()=>{ closeModal(); sendUrls.forEach(u=>URL.revokeObjectURL(u)); sendUrls=[]; const undo=onDone&&onDone();
+    setTimeout(pvErased,60);
     /* 18/12/2026 : dire clairement ce qui est effacé, et que rien n'a été gardé ailleurs */
     if(!created.length){ toast('Saisie effacée de ce poste','ok',{sub:'Rien n’a été gardé : ni ici, ni dans le dossier de la structure, ni sur Internet.',ms:6500,...(typeof undo==='function'?{annuler:undo}:{})}); return; }
     openModal(`<h3 id="modal-title">Saisie effacée de ce poste. ${created.length>1?`Restent ${created.length} fichiers`:'Reste un fichier'} dans Téléchargements</h3>
@@ -5410,6 +5442,8 @@ window.addEventListener('click',e=>{ if(e.button||e.ctrlKey||e.metaKey||e.shiftK
   const d=DATA.documents.find(x=>x.chemin===r.dataset.row); if(!d||isLink(d)) return;
   e.preventDefault(); e.stopImmediatePropagation(); docSheet(d); },true);
 function docSheet(d){
+  if(vtOK()){ const t=VT_CLICK&&VT_CLICK.closest&&VT_CLICK.closest('button,a,li,.dcard,.hf-it'); const src=t&&vtVisible(t.querySelector('img'));
+    if(src) return vtGo(()=>docSheet(d),src,()=>vtVisible(document.querySelector('#modal .dsh-pv img'))||vtVisible(document.querySelector('#modal .dsh-pv')),'sheet'); }
   const href=hrefOf(d.chemin), rs=relState(d), sig=SG_PENDING.has('d:'+d.id), when=d.modifie||d.ajoute;
   stBump('d:'+d.id,'o');
   const trust=sig?`<p class="dsh-t warn">🚩 Un problème a été signalé sur ce document : l’admin va le vérifier.</p>`
@@ -5963,7 +5997,7 @@ async function feRender(){
   let tp=null; try{ tp=await loadTampon(); }catch(_){}
   try{ await pdfReady(); }catch(_){ return; }
   try{
-    const blob=makeLetter({titre:f.titre||'Titre du formulaire',confidentiel:f.confidentiel&&(f.groupe==='med'||!f.groupe?true:'CONFIDENTIEL'),date:today(),paras:withPhotos(f,fillTemplate(f,vals),photosOf(f,vals,true)),signataire:f.signataire||structure.signataire||'',tp,photos:photosOf(f,vals,true)});
+    const blob=makeLetter({titre:f.titre||'Titre du formulaire',confidentiel:f.confidentiel&&(f.groupe==='med'?true:'CONFIDENTIEL'),date:today(),paras:withPhotos(f,fillTemplate(f,vals),photosOf(f,vals,true)),signataire:f.signataire||structure.signataire||'',tp,photos:photosOf(f,vals,true)});
     if(fePdfUrl) URL.revokeObjectURL(fePdfUrl); fePdfUrl=URL.createObjectURL(blob);
     const c=await thumbPdf(blob,true); if(fePv!=='pdf'||!document.getElementById('fe-pv')) return;
     c.className='fe-page'; c.setAttribute('role','img'); c.setAttribute('aria-label','Première page du PDF');
@@ -6107,7 +6141,7 @@ function drawFormEditor(){
       return feRender(); }
     if(b.hasAttribute('data-trypdf')){ const vals={}; f.champs.forEach(c=>vals[c.id]=['equipe','photo','montants'].includes(c.type)?`[${c.label}]`:(feTry[c.id]||''));
       let tp=null; try{ tp=await loadTampon(); }catch(_){} try{ await pdfReady(); }catch(_){ return; }
-      const blob=makeLetter({titre:f.titre||'Titre du formulaire',confidentiel:f.confidentiel&&(f.groupe==='med'||!f.groupe?true:'CONFIDENTIEL'),date:feTry._date||today(),paras:withPhotos(f,fillTemplate(f,vals),photosOf(f,vals,true)),signataire:f.signataire||structure.signataire||'',tp,photos:photosOf(f,vals,true)});
+      const blob=makeLetter({titre:f.titre||'Titre du formulaire',confidentiel:f.confidentiel&&(f.groupe==='med'?true:'CONFIDENTIEL'),date:feTry._date||today(),paras:withPhotos(f,fillTemplate(f,vals),photosOf(f,vals,true)),signataire:f.signataire||structure.signataire||'',tp,photos:photosOf(f,vals,true)});
       previewUrl(URL.createObjectURL(blob),'Essai du formulaire (rien n’est enregistré)'); return; }
     if(b.dataset.tok){ setTimeout(()=>feSchedule(),0); const m=$('#fe-modele'), t='{'+b.dataset.tok+'}', s=m.selectionStart??m.value.length; m.value=m.value.slice(0,s)+t+m.value.slice(m.selectionEnd??s); f.modele=m.value; m.focus(); m.selectionStart=m.selectionEnd=s+t.length; return; }
     if(b.dataset.cinfo){ const c=f.champs[+b.closest('[data-ci]').dataset.ci]; const I=new Set(c.infos||['fonction','tel']); I.has(b.dataset.cinfo)?I.delete(b.dataset.cinfo):I.add(b.dataset.cinfo); c.infos=EQ_INFOS.map(x=>x[0]).filter(x=>I.has(x)); return drawFormEditor(); }
@@ -6121,7 +6155,7 @@ function drawFormEditor(){
       const vals={}; f.champs.forEach(c=>vals[c.id]=c.type==='date'?today():`[${c.label}]`);
       let tp=null; try{ tp=await loadTampon(); }catch(_){}
       try{ await pdfReady(); }catch(_){ return; }
-      const blob=makeLetter({titre:f.titre||'Titre du formulaire',confidentiel:f.confidentiel&&(f.groupe==='med'||!f.groupe?true:'CONFIDENTIEL'),date:today(),paras:withPhotos(f,fillTemplate(f,vals),photosOf(f,vals,true)),signataire:f.signataire||structure.signataire,tp,photos:photosOf(f,vals,true)});
+      const blob=makeLetter({titre:f.titre||'Titre du formulaire',confidentiel:f.confidentiel&&(f.groupe==='med'?true:'CONFIDENTIEL'),date:today(),paras:withPhotos(f,fillTemplate(f,vals),photosOf(f,vals,true)),signataire:f.signataire||structure.signataire,tp,photos:photosOf(f,vals,true)});
       previewUrl(URL.createObjectURL(blob),'Aperçu du formulaire'); return;
     }
     if(b.hasAttribute('data-fsave')){
@@ -6864,7 +6898,7 @@ function renderAnnu(){
     </div>
     <div class="an-pills" role="group" aria-label="Type de partenaire"><button type="button" class="an-pill" data-atype="" aria-pressed="${!atype&&!aVer}" style="--c:var(--navy)"><i></i>Tous <small>${ANNU.partenaires.length}</small></button>${nVer||aVer?`<button type="button" class="an-pill an-pill-ver" data-anverf aria-pressed="${aVer}" style="--c:var(--warn)"><i></i>À vérifier <small>${nVer}</small></button>`:''}${annuTypes().map(t=>`<button type="button" class="an-pill" data-atype="${esc(t)}" aria-pressed="${t===atype}" style="--c:${anCol(t)}"><i></i>${esc(t)} <small>${ANNU.partenaires.filter(x=>x.type===t).length}</small></button>`).join('')}</div>
     </div>
-    <p class="hint annu-desc">Structures partenaires et leurs contacts, utilisés pour préparer les mails et remplir les courriers. ${ANNU.partenaires.length} fiches${ANNU.maj?' · mis à jour le '+esc(frDate(ANNU.maj))+(String(ANNU.maj).length>10?' à '+esc(String(ANNU.maj).slice(11,16).replace(':',' h ')):''):''}.${isAdmin?'':' Une erreur ou un contact manquant ? Signalez-le à un admin.'}</p>
+    <p class="hint annu-desc">Structures partenaires et leurs contacts, utilisés pour préparer les mails et remplir les courriers. ${ANNU.partenaires.length} fiches${ANNU.maj?' · mis à jour le '+esc(frDate(ANNU.maj))+(String(ANNU.maj).length>10?' à '+esc(String(ANNU.maj).slice(11,16).replace(':',' h ')):''):''}.${isAdmin?'':' Une erreur ou un contact manquant ? <button type="button" class="linkbtn" data-annask>Écrire à l’admin</button>'}</p>
     ${(atype||words.length)&&mails.length?`<div class="annu-bar"><span><b>${list.length}</b> fiche${list.length>1?'s':''} · <b>${mails.length}</b> adresse${mails.length>1?'s':''} mail</span>
       <button class="primary" data-an="mailall">${ICON.mail}Écrire à tous</button><button class="secondary" data-an="copyall">${ICON_COPY}Copier les adresses</button>
       ${isAdmin&&atype?`<button class="ghost" data-an="renametype">Renommer ce type</button>`:''}</div>`:''}
@@ -7000,7 +7034,7 @@ function renderSemaine(){
   p.innerHTML=`<div class="listhead"><h2 class="sec">Pile à imprimer</h2>${isAdmin?`<button class="secondary" data-sw="edit">${ICON.pen}Choisir les documents</button><button class="secondary" data-kitnew>📦 Créer un kit</button>`:''}</div>
     <p class="hint">Choisissez le nombre d’exemplaires : toute la pile part en une seule impression.</p>
     ${rows.length?(()=>{ const ids=new Set(rows.map(({d})=>d.id)), piles=pilesRead(), kits=(DATA.kits||[]).filter(k=>kitDocs(k).some(d=>ids.has(d.id)));
-      return (piles.length||kits.length?`<div class="qp-presets">${piles.length?`<span class="qp-pl">Piles de ce poste</span>${piles.map((x,i)=>`<span class="qp-chip"><button type="button" data-pile="${i}">${esc(x.nom)}</button><button type="button" class="qp-x" data-pilex="${i}" aria-label="Oublier la pile ${esc(x.nom)}">×</button></span>`).join('')}`:''}${kits.length?`<span class="qp-pl">Kits</span>${kits.map(k=>`<span class="qp-chip"><button type="button" data-qkit="${esc(k.id)}" title="Ajoute un exemplaire de chaque document du kit">${esc(k.titre)}</button></span>`).join('')}`:''}</div>`:'')+(()=>{ const sel=rows.filter(({d})=>qpQte[d.id]);
+      return (piles.length||kits.length?`<div class="qp-presets">${piles.length?`<span class="qp-pl">Piles de ce poste</span>${piles.map((x,i)=>`<span class="qp-chip"><button type="button" data-pile="${i}">${esc(x.nom)}</button><button type="button" class="qp-x" data-pilex="${i}" aria-label="Oublier la pile ${esc(x.nom)}">×</button></span>`).join('')}`:''}${kits.length?`<span class="qp-pl">Ajouter un kit à la pile</span>${kits.map(k=>`<span class="qp-chip"><button type="button" data-qkit="${esc(k.id)}" title="Ajoute un exemplaire de chaque document du kit">📦 ${esc(k.titre)} <small>+${kitDocs(k).length}</small></button></span>`).join('')}`:''}</div>`:'')+(()=>{ const sel=rows.filter(({d})=>qpQte[d.id]);
       /* Pile à imprimer (30/11/2026) : des miniatures avec − / +, et à droite la pile à imprimer */
       return `<div class="qp2"><ul class="qp-grid">${rows.map(({d})=>{ const q=qpQte[d.id]||0, src=thumbSrc(d);
         return `<li class="qp-i${q?' on':''}"><button type="button" class="qp-pg" data-qp="${esc(d.id)}" aria-label="Un de plus : ${esc(d.titre)}" title="Cliquer pour ajouter un exemplaire">${src?`<img src="${src}" alt="" loading="lazy" data-err="remove">`:`<span class="qp-ph">${esc((d.ext||'').toUpperCase())}</span>`}${q?`<span class="qp-badge" aria-hidden="true">×${q}</span>`:''}</button>
@@ -7014,8 +7048,19 @@ function renderSemaine(){
         <button class="primary big" data-sw="print"${total?'':' disabled'}>${ICON.print}${QP_DONE&&total?'Imprimer à nouveau':'Imprimer la pile'}</button>
         ${total?`<div class="qp-pilebtns"><button class="ghost" data-sw="keep">${UI_IC.save||''}Garder cette pile</button><button class="ghost" data-sw="zero">Tout remettre à 0</button></div>`:''}</aside></div>`; })(); })()
     :`<div class="empty">Aucun document pour l'instant.${isAdmin?' Cliquez sur « Choisir les documents ».':' Un admin peut choisir les documents proposés ici.'}</div>`}`;
-  qpSheets();
+  qpSheets(); qpPileFx();
 }
+/* Delight (20/12/2026) : la pile monte pour de vrai. Sous les feuilles du dessus, une tranche de papier qui épaissit avec
+   le nombre d'exemplaires ; la feuille ajoutée tombe sur la pile ; à l'impression, la pile part vers l'imprimante.
+   Rien de tout ça si l'ordinateur demande moins d'animations. */
+let QP_LAST=0;
+const qpRM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function qpPileFx(){ const st=document.querySelector('#p-semaine .qp-stack'), total=Object.values(qpQte).reduce((a,b)=>a+(+b||0),0);
+  if(st){ const n=Math.min(Math.max(total-1,0),14), E=[]; for(let k=1;k<=n;k++) E.push(`0 ${k*2}px 0 -${Math.min(k,4)*0.5}px #fffdf8`,`0 ${k*2+1}px 0 -${Math.min(k,4)*0.5}px var(--line-strong)`);
+    st.style.setProperty('--edges',E.length?E.join(','):'none'); st.style.marginBottom=(4+n*2+2)+'px'; st.classList.toggle('thick',n>0);
+    if(total>QP_LAST&&!qpRM()){ const top=st.lastElementChild; if(top){ top.classList.remove('drop'); void top.offsetWidth; top.classList.add('drop'); } } }
+  QP_LAST=total; }
+function qpFly(done){ const st=document.querySelector('#p-semaine .qp-stack'); if(!st||qpRM()){ done(); return; } st.classList.add('fly'); setTimeout(done,460); }
 /* Après « Imprimer la pile » : la pile le dit et propose de la vider, pour que la personne suivante ne réimprime pas tout (03/12/2026) */
 let QP_DONE='';
 function setQ(id,v){ QP_DONE=''; v=Math.round(+v||0); if(v>QP_MAX) toast(`${QP_MAX} exemplaires au maximum par document : nombre ramené à ${QP_MAX}`); v=Math.max(0,Math.min(QP_MAX,v)); if(v) qpQte[id]=v; else delete qpQte[id]; }
@@ -7075,7 +7120,7 @@ async function semPrint(l){
     toast('Préparation de l’impression…');
     const parts=[]; for(const {d,n} of pr) parts.push({file:await readRel(d.chemin),ext:d.ext,n,titre:d.titre});
     if(!await printPack(parts)) return;
-    { const n=new Date(); QP_DONE=`${n.getHours()} h ${pad(n.getMinutes())}`; renderSemaine(); }
+    { const n=new Date(); qpFly(()=>{ QP_DONE=`${n.getHours()} h ${pad(n.getMinutes())}`; renderSemaine(); }); }
     if(other.length) setTimeout(()=>othersModal(false),1500);
   }catch(e){ if(e instanceof Cancel) return; console.error(e); const m=fsErr(e); m&&toast(m); }
 }
@@ -9064,6 +9109,12 @@ function liveActive(){
   if(LIVE_FN[formView]) return tab===LIVE_TAB[formView];
   return tab==='forms'&&!String(formView).startsWith('__')&&DATA.formulaires.some(x=>x.id===formView);
 }
+/* Delight (20/12/2026) : « Terminé : effacer » se voit. Sur l'aperçu, une feuille blanche descend et recouvre la page,
+   avec la coche « Saisie effacée », puis laisse le formulaire vide. Moins d'animations : la coche seule. */
+function pvErased(n=0){ const pg=document.querySelector('#livepv .lp-page'); if(!pg||!pg.getClientRects().length){ if(n<12) setTimeout(()=>pvErased(n+1),100); return; }
+  pg.querySelectorAll('.pv-wipe').forEach(x=>x.remove());
+  const w=document.createElement('span'); w.className='pv-wipe'; w.setAttribute('aria-hidden','true'); w.innerHTML=`<span class="pv-wb">${CK_SVG}Saisie effacée</span>`;
+  pg.appendChild(w); setTimeout(()=>w.remove(),2300); }
 function liveBuild(){
   if(!LJ_PDF_OK){ pdfReady().catch(()=>{}); return null; }   // l'aperçu se redessine dès que les bibliothèques sont là
   if(LIVE_FN[formView]){
@@ -9072,7 +9123,7 @@ function liveBuild(){
     return LIVE_OUT&&LIVE_OUT[0]||null;
   }
   const f=DATA.formulaires.find(x=>x.id===formView); if(!f) return null;
-  try{ return formBlob(f,LIVE.tp||null); }catch(e){ return null; }
+  try{ return formBlob(f,LIVE.tp||null,true); }catch(e){ return null; }
 }
 function liveBox(){
   let b=document.getElementById('livepv'); if(b) return b;
@@ -9140,7 +9191,7 @@ async function liveRefresh(){
   const seq=++LIVE.seq;
   if(LIVE.tp===undefined){ try{ LIVE.tp=await loadTampon(); }catch(e){ LIVE.tp=null; } if(seq!==LIVE.seq) return; }
   const file=liveBuild(), cv=b.querySelector('canvas'), wait=b.querySelector('.lp-wait');
-  { const sk=b.querySelector('.lp-skip'), L=liveSkipped(); if(sk){ sk.hidden=!L.length; const op=sk.querySelector('details')&&sk.querySelector('details').open; sk.innerHTML=L.length?`<details${op?' open':''}><summary><b>${L.length} case${L.length>1?'s':''} vide${L.length>1?'s':''}</b> : ${L.length>1?'elles n’apparaîtront':'elle n’apparaîtra'} pas sur le document</summary><span>${L.map(esc).join(', ')}</span></details>`:''; } }
+  { const sk=b.querySelector('.lp-skip'), L=liveSkipped(); if(sk){ sk.hidden=!L.length; const op=sk.querySelector('details')&&sk.querySelector('details').open; sk.innerHTML=L.length?`<details${op?' open':''}><summary><b>${L.length} case${L.length>1?'s':''} vide${L.length>1?'s':''}</b> : entre crochets dans l’aperçu, ${L.length>1?'elles n’apparaîtront':'elle n’apparaîtra'} pas sur le document</summary><span>${L.map(esc).join(', ')}</span></details>`:''; } }
   if(file){ await new Promise(r=>setTimeout(r)); if(seq!==LIVE.seq) return; }   // rend la main entre la fabrication du PDF et son dessin
   if(!file){ wait.hidden=false; wait.textContent='L’aperçu apparaîtra dès que le formulaire sera commencé.'; cv.hidden=true; b.querySelector('.lp-pg').textContent=''; return; }
   try{
@@ -9719,7 +9770,7 @@ document.addEventListener('click',async e=>{ if(!WZ||!e.target.closest('#wiz')) 
     if(await run(wizFinish)){ try{ localStorage.removeItem(WZ_KEY); }catch(_){} wizClose(); WZ=null; setTab('docs'); toast('Librejo est prêt. Suivez la liste de démarrage sur l’accueil.'); if(!guideSeen()) setTimeout(()=>{ if($('#modal').hidden) openGuide(0); },900); }
     else{ t.disabled=false; t.textContent='C’est parti'; } } });
 async function wizFinish(){
-  const W=WZ; await getDir('readwrite');
+  const W=WZ, first=PAR.assistant!=='fait'; await getDir('readwrite');
   const ent=wizEntete(), meds=W.medecins==='oui'?W.meds.filter(m=>m.nom.trim()).map(m=>({nom:m.nom.trim(),rpps:m.rpps.replace(/\s/g,'')})):[];
   // catégories et dossiers
   PAR.nommage={fichier:W.nomFichier||NOM_DEF.fichier,sep:W.nomSep||'-',dossier:W.nomDossier||NOM_DEF.dossier,sortie:(PAR.nommage||{}).sortie};
@@ -9744,7 +9795,20 @@ async function wizFinish(){
   if(W.logo){ const j=await logoForPdf(W.logo); await guardedWrite('app/logo-association.js','// Librejo : logo de la structure pour l\'en-tête des PDF (écrit par l\'assistant).\nwindow.DOCUBUS_LOGO_ASSO = '+JSON.stringify(j)+';\n'); window.DOCUBUS_LOGO_ASSO=j; }
   try{ await readRel('app/annuaire.js'); }catch(e){ await saveAnnu(); }
   applyParams(); applyTheme(PAR.apparence); setAdmin(true); renderDocs(); renderForms();
+  if(first&&!DEMO) setTimeout(()=>wzLetter().catch(e=>console.warn('premier papier',e)),600);
 }
+/* Delight (20/12/2026) : à la fin de la première installation, le premier papier à en-tête de la structure.
+   C'est le moment où l'admin voit que l'outil est le sien : son logo, son adresse, sa signature. */
+async function wzLetter(){
+  await pdfReady(); let tp=null; try{ tp=await loadTampon(); }catch(e){}
+  const nom=(structure&&structure.nom)||'votre structure';
+  const blob=makeLetter({titre:'Votre papier à en-tête',date:today(),tp,
+    paras:[`Voici le papier sur lequel Librejo fabriquera les documents de ${nom} : attestations, courriers, bons d’orientation.`,'Le logo, l’adresse et la signature viennent de ce que vous avez rempli. Tout se règle ensuite dans Administration › Réglages › Papier à en-tête.'],
+    signataire:nom});
+  const c=await thumbPdf(new File([blob],'papier.pdf',{type:'application/pdf'}));
+  openModal(`<h3 id="modal-title">Votre premier papier à en-tête</h3><p class="hint">Chaque document fait avec Librejo partira sur ce papier.</p><div class="wz-letter" aria-label="Aperçu du papier à en-tête de ${esc(nom)}"></div>
+    <div class="btns"><button class="secondary" data-sl="papier" data-close>Régler le papier</button><button class="primary" data-close>C’est parti</button></div>`);
+  const box=document.querySelector('#modal .wz-letter'); if(box&&c){ c.setAttribute('role','img'); box.appendChild(c); } const go=document.querySelector('#modal .btns .primary'); go&&go.focus(); }
 /* ---------- Liste de démarrage (accueil, admin) ---------- */
 function startItems(){ const D=PAR.demarrage||{}, F=new Set(D.faits||[]);
   return [['docs','Ajouter vos 5 premiers documents',DATA.documents.filter(d=>d.ext!=='lien').length>=5,'adddocs'],
@@ -10218,12 +10282,23 @@ async function txIndex(list,prog){
   if(changed) await writeRel(TX_REL,new Blob([JSON.stringify(TXT)],{type:'application/json'}));
   return changed;
 }
+/* 20/12/2026 : la recherche dans le texte est toujours active. Chaque poste charge l'index en silence au démarrage ;
+   l'admin le prépare tout seul, en arrière-plan, à la connexion (sans OCR, trop long : les scans restent dans Outils). */
+function txAuto(){ if(!FSA||SANS||SECOURS) return;
+  txLoad().then(T=>{ if(Object.keys(T||{}).length&&!TXT_ON){ TXT_ON=true; if(tab==='docs'&&($('#q')||{}).value) renderDocs(); } }).catch(()=>{}); }
+let TX_ADM=false;
+function txAdminAuto(){ if(TX_ADM||!isAdmin||!FSA||SANS||SECOURS) return; TX_ADM=true;
+  setTimeout(async()=>{ try{ await txLoad(); const list=DATA.documents.filter(d=>!isLink(d)&&d.chemin);
+    const todo=list.filter(d=>!TXT[d.id]||TXT[d.id].s!==txSig(d)); if(!todo.length){ TXT_ON=true; return; }
+    const had=Object.keys(TXT).length; await txIndex(list); TXT_ON=true;
+    if(!had) toast(`Recherche dans le texte prête : ${Object.keys(TXT).length} documents lus`,'ok',{sub:'L’équipe trouve maintenant une phrase même sans connaître le titre du document.',ms:6000});
+  }catch(e){ console.warn('index texte',e); } },4000); }
 /* Après un ajout ou une nouvelle version : on met l'index à jour sans faire attendre, s'il existe déjà */
 function txRefresh(docs){ if(!isAdmin||!FSA) return; existsRel(TX_REL).then(ex=>{ if(ex) txIndex(docs).catch(e=>console.warn(e)); }).catch(()=>{}); }
 async function txSetup(){
   const list=DATA.documents.filter(d=>!isLink(d));
   openModal(`<h3 id="modal-title">🔎 Recherche dans le texte des documents</h3>
-    <p>Librejo lit une fois le texte de chaque document (PDF, Word, LibreOffice, texte) et le garde dans le dossier. Ensuite, l’équipe peut cocher « Chercher aussi dans le texte » sous la barre de recherche.</p>
+    <p>Librejo lit le texte de chaque document (PDF, Word, LibreOffice, texte) et le garde dans le dossier ; il le fait tout seul quand un admin se connecte. La recherche de l’équipe trouve alors une phrase même sans connaître le titre.</p>
     <p class="hint">Les PDF scannés n’ont pas de texte : Librejo peut les lire avec l’OCR, sur ce poste (rien n’est envoyé). C’est long, plusieurs secondes par page : lancez-le une fois et laissez tourner. Les nouveaux documents sont ajoutés à l’index tout seuls.</p>
     <div class="ocr-bar" id="tx-bar" hidden><i></i></div><p class="hint" id="tx-st"></p>
     <div class="row end mt"><button type="button" class="ghost" data-close>Fermer</button><button type="button" class="secondary" id="tx-ocr" hidden></button><button type="button" class="primary" id="tx-go">Préparer (${list.length} document${list.length>1?'s':''})</button></div>`);
@@ -10348,6 +10423,7 @@ const mailBox=()=>PAR.adminMail?`<label class="check"><input type="checkbox" cla
 /* « Une question pour l'admin » : le message attend dans le tableau de bord admin, et part aussi par mail si l'adresse est réglée */
 /* 20/12/2026 : une seule porte pour écrire à l'admin (avant : « Question à l'admin », « Proposer un document »,
    « Proposer un formulaire » à trois endroits). Glisser un fichier sur l'accueil reste le plus court pour un document. */
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-annask]')) askAdmin('Annuaire : '); });
 function writeAdmin(){ if(!prCan()) return askAdmin();
   const C=(attr,ico,t,d)=>`<button type="button" class="wa-c" ${attr}><span class="wa-i" aria-hidden="true">${ico}</span><span><b>${t}</b><small>${d}</small></span></button>`;
   openModal(`<h3 id="modal-title">Écrire à l’admin</h3>
@@ -13210,7 +13286,8 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 
 titleSync();
 if(window.LJ_LOADED) requestAnimationFrame(()=>LJ_LOADED());
-if(window.LJ_CHOIX==='dossier'&&!wizNeeded()) setTimeout(()=>checksAfterPick().catch(e=>console.warn('vérifications',e)),700);
+if(window.LJ_CHOIX==='dossier'&&!wizNeeded()){ setTimeout(()=>checksAfterPick().catch(e=>console.warn('vérifications',e)),700); setTimeout(()=>{ txAuto(); if(isAdmin) txAdminAuto(); },2500); }
 else{ setTimeout(()=>cfStartup().catch(e=>console.warn('modifications simultanées',e)),900);
-  setTimeout(()=>{ if(!wizNeeded()) posteFirstTest().catch(e=>console.warn('test du poste',e)); },5000); }
+  setTimeout(()=>{ if(!wizNeeded()) posteFirstTest().catch(e=>console.warn('test du poste',e)); },5000);
+  setTimeout(()=>{ txAuto(); if(isAdmin) txAdminAuto(); },2500); }
 })();
