@@ -1529,7 +1529,7 @@ a.hrow .hn:hover b,.hrow a.hn:hover b{text-decoration:underline}
 .fgroup-t small{font-size:var(--fs-2);font-weight:400;color:var(--text-muted);margin-left:var(--sp-1)}
 .fgroup-empty{margin:0;padding:var(--sp-3) var(--sp-4);border:1px dashed var(--line);border-radius:var(--r-md);color:var(--text-muted);background:var(--surface)}
 
-/* ---------- Impression rapide ---------- */
+/* ---------- Pile à imprimer ---------- */
 .qp{padding:0;overflow:visible}
 .qplist li:first-child{border-radius:var(--r-md) var(--r-md) 0 0}
 .qpfoot{border-radius:0 0 var(--r-md) var(--r-md)}
@@ -1557,7 +1557,7 @@ img.thumb.land{width:48px;height:34px;max-width:none;object-fit:contain}
 .hi.thumb img.land,.qthumb img.land{width:40px;height:30px}
 table.docs img.thumb{transition:transform .15s ease,box-shadow .15s ease;transform-origin:left center;position:relative}
 
-/* Impression rapide : l'agrandissement au survol est l'aperçu commun (.thumbzoom) */
+/* Pile à imprimer : l'agrandissement au survol est l'aperçu commun (.thumbzoom) */
 .qthumb img{transition:transform .15s ease,box-shadow .15s ease;transform-origin:left center;position:relative;background:var(--surface)}
 .qthumb img.land{max-width:none}
 
@@ -2101,7 +2101,7 @@ body.aide-on #livepv,body.aide-on #livepv-tab{visibility:hidden}
 #p-docs .todayrow{padding-bottom:2px;margin-bottom:0}
 #p-docs .bigsearch{margin-bottom:6px}
 
-/* ===== Documents, Formulaires, Impression rapide en miniatures (30/11/2026) =====
+/* ===== Documents, Formulaires, Pile à imprimer en miniatures (30/11/2026) =====
    Même principe que l'accueil : des pages A4, la page grossit au survol et les actions
    apparaissent dessus en petits ronds (classes .gpgw, .fsheet, .qp2). */
 .catchips{display:flex;flex-wrap:wrap;gap:10px;margin:2px 0 6px}
@@ -2154,7 +2154,7 @@ body.aide-on #livepv,body.aide-on #livepv-tab{visibility:hidden}
 .fs-t{display:flex;align-items:flex-start;justify-content:center;flex-wrap:wrap;gap:2px 4px;font-size:var(--fs-2);font-weight:600;color:var(--navy);text-align:center;line-height:1.25;max-width:100%}
 .fs-t .favbtn{transform:scale(.8);margin-top:-5px}
 .fs-t .guidebtn{font-size:var(--fs-1)}
-/* Impression rapide */
+/* Pile à imprimer */
 .qp2{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:26px;align-items:start}
 .qp-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px 18px}
 @media (max-width:1050px){.qp2{grid-template-columns:1fr}.qp-pile{position:static}}
@@ -2571,7 +2571,7 @@ button.ad-k:hover,button.ad-k:focus-visible{transform:translateY(-2px);border-co
 #p-docs:has(#q:focus) .kbfirst{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
 #p-docs:has(#q:focus) td.t>a.kbfirst::after{content:"Entrée";margin-left:8px;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--navy);font-size:11px;font-weight:700;vertical-align:2px}
 #p-docs td.t>a:focus-visible,#p-docs .gcard a.gthumb:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-/* Impression rapide : piles gardées, kits, pages, garde-fou */
+/* Pile à imprimer : piles gardées, kits, pages, garde-fou */
 .qp-presets{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}
 .qp-pl{font-size:var(--fs-2);font-weight:700;color:var(--text-3);margin-right:2px}
 .qp-pl:not(:first-child){margin-left:10px}
@@ -2823,11 +2823,11 @@ body:not(.isadmin) .ck-cv canvas{cursor:text}
 /* Erreur : reste affichée, bouton × pour fermer */
 .toast .tclose{margin-left:var(--sp-2);width:32px;height:32px;flex:none;border:1px solid color-mix(in srgb,var(--on-color,#fff) 45%,transparent);border-radius:50%;background:transparent;color:inherit;font-size:20px;line-height:1;cursor:pointer}
 .toast .tclose:hover{background:color-mix(in srgb,var(--on-color,#fff) 18%,transparent)}
-/* Impression rapide : pile envoyée */
+/* Pile à imprimer : pile envoyée */
 .qp-done{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 8px;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#2e7d4f 12%,var(--surface,#fff));color:#1f5a38;font-size:var(--fs-1);font-weight:600}
 .qp-done svg{width:16px;height:16px;flex:none}
 .qp-done .linkbtn{font-weight:700;grid-column:2;justify-self:start}
-/* Impression rapide : les compteurs restent alignés, que le titre tienne sur 1 ou 2 lignes */
+/* Pile à imprimer : les compteurs restent alignés, que le titre tienne sur 1 ou 2 lignes */
 .qp-i{grid-template-rows:auto 1fr auto;align-content:stretch}
 .qp-i .qp-t{align-self:start}.qp-i .stepper{align-self:end}
 /* Recherche sans résultat : des actions, pas une impasse */
@@ -2924,7 +2924,7 @@ body:not(.isadmin) .ck-cv canvas{cursor:text}
 .cg-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
 .cg-day{min-width:0;min-height:30px}
 
-/* Impression rapide : loupe au survol (04/12/2026) */
+/* Pile à imprimer : loupe au survol (04/12/2026) */
 .qp-zoom{position:fixed;z-index:60;pointer-events:none;background:#fff;border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 18px 50px rgba(23,48,47,.28);padding:8px 8px 10px;display:grid;gap:6px;animation:qpz .14s ease-out}
 .qp-zoom img{width:100%;aspect-ratio:1/1.414;object-fit:cover;object-position:top;display:block;border-radius:4px}
 .qp-zoom b{font-size:var(--fs-1);color:var(--navy);text-align:center}
@@ -3527,6 +3527,30 @@ body.touring #aidebtn{visibility:hidden}
 .wz-pkh b{color:var(--navy)}.wz-pkh small{color:var(--text-muted);font-size:var(--fs-2)}
 .wz-pkd summary{padding:2px 12px 10px 40px;cursor:pointer;color:var(--blue);font-weight:600;font-size:var(--fs-2)}
 .wz-pkd .hint,.wz-pkd .wz-fl{margin:0 12px 10px 34px}
+
+/* 20/12/2026 : « À portée de main », « Écrire à l'admin », kits dans le guichet */
+.hf-flat .hf-head{display:flex;align-items:baseline;gap:var(--sp-3);flex-wrap:wrap;margin:0 0 var(--sp-2)}
+.hf-flat .hf-head h2{margin:0;font-size:var(--fs-5,1.2rem);color:var(--navy)}
+.hf-flat .hf-head .hint{margin:0}
+.hf-flat .hf-tray{margin-top:0;animation:none}
+.hf-flat .hf-empty{margin:0;padding:14px 18px;border:1.5px dashed var(--line-strong);border-radius:var(--r-lg);color:var(--text-muted)}
+.wa-l{display:grid;gap:8px;margin:var(--sp-2) 0 var(--sp-3)}
+.wa-c{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;text-align:left;font:inherit;color:var(--text);background:var(--surface);border:1.5px solid var(--line-strong);border-radius:var(--r-lg);cursor:pointer}
+.wa-c:hover,.wa-c:focus-visible{border-color:var(--navy);background:var(--accent-soft)}
+.wa-c .wa-i{font-size:26px;line-height:1}
+.wa-c b{display:block;color:var(--navy);font-size:var(--fs-4)}
+.wa-c small{display:block;color:var(--text-muted);font-size:var(--fs-3);margin-top:2px}
+.gm-kits{display:grid;gap:8px;margin:0 0 var(--sp-3)}
+.gm-kit{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;border:1.5px solid var(--accent-line);border-radius:var(--r-lg);background:var(--accent-soft)}
+.gm-kit .gm-ki{font-size:24px;line-height:1}
+.gm-kit>div{flex:1;min-width:220px;display:grid;gap:2px}
+.gm-kit b{color:var(--navy)}.gm-kit small{color:var(--text-muted);font-size:var(--fs-2)}
+.gm-ka{display:flex;gap:6px;flex-wrap:wrap}
+.gm-knew{justify-self:start}
+.hf-ph.kit.stack{position:relative;display:block;width:100%;height:100%;background:var(--accent-soft);overflow:hidden}
+.hf-ph.kit.stack img{position:absolute;left:calc(10% + var(--k)*7%);top:calc(6% + var(--k)*5%);width:72%;height:auto;border:1px solid var(--line-strong);border-radius:3px;box-shadow:0 2px 6px rgba(23,48,47,.18);background:#fff}
+.hf-ph.kit .hf-kb{position:absolute;left:8px;right:8px;bottom:8px;padding:4px 8px;border-radius:999px;background:var(--navy);color:#fff;font-size:var(--fs-2);font-weight:700;text-align:center}
+.hf-ph.kit:not(.stack){position:relative}
 </style>
 </head>
 <body>
@@ -3550,7 +3574,7 @@ body.touring #aidebtn{visibility:hidden}
     <button type="button" data-tab="docs" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>Accueil</button>
     <button type="button" data-tab="forms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg>Formulaires</button>
     <button type="button" data-tab="docs" data-all><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Documents</button>
-    <button type="button" data-tab="semaine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>Impression rapide</button>
+    <button type="button" data-tab="semaine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>Pile à imprimer</button>
     <button type="button" data-tab="annu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><path d="M16 4.5a3 3 0 0 1 0 6M18 14.8c1.7.7 2.8 2.4 3.1 5.2"/></svg>Annuaire</button>
     <button type="button" data-tab="admin" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Administration</button>
   </nav>

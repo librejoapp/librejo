@@ -1081,7 +1081,7 @@ function setTab(t){
   if(t==='forms'||t==='admin'||FORM_TABS.includes(t)) pdfReady().catch(()=>{});   // formulaires, administration : bibliothèques PDF
   document.querySelectorAll('main>section.panel').forEach(sec=>{ sec.hidden=sec.id!=='p-'+t; if(!sec.hidden&&prevTab!==t){ sec.classList.remove('pfade'); void sec.offsetWidth; sec.classList.add('pfade'); } });
   { const h=TAB_HASH[t]; if(h&&location.hash!==h&&!(t==='forms'&&formView&&location.hash.startsWith('#formulaires/'))){ if(TAB_POP||!TAB_READY) history.replaceState(null,'',h); else history.pushState(null,'',h); } TAB_READY=true; }
-  const pt=$('#pagetitle'); if(pt){ pt.textContent={docs:'Documents',forms:'Formulaires',semaine:'Impression rapide',annu:'Annuaire',admin:'Administration'}[t]||'Formulaires'; pt.hidden=t==='docs'&&filter==='recent'&&!query; }
+  const pt=$('#pagetitle'); if(pt){ pt.textContent={docs:'Documents',forms:'Formulaires',semaine:'Pile à imprimer',annu:'Annuaire',admin:'Administration'}[t]||'Formulaires'; pt.hidden=t==='docs'&&filter==='recent'&&!query; }
   drawFormAdmin(t);
   liveSoon(60);
   if(t==='admin') renderAdmin();
@@ -1194,7 +1194,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-19 v172';
+const DOCUBUS_VERSION='2026-12-20 v173';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -2639,9 +2639,19 @@ function gchLookHTML(x){
     :(thumbSrc(x.d)?`<img class="gm-bigi" src="${thumbSrc(x.d)}" alt="">`:`<div class="gm-bigf"><b>${esc(x.t)}</b></div>`);
   const desc=x.f?(x.f.description||''):(x.d.description||catName(x.d.categorie));
   const acts=x.f?`<button class="primary" data-gfill="${esc(x.f.id)}">${ICON.pen}Remplir</button>`
-    :`${x.d.modele?`<button class="primary" data-gword="${esc(x.d.id)}">${ICON.pen}Remplir</button>`:''}<a class="${x.d.modele?'secondary':'primary'} btnlink" href="${docHref(x.d)}" target="_blank" rel="noopener">${ICON.open}Ouvrir</a>${printable(x.d)?`<button class="secondary" data-gprint="${esc(x.d.id)}">${ICON.print}Imprimer</button><button class="secondary" data-gpile="${esc(x.d.id)}">${ICON.plus}Impression rapide</button>`:''}`;
+    :`${x.d.modele?`<button class="primary" data-gword="${esc(x.d.id)}">${ICON.pen}Remplir</button>`:''}<a class="${x.d.modele?'secondary':'primary'} btnlink" href="${docHref(x.d)}" target="_blank" rel="noopener">${ICON.open}Ouvrir</a>${printable(x.d)?`<button class="secondary" data-gprint="${esc(x.d.id)}">${ICON.print}Imprimer</button><button class="secondary" data-gpile="${esc(x.d.id)}">${ICON.plus}Pile à imprimer</button>`:''}`;
   return `<div class="gm-lk">${big}<div class="gm-lt"><h4>${esc(x.t)}</h4>${desc?`<p>${esc(String(desc).slice(0,220))}</p>`:''}<div class="gm-acts">${acts}</div></div></div>`;
 }
+/* 20/12/2026 : les kits (documents à imprimer ou envoyer ensemble) remontent dans la situation qui les concerne :
+   un de leurs documents y est, ou leur titre en parle. */
+function gchKits(id){ const S=GCH_SIT.find(x=>x[0]===id); if(!S||!(DATA.kits||[]).length) return [];
+  const ds=new Set(gchFor(id).filter(x=>x.d).map(x=>x.d.id)), T=S[3].split(',').map(w=>gchN(w));
+  return DATA.kits.filter(k=>{ const L=kitDocs(k); if(!L.length) return false; const t=gchN([k.titre,k.description].join(' '));
+    return L.some(d=>ds.has(d.id))||T.some(w=>w&&t.includes(w)); }); }
+function gchKitsHTML(){ const K=gchKits(GSIT); if(!K.length&&!isAdmin) return '';
+  return `<div class="gm-kits" aria-label="Kits">${K.map(k=>{ const L=kitDocs(k); return `<div class="gm-kit"><span class="gm-ki" aria-hidden="true">📦</span><div><b>${esc(k.titre)}</b><small>${L.length} document${L.length>1?'s':''} : ${L.map(d=>esc(d.titre)).join(' · ')}</small></div>
+    <span class="gm-ka"><button type="button" class="primary sm" data-kprint="${esc(k.id)}">${ICON.print}Tout imprimer</button><button type="button" class="secondary sm" data-ksend="${esc(k.id)}">${ICON.mail}Envoyer</button></span></div>`; }).join('')}
+    ${isAdmin?`<button type="button" class="linkbtn gm-knew" data-kitnew>📦 Créer un kit${K.length?'':' : des documents qu’on imprime ou envoie toujours ensemble'}</button>`:''}</div>`; }
 function gchWallHTML(){
   if(!GSIT) return '';
   const all=gchFor(GSIT), nf=all.filter(x=>gchKind(x)==='f').length, nd=all.length-nf, L=all.filter(x=>GFLT==='*'||gchKind(x)===GFLT);
@@ -2653,6 +2663,7 @@ function gchWallHTML(){
       ${isAdmin?`<button type="button" class="secondary sm" data-gadd>${ICON.plus}Ajouter ici</button>${(((DATA.guichet||{}).add||{})[GSIT]||[]).length||(((DATA.guichet||{}).del||{})[GSIT]||[]).length?`<button type="button" class="ghost sm" data-greset>Rangement automatique</button>`:''}`:''}
       <button type="button" class="ghost sm" data-gsit="">× Fermer</button></div>
     ${isAdmin?'<p class="hint gm-adm">Mode admin : × retire une vignette de cette situation, « Ajouter ici » en ajoute une. L’équipe voit le même rangement.</p>':''}
+    ${gchKitsHTML()}
     ${L.length?`<div class="gm-in"><div class="gm-wall">${L.map(gchCard).join('')}</div><aside class="gm-look" aria-live="polite">${gchLookHTML(cur)}</aside></div>`
       :`<p class="hint">Rien pour l’instant dans cette situation.${isAdmin?' Ajoutez des mots-clés aux documents et formulaires pour qu’ils apparaissent ici.':''}</p>`}
   </div>`;
@@ -3435,6 +3446,7 @@ function renderKits(){
     ${isAdmin?`<button class="fcard new" data-knew><b>+ Nouveau kit</b><span>Regrouper des documents à imprimer ou envoyer ensemble</span></button>`:''}</div>
     ${!ks.length&&!isAdmin?'<p class="hint">Aucun kit pour l’instant.</p>':''}`;
 }
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-kitnew]')&&isAdmin) editKit(null); });
 function editKit(id){
   const k=id?DATA.kits.find(x=>x.id===id):null;
   const kd=k?JSON.parse(JSON.stringify(k)):{id:'k'+rid(),titre:'',description:'',epingle:false,docs:[]};
@@ -4307,7 +4319,9 @@ let HF=(()=>{ try{ return localStorage.getItem(HF_K)||'pin'; }catch(e){ return '
 function hfThumb(t,x){
   if(t==='d'){ const s=thumbSrc(x); return s?`<img src="${s}" alt="" loading="lazy" data-err="remove">`:isLink(x)?`<span class="hf-lw">${linkVignette(x)}</span>`:`<span class="hf-ph">📄<i>${esc(x.titre)}</i></span>`; }
   if(t==='f'){ const d=(x.description||'').replace(/\s+/g,' ').trim(); return `<span class="hf-ph form">${esc(formEmoji(x))}<i>${esc(x.titre)}</i>${d?`<small class="hf-tx">${esc(d)}</small>`:''}</span>`; }
-  return `<span class="hf-ph kit"><span class="badge accent m-0">Kit</span><i>${kitDocs(x).length} documents</i></span>`;
+  /* 20/12/2026 : un kit se voit comme une pile de ses documents, avec 📦 et le nombre */
+  const L=kitDocs(x), im=L.slice(0,3).map(d=>thumbSrc(d)).filter(Boolean);
+  return `<span class="hf-ph kit${im.length?' stack':''}">${im.length?im.map((u,i)=>`<img src="${u}" alt="" loading="lazy" style="--k:${i}">`).reverse().join(''):''}<span class="hf-kb">📦 ${L.length} document${L.length>1?'s':''}</span></span>`;
 }
 function hfItem(t,x,pin){
   const A=(attr,ico,lab)=>`<button type="button" ${attr} title="${lab}" aria-label="${lab} : ${esc(x.titre)}">${ico}</button>`;
@@ -4340,8 +4354,7 @@ function homeAddHTML(){
   const up=svg('<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>');
   return `<div class="home-add" id="home-add"><span class="ha-ic" aria-hidden="true">${up}</span>
     <p><b>${isAdmin?'Un document à ajouter ?':'Un document utile à toute l’équipe ?'}</b> Glissez le fichier n’importe où sur cette page${isAdmin?'':', l’admin le relira avant de le publier'}.</p>
-    ${isAdmin?'':`<div class="ha-btns"><button type="button" class="secondary" ${isAdmin?'data-a="adddocs"':'data-propose="doc"'}>${ICON.plus}${isAdmin?'Ajouter un document':'Proposer un document'}</button>
-    <button type="button" class="secondary" ${isAdmin?'data-homeform':'data-propose="form"'}>${ICON.pen}${isAdmin?'Créer un formulaire':'Proposer un formulaire'}</button></div>`}</div>`;
+    ${isAdmin?'':`<div class="ha-btns"><button type="button" class="secondary" data-propose="doc">${ICON.plus}Choisir le fichier</button></div>`}</div>`;
 }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-homeform]'); if(!b||!isAdmin) return;
   setTab('admin'); asub='forms'; fdraft=null; renderAdmin(); editForm(null); });
@@ -4350,15 +4363,14 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 function hfRedraw(){ const old=document.querySelector('#p-docs section.hf:not(.df)'); if(!old){ renderDocs(); return; }
   const t=document.createElement('div'); t.innerHTML=renderHomeTiles(); const n=t.querySelector('section.hf'); if(n) old.replaceWith(n); else renderDocs(); }
 function renderHomeTiles(){
-  let F=[['pin','#E9A23B','📌','Épinglés',pinItems(),isAdmin?'Rien d’épinglé pour l’instant : cochez « Épingler à l’accueil » dans <b>Gérer</b> d’un document, ou en haut d’un formulaire.':'Le coordinateur n’a encore rien épinglé.'],
-    ['ff','#1F6F6B','✏️','Formulaires favoris',favItems('f'),'Cliquez sur ♡ à côté d’un formulaire, dans <b>Formulaires</b>, pour le retrouver ici.'],
-    ['fd','#4f74b0','📄','Documents favoris',favItems('d'),'Cliquez sur ♡ à côté d’un document, dans <b>Documents</b>, pour le retrouver ici.']];
-  const nom=(k,n)=>k==='pin'?(n>1?`${n} éléments choisis par le coordinateur`:n?'1 élément choisi par le coordinateur':'Rien pour l’instant'):k==='ff'?(n>1?`${n} formulaires`:n?'1 formulaire':'Aucun pour l’instant<span class="hf-tip"> : cliquez sur ♡ à côté d’un formulaire</span>'):(n>1?`${n} documents`:n?'1 document':'Aucun pour l’instant<span class="hf-tip"> : cliquez sur ♡ à côté d’un document</span>');
-  /* 07/12/2026 : un dossier de favoris vide ne prend plus de place ; une ligne dit comment le remplir */
-  const F0=F; F=F0.filter(f=>f[0]==='pin'||f[4].length); const favTip=F.length<3?`<p class="hint hf-favtip">Cliquez sur ♡ à côté d’un formulaire ou d’un document pour le retrouver ici.</p>`:'';
-  const cur=F.find(f=>f[0]===HF)||F[0], L=cur[4], all=TILE_ALL.has('hf'), shown=all||L.length<=6?L:L.slice(0,5);
-  return `<section class="hf" aria-labelledby="hf-h"><h2 id="hf-h" class="vh">Mes raccourcis</h2><div class="hf-row" role="tablist">${F.map(([k,c,ico,t,l])=>`<button type="button" role="tab" class="hf-f${k===cur[0]?' on':''}${l.length?'':' empty'}" data-hf="${k}" aria-selected="${k===cur[0]}" style="--c:${c}">${uvFolder(k,ico)}<span class="hf-l"><b>${t}</b><small>${nom(k,l.length)}</small></span></button>`).join('')}${favTip}</div>
-    <div class="hf-tray" role="tabpanel" style="--c:${cur[1]}">${L.length?shown.map(([t,x,p])=>hfItem(t,x,p)).join('')+(L.length>6?`<button type="button" class="hf-more" data-tall="hf" aria-expanded="${all}">${all?'Réduire':`Voir les ${L.length}`}</button>`:''):`<p class="tempty">${ILLU[cur[0]==='pin'?'pin':'heart']}<span>${cur[5]}</span></p>`}</div></section>`;
+  /* 20/12/2026 : « À portée de main » : une seule rangée, visible d'emblée : ce que l'admin épingle, puis les favoris (♡) de ce poste.
+     Avant : trois dossiers (épinglés, formulaires favoris, documents favoris) à ouvrir un par un. */
+  const seen=new Set(), L=[...pinItems(),...favItems('f'),...favItems('d')].filter(([t,x])=>{ const k=t+':'+x.id; if(seen.has(k)) return false; seen.add(k); return true; });
+  const all=TILE_ALL.has('hf'), max=12, shown=all||L.length<=max?L:L.slice(0,max-1), nPin=pinItems().length;
+  return `<section class="hf hf-flat" aria-labelledby="hf-h"><div class="hf-head"><h2 id="hf-h">À portée de main</h2>
+    <p class="hint">${L.length?`${nPin?'📌 épinglé par l’admin · ':''}♡ vos favoris sur ce poste`:''}</p></div>
+    ${L.length?`<div class="hf-tray">${shown.map(([t,x,p])=>hfItem(t,x,p)).join('')}${L.length>max?`<button type="button" class="hf-more" data-tall="hf" aria-expanded="${all}">${all?'Réduire':`Voir les ${L.length}`}</button>`:''}</div>`
+      :`<p class="hf-empty">Cliquez sur ♡ à côté d’un formulaire ou d’un document : il arrivera ici.${isAdmin?' Pour toute l’équipe : « Épingler à l’accueil » dans Gérer.':''}</p>`}</section>`;
 }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-hf]'); if(!b) return; HF=b.dataset.hf; TILE_ALL.delete('hf'); try{ localStorage.setItem(HF_K,HF); }catch(_){ } hfRedraw(); requestAnimationFrame(()=>{ const n=document.querySelector(`[data-hf="${HF}"]`); n&&n.focus({preventScroll:true}); }); });
 const DF_K='librejo-docs-dossier'; let DOC_FOLD='';   // un clic ouvre un dossier, un second clic le referme
@@ -5200,7 +5212,7 @@ document.addEventListener('drop',e=>{ if(!DRAG_DOC) return; const t=e.target.clo
    PDF : 1re page ; images : réduites ; Word : vignette intégrée au fichier, sinon aperçu du texte.
    ====================================================================== */
 const THUMB_DIR='app/miniatures';
-/* Impression rapide : loupe au survol (04/12/2026). Après un court arrêt de la souris sur une miniature, la page s'affiche
+/* Pile à imprimer : loupe au survol (04/12/2026). Après un court arrêt de la souris sur une miniature, la page s'affiche
    en grand à côté (la miniature est enregistrée en 480 px de large : assez pour lire). Disparaît dès qu'on la quitte. */
 (()=>{ let T=0, box=null, cur=null; const hide=()=>{ clearTimeout(T); cur=null; if(box) box.hidden=true; };
   const show=b=>{ const im=b.querySelector('img'); if(!im||!im.complete||!im.naturalWidth) return;
@@ -6952,18 +6964,18 @@ const saveAdj=()=>{ try{ localStorage.setItem(SEM_KEY,JSON.stringify(semAdj)); }
 const qteOf=(l,it)=>{ const a=semAdj[l.id]; return a&&a[it.doc]!=null?a[it.doc]:(+it.qte||0); };
 const semDocs=l=>l.items.map(it=>({it,d:docById(it.doc)})).filter(x=>x.d);
 const PRINTABLE_MERGE=['pdf','png','jpg','jpeg'];
-/* Impression rapide : une seule liste de documents choisis par l'admin.
+/* Pile à imprimer : une seule liste de documents choisis par l'admin.
    L'équipe indique le nombre d'exemplaires de chacun, puis un clic sur « Imprimer ».
    Les quantités ne sont pas enregistrées (elles repartent de 0 à l'ouverture). */
 let qpQte={};
 function quickList(){
   DATA.semaine=DATA.semaine||{listes:[]}; const Ls=DATA.semaine.listes;
-  if(!Ls.length) Ls.push({id:'s'+rid(),titre:'Impression rapide',items:[]});
+  if(!Ls.length) Ls.push({id:'s'+rid(),titre:'Pile à imprimer',items:[]});
   // anciennes « Préparation semaine » à plusieurs listes : réunies en une seule
   if(Ls.length>1){ const l=Ls[0]; Ls.slice(1).forEach(o=>(o.items||[]).forEach(it=>{ if(!l.items.some(i=>i.doc===it.doc)) l.items.push({doc:it.doc}); })); DATA.semaine.listes=[l]; }
   return DATA.semaine.listes[0];
 }
-/* Impression rapide (01/12/2026) :
+/* Pile à imprimer (01/12/2026) :
    – nombre de pages de la pile (lu dans les PDF, gardé en mémoire le temps de la session) ;
    – piles gardées sur ce poste (« Permanence du bus »…) : seulement des documents et des nombres, aucune donnée de personne ;
    – kits de documents ajoutés en un clic ; garde-fou au-delà de 30 exemplaires d'un même document. */
@@ -6985,11 +6997,11 @@ function qpSheets(){ const el=$('#qp-pages'); if(!el) return;
 function renderSemaine(){
   const p=$('#p-semaine'); if(!p) return;
   const l=quickList(), rows=semDocs(l), total=rows.reduce((s,{d})=>s+(qpQte[d.id]||0),0);
-  p.innerHTML=`<div class="listhead"><h2 class="sec">Impression rapide</h2>${isAdmin?`<button class="secondary" data-sw="edit">${ICON.pen}Choisir les documents</button>`:''}</div>
+  p.innerHTML=`<div class="listhead"><h2 class="sec">Pile à imprimer</h2>${isAdmin?`<button class="secondary" data-sw="edit">${ICON.pen}Choisir les documents</button><button class="secondary" data-kitnew>📦 Créer un kit</button>`:''}</div>
     <p class="hint">Choisissez le nombre d’exemplaires : toute la pile part en une seule impression.</p>
     ${rows.length?(()=>{ const ids=new Set(rows.map(({d})=>d.id)), piles=pilesRead(), kits=(DATA.kits||[]).filter(k=>kitDocs(k).some(d=>ids.has(d.id)));
       return (piles.length||kits.length?`<div class="qp-presets">${piles.length?`<span class="qp-pl">Piles de ce poste</span>${piles.map((x,i)=>`<span class="qp-chip"><button type="button" data-pile="${i}">${esc(x.nom)}</button><button type="button" class="qp-x" data-pilex="${i}" aria-label="Oublier la pile ${esc(x.nom)}">×</button></span>`).join('')}`:''}${kits.length?`<span class="qp-pl">Kits</span>${kits.map(k=>`<span class="qp-chip"><button type="button" data-qkit="${esc(k.id)}" title="Ajoute un exemplaire de chaque document du kit">${esc(k.titre)}</button></span>`).join('')}`:''}</div>`:'')+(()=>{ const sel=rows.filter(({d})=>qpQte[d.id]);
-      /* Impression rapide (30/11/2026) : des miniatures avec − / +, et à droite la pile à imprimer */
+      /* Pile à imprimer (30/11/2026) : des miniatures avec − / +, et à droite la pile à imprimer */
       return `<div class="qp2"><ul class="qp-grid">${rows.map(({d})=>{ const q=qpQte[d.id]||0, src=thumbSrc(d);
         return `<li class="qp-i${q?' on':''}"><button type="button" class="qp-pg" data-qp="${esc(d.id)}" aria-label="Un de plus : ${esc(d.titre)}" title="Cliquer pour ajouter un exemplaire">${src?`<img src="${src}" alt="" loading="lazy" data-err="remove">`:`<span class="qp-ph">${esc((d.ext||'').toUpperCase())}</span>`}${q?`<span class="qp-badge" aria-hidden="true">×${q}</span>`:''}</button>
           <span class="qp-t">${esc(d.titre)}${PRINT_EXT.includes(d.ext)?'':'<small>à imprimer depuis son logiciel</small>'}</span>
@@ -7014,7 +7026,7 @@ function bindSemaine(){
     const px=e.target.closest('[data-pilex]'); if(px){ const a=pilesRead(), i=+px.dataset.pilex, x=a[i]; if(!x) return; a.splice(i,1); pilesWrite(a); renderSemaine(); toast(`Pile « ${x.nom} » oubliée`,'ok',{annuler:()=>{ const b=pilesRead(); b.splice(Math.min(i,b.length),0,x); pilesWrite(b); renderSemaine(); }}); return; }
     const qk=e.target.closest('[data-qkit]'); if(qk){ const k=(DATA.kits||[]).find(x=>x.id===qk.dataset.qkit); if(!k) return; const ids=new Set(semDocs(quickList()).map(({d})=>d.id)), ds=kitDocs(k), inL=ds.filter(d=>ids.has(d.id)), out=ds.length-inL.length, o={...qpQte};
       inL.forEach(d=>setQ(d.id,(qpQte[d.id]||0)+1)); renderSemaine();
-      toast(`Kit « ${k.titre} » : ${inL.length} document${inL.length>1?'s':''} ajouté${inL.length>1?'s':''}${out?` (${out} hors de l’Impression rapide : à imprimer depuis Documents)`:''}`,'ok',{annuler:()=>{ qpQte=o; renderSemaine(); }}); return; }
+      toast(`Kit « ${k.titre} » : ${inL.length} document${inL.length>1?'s':''} ajouté${inL.length>1?'s':''}${out?` (${out} hors de la Pile à imprimer : à imprimer depuis Documents)`:''}`,'ok',{annuler:()=>{ qpQte=o; renderSemaine(); }}); return; }
     const m=e.target.closest('[data-qm]'), pl=e.target.closest('[data-qp]');
     if(m||pl){ const id=(m||pl).dataset[m?'qm':'qp']; setQ(id,(qpQte[id]||0)+(m?-1:1)); renderSemaine(); const b=$(`#p-semaine [data-${m?'qm':'qp'}="${CSS.escape(id)}"]`); b&&b.focus(); return; }
     const a=e.target.closest('[data-sw]'); if(!a) return;
@@ -7085,7 +7097,7 @@ function editSemList(l){
     if(b.dataset.rm!=null) items.splice(+b.dataset.rm,1);
     else { const i=+(b.dataset.up??b.dataset.down), j=b.dataset.up!=null?i-1:i+1; [items[i],items[j]]=[items[j],items[i]]; }
     draw(); });
-  $('#sl-ok').onclick=async()=>{ const before=l.items; l.items=items; l.titre='Impression rapide';
+  $('#sl-ok').onclick=async()=>{ const before=l.items; l.items=items; l.titre='Pile à imprimer';
     if(await run(saveData,'Liste enregistrée')){ closeModal(); renderSemaine(); } else l.items=before; };
 }
 
@@ -7971,7 +7983,7 @@ function guideSteps(){
    p:[nF?`Page <b>Formulaires</b> : ${fl}.${C?` Et ${C>1?C+' Cerfa':'un Cerfa'} déjà rempli${C>1?'s':''} avec les infos de la structure.`:''}`:'Page <b>Formulaires</b> : l’admin y ajoute les formulaires de la structure.',
      `Librejo crée le PDF sur ce poste, puis efface le formulaire : <b>rien n’est enregistré</b>. ${mail}${exp}`]},
   {ico:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',t:'Et aussi',
-   p:['<b>Impression rapide</b> : cliquez sur les documents à imprimer (un clic = un exemplaire de plus), puis « Imprimer la pile ».','<b>Annuaire</b> : les partenaires, pour écrire par exemple à tous les partenaires d’un même type d’un coup.',
+   p:['<b>Pile à imprimer</b> : cliquez sur les documents à imprimer (un clic = un exemplaire de plus), puis « Imprimer la pile ».','<b>Annuaire</b> : les partenaires, pour écrire par exemple à tous les partenaires d’un même type d’un coup.',
      'En haut, à côté du nom de la structure, <b>Dossier connecté</b> indique que Librejo lit bien le dossier (sinon, cliquez dessus pour l’autoriser). Le bouton <b>Admin</b>, en bas du menu, ouvre l’accès admin. Vous pouvez aussi <b>proposer</b> un document ou un formulaire : le coordinateur le relit avant de le publier.']},
   ]; }
 function openGuide(i=0){
@@ -8026,8 +8038,8 @@ const guideSeen=()=>{ try{ return !!localStorage.getItem('docubus-guide'); }catc
 function guideInit(){
   const b=$('#guidebtn'); if(b) b.onclick=()=>openGuide(0);
   if(b&&!document.getElementById('askbtn')){ const q=document.createElement('button'); q.type='button'; q.className='adminbtn'; q.id='askbtn';
-    q.innerHTML=svg('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 9.5h.01M12 9.5h.01M15.5 9.5h.01" stroke-width="2.6"/>')+'<span>Question à l’admin</span>'; q.title='Envoyer une question à l’admin'; q.setAttribute('aria-label','Question à l’admin');
-    q.onclick=askAdmin; b.parentNode.insertBefore(q,b.nextSibling); }
+    q.innerHTML=svg('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 9.5h.01M12 9.5h.01M15.5 9.5h.01" stroke-width="2.6"/>')+'<span>Écrire à l’admin</span>'; q.title='Une question, un document ou un formulaire à proposer'; q.setAttribute('aria-label','Question à l’admin');
+    q.onclick=writeAdmin; b.parentNode.insertBefore(q,b.nextSibling); }
   // jamais par-dessus l'assistant de première installation : il est montré après « C’est parti »
   if(!guideSeen()&&!SANS&&!SECOURS) setTimeout(()=>{ const wz=document.getElementById('wiz'); if($('#modal').hidden&&!wizNeeded()&&!(wz&&!wz.hidden)) openGuide(0); },700);
 }
@@ -8050,8 +8062,8 @@ function tourSteps(){
     {go:forms,sel:'#fq',t:'Les formulaires',p:'Cherchez un formulaire ici. Dans un formulaire : « À savoir avant de remplir » donne les règles utiles, et si une phrase ne convient pas, « Modifier le texte pour cette fois » la change pour ce document seulement.'},
     {go:forms,sel:'[data-pdfx]',t:'Un PDF reçu à remplir',p:'Une demande de cure, un dossier d’un partenaire : Librejo repère les cases, vous tapez à l’écran, vous signez si besoin. Fini l’impression pour remplir au stylo puis scanner.'},
     {sel:'nav.top [data-tab=docs][data-all]',side:'right',t:'Tous les documents',p:'Rangés en dossiers. Un clic sur un document ouvre sa fiche : la version en vigueur, Imprimer, Envoyer, Télécharger.'},
-    {sel:'nav.top [data-tab=semaine]',side:'right',t:'Impression rapide',p:'Pour préparer les documents de la semaine : un clic par exemplaire, puis « Imprimer la pile ».'},
-    {sel:'#askbtn',side:'right',t:'Une question, un manque',p:'Un document introuvable, un formulaire mal rédigé : écrivez à l’admin d’ici. Vous pouvez aussi proposer un document ou un formulaire : il le relit avant de le publier.'},
+    {sel:'nav.top [data-tab=semaine]',side:'right',t:'Pile à imprimer',p:'Pour préparer les documents de la semaine : un clic par exemplaire, puis « Imprimer la pile ».'},
+    {sel:'#askbtn',side:'right',t:'Écrire à l’admin',p:'Une question, un document introuvable, un formulaire mal rédigé : c’est ici. Vous pouvez aussi proposer un document ou un formulaire ; l’admin le relit avant de le publier. Pour un document, encore plus court : glissez le fichier sur l’accueil.'},
     {sel:null,t:'Et ce que vous tapez ?',p:'Il ne sert qu’à faire le PDF ou le mail. Avec « Terminé : effacer », la saisie disparaît : rien n’est gardé, ni sur ce poste, ni dans le dossier de la structure, ni sur Internet.<br><br>Besoin d’aide sur une page ? Touche <kbd>F1</kbd>, ou le bouton « ? » en haut à droite.'}];
   return L.filter(x=>{ if(SANS&&!/#fq|data-pdfx|^null$/.test(String(x.sel))&&x.sel) return false;
     if(x.sel==='.gch-home') return !!guichetHTML(true,true);
@@ -10334,6 +10346,19 @@ function mailAdmin(subject,body){ const to=String(PAR.adminMail||'').split(/[\s,
   if((PAR.mail||'outlook')==='web') window.open(composeUrl(to,subject,body),'_blank','noopener'); else openMailto(mailtoUrl({to,subject,body})); return true; }
 const mailBox=()=>PAR.adminMail?`<label class="check"><input type="checkbox" class="sw" id="sg-mail" checked> Prévenir aussi l’admin par mail <small class="muted">(${esc(PAR.adminMail)})</small></label>`:'';
 /* « Une question pour l'admin » : le message attend dans le tableau de bord admin, et part aussi par mail si l'adresse est réglée */
+/* 20/12/2026 : une seule porte pour écrire à l'admin (avant : « Question à l'admin », « Proposer un document »,
+   « Proposer un formulaire » à trois endroits). Glisser un fichier sur l'accueil reste le plus court pour un document. */
+function writeAdmin(){ if(!prCan()) return askAdmin();
+  const C=(attr,ico,t,d)=>`<button type="button" class="wa-c" ${attr}><span class="wa-i" aria-hidden="true">${ico}</span><span><b>${t}</b><small>${d}</small></span></button>`;
+  openModal(`<h3 id="modal-title">Écrire à l’admin</h3>
+    <div class="wa-l">${C('data-wa="q"','💬','Une question, un problème','Un document introuvable, pas à jour, une idée…')}
+    ${C('data-wa="doc"','📄','Proposer un document','Un fichier utile à toute l’équipe. Plus court : glissez-le sur l’accueil.')}
+    ${C('data-wa="form"','✏️','Proposer un formulaire','Un modèle à remplir, avec ses champs.')}</div>
+    <p class="hint m-0">L’admin relit avant de publier. Jamais de nom ni d’information sur une personne accompagnée.</p>
+    <div class="btns"><button class="secondary" data-close>Annuler</button></div>`);
+  const f=document.querySelector('#modal [data-wa]'); f&&f.focus(); }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-wa]'); if(!b) return; const k=b.dataset.wa; closeModal();
+  setTimeout(()=>{ if(k==='q') askAdmin(); else if(k==='form') prFormOpen(); else prDocOpen(); },0); });
 function askAdmin(pre){
   pre=typeof pre==='string'?pre:''; let who=''; try{ who=localStorage.getItem(SG_WHO)||jrWho()||''; }catch(e){}
   const canStore=FSA&&!SANS&&!SECOURS;
@@ -12152,7 +12177,7 @@ function sdStart(){
   ['docs','semaine','annu','admin'].forEach(t=>{ const b=document.querySelector(`nav.top [data-tab=${t}]`); if(b) b.hidden=true; });
   ['#sidecats','#conn','#adminbtn'].forEach(s=>{ const el=$(s); if(el) el.hidden=true; });
   const nav=document.querySelector('nav.top'), off=document.createElement('div'); off.className='sd-off';
-  off.innerHTML=`<p class="sd-off-t">Avec le dossier de la structure</p><ul><li>Accueil et documents</li><li>Impression rapide</li><li>Annuaire</li><li>Accès admin</li></ul>`;
+  off.innerHTML=`<p class="sd-off-t">Avec le dossier de la structure</p><ul><li>Accueil et documents</li><li>Pile à imprimer</li><li>Annuaire</li><li>Accès admin</li></ul>`;
   nav.after(off);
   const bar=document.createElement('div'); bar.id='sdbar'; bar.setAttribute('role','region'); bar.setAttribute('aria-label','Formulaires seulement');
   bar.innerHTML=`${svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/>')}<p><b>Formulaires seulement.</b> ${esc(SD_RAISON[SANS.raison]||SD_RAISON.choix)} Les documents, l’annuaire et les réglages de la structure ne sont pas disponibles.</p>
@@ -12526,7 +12551,7 @@ const CF_FILES={'app/parametres.js':['parametres','DOCUBUS_PARAMETRES','les rég
 const CF_LAB={parametres:{attestation:'En-tête et bas de page',fiche:'Infos de la structure (Cerfa)',typeStructure:'Type de structure',equipe:'Équipe',medecins:'Médecins',medecinLigne:'Ligne des médecins',
     destinataires:'Destinataires de la délivrance',envoi:'Adresses d’envoi',mail:'Messagerie',webmail:'Messagerie',sansMail:'Messagerie',motdepasse:'Mot de passe admin',tampon:'Tampon',
     apparence:'Apparence (couleurs, logo)',mise:'Papier à en-tête',formsOff:'Formulaires proposés',formsOn:'Formulaires proposés',nommage:'Nom des fichiers et des dossiers',demarrage:'Liste de démarrage',assistant:'Assistant de démarrage'},
-  donnees:{categories:'Dossiers',documents:'Documents',formulaires:'Formulaires',kits:'Kits',semaine:'Impression rapide',formsEpingles:'Formulaires épinglés',archives:'Archives',synonymes:'Mots de la recherche',ordoListes:'Listes de l’ordonnance',sauvegarde:'Sauvegarde',aArchiver:'Documents à archiver'},
+  donnees:{categories:'Dossiers',documents:'Documents',formulaires:'Formulaires',kits:'Kits',semaine:'Pile à imprimer',formsEpingles:'Formulaires épinglés',archives:'Archives',synonymes:'Mots de la recherche',ordoListes:'Listes de l’ordonnance',sauvegarde:'Sauvegarde',aArchiver:'Documents à archiver'},
   annuaire:{partenaires:'Fiches de l’annuaire',types:'Types de partenaires',origine:'Import de l’annuaire'}};
 const CF_SKIP=new Set(['maj','migrations']);
 const CF_NAME={documents:d=>d.titre,formulaires:f=>f.titre,categories:c=>c.nom,kits:k=>k.titre,partenaires:p=>p.nom||p.structure,equipe:p=>p.nom,medecins:m=>m.nom,destinataires:d=>d.nom};
@@ -12739,7 +12764,7 @@ const AIDE={
       '<b>Envoyer par mail</b> prépare le mail avec le document joint : vous le relisez et l’envoyez vous-même.',
       '<b>Télécharger</b> l’enregistre dans Téléchargements : supprimez-le après usage.',
       '<b>Terminé : effacer</b> vide le formulaire ; <b>Revenir sans effacer</b> pour corriger.']},
-  semaine:{titre:'Impression rapide',
+  semaine:{titre:'Pile à imprimer',
     but:'Les documents que l’on imprime souvent, choisis par l’admin. Vous indiquez le nombre d’exemplaires, et tout part en une seule impression.',
     etapes:['Pour chaque document, réglez le nombre d’exemplaires avec <b>−</b> et <b>+</b>, ou tapez-le.',
       'Le total s’affiche en bas de la liste.',
@@ -12791,7 +12816,7 @@ const AIDE={
       '<b>Relancer</b> après une correction, puis <b>Fermer</b>.']},
   defaut:{
     but:'Chaque bouton indique ce qu’il fait. Librejo n’enregistre rien sur les personnes accompagnées.',
-    etapes:['Le menu à gauche mène aux grandes parties : <b>Accueil</b>, <b>Formulaires</b>, <b>Impression rapide</b>, <b>Annuaire</b>.',
+    etapes:['Le menu à gauche mène aux grandes parties : <b>Accueil</b>, <b>Formulaires</b>, <b>Pile à imprimer</b>, <b>Annuaire</b>.',
       'Les champs marqués « (facultatif) » peuvent rester vides.',
       'Perdu ? Cliquez sur <b>Accueil</b>.',
       'Le <b>Mode d’emploi</b>, dans cette aide, présente Librejo en trois écrans.']}

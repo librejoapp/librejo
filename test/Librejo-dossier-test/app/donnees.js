@@ -634,7 +634,22 @@ window.DOCUBUS_DONNEES = {
    ]
   }
  ],
- "kits": [],
+ "kits": [
+  {
+   "id": "k-accueil",
+   "titre": "Kit d’accueil",
+   "description": "Pour une première venue : livret d’accueil, horaires, charte des droits et plan d’accès.",
+   "epingle": true,
+   "docs": ["dtest0", "dhoraires", "dcharte", "dplan"]
+  },
+  {
+   "id": "k-domic",
+   "titre": "Domiciliation",
+   "description": "Les pièces à apporter et la demande d’élection de domicile.",
+   "epingle": false,
+   "docs": ["dtest2", "dcerfa"]
+  }
+ ],
  "semaine": {
   "listes": [
    {
