@@ -611,9 +611,11 @@ async function boot(){
     document.getElementById('lj-lan-non').onclick = function(){ try{ sessionStorage.setItem('lj-sans-icone','1'); }catch(e){} boot(); };
     return;
   }
-  show('<h1>Bienvenue dans Librejo</h1><p>Choisissez le dossier de votre structure : celui qui contient les sous-dossiers <b>app</b> et <b>Documents</b> (sur cet ordinateur, ou sur un NAS, un lecteur réseau ou OneDrive si plusieurs postes s’en servent).</p><p class="lj-aide">Les documents restent dans ce dossier. Rien n’est envoyé sur Internet.</p><button class="lj-btn" id="lj-pick">Choisir le dossier</button>');
+  /* 22/12/2026 : deux choix de même poids ; l'admin qui installe n'a plus à chercher un petit lien */
+  show('<h1>Bienvenue dans Librejo</h1><p class="lj-aide">Les documents restent dans le dossier de votre structure. Rien n’est envoyé sur Internet.</p>'
+    +'<div class="lj-choix"><button class="lj-ch" id="lj-new"><b>J’installe Librejo pour la première fois</b><span>Librejo crée le dossier de la structure, puis un assistant vous guide (quelques minutes).</span></button>'
+    +'<button class="lj-ch" id="lj-pick"><b>Le dossier Librejo existe déjà</b><span>Choisissez le dossier qui contient <b>app</b> et <b>Documents</b> : sur ce poste, un NAS, un lecteur réseau ou OneDrive.</span></button></div>');
   document.getElementById('lj-pick').onclick = pick;
-  var nb=document.createElement('p'); nb.className='lj-aide'; nb.innerHTML='Première installation ? <button class="lj-link" id="lj-new">Créer le dossier Librejo de votre structure</button>'; ui.querySelector('.lj-in').appendChild(nb);
   document.getElementById('lj-new').onclick = create;
   sdOffer('choix');
 }
