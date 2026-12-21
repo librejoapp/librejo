@@ -1195,7 +1195,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-20 v174';
+const DOCUBUS_VERSION='2026-12-21 v175';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1317,14 +1317,14 @@ function renderDocs(){
   const chips=fold?folders:grp&&groups.length>1?`<div class="catchips" role="navigation" aria-label="Aller à un dossier">${isAdmin?'<span class="catchip-tip">Glissez un document sur un dossier pour le ranger :</span>':''}${groups.map(([c,L],i)=>`<button type="button" class="catchip" data-catjump="${i}"${c.id?` data-dest="${esc(c.id)}"`:''} style="${c.id?catColVars(c.id):''}">${catHead(c)}<small>${L.length}</small></button>`).join('')}</div>`:'';
   const pt=$('#pagetitle'); if(pt&&tab==='docs'){ pt.hidden=home; pt.textContent='Documents'; }
   if(home) setTimeout(neige,600);
-  p.innerHTML=`${home?homeHead():''}
-    <div class="bigsearch">${ICON.search}<input class="in" id="q" type="search" placeholder="Rechercher un document ou un formulaire…" value="${esc(query)}" autocomplete="off" aria-label="Rechercher un document"></div>
+  const qBox=`<div class="bigsearch">${ICON.search}<input class="in" id="q" type="search" placeholder="Rechercher un document ou un formulaire…" value="${esc(query)}" autocomplete="off" aria-label="Rechercher un document"></div>`;
+  /* 21/12/2026 : même en-tête que les autres onglets (titre de la page dans la bande), plus de guichet en double sous la recherche */
+  p.innerHTML=`${home?homeHead()+qBox:`<div class="stickhead docshead"><div class="listhead"><h2 class="sec">${ts.length?'Recherche':'Documents'}</h2></div>${qBox}</div>`}
     ${isAdmin?`<div class="adminbar">
       <div class="ab-acts"><button class="primary" data-a="adddocs">${ICON.plus}Ajouter un document</button><button class="secondary" data-a="addlink">${ICON.plus}Ajouter un lien</button><button class="secondary" data-a="addcat">${ICON.plus}Nouveau dossier</button><button class="secondary" data-a="tri">${svg('<path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5h5"/>')}Ranger et trier</button>
       <button class="secondary ab-home" data-a="admhome">${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}Tableau de bord admin${SG_N+PR_N?`<span class="badge warn">${SG_N+PR_N}</span>`:''}</button></div></div>`:''}
     ${isAdmin&&CF_COPIES.length?cfNoticeHTML():''}
     ${home?startHTML()+relHomeHTML()+(ts.length?'':guichetHTML(true,true))+renderNews()+renderHomeTiles()+homeAddHTML():''}
-    ${!home&&!ts.length&&filter==='all'?guichetHTML(true,true):''}
     ${!ts.length&&filter==='all'?tilesSec('df','🧡 Mes documents favoris',favItems('d'),'',3)+tilesSec('du','Les plus utilisés sur ce poste',usedItems('d'),'',3):''}
     <div class="panel"${home?' hidden':''}>
       <div class="listhead"><h2 class="sec">${title}</h2>${!isAdmin&&prCan()&&filter!=='kits'?`<button type="button" class="secondary pr-btn" data-propose="doc">${ICON.plus}Proposer un document</button>`:''}${ts.length?`<label class="check srch-txt"><input type="checkbox" id="qtxt" ${TXT_ON?'checked':''}> 📄 Chercher aussi dans le texte des documents <small>(plus lent)</small></label>`:''}${filter!=='kits'||ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
@@ -7031,7 +7031,7 @@ function qpSheets(){ const el=$('#qp-pages'); if(!el) return;
 function renderSemaine(){
   const p=$('#p-semaine'); if(!p) return;
   const l=quickList(), rows=semDocs(l), total=rows.reduce((s,{d})=>s+(qpQte[d.id]||0),0);
-  p.innerHTML=`<div class="listhead"><h2 class="sec">Pile à imprimer</h2>${isAdmin?`<button class="secondary" data-sw="edit">${ICON.pen}Choisir les documents</button><button class="secondary" data-kitnew>📦 Créer un kit</button>`:''}</div>
+  p.innerHTML=`<div class="stickhead"><div class="listhead"><h2 class="sec">Pile à imprimer</h2>${isAdmin?`<button class="secondary" data-sw="edit">${ICON.pen}Choisir les documents</button><button class="secondary" data-kitnew>📦 Créer un kit</button>`:''}</div></div>
     <p class="hint">Choisissez le nombre d’exemplaires : toute la pile part en une seule impression.</p>
     ${rows.length?(()=>{ const ids=new Set(rows.map(({d})=>d.id)), piles=pilesRead(), kits=(DATA.kits||[]).filter(k=>kitDocs(k).some(d=>ids.has(d.id)));
       return (piles.length||kits.length?`<div class="qp-presets">${piles.length?`<span class="qp-pl">Piles de ce poste</span>${piles.map((x,i)=>`<span class="qp-chip"><button type="button" data-pile="${i}">${esc(x.nom)}</button><button type="button" class="qp-x" data-pilex="${i}" aria-label="Oublier la pile ${esc(x.nom)}">×</button></span>`).join('')}`:''}${kits.length?`<span class="qp-pl">Ajouter un kit à la pile</span>${kits.map(k=>`<span class="qp-chip"><button type="button" data-qkit="${esc(k.id)}" title="Ajoute un exemplaire de chaque document du kit">📦 ${esc(k.titre)} <small>+${kitDocs(k).length}</small></button></span>`).join('')}`:''}</div>`:'')+(()=>{ const sel=rows.filter(({d})=>qpQte[d.id]);
