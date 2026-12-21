@@ -3664,6 +3664,29 @@ body:not(.is-admin) footer .sidever-dot{display:none}
 .sd-help p{margin:6px 0 0}
 .sd-err{margin:var(--sp-2) 0 0;color:var(--text);background:var(--warn-bg);border-radius:var(--r-sm);padding:8px 12px;font-weight:600;font-size:var(--fs-3)}
 .sd-err:empty{display:none}
+
+/* 2026-12-22 — éditeur de formulaires (F1–F8) */
+.fe-prev{top:calc(var(--topbar,64px) + 112px);max-height:calc(100dvh - var(--topbar,64px) - 124px);overflow:auto}
+#fe-pv{align-items:stretch}
+.fe-pgw{position:relative;overflow:hidden;aspect-ratio:210/297;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);box-shadow:var(--shadow-card)}
+.fe-pgw .fe-page{border:0;border-radius:0;box-shadow:none;transform-origin:0 0;transition:transform .5s cubic-bezier(.2,.8,.3,1)}
+.fe-pgw.pv-zoom::after{content:"Zoom sur votre modification";position:absolute;right:8px;top:8px;padding:2px 8px;border-radius:var(--r-full);background:var(--surface);color:var(--text-2);font-size:var(--fs-1);box-shadow:var(--shadow-soft)}
+@media (prefers-reduced-motion:reduce){.fe-pgw .fe-page{transition:none}}
+#fe-pv>.ghost{align-self:flex-start}
+.fe-mock{max-height:none}
+.fe-savebar{position:sticky;bottom:0;z-index:3;background:var(--surface);margin:var(--sp-4) calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4));padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--line);border-radius:0 0 var(--r-md) var(--r-md);box-shadow:0 -6px 14px -10px rgba(0,0,0,.18)}
+.fe-savebar,.fe-savebar>.row{flex-wrap:nowrap}
+.fe-savebar button{white-space:nowrap}
+.fe-state{white-space:nowrap;font-size:var(--fs-3);font-weight:600;color:var(--warn-ink,var(--text))}
+.fe-state:not(:empty)::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn,#c77d00);margin-right:6px;vertical-align:1px}
+.fe-ins{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:var(--sp-2) 0}
+.fe-insl{font-size:var(--fs-3);font-weight:600;color:var(--text-2,var(--text))}
+.fe-ins .tokens{display:contents}
+.fe-ins #fe-par{display:contents}
+.fe-ins #fe-par .muted{display:none}
+.fe-insw{border-style:dashed}
+.fe-emod>summary.fe-emosum{width:auto;min-width:84px;display:flex;align-items:center;gap:6px;justify-content:center;padding:0 10px}
+.fe-emosum small{font-size:var(--fs-2);font-weight:600;color:var(--navy)}
 </style>
 </head>
 <body>

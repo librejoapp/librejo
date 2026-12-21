@@ -1195,7 +1195,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-21 v190';
+const DOCUBUS_VERSION='2026-12-22 v194';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1213,6 +1213,7 @@ const SETTINGS={dest:{l:'CSAPA destinataires et leurs adresses',h:'Destinataires
 function gotoSetting(k){
   const S_=SETTINGS[k]||{};
   if(S_.tab){ formView=null; setTab(S_.tab); window.scrollTo({top:0}); return; }
+  if(feDirty()) return feAsk(()=>gotoSetting(k));
   if(S_.asub){ formView=null; asub=S_.asub; fdraft=null; setTab('admin'); window.scrollTo({top:0}); return; }
   formView=null; asub='reg'; fdraft=null; setTab('admin');
   setTimeout(()=>{ const h=[...document.querySelectorAll('#asub .card h3')].find(x=>x.textContent.trim().replace(/^\S+\s(?=[A-ZÀ-Ý])/u,'').startsWith(S_.h||k)||x.textContent.trim().startsWith(S_.h||k)); const c=h&&h.closest('.card');
@@ -5284,11 +5285,11 @@ function getPdfjs(){
 }
 const TW=240, TH=Math.round(240*1.414);
 function pageCanvas(){ const c=document.createElement('canvas'); c.width=TW; c.height=TH; const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,TW,TH); return [c,x]; }
-async function thumbPdf(file,mark){
+async function thumbPdf(file,mark,wpx){
   const lib=await getPdfjs();
   const pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,disableFontFace:false}).promise;
   try{
-    const page=await pdf.getPage(1), v1=page.getViewport({scale:1}), vp=page.getViewport({scale:2*TW/v1.width});
+    const page=await pdf.getPage(1), v1=page.getViewport({scale:1}), vp=page.getViewport({scale:(wpx||2*TW)/v1.width});
     const c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
     const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
     await page.render({canvasContext:x,viewport:vp}).promise;
@@ -5577,10 +5578,10 @@ function renderAdmin(){
 $('#p-admin').addEventListener('input',e=>{ if(e.target.id==='admq') admSearch(e.target.value); });
 $('#p-admin').addEventListener('click',e=>{ if(e.target.closest('#admq-res button')){ const q=$('#admq'); if(q) q.value=''; admSearch(''); } },true);
 $('#p-admin').addEventListener('click',e=>{ const b=e.target.closest('[data-asub]'); if(b){ const go=()=>{ asub=b.dataset.asub; fdraft=null; renderAdmin(); };
-    if(isRegPage()&&b.dataset.asub!==asub&&regDirty()) regAsk(go); else go(); return; }
+    if(isRegPage()&&b.dataset.asub!==asub&&regDirty()) regAsk(go); else if(feDirty()) feAsk(go); else go(); return; }
   const r=e.target.closest('[data-rsecgo]'); if(r){ rsecShow(r.dataset.rsecgo); if(rsec==='courriers') ppSchedule(0); window.scrollTo({top:0}); return; }
   const ah=e.target.closest('.adm-home [data-a]'); if(ah){ admAct(ah.dataset.a); return; }
-  const ag=e.target.closest('[data-admgo]'); if(ag){ const [x,y]=ag.dataset.admgo.split(':'); asub=x; fdraft=null; if(y) rsec=y; renderAdmin(); window.scrollTo({top:0}); return; }
+  const ag=e.target.closest('[data-admgo]'); if(ag){ const [x,y]=ag.dataset.admgo.split(':'); const go=()=>{ asub=x; fdraft=null; if(y) rsec=y; renderAdmin(); window.scrollTo({top:0}); }; if(feDirty()) feAsk(go); else go(); return; }
   if(e.target.closest('[data-admguide]')){ openAdmGuide(0); return; }
   const w=e.target.closest('#asub [data-a=wizard]'); if(w) wizOpen(); });
 /* Tableau de bord de l'admin : actions rapides, outils rangés, puis « À surveiller » et statistiques */
@@ -5898,7 +5899,20 @@ function editForm(id){
     modele:"L'équipe de {Association} atteste que {Civilité} {Initiales} …"};
   fdraft._new=!f;
   if(tab!=='admin'){ asub='forms'; setTab('admin'); } else renderAdmin();
+  feTopFocus();
 }
+/* 22/12/2026 : l'éditeur s'ouvre en haut, le curseur dans le titre */
+function feTopFocus(){ requestAnimationFrame(()=>{ window.scrollTo({top:0}); const t=document.querySelector('#asub [data-fe=titre]'); if(t) t.focus({preventScroll:true}); }); }
+/* 22/12/2026 : quitter l'éditeur avec des modifications non enregistrées → on demande */
+const feDirty=()=>!!(isAdmin&&fdraft&&fdraft._dirty);
+function feAsk(next){
+  openModal(`<h3 id="modal-title">Formulaire non enregistré</h3>
+    <p>Vous avez modifié « ${esc(fdraft.titre||'Nouveau formulaire')} » sans l’enregistrer. Que voulez-vous faire ?</p>
+    <div class="btns"><button class="primary" id="fa-save" data-autofocus>Enregistrer</button><button class="secondary" id="fa-drop">Ne pas enregistrer</button><button class="ghost" data-close>Rester sur le formulaire</button></div>`);
+  $('#fa-save').onclick=async()=>{ closeModal(); const b=document.querySelector('#asub [data-fsave]'), box=$('#asub'); if(b&&box&&box.onclick) await box.onclick({target:b}); if(!fdraft) next(); };
+  $('#fa-drop').onclick=()=>{ closeModal(); fdraft=null; toast('Modifications annulées'); next(); };
+}
+function feState(){ const el=document.getElementById('fe-state'); if(el) el.textContent=fdraft&&fdraft._dirty?'Non enregistré':''; }
 /* Aperçu en direct de l'éditeur : le formulaire tel que l'équipe le remplit, ou le PDF produit */
 let fePv='pdf', feTimer=null, fePdfUrl=null;
 /* ===== Clic dans l'aperçu (17/12/2026) =====
@@ -6013,12 +6027,32 @@ async function feRender(){
   try{
     const blob=makeLetter({titre:f.titre||'Titre du formulaire',confidentiel:f.confidentiel&&(f.groupe==='med'?true:'CONFIDENTIEL'),date:today(),paras:withPhotos(f,fillTemplate(f,vals),photosOf(f,vals,true)),signataire:f.signataire||structure.signataire||'',tp,photos:photosOf(f,vals,true)});
     if(fePdfUrl) URL.revokeObjectURL(fePdfUrl); fePdfUrl=URL.createObjectURL(blob);
-    const c=await thumbPdf(blob,true); if(fePv!=='pdf'||!document.getElementById('fe-pv')) return;
+    const wpx=Math.min(1400,Math.round((box.clientWidth||360)*(window.devicePixelRatio||1)*1.85));
+    const c=await thumbPdf(blob,true,wpx); if(fePv!=='pdf'||!document.getElementById('fe-pv')) return;
     c.className='fe-page'; c.setAttribute('role','img'); c.setAttribute('aria-label','Première page du PDF');
-    box.innerHTML=''; box.appendChild(c);
+    box.innerHTML=''; const pw=document.createElement('div'); pw.className='fe-pgw'; pw.appendChild(c); box.appendChild(pw); feZoom(c,pw);
     const o=document.createElement('button'); o.type='button'; o.className='ghost'; o.textContent='Ouvrir en grand'; o.onclick=()=>previewUrl(fePdfUrl,'Aperçu du formulaire'); box.appendChild(o);
   }catch(err){ box.innerHTML='<p class="hint">Aperçu impossible pour l’instant (logo ou texte incomplet).</p>'; }
 }
+/* 22/12/2026 : l'aperçu du PDF zoome sur la ligne qu'on modifie (titre, texte, nom d'une question),
+   puis revient à la page entière après quelques secondes sans rien taper (PV_IDLE), comme au remplissage. */
+let FE_FZ=null, FE_ZT=null, FE_TR='';
+function feFocusNote(t){ if(!t||!fdraft) return; let v='';
+  let k='';
+  if(t.id==='fe-modele'){ const a=t.selectionStart||0, ls=t.value.lastIndexOf('\n',a-1)+1, le0=t.value.indexOf('\n',a); k=(pvWords(t.value.slice(ls,a).replace(/[{}]/g,' ')).pop()||''); v=t.value.slice(ls,le0<0?t.value.length:le0).replace(/^\s*(>>>\s?|><\s?|>>\s*)/,'').replace(/\s*<<\s*$/,'').replace(/\*\*/g,'').replace(/[{}]/g,' '); }
+  else if(t.dataset.fe==='titre'||t.dataset.ck==='label') v=t.value;
+  if(pvWords(v).length){ FE_FZ={v,k,t:Date.now()}; clearTimeout(FE_ZT); FE_ZT=setTimeout(feUnzoom,PV_IDLE); } }
+function feUnzoom(){ FE_FZ=null; FE_TR=''; const w=document.querySelector('#fe-pv .fe-pgw'), c=w&&w.querySelector('canvas'); if(w) w.classList.remove('pv-zoom'); if(c) c.style.transform=''; }
+function feZoom(c,w){
+  const keep=()=>{ if(!FE_TR) return; c.style.transition='none'; c.style.transform=FE_TR; w.classList.add('pv-zoom'); void c.offsetWidth; c.style.transition=''; };
+  const f=FE_FZ; if(!f||Date.now()-f.t>PV_IDLE||matchMedia('(prefers-reduced-motion:reduce)').matches){ if(!f) FE_TR=''; return; }
+  const W=[...new Set(pvWords(f.v))]; let best=null, bs=0;
+  (c._rows||[]).forEach(r=>{ const S=new Set(pvWords(r.t)); const sc=W.filter(x=>S.has(x)||[...S].some(y=>y.length>=4&&(y.startsWith(x)||x.startsWith(y)))).length/W.length; if(sc>bs){ bs=sc; best=r; } });
+  if(!best||bs<.5){ keep(); return; }
+  /* le cadre suit la fin de la saisie : elle reste vers les trois quarts de la largeur, le début de ligne visible si possible */
+  let xe=best.x0; if(f.k){ const nk=f.k; for(const it of best.its||[]){ const tt=norm(it.s), j=tt.lastIndexOf(nk); if(j>=0) xe=it.x+(it.w||0)*Math.min(1,(j+nk.length)/Math.max(1,tt.length)); } }
+  const s=1.75, cy=(best.y0+best.y1)/2, tx=Math.max(-(s-1)*100,Math.min(0,Math.min(-(best.x0*s*100)+5,-(xe*s*100)+75))), ty=Math.max(-(s-1)*100,Math.min(0,-(cy*s*100)+40));
+  const tr=`translate(${tx}%,${ty}%) scale(${s})`; keep(); FE_TR=tr; requestAnimationFrame(()=>{ c.style.transform=tr; w.classList.add('pv-zoom'); }); }
 /* 15/12/2026 : éditeur plus simple. Questions toutes prêtes, oublis signalés entre questions et texte,
    départ depuis un formulaire existant, essai « comme l'équipe », pictogrammes à choisir. */
 const FE_PRESETS=[['Nom','texte'],['Prénom','texte'],['Date de naissance','date'],['Date','date'],['Adresse','long'],['Téléphone','texte'],
@@ -6060,18 +6094,18 @@ function formStart(groupe){
     if(tab!=='admin'){ asub='forms'; setTab('admin'); } else asub='forms';
     if(b.dataset.fs==='lib') return libOpen();
     if(b.dataset.fs==='copie'){ const o=mine.find(x=>x.id===b.dataset.fid); if(!o) return; const c=JSON.parse(JSON.stringify(o)); c.id='f'+rid(); c.titre=o.titre+' (copie)'; c.champs.forEach(x=>x.id='c'+rid());
-      fdraft=c; fdraft._new=true; feTry={}; feCaret=null; return renderAdmin(); }
+      fdraft=c; fdraft._new=true; fdraft._dirty=true; feTry={}; feCaret=null; renderAdmin(); return feTopFocus(); }
     editForm(null); if(groupe&&fdraft){ fdraft.groupe=groupe; drawFormEditor(); } };
 }
 function drawFormEditor(){
-  const f=fdraft;
+  const f=fdraft, y0=window.scrollY;
   $('#asub').innerHTML=`<div class="fe-layout"><div class="card top w-wide">
     <h3>${f._lib?'Modèle à relire avant de l’ajouter : '+esc(f._lib):f._new?'Nouveau formulaire':'Modifier le formulaire'}</h3>
     <h4 class="fe-step"><span aria-hidden="true">1</span>Le formulaire</h4>
     <div class="fieldgrid fe-top">
       <label class="field"><span>Titre (imprimé en haut du PDF)</span><input class="in" data-fe="titre" value="${esc(f.titre)}"></label>
       <label class="field"><span>Rubrique <small>(page Formulaires)</small></span><select class="in" data-fe="groupe">${FORM_GROUPS.map(([g,nom,emo])=>`<option value="${g}" ${(f.groupe||'mixte')===g?'selected':''}>${emo} ${esc(nom)}</option>`).join('')}</select></label>
-      <div class="field fe-emo"><span>Pictogramme</span><details class="fe-emod"><summary class="in" aria-label="Choisir un pictogramme">${esc(f.emoji||'📝')}</summary><div class="fe-emogrid">${PR_EMO.map(x=>`<button type="button" data-emo="${x}" aria-label="${x}">${x}</button>`).join('')}<label class="fe-emoin"><small>ou tapez-en un</small><input class="in w-num" data-fe="emoji" value="${esc(f.emoji||'')}" maxlength="4" placeholder="📝"></label></div></details></div>
+      <div class="field fe-emo"><span>Pictogramme</span><details class="fe-emod"><summary class="in fe-emosum" aria-label="Changer le pictogramme"><span class="fe-emo1">${esc(f.emoji||'📝')}</span><small>Changer</small></summary><div class="fe-emogrid">${PR_EMO.map(x=>`<button type="button" data-emo="${x}" aria-label="${x}">${x}</button>`).join('')}<label class="fe-emoin"><small>ou tapez-en un</small><input class="in w-num" data-fe="emoji" value="${esc(f.emoji||'')}" maxlength="4" placeholder="📝"></label></div></details></div>
       <label class="field"><span>À quoi il sert <small>(aide la recherche)</small></span><input class="in" data-fe="description" value="${esc(f.description)}"></label>
       <label class="field fe-dos"><span>Aussi dans le dossier <small>(page Documents)</small></span><select class="in" data-fe="categorie">${cats().map(c=>`<option value="${esc(c.id)}" ${c.id===f.categorie?'selected':''}>${esc(c.nom)}</option>`).join('')}</select></label>
       <label class="field wide"><span>Aide pour l’équipe <small>(s’affiche en haut du formulaire ; facultatif)</small></span><textarea class="in" data-fe="aide" rows="2" placeholder="Ex. : faire relire par le médecin avant l’envoi ; une copie va dans le dossier social.">${esc(f.aide!=null?f.aide:((DATA.guidesNotes||{})[guideKey(f)]||''))}</textarea></label>
@@ -6097,11 +6131,10 @@ function drawFormEditor(){
     <div class="fe-add"><span class="fe-addl">${ICON.plus}Ajouter une question :</span>${FE_PRESETS.map((p,i)=>`<button type="button" class="chip sm" data-cpre="${i}">${esc(p[0])}</button>`).join('')}<button type="button" class="chip sm" data-cadd>Autre…</button><button type="button" class="chip sm" data-ffixe>Texte fixe</button></div>
     <p class="hint muted m-0">Une question ajoutée ici se place aussi dans le texte du PDF, là où était le curseur.</p>
     <h4 class="fe-step"><span aria-hidden="true">3</span>Le texte du PDF</h4>
-    <p class="hint muted m-0">Les étiquettes vertes sont remplacées par les réponses. Cliquez sur une question ci-dessous pour l’insérer là où est le curseur.</p>
-    <div class="tokens">${feTokBtns(f)}</div>
+    <p class="hint muted m-0">Les étiquettes vertes sont remplacées par les réponses.</p>
+    <div class="fe-ins"><span class="fe-insl">Insérer là où est le curseur :</span><span class="tokens">${feTokBtns(f)}</span><button type="button" class="chip sm fe-insw" data-fesel title="Sélectionnez un mot dans le texte, puis cliquez">Le mot sélectionné → question</button><span id="fe-par"></span></div>
     ${rtBar('#fe-modele')}
     <div class="fe-hlw"><div class="fe-hl" id="fe-hl" aria-hidden="true"></div><textarea class="in fe-ta" id="fe-modele" rows="9" aria-describedby="fe-unk">${esc(f.modele)}</textarea></div>
-    <div class="prf-txt"><button type="button" class="secondary sm" data-fesel>Faire du mot sélectionné une question</button><span id="fe-par"></span></div>
     <div id="fe-unk" class="fe-unk" aria-live="polite"></div>
     <details class="fe-more"><summary>Aide à la mise en forme <small>· trait, titre centré, passage conditionnel</small></summary><p class="hint muted">Écrivez le texte du PDF. Mettez le nom d'un champ entre accolades pour l'insérer, par ex. {Initiales}. Laissez une ligne vide entre deux paragraphes. Une ligne avec seulement <code>---</code> trace un trait sur toute la largeur ; <code>&gt;&gt; texte &lt;&lt;</code> centre le texte, en gras. <code>[[si Champ]] … [[fin]]</code> n’imprime ce passage que si le champ est rempli (une case cochée, par ex.) ; les champs qui ne servent que là n’apparaissent qu’à ce moment.</p></details>
     <h4 class="fe-step"><span aria-hidden="true">4</span>L’envoi et la signature <small>tout est facultatif</small></h4>
@@ -6111,21 +6144,23 @@ function drawFormEditor(){
       <label class="field"><span>Signataire <small>(sinon celui des réglages)</small></span><input class="in" data-fe="signataire" value="${esc(f.signataire)}" placeholder="${esc(structure.signataire)}"></label>
       <label class="field"><span>Données de santé ?</span><label class="check"><input type="checkbox" class="sw" data-fe="confidentiel" ${f.confidentiel?'checked':''}> Mention « Confidentiel » sur le PDF</label></label>
       <label class="field wide"><span>Texte verrouillé ?</span><label class="check"><input type="checkbox" class="sw" data-fe="fige" ${f.fige?'checked':''}> L’équipe ne peut pas retoucher le texte, même pour un seul document <small class="muted">(certificats, attestations engageantes)</small></label></label></div></div>
-    <div class="row between"><button class="secondary" data-fprev>${ICON.file}Aperçu du PDF</button>
+    <div class="row between fe-savebar"><span class="row"><button class="secondary" data-fprev>${ICON.file}Aperçu du PDF</button><span class="fe-state" id="fe-state" role="status">${f._dirty?'Non enregistré':''}</span></span>
       <span class="row"><button class="secondary" data-fcancel>Annuler</button><button class="primary" data-fsave>${f._lib?'Ajouter ce formulaire':'Enregistrer le formulaire'}</button></span></div>
   </div>
   <aside class="card top fe-prev" aria-label="Aperçu">
     <div class="fe-prevhead"><b>Aperçu</b><div class="choice"><button type="button" class="chip" data-pv="form" aria-pressed="${fePv==='form'}">Essayer comme l’équipe</button><button type="button" class="chip" data-pv="pdf" aria-pressed="${fePv==='pdf'}">Le PDF</button></div></div>
     <div id="fe-pv"></div>
-    <p class="hint muted m-0">Mis à jour pendant que vous écrivez. ${fePv==='pdf'?'Les questions apparaissent en vert, entre crochets.':'Remplissez pour essayer : rien n’est enregistré.'}</p>
+    <p class="hint muted m-0">Mis à jour pendant que vous écrivez. ${fePv==='pdf'?'Les questions apparaissent en vert, entre crochets ; la page zoome sur la ligne que vous modifiez.':'Remplissez pour essayer : rien n’est enregistré.'}</p>
   </aside></div>`;
   const box=$('#asub'); feSchedule(0); feHints();
+  if(Math.abs(window.scrollY-y0)>2) window.scrollTo({top:y0,behavior:'instant'});   // pas de saut de page après une suppression, un déplacement…
+  if(!box._feSt){ box._feSt=1; ['input','click','change'].forEach(ev=>box.addEventListener(ev,()=>setTimeout(feState,0))); }
   const mt=$('#fe-modele'); if(mt){ const sc=()=>{ feCaret=mt.selectionStart; feSel=[mt.selectionStart,mt.selectionEnd]; }; mt.addEventListener('select',sc); mt.addEventListener('keyup',sc); mt.addEventListener('click',sc); mt.addEventListener('blur',sc);
     // 2026-12-15 : étiquettes colorées sous le texte ; Retour arrière efface une étiquette entière
     mt.addEventListener('input',feHl); mt.addEventListener('scroll',()=>{ const h=$('#fe-hl'); if(h) h.scrollTop=mt.scrollTop; });
     mt.addEventListener('keydown',tokDel);
     if(window.ResizeObserver){ new ResizeObserver(()=>feHl()).observe(mt); } feHl(); }
-  box.oninput=e=>{ feSchedule(); if(!e.target.closest('#fe-pv')) f._dirty=true; setTimeout(feHints,0); const k=e.target.dataset.fe; if(k){ f[k]=e.target.type==='checkbox'?e.target.checked:e.target.value; return; }
+  box.oninput=e=>{ feSchedule(); if(!e.target.closest('#fe-pv')){ f._dirty=true; feFocusNote(e.target); } setTimeout(feHints,0); const k=e.target.dataset.fe; if(k){ f[k]=e.target.type==='checkbox'?e.target.checked:e.target.value; return; }
     const r=e.target.closest('[data-ci]'); if(r&&e.target.dataset.ck){ const c=f.champs[+r.dataset.ci], ck=e.target.dataset.ck; const old=c.label;
       c[ck]=e.target.type==='checkbox'?e.target.checked:e.target.value;
       if(ck==='plusieurs'&&c.plusieurs&&(!c.taille||c.taille==='identite')){ c.taille='moyenne'; c.place=c.place||'centre'; }   // plusieurs photos : taille moyenne, centrées
@@ -6161,7 +6196,8 @@ function drawFormEditor(){
     if(b.dataset.cinfo){ const c=f.champs[+b.closest('[data-ci]').dataset.ci]; const I=new Set(c.infos||['fonction','tel']); I.has(b.dataset.cinfo)?I.delete(b.dataset.cinfo):I.add(b.dataset.cinfo); c.infos=EQ_INFOS.map(x=>x[0]).filter(x=>I.has(x)); return drawFormEditor(); }
     if(b.hasAttribute('data-cadd')){ f.champs.push({id:'c'+rid(),label:feUnique('Nouvelle question'),type:'texte',options:'',requis:false}); f._dirty=true; drawFormEditor();
       const r=$('#asub').querySelector(`[data-ci="${f.champs.length-1}"] [data-ck=label]`); if(r){ r.focus(); r.select(); } return; }
-    if(b.dataset.cdel!==undefined){ f.champs.splice(+b.dataset.cdel,1); f._dirty=true; return drawFormEditor(); }
+    if(b.dataset.cdel!==undefined){ const i=+b.dataset.cdel, [gone]=f.champs.splice(i,1); f._dirty=true; drawFormEditor();
+      return toast(`Question « ${gone.label||'sans nom'} » supprimée`,'ok',{annuler:()=>{ if(fdraft!==f) return; f.champs.splice(Math.min(i,f.champs.length),0,gone); drawFormEditor(); }}); }
     if(b.dataset.cup!==undefined){ f._dirty=true; const i=+b.dataset.cup; [f.champs[i-1],f.champs[i]]=[f.champs[i],f.champs[i-1]]; return drawFormEditor(); }
     if(b.hasAttribute('data-fcancel')){ if(!f._dirty){ fdraft=null; return renderAdmin(); }
       return askConfirm('Quitter sans enregistrer ?','Les modifications de ce formulaire seront perdues.','Quitter sans enregistrer',()=>{ fdraft=null; renderAdmin(); }); }
@@ -6236,7 +6272,7 @@ const CLR={
 };
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{ if(e.target&&e.target.id!=='q'&&formPanel(e.target)) FORM_DIRTY=true; },true));
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('button[aria-pressed],[data-ac],[data-choice],[data-case]'); if(b&&formPanel(b)) FORM_DIRTY=true; },true);
-window.addEventListener('beforeunload',e=>{ if((isAdmin&&regDirty())||FORM_DIRTY||(isAdmin&&CK_DIRTY)){ e.preventDefault(); e.returnValue=''; } });
+window.addEventListener('beforeunload',e=>{ if((isAdmin&&regDirty())||FORM_DIRTY||(isAdmin&&CK_DIRTY)||feDirty()){ e.preventDefault(); e.returnValue=''; } });
 /* Fichier lâché ailleurs que sur une zone prévue : le navigateur l'ouvrirait à la place de Librejo (formulaire perdu).
    On l'arrête partout. En administration (tableau de bord), le fichier lâché ouvre « Ajouter un document ». (01/12/2026) */
 const dropOk=()=>$('#modal').hidden&&((isAdmin&&tab==='admin')||(!isAdmin&&prCan()&&!SANS));
@@ -10373,7 +10409,7 @@ function txAdminAuto(){ if(TX_ADM||!isAdmin||!FSA||SANS||SECOURS) return; TX_ADM
   setTimeout(async()=>{ try{ await txLoad(); const list=DATA.documents.filter(d=>!isLink(d)&&d.chemin);
     const todo=list.filter(d=>!TXT[d.id]||TXT[d.id].s!==txSig(d)); if(!todo.length){ TXT_ON=true; return; }
     const had=Object.keys(TXT).length; await txIndex(list); TXT_ON=true;
-    if(!had) toast(`Recherche dans le texte prête : ${Object.keys(TXT).length} documents lus`,'ok',{sub:'L’équipe trouve maintenant une phrase même sans connaître le titre du document.',ms:6000});
+    if(!had&&tab!=='admin') toast(`Recherche dans le texte prête : ${Object.keys(TXT).length} documents lus`,'ok',{sub:'L’équipe trouve maintenant une phrase même sans connaître le titre du document.',ms:6000});
   }catch(e){ console.warn('index texte',e); } },4000); }
 /* Après un ajout ou une nouvelle version : on met l'index à jour sans faire attendre, s'il existe déjà */
 function txRefresh(docs){ if(!isAdmin||!FSA) return; existsRel(TX_REL).then(ex=>{ if(ex) txIndex(docs).catch(e=>console.warn(e)); }).catch(()=>{}); }
