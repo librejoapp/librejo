@@ -1195,7 +1195,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-22 v194';
+const DOCUBUS_VERSION='2026-12-22 v195';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -6037,6 +6037,21 @@ async function feRender(){
 /* 22/12/2026 : l'aperçu du PDF zoome sur la ligne qu'on modifie (titre, texte, nom d'une question),
    puis revient à la page entière après quelques secondes sans rien taper (PV_IDLE), comme au remplissage. */
 let FE_FZ=null, FE_ZT=null, FE_TR='';
+/* ce qu'on est en train de modifier : la ligne du curseur (textarea) ou la valeur (champ), et le dernier mot tapé */
+function noteOf(t){ if(!t||!('value' in t)) return null; let v=t.value, k='';
+  if(t.tagName==='TEXTAREA'){ const a=t.selectionStart||0, ls=v.lastIndexOf('\n',a-1)+1, le0=v.indexOf('\n',a); k=pvWords(v.slice(ls,a).replace(/[{}*_#]/g,' ')).pop()||''; v=v.slice(ls,le0<0?v.length:le0); }
+  v=v.replace(/^\s*(>>>\s?|><\s?|>>\s*|#\s?)/,'').replace(/\s*<<\s*$/,'').replace(/\*\*|_/g,'').replace(/[{}]/g,' ');
+  return pvWords(v).length?{v,k,t:Date.now()}:null; }
+/* zoom 1,75 sur la ligne de l'aperçu qui ressemble le plus à la note ; renvoie la transformation (ou '') */
+function zoomCanvas(c,w,f,prev){ if(!c||!w) return '';
+  const keep=()=>{ if(!prev) return ''; c.style.transition='none'; c.style.transform=prev; w.classList.add('pv-zoom'); void c.offsetWidth; c.style.transition=''; return prev; };
+  if(!f||Date.now()-f.t>PV_IDLE||matchMedia('(prefers-reduced-motion:reduce)').matches) return f?keep():'';
+  const W=[...new Set(pvWords(f.v))]; let best=null, bs=0;
+  (c._rows||[]).forEach(r=>{ const S=new Set(pvWords(r.t)); const sc=W.filter(x=>S.has(x)||[...S].some(y=>y.length>=4&&(y.startsWith(x)||x.startsWith(y)))).length/W.length; if(sc>bs){ bs=sc; best=r; } });
+  if(!best||bs<.5) return keep();
+  let xe=best.x0; if(f.k){ for(const it of best.its||[]){ const tt=norm(it.s), j=tt.lastIndexOf(f.k); if(j>=0) xe=it.x+(it.w||0)*Math.min(1,(j+f.k.length)/Math.max(1,tt.length)); } }
+  const s=1.75, cy=(best.y0+best.y1)/2, tx=Math.max(-(s-1)*100,Math.min(0,Math.min(-(best.x0*s*100)+5,-(xe*s*100)+75))), ty=Math.max(-(s-1)*100,Math.min(0,-(cy*s*100)+40));
+  const tr=`translate(${tx}%,${ty}%) scale(${s})`; keep(); requestAnimationFrame(()=>{ c.style.transform=tr; w.classList.add('pv-zoom'); }); return tr; }
 function feFocusNote(t){ if(!t||!fdraft) return; let v='';
   let k='';
   if(t.id==='fe-modele'){ const a=t.selectionStart||0, ls=t.value.lastIndexOf('\n',a-1)+1, le0=t.value.indexOf('\n',a); k=(pvWords(t.value.slice(ls,a).replace(/[{}]/g,' ')).pop()||''); v=t.value.slice(ls,le0<0?t.value.length:le0).replace(/^\s*(>>>\s?|><\s?|>>\s*)/,'').replace(/\s*<<\s*$/,'').replace(/\*\*/g,'').replace(/[{}]/g,' '); }
@@ -6234,6 +6249,7 @@ const regDirty=()=>!!rdraft&&rdraftBase!==null&&JSON.stringify(rdraft)!==rdraftB
 function regBar(){ const b=document.querySelector('.rsave'); if(!b) return; const d=regDirty();
   b.classList.toggle('dirty',d); document.documentElement.classList.toggle('reg-dirty',d);
   const t=b.querySelector('.rs-state'); if(t) t.textContent=d?'Modifications non enregistrées':'Tout est enregistré';
+  const tp=document.getElementById('rs-top'); if(tp){ tp.textContent=d?'Non enregistré':'✓ Tout est enregistré'; tp.classList.toggle('dirty',d); }
   b.querySelectorAll('button').forEach(x=>x.disabled=!d); }
 function regReset(){ rdraft=null; rdraftBase=null; applyTheme(PAR.apparence); document.documentElement.classList.remove('reg-dirty'); }
 /* Quitter la page des réglages sans enregistrer : on demande, et l'aperçu des couleurs est annulé si on n'enregistre pas */
@@ -6287,6 +6303,22 @@ window.addEventListener('drop',e=>{ if(e.defaultPrevented||!hasFiles(e)) return;
   toast(isAdmin?'Fichier non ajouté : déposez-le dans Documents ou dans l’Administration':'Fichier non ouvert. Pour le partager : Documents › Proposer un document'); });
 /* Aperçu du papier à en-tête dans les réglages (avec les valeurs en cours de modification) */
 let ppTimer=null, ppUrl=null;
+/* 22/12/2026 : barre Gras / Italique / Titre / Trait pour les textes du papier à en-tête (au lieu de taper ** _ # ---) */
+let MK_LAST=null;
+function mkBar(){ return `<div class="rtbar mkbar" role="toolbar" aria-label="Mise en forme du texte"><button type="button" data-mk="b" title="Mettre en gras les mots sélectionnés"><b>G</b> Gras</button><button type="button" data-mk="i" title="Mettre en italique les mots sélectionnés"><i>I</i> Italique</button><button type="button" data-mk="t" title="Ligne en titre, de la couleur des titres">Titre en couleur</button><button type="button" data-mk="h" title="Un trait sur toute la largeur">— Trait</button></div>`; }
+document.addEventListener('focusin',e=>{ const t=e.target; if(t&&t.matches&&t.matches('textarea[data-a=entete],textarea[data-a=pied],textarea[data-misem]')) MK_LAST=t; });
+document.addEventListener('mousedown',e=>{ if(e.target.closest&&e.target.closest('[data-mk]')) e.preventDefault(); });
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-mk]'); if(!b) return;
+  const box=b.closest('.mc-acc,details,.card')||document, t=(MK_LAST&&box.contains(MK_LAST)&&MK_LAST)||box.querySelector('textarea[data-a=entete],textarea[data-misem]'); if(!t) return;
+  const v=t.value, a=t.selectionStart, z=t.selectionEnd, k=b.dataset.mk; let nv=v, na=a, nz=z;
+  if(k==='b'||k==='i'){ if(a===z){ toast('Sélectionnez d’abord les mots à mettre en forme.'); t.focus(); return; } const m=k==='b'?'**':'_', w=v.slice(a,z), on=w.startsWith(m)&&w.endsWith(m)&&w.length>2*m.length, rep=on?w.slice(m.length,-m.length):m+w.trim()+m; nv=v.slice(0,a)+rep+v.slice(z); nz=a+rep.length; }
+  else if(k==='t'){ const ls=v.lastIndexOf('\n',a-1)+1, le0=v.indexOf('\n',z), le=le0<0?v.length:le0; const L=v.slice(ls,le).split('\n').map(l=>/^#\s?/.test(l)?l.replace(/^#\s?/,''):(l.trim()?'# '+l:l)).join('\n'); nv=v.slice(0,ls)+L+v.slice(le); na=ls; nz=ls+L.length; }
+  else { const ins=(a&&v[a-1]!=='\n'?'\n':'')+'---\n'; nv=v.slice(0,a)+ins+v.slice(z); na=nz=a+ins.length; }
+  t.value=nv; t.focus(); t.setSelectionRange(na,nz); t.dispatchEvent(new Event('input',{bubbles:true})); });
+/* zoom de l'aperçu sur la ligne modifiée (papier à en-tête) */
+const PP_Z={f:null,tr:'',zt:null};
+document.addEventListener('input',e=>{ const t=e.target; if(!t.closest||!t.closest('[data-rsec=courriers]')||!t.matches('[data-a],[data-misem]')) return;
+  const n=noteOf(t); if(!n) return; PP_Z.f=n; clearTimeout(PP_Z.zt); PP_Z.zt=setTimeout(()=>{ PP_Z.f=null; PP_Z.tr=''; const w=document.querySelector('.mc-pvbox'), c=w&&w.querySelector('#pp-prev canvas'); if(w) w.classList.remove('pv-zoom'); if(c) c.style.transform=''; },PV_IDLE); },true);
 function ppSchedule(ms=450){ clearTimeout(ppTimer); ppTimer=setTimeout(ppRender,ms); }
 async function ppRender(){
   const box=document.getElementById('pp-prev'); if(!box||!rdraft) return;
@@ -6298,8 +6330,10 @@ async function ppRender(){
     const blob=makeLetter({titre:'Exemple de document',confidentiel:false,date:today(),paras:['Madame, Monsieur,','Voici à quoi ressembleront vos documents : le logo, le texte sous le logo, le titre, puis le bas de page. Le contenu change selon le formulaire.','Cordialement.'],signataire:rdraft.attestation.signataire||'Le signataire',tp:null});
     structure=S; PAR.mise=M;
     if(ppUrl) URL.revokeObjectURL(ppUrl); ppUrl=URL.createObjectURL(blob);
-    const c=await thumbPdf(blob); if(!document.getElementById('pp-prev')) return;
+    const wpx=Math.min(1400,Math.round((box.clientWidth||300)*(window.devicePixelRatio||1)*1.85));
+    const c=await thumbPdf(blob,true,wpx); if(!document.getElementById('pp-prev')) return;
     c.className='fe-page'; c.setAttribute('role','img'); c.setAttribute('aria-label','Aperçu du papier à en-tête'); box.innerHTML=''; box.appendChild(c);
+    PP_Z.tr=zoomCanvas(c,box.closest('.mc-pvbox'),PP_Z.f,PP_Z.tr);
   }catch(e){ structure=S; PAR.mise=M; box.innerHTML='<p class="hint">Aperçu indisponible.</p>'; }
 }
 let rsec='structure';
@@ -6352,10 +6386,10 @@ function drawReg(){
   /* nuanciers : élément Uiverse « Copy Color » de Cobp (voir cdockHTML) */
   const sw=(list,key)=>cdockHTML(list,c=>String(ap[key]).toLowerCase()===c.toLowerCase(),c=>`data-ap="${key}" data-v="${c}"`)+`<input type="color" class="cdock-more" data-apc="${key}" value="${esc(ap[key])}" aria-label="Autre couleur" title="Autre couleur">`;
   $('#asub').innerHTML=`${asub==='secu'?secuTools():''}<div class="reglages" data-show="${rsec}">
-    <div class="rsec-nav" role="tablist" aria-label="Sections des réglages">${[['structure','🏢 Structure','Adresse, SIRET, agrément, responsable'],['courriers','📝 Mes courriers','Papier à en-tête, signature, tampon'],['fichiers','📁 Mes fichiers','Noms des fichiers et des dossiers'],['apparence','🎨 Apparence','Couleurs et logo de l’application'],['mail','✉️ Mail','Envoi des mails, destinataires'],['equipe','👥 Équipe','Médecins et autres professionnels'],['securite','🔑 Accès','Mot de passe, assistant de démarrage']].filter(x=>SECU.has(x[0])===(asub==='secu')).map(([k,t,d])=>`<button type="button" class="rsec-b" role="tab" id="rsec-tab-${k}" aria-controls="rsec-panel" data-rsecgo="${k}" aria-selected="${rsec===k}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>
+    <div class="rsec-nav" role="tablist" aria-label="Sections des réglages">${[['structure','🏢 Structure','Adresse, SIRET, agrément, responsable'],['courriers','📝 Mes courriers','Papier à en-tête, signature, tampon'],['fichiers','📁 Mes fichiers','Noms des fichiers et des dossiers'],['apparence','🎨 Apparence','Couleurs et logo de l’application'],['mail','✉️ Mail','Envoi des mails, destinataires'],['equipe','👥 Équipe','Médecins et autres professionnels'],['securite','🔑 Accès','Mot de passe, assistant de démarrage']].filter(x=>SECU.has(x[0])===(asub==='secu')).map(([k,t,d])=>`<button type="button" class="rsec-b" role="tab" id="rsec-tab-${k}" aria-controls="rsec-panel" data-rsecgo="${k}" aria-selected="${rsec===k}"><b>${t}</b><small>${d}</small></button>`).join('')}<p class="rs-top" id="rs-top" aria-hidden="true"></p></div>
     <div class="rsec-panel" id="rsec-panel" role="tabpanel" tabindex="-1" aria-labelledby="rsec-tab-${rsec}">
     <div class="card top w-wide" data-rsec="structure"><h3>Infos de la structure</h3>
-      <p class="hint muted m-0">Servent à pré-remplir les Cerfa (et à rien d’autre). Laissez vide ce que vous n’avez pas : la case restera vide sur le Cerfa.${(()=>{ const g=czGuess(); return Object.keys(g).length?' En gris : ce que Librejo a trouvé dans votre en-tête et votre bas de page.':''; })()}</p>
+      <p class="hint muted m-0">Servent à pré-remplir les Cerfa (et à rien d’autre). ${(()=>{ const g=czGuess(); return Object.keys(g).length?' En gris : ce que Librejo a trouvé dans votre en-tête ou votre bas de page. C’est utilisé tel quel si vous laissez la case vide ; tapez autre chose pour le remplacer.':' Laissez vide ce que vous n’avez pas : la case restera vide sur le Cerfa.'; })()}</p>
       <div class="fieldgrid">${(()=>{ const g=czGuess(); return CZ_INFO.map(([k,l])=>`<label class="field${k==='adresse'||k==='responsable'?' wide':''}"><span>${esc(l)}</span><input class="in" data-fiche="${k}" value="${esc(rdraft.fiche[k]||'')}" placeholder="${esc(g[k]||'')}"${k==='mail'?' spellcheck="false"':''}></label>`).join(''); })()}</div></div>
     <div class="card top w-wide" data-rsec="apparence"><h3>Apparence</h3>
       <p class="hint muted m-0">Aperçu immédiat sur ce poste. Les couleurs ne s’appliquent à tous les postes qu’une fois enregistrées ; si vous quittez la page sans enregistrer, Librejo vous le demande.</p>
@@ -6387,7 +6421,7 @@ function drawReg(){
         <label class="field"><span>Adresse d’Outlook dans le navigateur</span><input class="in" id="r-webmail" value="${esc(rdraft.webmail)}" spellcheck="false"></label>
         <label class="field"><span>Adresse pour « Signaler un problème » <small>(facultatif)</small></span><input class="in" id="r-support" type="email" value="${esc(rdraft.support)}" spellcheck="false" placeholder="librejo@proton.me (par défaut)" aria-describedby="r-support-h"></label>
         <p class="hint muted m-0" id="r-support-h">Par défaut, le mail part à l’équipe Librejo (librejo@proton.me). Le mail contient la version, le navigateur et les vérifications du poste ; jamais de données sur les personnes.</p></div></details></div>
-    <div class="card top" data-rsec="mail"><h3>📨 Destinataires de la délivrance</h3>
+    ${formsOff().includes('__deliv')?'':`<div class="card top" data-rsec="mail"><h3>📨 Destinataires de la délivrance</h3>
       <p class="muted m-0">Reliez chaque destinataire à sa fiche de l'annuaire : ses adresses mail sont alors celles de l’Annuaire, à corriger à un seul endroit.</p>
       <datalist id="r-parts">${ANNU.partenaires.map(x=>`<option value="${esc(x.nom)}">${esc(x.type||'')}</option>`).join('')}</datalist>
       ${rdraft.destinataires.map((d,i)=>{ const p=annuPart(d.partenaire); return `<details class="mc-acc dest-acc" data-di="${i}" ${DEST_OPEN.has(i)||!d.nom?'open':''}><summary><span>${esc(d.nom||'Nouveau destinataire')}</span><small>${p?'✓ fiche annuaire · '+esc((p.emails||[]).filter(m=>!(d.exclues||[]).includes(m)).join(', ')||'sans adresse'):esc((d.adresses||[]).join(', ')||'non relié')}</small></summary><div class="dest-row linked" data-i="${i}">
@@ -6400,7 +6434,7 @@ function drawReg(){
             ${p.emails.length?`<div class="adrlist">${p.emails.map(m=>`<label class="check"><input type="checkbox" data-ex="${esc(m)}"${(d.exclues||[]).includes(m)?'':' checked'}> ${esc(m)}</label>`).join('')}</div>`:'<small class="hint">Cette fiche n’a pas d’adresse mail : ajoutez-la dans l’Annuaire.</small>'}</div>`
           :`<label class="field adr"><span class="mini-lbl">Adresses (une par ligne) <small>· non relié à l'annuaire</small></span><textarea class="in" data-k="adresses" rows="2" spellcheck="false">${esc(d.adresses.join('\n'))}</textarea></label>`}
         </div></details>`; }).join('')}
-      <div><button class="secondary" id="add-dest">${ICON.plus}Ajouter un destinataire</button></div></div>
+      <div><button class="secondary" id="add-dest">${ICON.plus}Ajouter un destinataire</button></div></div>`}
     <div class="card top w-wide" data-rsec="fichiers"><h3>🌐 Adresse réseau du dossier Librejo</h3>
       <p class="hint">Si le dossier est sur un NAS, son adresse réseau permet à chaque poste de le retrouver même quand le lecteur Z: ne revient pas au démarrage. Librejo la copie au moment du choix du dossier : l’équipe n’a qu’à la coller (Ctrl+V).</p>
       <label class="field"><span>Adresse réseau <small>(dans l’Explorateur : clic droit sur le lecteur › Propriétés)</small></span><input class="in" id="r-nasunc" value="${esc(rdraft.nasUNC||'')}" spellcheck="false" placeholder="\\\\192.168.1.10\\Partage\\Librejo"></label></div>
@@ -6431,10 +6465,10 @@ function drawReg(){
         const chosen=(k,v)=>hexRgb(M[k])?String(M[k]).toLowerCase():hex(v);
         const persoOk=!!(rdraft.persoFont||(window.LJ_PDF_FONTS||{}).perso), pol=PDF_POLICES.find(x=>x[0]===M.police)||PDF_POLICES[0];
         const LOGO=[['aucun','Aucun'],['petit','Petit'],['moyen','Moyen'],['grand','Grand']], TAI=[['petit','Petite'],['normal','Normale'],['grand','Grande']];
-        return acc('ecrit','✏️','Ce qui est écrit','en-tête, bas de page, signature',`<div class="grid2"><label class="field"><span>Sous le logo <small>(une ligne par ligne)</small></span><textarea class="in" data-a="entete" rows="4">${esc((a.entete||[]).join('\n'))}</textarea></label>
+        return acc('ecrit','✏️','Ce qui est écrit','en-tête, bas de page, signature',`${mkBar()}<div class="grid2"><label class="field"><span>Sous le logo <small>(une ligne par ligne)</small></span><textarea class="in" data-a="entete" rows="4">${esc((a.entete||[]).join('\n'))}</textarea></label>
             <label class="field"><span>Bas de page <small>(une ligne par ligne)</small></span><textarea class="in" data-a="pied" rows="4">${esc((a.pied||[]).join('\n'))}</textarea></label></div>
           <div class="grid2"><label class="field"><span>Signataire</span><input class="in" data-a="signataire" value="${esc(a.signataire)}"></label><label class="field"><span>Ville <small>(« Fait à … »)</small></span><input class="in" data-a="ville" value="${esc(a.ville)}"></label></div>
-          <p class="hint m-0 mc-tip">Astuce : <code>**gras**</code> · <code>_italique_</code> · <code># Titre</code> en couleur · <code>---</code> un trait · une ligne vide pour aérer. Cliquez sur une zone de l’aperçu pour aller à son réglage.</p>`)
+          <p class="hint m-0 mc-tip">Sélectionnez des mots puis Gras ou Italique ; une ligne vide pour aérer. Cliquez sur une zone de l’aperçu pour aller à son réglage.</p>`)
         +acc('style','🎨','Style',`${esc(pol[1])} · texte ${esc((TAI.find(x=>x[0]===M.corps)||TAI[1])[1].toLowerCase())}`,`<div class="mc-row"><span>Police</span><select class="in mc-sel" data-misel="police" aria-label="Police des documents">${PDF_POLICES.map(([k,n,d])=>`<option value="${k}" ${M.police===k?'selected':''}>${esc(n)} · ${esc(d)}</option>`).join('')}</select></div>
           ${M.police==='perso'?`<div class="row"><label class="secondary sm">${ICON.up}${persoOk?'Remplacer les fichiers':'Choisir les fichiers .ttf'}<input type="file" id="pp-ttf" accept=".ttf" multiple hidden></label><small class="hint">${persoOk?`Police : <b>${esc((rdraft.persoFont||LJ_PDF_FONTS.perso).nom)}</b>. `:''}Le fichier normal, et si vous les avez le gras et l’italique. La licence doit permettre l’intégration dans des PDF.</small></div>`:''}
           <div class="mc-row"><span>Couleur des titres</span><div class="cdock-row">${cdockHTML(THEME_MENUS,c=>chosen('c1','--navy')===c.toLowerCase(),c=>`data-misecv="c1" data-v="${c}"`)}<input type="color" class="cdock-more" data-misec="c1" value="${chosen('c1','--navy')}" aria-label="Autre couleur pour les titres" title="Autre couleur"></div></div>
@@ -6445,7 +6479,7 @@ function drawReg(){
         +acc('dispo','📐','Disposition',`logo ${esc((LOGO.find(x=>x[0]===M.logo)||LOGO[2])[1].toLowerCase())} · en-tête ${M.entete==='gauche'?'à gauche':'centré'}`,`${rng('logo','Taille du logo',LOGO)}${rng('taille','Taille de l’en-tête et du bas de page',TAI)}
           ${seg('entete','Texte sous le logo',[['centre','Centré'],['gauche','À gauche']])}${seg('pied','Bas de page',[['centre','Centré'],['gauche','À gauche']])}${seg('filet','Trait au-dessus du bas de page',[['oui','Oui'],['non','Non']])}`)
         +acc('marge','📑','Marge à gauche',M.marge==='non'?'aucune':'services, numéros utiles, bureau…',`${seg('marge','Marge',[['non','Aucune'],['etroite','Étroite'],['large','Large']])}
-          ${M.marge!=='non'?`<label class="field"><span>Contenu de la marge <small>(une information par ligne)</small></span><textarea class="in" data-misem rows="7" placeholder="# Nos services&#10;Accueil : 01 00 00 00 00&#10;---&#10;# Bureau&#10;Présidente : …">${esc((M.margeTexte||[]).join('\n'))}</textarea></label>
+          ${M.marge!=='non'?`${mkBar()}<label class="field"><span>Contenu de la marge <small>(une information par ligne)</small></span><textarea class="in" data-misem rows="7" placeholder="# Nos services&#10;Accueil : 01 00 00 00 00&#10;---&#10;# Bureau&#10;Présidente : …">${esc((M.margeTexte||[]).join('\n'))}</textarea></label>
             ${seg('margePages','Afficher la marge',[['premiere','1re page'],['toutes','Toutes les pages']])}${seg('margeTrait','Trait vertical',[['oui','Oui'],['non','Non']])}${seg('margeFond','Fond coloré',[['oui','Oui'],['non','Non']])}`:''}`)
         +acc('tampon','🖋️','Signature : logo et tampon',(M.sigLogo==='oui'?'logo':'sans logo')+(rdraft.tampon?' · tampon':''),`${seg('sigLogo','Logo de la structure au-dessus du nom du signataire',[['non','Non'],['oui','Oui']])}<div class="row">${rdraft.tampon?`<img class="tampon-preview" src="${rdraft.tampon}" alt="Tampon actuel">`:''}
             <label class="secondary sm">${ICON.up}${rdraft.tampon?'Remplacer':'Ajouter un tampon ou un logo'}<input type="file" id="r-tp" accept="image/png,image/jpeg" hidden></label>${rdraft.tampon?'<button class="ghost danger sm" id="r-tpdel">Retirer</button>':''}</div>
@@ -6473,7 +6507,7 @@ function drawReg(){
       <p class="hint muted m-0">Pour revoir d’un coup la structure, l’équipe, les catégories, les modèles et le mail.</p>
       <div><button type="button" class="secondary" data-a="wizard">Relancer l’assistant</button></div></div>
     </div>
-    <div class="rsave" role="region" aria-label="Enregistrement des réglages"><span class="rs-state" aria-live="polite"></span><button class="secondary" id="r-reset">Annuler les modifications</button><button class="primary" id="r-save">Enregistrer les réglages</button></div>
+    <div class="rsave rsave-reg" role="region" aria-label="Enregistrement des réglages"><span class="rs-state" aria-live="polite"></span><button class="secondary" id="r-reset">Annuler les modifications</button><button class="primary" id="r-save">Enregistrer les réglages</button></div>
   </div>`;
   const box=$('#asub'); ppSchedule(0);
   box.querySelectorAll('details.mc-acc[data-mc]').forEach(d=>d.addEventListener('toggle',()=>{ if(d.open) MC_OPEN.add(d.dataset.mc); else MC_OPEN.delete(d.dataset.mc); }));
