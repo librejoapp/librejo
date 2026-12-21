@@ -3600,6 +3600,17 @@ html[data-vt=sheet]::view-transition-new(root){animation-duration:.3s}
 /* 21/12/2026 (critique) : dossiers nets. Rabat plein au lieu du verre dépoli (flou, transparence, reflet intérieur) */
 .uvf{--uvf-flap-op:1;--uvf-back-shadow:none}
 .uvf-blur{display:none}
+/* 21/12/2026 (critique de l'accueil admin) : sauvegarde en retard mise en avant, deux cartes chiffrées, inventaire en lien,
+   loupe dans la recherche des réglages, version dans le pied de page */
+.ad-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ad-k.late{border-color:var(--accent-line,var(--accent));background:var(--accent-soft)}
+.ad-inv{margin:calc(-1 * var(--sp-2)) 0 var(--sp-4);color:var(--text-2);font-size:var(--fs-2)}
+.ad-inv .linkbtn svg{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
+.adm-home .ad-todo+.ad-quick{margin:var(--sp-4) 0}
+.admq-w>svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text-3);pointer-events:none;z-index:1}
+.admq-w>input{padding-left:38px}
+footer #sidever{margin:0;color:inherit;opacity:1;font-size:inherit;text-align:left}
+body:not(.is-admin) footer .sidever-dot{display:none}
 </style>
 </head>
 <body>

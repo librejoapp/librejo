@@ -999,7 +999,7 @@ async function updateConn(){
 }
 $('#conn').addEventListener('click',async()=>{ try{ await getDir('read'); toast('Dossier connecté, tout est prêt'); }catch(e){ const m=fsErr(e); m&&toast(m); } });
 /* Menu en icônes : l'état du dossier et la version vont dans la bande du haut, à côté de l'encadré vert */
-{ const br=$('.sidebar .brand'); if(br){ br.append($('#conn')); const sv=$('#sidever'); if(sv) br.append(sv); } }
+{ const br=$('.sidebar .brand'); if(br){ br.append($('#conn')); const sv=$('#sidever'), ft=$('footer'); if(sv&&ft){ const dot=document.createElement('span'); dot.setAttribute('aria-hidden','true'); dot.className='sidever-dot'; dot.textContent='·'; ft.append(dot,sv); } } } /* 21/12/2026 : la version passe dans le pied de page (admin seulement) */
 
 async function saveData(){
   if(SECOURS) throw new Error('Mode secours : le dossier de la structure ne répond pas, rien n’a été enregistré.');
@@ -1195,7 +1195,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-21 v175';
+const DOCUBUS_VERSION='2026-12-21 v176';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -5555,7 +5555,7 @@ function renderAdmin(){
   if(!isAdmin){ $('#p-admin').innerHTML=''; return; }
   const cur=AD_SEC(asub), ch=(k,t)=>`<button class="chip" data-asub="${k}" aria-pressed="${cur===k}">${t}</button>`;
   $('#p-admin').innerHTML=`<div class="stickhead"><h2 class="sec">Administration</h2>
-    <div class="row">${ch('tdb','Aujourd’hui')}${ch('cont','Contenu')}${ch('reg','Réglages')}${ch('secu','Équipe et sécurité')}<span class="grow"></span><span class="admq-w"><input type="search" id="admq" class="in" placeholder="Chercher un réglage ou un outil" aria-label="Chercher un réglage ou un outil" autocomplete="off"><div id="admq-res" class="admq-res" hidden></div></span></div>
+    <div class="row">${ch('tdb','Aujourd’hui')}${ch('cont','Contenu')}${ch('reg','Réglages')}${ch('secu','Équipe et sécurité')}<span class="grow"></span><span class="admq-w">${ICON.search}<input type="search" id="admq" class="in" placeholder="Chercher un réglage ou un outil" aria-label="Chercher un réglage ou un outil" autocomplete="off"><div id="admq-res" class="admq-res" hidden></div></span></div>
     </div>
     <div id="asub"></div>`;
   if(asub==='tdb') drawAdmHome(); else if(asub==='cont') $('#asub').innerHTML=contenuHTML(); else if(asub==='forms') fdraft?drawFormEditor():drawFormList(); else if(asub==='syn') drawSyn(); else if(asub==='tri') drawTri(); else drawReg();
@@ -5573,7 +5573,7 @@ $('#p-admin').addEventListener('click',e=>{ const b=e.target.closest('[data-asub
 function drawAdmHome(){
   const q=(a,t,main,go)=>`<button type="button" class="${main?'primary':'secondary'}" ${go?`data-admgo="${go}"`:`data-a="${a}"`}>${ICON.plus}${t}</button>`;
   $('#asub').innerHTML=`<div class="adm-home">
-    <div class="ad-quick">${q('adddocs','Ajouter un document',1)}${q('addlink','Ajouter un lien')}${q('addcat','Nouveau dossier')}<button type="button" class="secondary" data-a="dashboard">${svg('<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>')}Statistiques</button><button type="button" class="secondary" data-a="tri">${svg('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>')}Ranger et trier</button><span class="grow"></span><button type="button" class="linkbtn" data-admguide>${UI_IC.book}Mode d’emploi admin</button></div>
+    <div class="ad-quick">${q('adddocs','Ajouter un document',1)}${q('addlink','Ajouter un lien')}${q('addcat','Nouveau dossier')}<button type="button" class="secondary" data-a="dashboard">${svg('<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>')}Statistiques</button><button type="button" class="secondary" data-a="tri">${svg('<path d="M7 20V4M4 7l3-3 3 3"/><path d="M17 4v16M14 17l3 3 3-3"/>')}Ranger et trier</button><span class="grow"></span><button type="button" class="linkbtn" data-admguide>${UI_IC.book}Mode d’emploi admin</button></div>
     <div id="adm-db"><p class="hint">Calcul du tableau de bord…</p></div>
   </div>`;
   dashboard($('#adm-db')); }
@@ -10762,7 +10762,7 @@ async function dashboard(into){
     ...(PAR.nasUNC||DEMO?[]:[card('🌐','—','adresse réseau du dossier non renseignée','Pour que chaque poste retrouve le dossier au démarrage',`<button type="button" class="linkbtn" data-admgo="reg:fichiers">Renseigner</button>`,'warn')]),
     card('🕰️',PM.length,'documents peut-être périmés',!Object.keys(TXT||{}).length?'Préparez d’abord la recherche dans le texte':pmN?`${pmN} indice${pmN>1?'s':''} : ancienne coordonnée, date dépassée`:'Aucune ancienne coordonnée ni date dépassée repérée',PM.length?`<button type="button" class="linkbtn" data-dbshow="perime">Voir</button>`:'',PM.length?'warn':'ok'),
     card('⏰',rl.length,'documents à revoir',rs.length?`relecture périodique · et ${rs.length} dans le mois`:'relecture périodique',rl.length+rs.length?`<button type="button" class="linkbtn" data-relrev>Passer en revue</button>`:'',rl.length?'warn':'ok'),
-    card('⏳',D.filter(d=>d.statut==='avalider').length,'documents en attente de validation',(n=>n?`et ${n} brouillon${n>1?'s':''}`:'')(D.filter(d=>d.statut==='brouillon').length),D.some(d=>!isPub(d))?`<button type="button" class="linkbtn" data-dbshow="aval">Voir</button>`:'',D.some(d=>d.statut==='avalider')?'warn':'ok'),
+    card('⏳',D.filter(d=>d.statut==='avalider').length,'documents en attente de validation',[D.filter(d=>d.statut==='avalider').slice(0,2).map(d=>d.titre).join(' · '),(n=>n?`et ${n} brouillon${n>1?'s':''}`:'')(D.filter(d=>d.statut==='brouillon').length)].filter(Boolean).join(' · '),D.some(d=>!isPub(d))?`<button type="button" class="linkbtn" data-dbshow="aval">Voir</button>`:'',D.some(d=>d.statut==='avalider')?'warn':'ok'),
     card('🏅',`${hImpOk}/${hImp.length}`,'critères HAS impératifs prouvés',`${hOk}/${HAS_CRIT.length} critères au total`,`<button type="button" class="linkbtn" data-dbgo="has">Préparer</button>`,hImpOk<hImp.length?'warn':'ok'),
     card('💾',bk==null?'Jamais':Math.round(bk)+' j','depuis la dernière sauvegarde',bk==null||bk>30?'Faites une sauvegarde complète':'',`<button type="button" class="linkbtn" data-dbgo="backup">Sauvegarder</button>`,bk==null||bk>30?'warn':'ok'),
     card('🔁',popOld.length,'documents très utilisés mais vieux de plus d’un an','À revoir en priorité',popOld.length?`<button type="button" class="linkbtn" data-dbshow="popold">Voir</button>`:'',popOld.length?'warn':'ok'),
@@ -10810,22 +10810,25 @@ async function dashboard(into){
     <div class="row end mt"><button type="button" class="secondary" id="db-csv">Exporter les statistiques (tableur)</button><button type="button" class="ghost" data-close>Fermer</button></div>`;
   /* Tableau de bord (30/11/2026) : un seul encadré « À faire », trois chiffres clés, le reste en une ligne */
   if(into){ const T2=todo.filter(c=>c.ic!=='🏅'&&c.ic!=='💾'), act=T2.filter(c=>c.level==='warn'), calm=T2.filter(c=>c.level!=='warn');
-    const row=(ic,t,sub,btn,tog)=>`<div class="ad-r"><span class="ad-ic" aria-hidden="true">${uiIc(ic)}</span><span class="ad-t"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span>${btn}</div>${tog?`<div class="ad-sub" id="ad-sub-${tog[0]}" hidden>${tog[1]}</div>`:''}`;
+    const row=(ic,t,sub,btn,tog)=>{ const lab=String(t).replace(/<[^>]+>/g,''); btn=String(btn||'').replace(/<button((?:(?!aria-label)[^>])*)>([\s\S]*?)<\/button>/,(m,at,inner)=>`<button${at} aria-label="${esc(inner.replace(/<[^>]+>/g,'').trim())} : ${esc(lab)}">${inner}</button>`); return `<div class="ad-r"><span class="ad-ic" aria-hidden="true">${uiIc(ic)}</span><span class="ad-t"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span>${btn}</div>${tog?`<div class="ad-sub" id="ad-sub-${tog[0]}" hidden>${tog[1]}</div>`:''}`; };
+    const bkLate=bk==null||bk>30;
     const rows=[
+      bkLate?row('💾','Faire une sauvegarde',bk==null?'Aucune sauvegarde complète pour l’instant':`La dernière date de ${Math.round(bk)} jours`,`<button type="button" class="primary sm" data-dbgo="backup">${UI_IC.save}Sauvegarder</button>`):'',
       PR_LIST.length?row('📥',`${PR_LIST.length} proposition${PR_LIST.length>1?'s':''} de l’équipe à relire`,esc(PR_LIST.slice(0,3).map(p=>p.titre+(p.qui?' ('+p.qui+')':'')).join(' · ')),`<button type="button" class="secondary sm" data-adtog="pr" aria-expanded="false">Relire</button>`,['pr',prHtml(PR_LIST)]):'',
       SG.length?row('💬',`${SG.length} message${SG.length>1?'s':''} de l’équipe`,esc(SG.slice(0,2).map(x=>(x.qui?x.qui+' : ':'')+'« '+(x.note||x.titre).slice(0,70)+' »').join(' · ')),`<button type="button" class="secondary sm" data-adtog="sg" aria-expanded="false">Lire</button>`,['sg',sgHtml]):'',
       ...act.map(c=>row(c.ic,`${c.n} ${c.n===1?c.lab.replace(/^documents\b/,'document').replace(/^doublons possibles/,'doublon possible'):c.lab}`,c.sub,(c.act||'').replace('class="linkbtn"','class="secondary sm"')))].filter(Boolean);
     const okTxt=[bk!=null&&bk<=30?`sauvegarde il y a ${Math.round(bk)} j`:'',...calm.filter(c=>c.n===0).map(c=>'aucun'+(/^documents?\b/.test(c.lab)?' document'+c.lab.replace(/^documents?/,''):' '+c.lab.replace(/^(\S+)s\b/,'$1'))).map(t=>t.replace(/(périm|vérifi|class|relu)és\b/g,'$1é').replace(/possibles\b/,'possible').replace(/^aucun fiche/,'aucune fiche')).slice(0,4)].filter(Boolean);
     const days=bk==null?null:Math.round(bk), ang=days==null?90:Math.min(days,60)/60*180-90, gcol=days==null||days>30?'var(--danger,#c0392b)':days>7?'var(--accent)':'var(--ok)';
-    const gauge=`<svg class="ad-gauge" viewBox="0 0 120 70" aria-hidden="true"><path d="M10 62a50 50 0 0 1 17.6-38.1" stroke="var(--ok)"/><path d="M29.8 22.2a50 50 0 0 1 49.6-9.5" stroke="var(--accent)"/><path d="M82.2 13.8a50 50 0 0 1 27.8 48.2" stroke="var(--danger,#c0392b)"/><g class="ad-needle" style="--a:${ang}deg"><line x1="60" y1="62" x2="60" y2="20" stroke="${gcol}"/><circle cx="60" cy="62" r="5" fill="${gcol}"/></g></svg>`;
     b.innerHTML=`<section class="ad-todo"><h3>À faire${rows.length?` <span class="badge warn">${rows.length}</span>`:''}</h3>
       ${rows.length?rows.join(''):'<p class="hint">Rien d’urgent : tout est en ordre.</p>'}
-      ${okTxt.length?`<p class="ad-ok">✓ Tout le reste est en ordre <span>· ${esc(okTxt.join(' · '))}</span></p>`:''}</section>
+      ${bkLate?'':`<p class="ad-ok">✓ Rien d’autre à signaler${bk!=null?` <span>· sauvegarde il y a ${Math.round(bk)} j</span>`:''}</p>`}</section>
       <div class="ad-kpi">
         <button type="button" class="ad-k" data-dbgo="has"><b>${hImpOk}/${hImp.length}</b><span>critères HAS impératifs prouvés</span><i class="ad-bar"><i style="width:${hImp.length?Math.round(hImpOk/hImp.length*100):0}%"></i></i><small>Ouvrir l’évaluation HAS →</small></button>
-        <div class="ad-k">${gauge}<b>${days==null?'Jamais':days+' j'}</b><span>depuis la dernière sauvegarde</span><button type="button" class="${days==null||days>30?'primary':'secondary'} sm" data-dbgo="backup">${UI_IC.save}Sauvegarder</button></div>
-        <div class="ad-k"><b>${D.length}</b><span>document${D.length>1?'s':''} · ${F.length} formulaire${F.length>1?'s':''}</span><button type="button" class="secondary sm" data-a="inventaire">${ICON.dl}Exporter l’inventaire</button></div>
-      </div><div id="db-list"></div>`;
+        <div class="ad-k${bkLate?' late':''}"><b>${days==null?'Jamais':days+' j'}</b><span>depuis la dernière sauvegarde${bkLate?' : à faire':''}</span><button type="button" class="${bkLate?'primary':'secondary'} sm" data-dbgo="backup">${UI_IC.save}Sauvegarder</button></div>
+      </div>
+      <p class="ad-inv">${D.length} document${D.length>1?'s':''} · ${F.length} formulaire${F.length>1?'s':''} · <button type="button" class="linkbtn" data-a="inventaire">${ICON.dl}Exporter l’inventaire</button></p><div id="db-list"></div>`;
+    /* A2 (21/12/2026) : les boutons d'ajout passent sous « À faire » */
+    { const qk=document.querySelector('.adm-home .ad-quick'), td=b.querySelector('.ad-todo'); if(qk&&td) td.after(qk); }
     prFillThumbs(b);
   } else b.innerHTML=statsHtml;
   b.classList.add('db-anim'); if(true){
