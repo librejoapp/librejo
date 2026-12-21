@@ -228,7 +228,6 @@ function validate(){
   }
   F.patients.forEach((p,i)=>{
     const P=`Patient ${i+1} : `;
-    if(!p.civ){ no(P+'choisissez M. ou Mme.',p.id+'civ'); }
     if(!p.ini.trim()){ no(P+'nom et prénom (ou initiales) manquants.',p.id+'ini'); }
     if(!parseDDN(p.ddn)){ no(P+(p.ddn.trim()?'date de naissance incorrecte (JJ/MM/AAAA).':'date de naissance manquante.'),p.id+'ddn'); }
     if(!p.trt){ no(P+'choisissez le traitement.',p.id+'trt'); }
@@ -267,7 +266,7 @@ function renderDeliv(){
         <div class="field"><span>Civilité</span>
           <div class="seg${B(pt.id+'civ')}" role="group" aria-label="Civilité">
             <button type="button" data-civ="M." aria-pressed="${pt.civ==='M.'}">M.</button>
-            <button type="button" data-civ="Mme" aria-pressed="${pt.civ==='Mme'}">Mme</button></div></div>
+            <button type="button" data-civ="Mme" aria-pressed="${pt.civ==='Mme'}">Mme</button><button type="button" data-civ="${CIV_SANS}" aria-pressed="${pt.civ===CIV_SANS}">${CIV_SANS}</button></div></div>
         <label class="field"><span>Nom et prénom <small>(ou initiales)</small></span>
           <input class="in${B(pt.id+'ini')}" data-k="ini" value="${esc(pt.ini)}" placeholder="ex. DUPONT Jean, ou J.D." maxlength="60" autocomplete="off" spellcheck="false"></label>
       </div>
@@ -398,8 +397,8 @@ function makePdf(pt,logo,tp){
   const att=[D.structure,F.attention.trim()].filter(Boolean); if(!att.length) att.push(BL+BL);
   att.forEach((t,i)=>{ doc.text(doc.splitTextToSize(t,W-36),L+36,y+i*6); }); y+=Math.max(1,att.length)*6+8;
   const fem=pt.civ==='Mme';
-  const who=`${pt.civ||'M./Mme'} ${pt.ini.trim()||BL}`+(pt.dossier.trim()?` (n° de dossier : ${pt.dossier.trim()})`:'');
-  const body=`L'équipe du ${st.nom||'notre structure'} vous informe que ${who}, né${fem?'e':pt.civ?'':'(e)'} le ${pt.ddn.trim()||BL}, a bénéficié à titre exceptionnel, dans notre structure, de la délivrance de son traitement aux dates suivantes :`;
+  const who=[pt.civ?civT(pt.civ):'M./Mme',pt.ini.trim()||BL].filter(Boolean).join(' ')+(pt.dossier.trim()?` (n° de dossier : ${pt.dossier.trim()})`:'');
+  const body=`L'équipe du ${st.nom||'notre structure'} vous informe que ${who}, né${pt.civ?civE(pt.civ):'(e)'} le ${pt.ddn.trim()||BL}, a bénéficié à titre exceptionnel, dans notre structure, de la délivrance de son traitement aux dates suivantes :`;
   const lines=doc.splitTextToSize(body,W);
   doc.text(lines,L,y,{lineHeightFactor:1.45}); y+=lines.length*11.5*0.3528*1.45+6;
   const trt=(TRT_NAME[pt.trt]||BL)+(pt.forme?` (${pt.forme.charAt(0).toLowerCase()+pt.forme.slice(1)})`:'');
@@ -1195,7 +1194,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-21 v177';
+const DOCUBUS_VERSION='2026-12-21 v179';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -7241,7 +7240,6 @@ const rlIsMetha=()=>/methadone/.test(norm(RL.trt));
 function rlValidate(){
   const e=[];
   if(!RL.dest.trim()) e.push(['dest','Structure ou médecin destinataire manquant.']);
-  if(!RL.civ) e.push(['civ','Civilité manquante.']);
   if(!RL.nom.trim()) e.push(['nom','Nom du patient manquant.']);
   if(!RL.prenom.trim()) e.push(['prenom','Prénom du patient manquant.']);
   if(!/^\d{2}\/\d{2}\/\d{4}$/.test(RL.ddn.trim())) e.push(['ddn','Date de naissance au format JJ/MM/AAAA.']);
@@ -7272,7 +7270,7 @@ function renderRelais(){
       </div></div>
     <div class="card top w-form"><h3>Patient</h3>
       <div class="fieldgrid">
-        <div class="field"><span>Civilité</span><div class="seg${B('civ')}">${['M.','Mme'].map(c=>`<button type="button" data-rc="civ" data-v="${c}" aria-pressed="${RL.civ===c}">${c}</button>`).join('')}</div></div>
+        <div class="field"><span>Civilité</span><div class="seg civ-seg${B('civ')}">${civBtns('data-rc',RL.civ)}</div>${civOther('rc',RL.civ)}</div>
         <label class="field"><span>Date de naissance</span>${txt('ddn','JJ/MM/AAAA','inputmode="numeric" maxlength="10"')}</label>
         <label class="field"><span>Nom</span>${txt('nom')}</label>
         <label class="field"><span>Prénom</span>${txt('prenom')}</label>
@@ -7299,10 +7297,10 @@ function renderRelais(){
         <label class="field wide"><span>Suivis en cours <small>(facultatif)</small></span>${area('suivi','ex. psychiatre CMP, hépatologue, assistante sociale…',2)}</label>
         <label class="field wide"><span>Commentaire <small>(facultatif)</small></span>${area('comment','',2)}</label>
       </div></div>
+    <div class="card top w-form">${poliHTML('relais',POLI_RL)}</div>
     <div class="card top w-form"><h3>Envoi</h3>
       <div class="field"><span>Envoyer à <small>(facultatif : vous pourrez aussi le saisir dans Outlook)</small></span>${recipHTML('rl-rc')}${senderHTML()}</div></div>
     ${errs.length?`<ul class="errors w-form">${errs.map(x=>`<li data-errk="${esc(x[0])}">${esc(x[1])}</li>`).join('')}</ul>`:''}
-    <div class="card top w-form">${poliHTML('relais',POLI_RL)}</div>
     <div class="row w-form"><button class="primary big" data-rgo>${ICON.mail}Créer le PDF et préparer l'envoi</button></div>
     <div class="row w-form end"><button class="ghost danger" data-rclear>${ICON.trash}Tout effacer</button></div>`;
   const prev=rlRecip?rlRecip.get():[];
@@ -7331,7 +7329,7 @@ function relaisPdf(){
   if(!window.jspdf){ toast("Le module PDF n'est pas chargé."); return; }
   const {jsPDF}=window.jspdf; const doc=new jsPDF({unit:'mm',format:'a4'}); const st=structure;
   const NAVY=pdfRGB('--navy'),ORANGE=pdfRGB('--accent'),GREY=[93,103,121],INK=[20,32,58],SOFT=[238,241,246]; const {L,R,W,PL}=GEO();
-  const fem=RL.civ==='Mme', who=`${RL.civ} ${RL.nom.trim().toUpperCase()} ${RL.prenom.trim()}`;
+  const fem=RL.civ==='Mme', who=fmtCivNom(RL.civ,RL.nom,RL.prenom);
   doc.setProperties({title:'Demande de relais – traitement de substitution',author:st.nom,creator:'Librejo'});
   // en-tête resserré : la demande doit tenir sur une page
   pdfLogo(doc,PL+5,10,24,22.6);
@@ -7348,7 +7346,7 @@ function relaisPdf(){
   doc.text(`${villeLe(st)}${frDate(RL.date||today())}`,R,y,{align:'right'});
   doc.setFont(PF(),'bold'); doc.text('À :',L,y); doc.setFont(PF(),'normal');
   const dl=doc.splitTextToSize(RL.dest.trim()+(RL.attention.trim()?' – à l’attention de '+RL.attention.trim():''),W-62); doc.text(dl,L+10,y); y+=5*dl.length+4;
-  const intro=`Nous vous adressons ${who}, né${fem?'e':''} le ${RL.ddn}${RL.tel.trim()?' (tél. '+RL.tel.trim()+')':''}, suivi${fem?'e':''} dans notre structure, pour un relais de son traitement de substitution aux opiacés.`;
+  const intro=`Nous vous adressons ${who}, né${civE(RL.civ)} le ${RL.ddn}${RL.tel.trim()?' (tél. '+RL.tel.trim()+')':''}, suivi${civE(RL.civ)} dans notre structure, pour un relais de son traitement de substitution aux opiacés.`;
   doc.setFontSize(10.5); doc.splitTextToSize(intro,W).forEach(l=>{ room(6); doc.text(l,L,y); y+=5; }); y+=2;
   if(RL.motif.trim()){ doc.splitTextToSize('Motif : '+RL.motif.trim(),W).forEach(l=>{ room(6); doc.text(l,L,y); y+=5; }); y+=1; }
   const section=t=>{ room(16); y+=3; doc.setFillColor(...SOFT); doc.rect(L,y-4.6,W,6.6,'F'); doc.setFont(PF(),'bold'); doc.setFontSize(10); doc.setTextColor(...NAVY); doc.text(t.toUpperCase(),L+2.5,y); y+=6.2; doc.setTextColor(...INK); doc.setFontSize(10); };
@@ -7386,7 +7384,7 @@ function relaisPdf(){
   const to=rlRecip?rlRecip.get():[];
   const sign=md?md.nom:st.signataire;
   showSendGeneric({files:[file],to,subject:`${st.nom} – Demande de relais TSO – ${frDate(RL.date||today())}`,
-    body:`Bonjour,\n\nVeuillez trouver ci-joint une demande de relais de traitement de substitution aux opiacés pour ${fem?'une patiente':'un patient'} suivi${fem?'e':''} dans notre structure.\n\nNous restons à votre disposition pour tout complément.\n\nCordialement,\n${sign}`,
+    body:`Bonjour,\n\nVeuillez trouver ci-joint une demande de relais de traitement de substitution aux opiacés pour ${RL.civ==='Mme'?'une patiente suivie':RL.civ==='M.'?'un patient suivi':'une personne suivie'} dans notre structure.\n\nNous restons à votre disposition pour tout complément.\n\nCordialement,\n${sign}`,
     sensitive:true,onDone:CLR.relais});
 }
 rlBind();
@@ -7424,7 +7422,6 @@ function cmValidate(){
   if(!CM.dateExam) e.push(['dateExam',"Date de l'examen manquante."]);
   if(!/^\d{2}:\d{2}$/.test(CM.heureExam)) e.push(['heureExam',"Heure de l'examen manquante."]);
   if(!CM.lieu.trim()) e.push(['lieu',"Lieu de l'examen manquant."]);
-  if(!CM.civ) e.push(['civ','Civilité manquante.']);
   if(!CM.nom.trim()) e.push(['nom','Nom manquant.']);
   if(!CM.prenom.trim()) e.push(['prenom','Prénom manquant.']);
   if(!parseDDN(CM.ddn.trim())) e.push(['ddn','Date de naissance au format JJ/MM/AAAA.']);
@@ -7497,7 +7494,7 @@ function renderCmi(){
       </div></div>
     <div class="card top w-form"><h3>Personne examinée</h3>
       <div class="fieldgrid">
-        <div class="field"><span>Civilité</span>${seg('civ',[['M.','M.'],['Mme','Mme']])}</div>
+        <div class="field"><span>Civilité</span><div class="seg civ-seg${B('civ')}">${civBtns('data-cs',CM.civ)}</div>${civOther('cs',CM.civ)}</div>
         <label class="field"><span>Date de naissance</span>${txt('ddn','JJ/MM/AAAA','inputmode="numeric" maxlength="10"')}</label>
         <label class="field"><span>Nom</span>${txt('nom')}</label>
         <label class="field"><span>Prénom</span>${txt('prenom')}</label>
@@ -7614,8 +7611,8 @@ async function cmiPdf(){
   if(!window.jspdf){ toast("Le module PDF n'est pas chargé."); return; }
   const {jsPDF}=window.jspdf; const doc=new jsPDF({unit:'mm',format:'a4'}); const st=structure;
   const NAVY=pdfRGB('--navy'),ORANGE=pdfRGB('--accent'),GREY=[93,103,121],INK=[20,32,58],SOFT=[238,241,246]; const {L,R,W,PL}=GEO();
-  const md=medChoice(), fem=cmFem(), e_=fem?'e':'';
-  const who=`${CM.civ} ${CM.nom.trim().toUpperCase()} ${CM.prenom.trim()}`;
+  const md=medChoice(), fem=cmFem(), e_=civE(CM.civ);
+  const who=fmtCivNom(CM.civ,CM.nom,CM.prenom);
   const redac=new Date(), redD=`${redac.getFullYear()}-${pad(redac.getMonth()+1)}-${pad(redac.getDate())}`, redH=pad(redac.getHours())+' h '+pad(redac.getMinutes());
   const idLine=`Certificat médical initial – ${who} – examen du ${frDate(CM.dateExam)}`;
   doc.setProperties({title:'Certificat médical initial',author:md.nom,creator:'Librejo'});
@@ -7779,7 +7776,33 @@ function letterPdf(title,subtitle){
   };
   return P;
 }
-const fmtCivNom=(civ,nom,prenom)=>`${civ} ${nom.trim().toUpperCase()} ${prenom.trim()}`;
+
+const CIV_SANS='Sans civilité';
+function civT(c){ return (!c||c===CIV_SANS||c==='__autre')?'':c; }               /* ce qui s'imprime devant le nom */
+function civE(c){ return c==='Mme'?'e':c==='M.'?'':'(e)'; }                       /* accord : née, suivie… */
+function civStd(c){ return c==='M.'||c==='Mme'||c===CIV_SANS; }
+function civBtns(attr,cur){ const oth=!!cur&&!civStd(cur);
+  return ['M.','Mme',CIV_SANS].map(c=>`<button type="button" ${attr}="civ" data-v="${c}" aria-pressed="${cur===c}">${c}</button>`).join('')+`<button type="button" ${attr}="civ" data-v="__autre" aria-pressed="${oth}">Autre</button>`; }
+function civOther(key,cur){ return cur&&!civStd(cur)?`<input class="in civ-autre" type="text" data-civautre="${key}" value="${esc(cur==='__autre'?'':cur)}" placeholder="Autre civilité, ex. Mx" aria-label="Autre civilité" maxlength="20">`:''; }
+
+
+/* « à remplir » (21/12/2026) : avant même de cliquer sur Créer, une petite mention discrète signale les cases
+   que le formulaire attend encore (jamais « obligatoire » : rien ne bloque). Elle disparaît dès que la case est remplie. */
+const EXP_V={relais:()=>rlValidate(),cmi:()=>cmValidate(),att:()=>asValidate(),mt:()=>mtValidate(),cl:()=>clValidate(),urg:()=>urValidate(),cp:()=>cpValidate(),el:()=>elValidate(),ccas:()=>ccValidate()};
+function expMark(id){ const p=$('#p-'+id); if(!p||p.hidden) return; let keys;
+  try{ keys=new Set(EXP_V[id]().filter(x=>/manquant|cochez|choisissez|nécessaire/i.test(x[1])).map(x=>x[0])); }catch(e){ return; }
+  p.querySelectorAll('.field').forEach(f=>{ const lab=f.querySelector(':scope > span'); if(!lab) return;
+    let hit=false; f.querySelectorAll('*').forEach(el=>{ if(hit) return; for(const a of el.attributes){ if(a.name.startsWith('data-')&&a.name!=='data-v'&&a.name!=='data-errk'&&keys.has(a.value)){ hit=true; break; } } });
+    let m=lab.querySelector('.exp'); if(hit&&!m){ m=document.createElement('small'); m.className='exp'; m.textContent='à remplir'; lab.append(' ',m); } else if(!hit&&m) m.remove(); }); }
+const expAll=()=>Object.keys(EXP_V).forEach(expMark);
+Object.keys(EXP_V).forEach(id=>{ const p=$('#p-'+id); if(p) new MutationObserver(()=>{ clearTimeout(expAll.t); expAll.t=setTimeout(()=>expMark(id),40); }).observe(p,{childList:true}); });
+['input','click','change'].forEach(ev=>document.addEventListener(ev,e=>{ const p=e.target.closest&&e.target.closest('[id^="p-"]'); if(!p) return; const id=p.id.slice(2); if(!EXP_V[id]) return; clearTimeout(expAll.t2); expAll.t2=setTimeout(()=>expMark(id),ev==='input'?250:60); }));
+/* Civilité « Autre » : le texte tapé devient la civilité (l'aperçu en direct le reprend) */
+const CIV_REG={rc:()=>[RL,renderRelais],ac:()=>[AS,renderAtt],mc:()=>[MT,renderMt],uc:()=>[UR,renderUrg],ckc:()=>[CC,renderCcas],clc:()=>[CL,renderCl],cs:()=>[CM,renderCmi]};
+document.addEventListener('input',e=>{ const i=e.target.closest&&e.target.closest('[data-civautre]'); if(!i) return; const r=CIV_REG[i.dataset.civautre]; if(!r) return; const [S]=r(); S.civ=i.value.trim()||'__autre'; FORM_DIRTY=true; });
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('.civ-seg [data-v="__autre"]')) setTimeout(()=>{ const i=document.querySelector('.civ-autre'); if(i) i.focus(); },30); });
+/* Civilité (21/12/2026) : M., Mme, Sans civilité, ou une autre civilité écrite (ex. Mx). Jamais d'avertissement si elle manque. */
+const fmtCivNom=(civ,nom,prenom)=>[civT(civ),nom.trim().toUpperCase(),prenom.trim()].filter(Boolean).join(' ');
 const initiales=(nom,prenom)=>`${nom.trim().slice(0,1).toUpperCase()}${prenom.trim().slice(0,1).toUpperCase()}`;
 /* Nom des PDF créés par les formulaires intégrés. Par défaut, rien sur la personne : le fichier peut rester
    dans Téléchargements ou dans les mails envoyés. Les initiales ne s'ajoutent que si l'admin les a choisies
@@ -7808,7 +7831,6 @@ asReset();
 function asValidate(){
   const e=[];
   if(!medPicked()&&!(AS.signNom.trim()&&AS.signFonction.trim())) e.push(['sign','Signataire : choisissez un médecin, ou indiquez le nom et la fonction du professionnel qui signe.']);
-  if(!AS.civ) e.push(['civ','Civilité manquante.']);
   if(!AS.nom.trim()) e.push(['nom','Nom manquant.']);
   if(!AS.prenom.trim()) e.push(['prenom','Prénom manquant.']);
   if(!parseDDN(AS.ddn.trim())) e.push(['ddn','Date de naissance au format JJ/MM/AAAA.']);
@@ -7836,7 +7858,7 @@ function renderAtt(){
       </div></div>
     <div class="card top w-form"><h3>Personne suivie</h3>
       <div class="fieldgrid">
-        <div class="field"><span>Civilité</span><div class="seg${B('civ')}">${['M.','Mme'].map(c=>`<button type="button" data-ac="civ" data-v="${c}" aria-pressed="${AS.civ===c}">${c}</button>`).join('')}</div></div>
+        <div class="field"><span>Civilité</span><div class="seg civ-seg${B('civ')}">${civBtns('data-ac',AS.civ)}</div>${civOther('ac',AS.civ)}</div>
         <label class="field"><span>Date de naissance</span>${txt('ddn','JJ/MM/AAAA','inputmode="numeric" maxlength="10"')}</label>
         <label class="field"><span>Nom</span>${txt('nom')}</label>
         <label class="field"><span>Prénom</span>${txt('prenom')}</label>
@@ -7879,7 +7901,7 @@ function attPdf(){
   const errs=LIVE_DRY?[]:(asErr=true,asValidate());
   if(missingStop(errs,'#p-att',renderAtt,attPdf,()=>AS)) return;
   if(!LIVE_DRY) memoSave('as',AS);
-  const st=structure, fem=AS.civ==='Mme', e_=fem?'e':'';
+  const st=structure, fem=AS.civ==='Mme', e_=civE(AS.civ);
   /* Sans médecin choisi, c'est la personne de l'équipe qui signe : jamais de « Dr … » d'attente à sa place */
   const md=medPicked()||(AS.signNom.trim()||AS.signFonction.trim()?null:LIVE_DRY||MISS_OK?null:medChoice());
   const blank=LIVE_DRY?'…':BLANK;
@@ -7888,7 +7910,7 @@ function attPdf(){
   if(AS.attention.trim()||AS.reference.trim()){ P.right([AS.attention.trim()&&'À l’attention de : '+AS.attention.trim(),AS.reference.trim()&&'Réf. : '+AS.reference.trim()]); P.y+=2; }
   const signName=md?md.nom:(AS.signNom.trim()||blank), signFn=md?'médecin':(AS.signFonction.trim()||blank);
   P.para(`Je soussigné(e) ${signName}, ${signFn} ${st.nom?'au sein de '+st.nom:''}, atteste que ${who}, né${e_} le ${AS.ddn.trim()}, est suivi${e_} dans notre structure depuis le ${frDate(AS.depuis)}${AS_CADRE_TXT[AS.cadre]?', '+AS_CADRE_TXT[AS.cadre]:''}.`);
-  if(AS.rdv.length) P.para(`${fem?'Elle':'Il'} s'est présenté${e_} ${AS.rdv.length>1?'aux rendez-vous des':'au rendez-vous du'} ${AS.rdv.map(frDate).join(', ').replace(/, ([^,]*)$/,' et $1')}.`);
+  if(AS.rdv.length) P.para(`${AS.civ==='M.'?'Il s’est présenté':fem?'Elle s’est présentée':'La personne s’est présentée'} ${AS.rdv.length>1?'aux rendez-vous des':'au rendez-vous du'} ${AS.rdv.map(frDate).join(', ').replace(/, ([^,]*)$/,' et $1')}.`);
   if(AS.rythme) P.para(`Rythme des rendez-vous : ${AS.rythme.toLowerCase()}.`);
   if(AS.regulier) P.para('Le suivi est régulier.');
   if(AS.prochain) P.para(`Prochain rendez-vous prévu le ${frDate(AS.prochain)}.`);
@@ -7915,7 +7937,6 @@ function mtValidate(){
   if(!MT.dest.trim()) e.push(['dest','Médecin destinataire manquant.']);
   if(!MT.date) e.push(['date','Date du courrier manquante.']);
   if(!MT.objet) e.push(['objet','Objet du courrier à choisir.']);
-  if(!MT.civ) e.push(['civ','Civilité manquante.']);
   if(!MT.nom.trim()) e.push(['nom','Nom manquant.']);
   if(!MT.prenom.trim()) e.push(['prenom','Prénom manquant.']);
   if(!parseDDN(MT.ddn.trim())) e.push(['ddn','Date de naissance au format JJ/MM/AAAA.']);
@@ -7944,7 +7965,7 @@ function renderMt(){
       <div class="field"><span>Objet</span><div class="choice${B('objet')}">${MT_OBJETS.map(o=>`<button type="button" class="chip" data-mc="objet" data-v="${esc(o)}" aria-pressed="${MT.objet===o}">${esc(o)}</button>`).join('')}</div></div></div>
     <div class="card top w-form"><h3>Patient</h3>
       <div class="fieldgrid">
-        <div class="field"><span>Civilité</span><div class="seg${B('civ')}">${['M.','Mme'].map(c=>`<button type="button" data-mc="civ" data-v="${c}" aria-pressed="${MT.civ===c}">${c}</button>`).join('')}</div></div>
+        <div class="field"><span>Civilité</span><div class="seg civ-seg${B('civ')}">${civBtns('data-mc',MT.civ)}</div>${civOther('mc',MT.civ)}</div>
         <label class="field"><span>Date de naissance</span>${txt('ddn','JJ/MM/AAAA','inputmode="numeric" maxlength="10"')}</label>
         <label class="field"><span>Nom</span>${txt('nom')}</label>
         <label class="field"><span>Prénom</span>${txt('prenom')}</label>
@@ -7956,10 +7977,10 @@ function renderMt(){
       <label class="field"><span>Texte du courrier</span>${area('texte','Situation, suivi, éléments utiles au confrère…',7)}</label>
       <label class="field"><span>Demande ou conclusion <small>(facultatif)</small></span>${area('demande',"ex. Pourriez-vous prendre le relais de la prescription à partir du … ?",2)}</label>
       <label class="check${B('consent')?' warn-text':''}"><input type="checkbox" data-mcb="consent" ${MT.consent?'checked':''}> Le patient est informé de ce courrier et ne s'y oppose pas</label></div>
+    <div class="card top w-form">${poliHTML('mt',POLI_MT)}</div>
     <div class="card top blue w-form"><h3>Envoi</h3>
       <div class="field"><span>Envoyer à <small>(facultatif : vous pourrez aussi imprimer le courrier)</small></span>${recipHTML('mt-rc')}${senderHTML()}</div></div>
     ${errs.length?`<ul class="errors w-form">${errs.map(x=>`<li data-errk="${esc(x[0])}">${esc(x[1])}</li>`).join('')}</ul>`:''}
-    <div class="card top w-form">${poliHTML('mt',POLI_MT)}</div>
     <div class="stickyfoot w-form"><button class="primary big" data-mgo>${ICON.file}Créer le courrier (PDF)</button></div>
     <div class="row end w-form"><button class="ghost danger" data-mclear>${ICON.trash}Tout effacer</button></div>`;
   const prev=mtRecip?mtRecip.get():[]; mtRecip=bindRecip(p.querySelector('#mt-rc'),prev);
@@ -7984,7 +8005,7 @@ function mtBind(){
 function mtPdf(){
   const errs=LIVE_DRY?[]:(mtErr=true,mtValidate());
   if(missingStop(errs,'#p-mt',renderMt,mtPdf,()=>MT)) return;
-  const st=structure, md=medChoice(), fem=MT.civ==='Mme', e_=fem?'e':'';
+  const st=structure, md=medChoice(), fem=MT.civ==='Mme', e_=civE(MT.civ);
   const who=fmtCivNom(MT.civ,MT.nom,MT.prenom);
   const P=letterPdf('Courrier médical','Confidentiel – secret médical');
   P.y=64; P.right([MT.dest.trim(),...MT.adresse.split('\n').map(s=>s.trim())],{after:6});
@@ -7997,13 +8018,13 @@ function mtPdf(){
   else if(MT.trt==='Aucun') P.para('Pas de traitement de substitution en cours.');
   if(MT.autres.trim()) P.para('Autres traitements : '+MT.autres.trim().replace(/\s*\n\s*/g,' ; ').replace(/\.?$/,'.'));
   if(MT.demande.trim()) P.para(MT.demande.trim());
-  P.para(`${fem?'La patiente':'Le patient'} est informé${e_} de ce courrier.`,{italic:true,color:P.C.GREY,size:9.5});
+  P.para(`${MT.civ==='M.'?'Le patient est informé':fem?'La patiente est informée':'La personne est informée'} de ce courrier.`,{italic:true,color:P.C.GREY,size:9.5});
   { const t=poliText('mt',POLI_MT); if(t) P.para(t,{after:6}); else P.y+=4; }
   P.sign(md.nom,['N° RPPS : '+md.rpps,...String(PAR.medecinLigne||DEFAULT_MED_LINE).split('\n')]);
   const file=P.finish(outName('Courrier-medecin',MT.nom,MT.prenom,MT.date||today()));
   readyModal({file,title:'Courrier prêt',steps:['Imprimez-le et signez-le pour un envoi postal, ou envoyez-le par mail.'],
     mail:{to:mtRecip?mtRecip.get():[],subject:`${st.nom} – ${MT.objet} – courrier médical`,
-      body:`Chère consœur, cher confrère,\n\nVeuillez trouver ci-joint un courrier concernant ${fem?'une patiente':'un patient'} que nous suivons en commun.\n\nBien confraternellement,\n${md.nom}`},
+      body:`Chère consœur, cher confrère,\n\nVeuillez trouver ci-joint un courrier concernant ${MT.civ==='M.'?'un patient':fem?'une patiente':'une personne'} que nous suivons en commun.\n\nBien confraternellement,\n${md.nom}`},
     onDone:CLR.mt});
 }
 
@@ -8170,13 +8191,13 @@ function clValidate(){
   const e=[];
   if(!medChoice()) e.push(['med',meds().length?'Choisissez le médecin qui signe.':'Aucun médecin enregistré : un admin doit les ajouter dans Administration › Réglages.']);
   if(!CL.date) e.push(['date','Date manquante.']);
-  if(CL.examine&&!(CL.civ&&CL.nom.trim()&&CL.prenom.trim())) e.push(['nom','« Avoir examiné ce jour » : civilité, nom et prénom du patient nécessaires.']);
+  if(CL.examine&&!(CL.nom.trim()&&CL.prenom.trim())) e.push(['nom','« Avoir examiné ce jour » : nom et prénom du patient nécessaires.']);
   if(CL.ddn.trim()&&!parseDDN(CL.ddn.trim())) e.push(['ddn','Date de naissance au format JJ/MM/AAAA.']);
   if(!CL.texte.trim()) e.push(['texte','Texte du certificat manquant.']);
   return e;
 }
 function clStart(){
-  const md=medChoice(), e_=CL.civ==='Mme'?'e':'';
+  const md=medChoice(), e_=civE(CL.civ);
   const who=CL.civ&&CL.nom.trim()?fmtCivNom(CL.civ,CL.nom,CL.prenom)+(parseDDN(CL.ddn.trim())?`, né${e_} le ${CL.ddn.trim()},`:''):'';
   return `Je soussigné(e), ${md?md.nom:'Dr …'}, certifie ${CL.examine&&who?`avoir examiné ce jour ${who} et `:''}que`;
 }
@@ -8194,7 +8215,7 @@ function renderCl(){
       </div></div>
     <div class="card top w-form"><h3>Patient <small class="muted">(facultatif)</small></h3>
       <div class="fieldgrid">
-        <div class="field"><span>Civilité</span><div class="seg">${['M.','Mme'].map(c=>`<button type="button" data-clc="civ" data-v="${c}" aria-pressed="${CL.civ===c}">${c}</button>`).join('')}</div></div>
+        <div class="field"><span>Civilité</span><div class="seg civ-seg">${civBtns('data-clc',CL.civ)}</div>${civOther('clc',CL.civ)}</div>
         <label class="field"><span>Date de naissance</span>${txt('ddn','JJ/MM/AAAA','inputmode="numeric" maxlength="10"')}</label>
         <label class="field"><span>Nom</span>${txt('nom')}</label>
         <label class="field"><span>Prénom</span>${txt('prenom')}</label>
@@ -8227,7 +8248,7 @@ function clBind(){
 function clPdf(){
   const errs=LIVE_DRY?[]:(clErr=true,clValidate());
   if(missingStop(errs,'#p-cl',renderCl,clPdf,()=>CL)) return;
-  const md=medChoice(), e_=CL.civ==='Mme'?'e':'';
+  const md=medChoice(), e_=civE(CL.civ);
   const P=letterPdf('Certificat médical','');
   P.y=80;
   const body=clStart()+' '+CL.texte.trim().replace(/^que\s+/i,'');
@@ -8498,7 +8519,6 @@ function urValidate(){
   const e=[];
   if(!UR.hopital.trim()) e.push(['hopital','Hôpital manquant.']);
   if(!UR.date) e.push(['date','Date manquante.']);
-  if(!UR.civ) e.push(['civ','Civilité manquante.']);
   if(!UR.nom.trim()) e.push(['nom','Nom manquant.']);
   if(!UR.prenom.trim()) e.push(['prenom','Prénom manquant.']);
   if(UR.ddn.trim()&&!parseDDN(UR.ddn.trim())) e.push(['ddn','Date de naissance au format JJ/MM/AAAA.']);
@@ -8529,7 +8549,7 @@ function renderUrg(){
       </div></div>
     <div class="card top w-form"><h3>Personne orientée</h3>
       <div class="fieldgrid">
-        <div class="field"><span>Civilité</span><div class="seg${B('civ')}">${['M.','Mme'].map(c=>`<button type="button" data-uc="civ" data-v="${c}" aria-pressed="${UR.civ===c}">${c}</button>`).join('')}</div></div>
+        <div class="field"><span>Civilité</span><div class="seg civ-seg${B('civ')}">${civBtns('data-uc',UR.civ)}</div>${civOther('uc',UR.civ)}</div>
         <label class="field"><span>Date de naissance <small>(si connue)</small></span>${txt('ddn','JJ/MM/AAAA','inputmode="numeric" maxlength="10"')}</label>
         <label class="field"><span>Nom</span>${txt('nom')}</label>
         <label class="field"><span>Prénom</span>${txt('prenom')}</label>
@@ -8558,10 +8578,10 @@ function renderUrg(){
       ${UR.signe==='med'?`<div>${medSelectHTML('ur-med').replace('class="in"','class="in'+B('med')+'"')}</div>`
         :`<div class="fieldgrid">${eqChips()}<label class="field"><span>Nom</span>${txt('signNom','Prénom Nom')}</label><label class="field"><span>Fonction</span>${txt('signFonction','ex. Infirmière')}</label></div>`}
     </div>
+    <div class="card top w-form">${poliHTML('urg',POLI_UR)}</div>
     <div class="card top blue w-form"><h3>Envoi</h3>
       <div class="field"><span>Envoyer à <small>(facultatif : le plus souvent, le courrier est imprimé et remis à la personne)</small></span>${recipHTML('ur-rc')}${senderHTML()}</div></div>
     ${errs.length?`<ul class="errors w-form">${errs.map(x=>`<li data-errk="${esc(x[0])}">${esc(x[1])}</li>`).join('')}</ul>`:''}
-    <div class="card top w-form">${poliHTML('urg',POLI_UR)}</div>
     <div class="stickyfoot w-form"><button class="primary big" data-ugo>${ICON.file}Créer le courrier (PDF)</button></div>
     <div class="row end w-form"><button class="ghost danger" data-uclear>${ICON.trash}Tout effacer</button></div>`;
   const prev=urRecip?urRecip.get():[]; urRecip=bindRecip(p.querySelector('#ur-rc'),prev);
@@ -8586,7 +8606,7 @@ function urPdf(){
   const errs=LIVE_DRY?[]:(urErr=true,urValidate());
   if(missingStop(errs,'#p-urg',renderUrg,urPdf,()=>UR)) return;
   if(!LIVE_DRY) memoSave('ur',UR);
-  const st=structure, fem=UR.civ==='Mme', e_=fem?'e':'', who=fmtCivNom(UR.civ,UR.nom,UR.prenom);
+  const st=structure, fem=UR.civ==='Mme', e_=civE(UR.civ), who=fmtCivNom(UR.civ,UR.nom,UR.prenom);
   const P=letterPdf('Orientation aux urgences','Confidentiel – données de santé');
   P.y=64; P.right([UR.hopital.trim(),UR.service.trim()],{bold:true,after:2});
   P.right([`${villeLe(st)}${frDate(UR.date||today())}${UR.heure?' à '+UR.heure.replace(':',' h '):''}`],{after:5});
@@ -8615,7 +8635,7 @@ function urPdf(){
   const file=P.finish(outName('Orientation-urgences',UR.nom,UR.prenom,UR.date||today()));
   readyModal({file,title:'Courrier prêt',steps:['Imprimez-le, signez-le et remettez-le à la personne pour l’accueil des urgences.','Ou envoyez-le par mail au service si une adresse est connue.'],
     mail:{to:urRecip?urRecip.get():[],subject:`${st.nom} – Orientation aux urgences`,
-      body:`Madame, Monsieur,\n\nVeuillez trouver ci-joint le courrier d'orientation d'${fem?'une patiente':'un patient'} adressé${e_} ce jour à vos urgences.\n\nCordialement`},
+      body:`Madame, Monsieur,\n\nVeuillez trouver ci-joint le courrier d'orientation d'${UR.civ==='M.'?'un patient adressé':fem?'une patiente adressée':'une personne adressée'} ce jour à vos urgences.\n\nCordialement`},
     onDone:CLR.urg});
 }
 urBind();
@@ -9050,10 +9070,10 @@ function renderEl(){
       <label class="field"><span>Texte <small>(laissez une ligne vide entre deux paragraphes)</small></span>${area('texte','',14)}</label>
       <label class="field"><span>Signature <small>(facultatif : nom, fonction… une info par ligne)</small></span>${area('signature','ex. Julie Exemple\nTravailleuse sociale',3)}</label>
     </div>
+    <div class="card top w-form">${poliHTML('el',POLI_EL)}</div>
     <div class="card top blue w-form"><h3>Envoi</h3>
       <div class="field"><span>Envoyer à <small>(facultatif : vous pourrez aussi imprimer)</small></span>${recipHTML('el-rc')}${senderHTML()}</div></div>
     ${errs.length?`<ul class="errors w-form">${errs.map(x=>`<li data-errk="${esc(x[0])}">${esc(x[1])}</li>`).join('')}</ul>`:''}
-    <div class="card top w-form">${poliHTML('el',POLI_EL)}</div>
     <div class="stickyfoot w-form"><button class="primary big" data-ego>${ICON.file}Créer le document (PDF)</button></div>
     <div class="row end w-form"><button class="ghost danger" data-eclear>${ICON.trash}Tout effacer</button></div>`;
   const prev=elRecip?elRecip.get():[]; elRecip=bindRecip(p.querySelector('#el-rc'),prev);
@@ -11934,7 +11954,6 @@ function ccValidate(){
   const e=[];
   if(!CC.dest.trim()) e.push(['dest','Service destinataire manquant.']);
   if(!CC.date) e.push(['date','Date manquante.']);
-  if(!CC.civ) e.push(['civ','Civilité manquante.']);
   if(!CC.nom.trim()) e.push(['nom','Nom manquant.']);
   if(!CC.prenom.trim()) e.push(['prenom','Prénom manquant.']);
   if(CC.ddn.trim()&&!parseDDN(CC.ddn.trim())) e.push(['ddn','Date de naissance au format JJ/MM/AAAA.']);
@@ -11961,7 +11980,7 @@ function renderCcas(){
       </div></div>
     <div class="card top w-form"><h3>Personne orientée</h3>
       <div class="fieldgrid">
-        <div class="field"><span>Civilité</span><div class="seg${B('civ')}">${['M.','Mme'].map(c=>`<button type="button" data-ckc="civ" data-v="${c}" aria-pressed="${CC.civ===c}">${c}</button>`).join('')}</div></div>
+        <div class="field"><span>Civilité</span><div class="seg civ-seg${B('civ')}">${civBtns('data-ckc',CC.civ)}</div>${civOther('ckc',CC.civ)}</div>
         <label class="field"><span>Date de naissance <small>(facultatif)</small></span>${txt('ddn','JJ/MM/AAAA','inputmode="numeric" maxlength="10"')}</label>
         <label class="field"><span>Nom</span>${txt('nom')}</label>
         <label class="field"><span>Prénom</span>${txt('prenom')}</label>
@@ -11985,10 +12004,10 @@ function renderCcas(){
         <label class="field"><span>Signé par</span>${txt('signNom','Prénom Nom')}</label>
         <label class="field"><span>Fonction</span>${txt('signFonction','ex. Travailleuse sociale')}</label>
       </div></div>
+    <div class="card top w-form">${poliHTML('ccas',POLI_CC)}</div>
     <div class="card top blue w-form"><h3>Envoi</h3>
       <div class="field"><span>Envoyer à <small>(facultatif : le plus souvent, le bon est imprimé et remis à la personne)</small></span>${recipHTML('cc-rc')}${senderHTML()}</div></div>
     ${errs.length?`<ul class="errors w-form">${errs.map(x=>`<li data-errk="${esc(x[0])}">${esc(x[1])}</li>`).join('')}</ul>`:''}
-    <div class="card top w-form">${poliHTML('ccas',POLI_CC)}</div>
     <div class="stickyfoot w-form"><button class="primary big" data-ckgo>${ICON.file}Créer le bon (PDF)</button></div>
     <div class="row end w-form"><button class="ghost danger" data-ckclear>${ICON.trash}Tout effacer</button></div>`;
   const prev=ccRecip?ccRecip.get():[]; ccRecip=bindRecip(p.querySelector('#cc-rc'),prev);
@@ -12014,7 +12033,7 @@ function ccPdf(){
   const errs=LIVE_DRY?[]:(ccErr=true,ccValidate());
   if(missingStop(errs,'#p-ccas',renderCcas,ccPdf,()=>CC)) return;
   if(!LIVE_DRY) memoSave('cc',CC);
-  const st=structure, fem=CC.civ==='Mme', e_=fem?'e':'', who=fmtCivNom(CC.civ,CC.nom,CC.prenom);
+  const st=structure, fem=CC.civ==='Mme', e_=civE(CC.civ), who=fmtCivNom(CC.civ,CC.nom,CC.prenom);
   const P=letterPdf('Bon d’orientation','Centre communal d’action sociale');
   P.y=64; P.right([CC.dest.trim(),CC.attention.trim()?'À l’attention de '+CC.attention.trim():''],{bold:true,after:2});
   P.right([`${villeLe(st)}${frDate(CC.date||today())}`],{after:5});
@@ -12090,7 +12109,7 @@ function delivMissing(errs,go,keys){
   openModal(`<h3 id="modal-title">${errs.length>1?'Quelques cases sont vides':'Une case est vide'}</h3>
     <ul class="errors dm-list" aria-label="Cases vides">${errs.map((x,i)=>`<li>${keys&&keys[i]?`<button type="button" class="errgo" data-dmgo="${esc(keys[i])}">${esc(x)}</button>`:esc(x)}</li>`).join('')}</ul>
     <p class="hint">Ce qui est vide n’apparaîtra pas sur le document.</p>
-    <div class="btns"><button class="primary" id="dm-go" data-autofocus>Créer quand même</button><button class="secondary" id="dm-back">Compléter d’abord</button></div>`);
+    <div class="btns"><button class="primary" id="dm-back" data-autofocus>Compléter d’abord</button><button class="secondary" id="dm-go">Créer quand même</button></div>`);
   $('#dm-back').onclick=()=>{ closeModal(); const el=$('#p-deliv .bad'); if(el){ el.scrollIntoView({behavior:smooth(),block:'center'}); const f=el.matches('input,textarea,select')?el:el.querySelector('input,button'); f&&f.focus({preventScroll:true}); } };
   $('#dm-go').onclick=()=>{ closeModal(); go(); };
   $('#modal-box').querySelectorAll('[data-dmgo]').forEach(b=>b.onclick=()=>{ const k=b.dataset.dmgo; closeModal();
@@ -12111,7 +12130,7 @@ function missingStop(errs,sel,render,again,state){
   openModal(`<h3 id="modal-title">${L.length>1?'Quelques cases sont vides':'Une case est vide'}</h3>
     <ul class="errors dm-list" aria-label="Cases vides">${L.map(x=>`<li>${x.k?`<button type="button" class="errgo" data-msgo="${esc(x.k)}">${esc(x.m)}</button>`:esc(x.m)}</li>`).join('')}</ul>
     <p class="hint">Ce qui est vide n’apparaîtra pas sur le document.</p>
-    <div class="btns"><button class="primary" id="ms-go" data-autofocus>Créer quand même</button><button class="secondary" id="ms-back">Compléter d’abord</button></div>`);
+    <div class="btns"><button class="primary" id="ms-back" data-autofocus>Compléter d’abord</button><button class="secondary" id="ms-go">Créer quand même</button></div>`);
   const focusK=k=>{ const panel=$(sel); const el=panel&&(k?panel.querySelector(`[data-errk="${CSS.escape(k)}"]:not(li)`):panel.querySelector('.bad')); if(!el) return;
     const f=(el.matches('input,select,textarea')?el:el.querySelector('input:not([type=hidden]),select,textarea,button:not(:disabled)'))||el;
     f.scrollIntoView({block:'center'}); f.focus({preventScroll:true}); shakeField(f); };
