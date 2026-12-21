@@ -1195,7 +1195,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-21 v176';
+const DOCUBUS_VERSION='2026-12-21 v177';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -9986,20 +9986,20 @@ function cmpSummaryItem(b){
   return `<li><button type="button" class="cmpv-item k-${b.kind}" data-goto="${b.n}"><span class="cmpv-n">${b.n}</span><span class="cmpv-it"><b>${lab}</b><small>A : ${pg(b.a)} · B : ${pg(b.b)}</small>${ex}${more}</span></button></li>`;
 }
 function comparer(init,opt){
-  opt=opt||{}; const S={A:null,B:null}; let busy=false; const MD=opt.modif;
+  opt=opt||{}; const S={A:null,B:null}; let busy=false, ROLE=()=>'', DATE=()=>''; const MD=opt.modif;
   const docs=DATA.documents.filter(d=>d.ext!=='lien').sort((a,b)=>a.titre.localeCompare(b.titre,'fr'));
   const slot=k=>`<div class="cmp-slot" data-slot="${k}">
       <label class="dropzone cmp-drop">${svg('<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>')}<b>Version ${k}</b><span data-name>Glissez un fichier ici ou cliquez</span><input type="file" hidden data-file></label>
       ${docs.length?`<select class="in" data-pick aria-label="Ou choisir un document déjà dans Librejo (version ${k})"><option value="">ou un document déjà dans Librejo…</option>${docs.map(d=>`<option value="${esc(d.chemin)}">${esc(d.titre)} (v${esc(d.version||'1')})</option>`).join('')}</select>`:''}
     </div>`;
-  openModal(MD?`<h3 id="modal-title">✏️ Vos modifications : « ${esc(MD.titre)} »</h3>
+  openModal(MD?`<button type="button" class="iconbtn cmp-x" data-close aria-label="Fermer">${svg('<path d="M6 6l12 12M18 6 6 18"/>')}</button><h3 id="modal-title">✏️ Vos modifications : « ${esc(MD.titre)} »</h3>
     <p class="hint">À gauche la version actuelle (v${esc(MD.version||'1')}), à droite votre fichier modifié. Vérifiez, puis enregistrez.</p>
     <div class="cmp-slots" hidden>${slot('A')}${slot('B')}</div>
     <div id="cmp-out" aria-live="polite"></div>
     <div class="row end mt"><button type="button" class="ghost" data-close>Annuler</button></div>`:opt.tri?`<h3 id="modal-title">🔍 ${esc(opt.tri.title)}</h3>
     <div class="cmp-slots" hidden>${slot('A')}${slot('B')}</div>
     <div id="cmp-out" aria-live="polite"></div>
-    <div class="row end mt"><button type="button" class="secondary" data-close>${svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')}Décider plus tard</button></div>`:`<h3 id="modal-title">🔍 Comparer deux documents</h3>
+    <div class="row end mt"><button type="button" class="secondary" data-close>${svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')}Décider plus tard</button></div>`:`<button type="button" class="iconbtn cmp-x" data-close aria-label="Fermer">${svg('<path d="M6 6l12 12M18 6 6 18"/>')}</button><h3 id="modal-title">🔍 Comparer deux documents</h3>
     <p class="hint">Deux versions trouvées dans le dossier ? Déposez-les : les pages s’affichent côte à côte, les différences surlignées et numérotées, avec un résumé en dessous. Ensuite, choisissez ce que vous gardez. Rien n’est modifié tant que vous n’avez pas choisi.</p>
     <div class="cmp-slots">${slot('A')}${slot('B')}</div>
     <div id="cmp-out" aria-live="polite"></div>
@@ -10032,8 +10032,13 @@ function comparer(init,opt){
       if(!$('#cmp-out')) return;
       let U={}; if(S.A.doc||S.B.doc){ try{ const T=stSum(await stAll(),null), tot=u=>u?(u.o||0)+(u.p||0)+(u.e||0)+(u.q||0)+(u.g||0):0; ['A','B'].forEach(k=>{ if(S[k].doc) U[k]=tot(T['d:'+S[k].doc.id]); }); }catch(e){} }
       const best=S.A.doc&&S.B.doc&&U.A!==U.B?(U.A>U.B?'A':'B'):'';
+      /* 21/12/2026 : l'ancienne et la nouvelle, d'après la date (du document dans Librejo, sinon du fichier) */
+      const dOf=k=>{ const s=S[k]; const v=s.doc&&(s.doc.date||s.doc.ajoute); const t=v?Date.parse(v):(s.file&&s.file.lastModified)||0; return isNaN(t)?0:t; };
+      const dA=dOf('A'), dB=dOf('B'), NEW=MD?'B':(dA&&dB&&Math.abs(dA-dB)>864e5?(dA>dB?'A':'B'):'');
+      const role=k=>NEW?(k===NEW?'Nouvelle':'Ancienne'):'';
+      ROLE=role; DATE=k=>{ const t=k==='A'?dA:dB; return t?frDate(new Date(t).toISOString()):''; };
       const meta=k=>{ const s=S[k], t=s.ocr||(k==='A'?ta:tb), f=s.file, d=s.doc, u=U[k];
-        return `<div class="cmp-meta"><b>${k} · ${esc(name(k))}</b><small>${esc((extOf(f.name)||'').toUpperCase())} · ${sizeTxt(f.size)}${f.lastModified?' · modifié le '+frDate(new Date(f.lastModified).toISOString()):''}${t&&t.pages?' · '+t.pages+' page'+(t.pages>1?'s':''):''}${d?' · v'+esc(d.version||'1')+' dans Librejo':''}</small>${d?`<small>${esc(catName(d.categorie))}${d.sous?' › '+esc(d.sous):''} · ${u?`ouvert, imprimé ou envoyé <b>${u} fois</b>`:'jamais ouvert, imprimé ni envoyé'}</small>`:''}<a class="linkbtn cmp-open" href="${d?hrefOf(d.chemin):(s.url||(s.url=URL.createObjectURL(f)))}" target="_blank" rel="noopener">${ICON.open}Ouvrir ${k} dans un onglet</a></div>`; };
+        return `<div class="cmp-meta"><b>${role(k)?role(k)+' ('+k+')':k} · ${esc(name(k))}${k===NEW?' <span class="cmp-new">Plus récente</span>':''}</b><small>${esc((extOf(f.name)||'').toUpperCase())} · ${sizeTxt(f.size)}${f.lastModified?' · modifié le '+frDate(new Date(f.lastModified).toISOString()):''}${t&&t.pages?' · '+t.pages+' page'+(t.pages>1?'s':''):''}${d?' · v'+esc(d.version||'1')+' dans Librejo':''}</small>${d?`<small>${esc(catName(d.categorie))}${d.sous?' › '+esc(d.sous):''} · ${u?`ouvert, imprimé ou envoyé <b>${u} fois</b>`:'jamais ouvert, imprimé ni envoyé'}</small>`:''}<a class="linkbtn cmp-open" href="${d?hrefOf(d.chemin):(s.url||(s.url=URL.createObjectURL(f)))}" target="_blank" rel="noopener">${ICON.open}Ouvrir ${k} dans un onglet</a></div>`; };
       const isPdf=k=>(extOf(S[k].file.name)||'').toLowerCase()==='pdf';
       let TA=S.A.ocr||ta, TB=S.B.ocr||tb, body='', resume='', chips='', mid='';
       const scanA=isPdf('A')&&TA&&!TA.lines.length, scanB=isPdf('B')&&TB&&!TB.lines.length;
@@ -10056,7 +10061,7 @@ function comparer(init,opt){
         const n=k=>rows.filter(r=>r.k===k).length, nc=n('chg'), na=n('add'), nl=n('del');
         resume=B.length?`<b>${B.length} différence${B.length>1?'s':''}</b> entre A et B${TA.ocr||TB.ocr?' <small>(texte lu par OCR : vérifiez à l’œil)</small>':''}`
           :'✅ Le texte est <b>identique</b>. Seuls la mise en forme, les images ou les propriétés du fichier changent.';
-        chips=B.length?`<div class="cmpv-chips"><span class="cmpv-chip k-chg">✏️ ${nc} ligne${nc>1?'s':''} modifiée${nc>1?'s':''}</span><span class="cmpv-chip k-add">➕ ${na} ajoutée${na>1?'s':''}</span><span class="cmpv-chip k-del">➖ ${nl} retirée${nl>1?'s':''}</span></div>`:'';
+        chips=B.length?`<div class="cmpv-chips">${nc?`<span class="cmpv-chip k-chg">✏️ ${nc} ligne${nc>1?'s':''} modifiée${nc>1?'s':''}</span>`:''}${na?`<span class="cmpv-chip k-add">➕ ${na} ajoutée${na>1?'s':''}</span>`:''}${nl?`<span class="cmpv-chip k-del">➖ ${nl} retirée${nl>1?'s':''}</span>`:''}</div>`:'';
         body=view(rows,mark,B)+(B.length?`<div class="cmpv-sum"><h4>📋 Résumé des différences</h4><ol class="cmpv-list">${B.map(cmpSummaryItem).join('')}</ol>
           <details class="cmpv-detail"><summary>Voir tout le texte, ligne à ligne</summary>${cmpGridHTML(rows)}</details></div>`:'');
       }
@@ -10087,15 +10092,16 @@ function comparer(init,opt){
         out.querySelectorAll('[data-md]').forEach(b=>b.onclick=async()=>{ const f=S.B.file; b.disabled=true;
           const ok=b.dataset.md==='ver'?await newVersion(MD,f):await minorFix(MD,f); if(ok){ closeModal(); renderDocs(); } else b.disabled=false; });
         wire(); return; }
-      const kLab=k=>{ const d=S[k].doc, t=d?d.titre:''; return d?`Garder « ${esc(t.length>38?t.slice(0,36)+'…':t)} »`:'Garder '+k; };
-      const kBtn=k=>`<div class="cmp-keep-side"><button type="button" class="primary" data-keep="${k}" title="${esc(name(k))}">${kLab(k)}</button>${best===k?'<span class="cmp-best">Le plus utilisé</span>':''}</div>`;
+      const kLab=k=>{ const r=ROLE(k); return r?(r==='Nouvelle'?'Garder la nouvelle':'Garder l’ancienne'):'Garder '+k; };
+      const kSub=k=>{ const n=name(k), dt=DATE(k); return `<small class="cmp-kf">${esc(n.length>40?n.slice(0,38)+'…':n)}${dt?' · '+dt:''}</small>`; };
+      const kBtn=k=>`<div class="cmp-keep-side"><button type="button" class="primary" data-keep="${k}" title="${esc(name(k))}">${kLab(k)}${kSub(k)}</button>${best===k?'<span class="cmp-best">Le plus utilisé</span>':''}</div>`;
       const what0=opt.tri?'Celui que vous ne gardez pas va aux archives. Vous pourrez annuler juste après.':'Rien n’est modifié tant que vous n’avez pas choisi.';
       const keepH=`<div class="cmp-keep${mid?' has-mid':''}"><b class="cmp-keep-t">Que garder dans Librejo ?</b>
           ${kBtn('A')}
-          <div class="cmp-keep-mid"><button type="button" class="secondary" data-keep="AB">${opt.tri?(mid?'Garder les deux quand même':'Ce ne sont pas des doublons : garder les deux'):'Garder les deux'}</button>${opt.tri?'':'<button type="button" class="ghost sm" data-keep="">Aucun</button>'}</div>
+          <div class="cmp-keep-mid"><button type="button" class="secondary" data-keep="AB">${opt.tri?(mid?'Garder les deux quand même':'Ce ne sont pas des doublons : garder les deux'):'Garder les deux'}</button>${opt.tri?'':'<button type="button" class="ghost sm" data-keep="">Ne rien garder</button>'}</div>
           ${kBtn('B')}
           <p class="hint cmp-what" id="cmp-what">${what0}</p></div>`;
-      out.innerHTML=body.includes('<!--KEEP-->')?headH+body.replace('<!--KEEP-->',keepH):headH+body+keepH;
+      out.innerHTML=headH+body.replace('<!--KEEP-->','')+keepH; /* 21/12/2026 : le résumé des différences avant la décision */
       const what=$('#cmp-what');
       out.querySelectorAll('[data-keep]').forEach(b=>{ const h=()=>{ what.textContent=keepTxt(b.dataset.keep); }, r=()=>{ what.textContent=what0; }; b.onmouseenter=h; b.onfocus=h; b.onmouseleave=r; b.onblur=r; b.onclick=()=>keep(b.dataset.keep); });
       wire();
@@ -10103,15 +10109,16 @@ function comparer(init,opt){
     finally{ busy=false; }
   }
   const other=k=>k==='A'?'B':'A';
-  function keepTxt(c){
+  function keepTxt(c){ const L=k=>ROLE(k)?(ROLE(k)==='Nouvelle'?'la nouvelle':'l’ancienne'):k;
     if(opt.tri) return c==='AB'?'Les deux restent, et cette paire ne sera plus proposée.':`${c} reste en place ; ${other(c)} va aux archives. Vous pourrez annuler juste après.`;
     if(c==='A'||c==='B'){ const s=S[c], o=S[other(c)];
-      if(s.doc&&o.doc) return `${c} reste en place ; ${other(c)} sera archivé (rien n’est supprimé).`;
-      if(s.doc) return `${c} est déjà dans Librejo : rien ne change. Le fichier ${other(c)} reste où il est.`;
-      if(o.doc) return `${c} devient la nouvelle version de « ${o.doc.titre} » ; l’ancienne est archivée.`;
-      return `${c} sera ajouté à Librejo : vous remplissez ensuite son titre, sa catégorie et ses mots-clés.`; }
+      const C=L(c), O=L(other(c)), up=t=>t.charAt(0).toUpperCase()+t.slice(1);
+      if(s.doc&&o.doc) return `${up(C)} reste en place ; ${O} sera archivée (rien n’est supprimé).`;
+      if(s.doc) return `${up(C)} est déjà dans Librejo : rien ne change. Le fichier de ${O} reste où il est.`;
+      if(o.doc) return `${up(C)} devient la nouvelle version de « ${o.doc.titre} » ; l’autre est archivée.`;
+      return `${up(C)} sera ajoutée à Librejo : vous remplissez ensuite son titre, sa catégorie et ses mots-clés.`; }
     if(c==='AB') return 'Les fichiers qui ne sont pas encore dans Librejo y seront ajoutés ; vous remplissez leurs infos.';
-    return 'Aucun n’est ajouté. Ceux déjà dans Librejo seront archivés (rien n’est supprimé).';
+    return 'Ne rien garder : aucun fichier n’est ajouté, et ceux déjà dans Librejo sont rangés dans les archives (rien n’est supprimé).';
   }
   function keep(c){
     if(opt.tri){ closeModal(); opt.tri.onKeep(c); return; }
