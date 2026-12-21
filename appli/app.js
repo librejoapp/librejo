@@ -36,6 +36,7 @@ const ICON={
   search:svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
   trash:svg('<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>'),
   plus:svg('<path d="M12 5v14M5 12h14"/>'),
+  check:svg('<path d="m5 12.5 4.5 4.5L19 7"/>'),
   copy:svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'),
   mail:svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'),
   file:svg('<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/>'),
@@ -1194,7 +1195,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-21 v187';
+const DOCUBUS_VERSION='2026-12-21 v190';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -2699,7 +2700,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.gword){ const d=docById(t.dataset.gword); return d&&fillWord(d); }
   if(t.dataset.gprint){ const d=docById(t.dataset.gprint); return d&&printDocAny(d); }
   if(t.dataset.gpile){ const d=docById(t.dataset.gpile); if(!d) return; qpQte[d.id]=(qpQte[d.id]||0)+1;
-    t.classList.remove('gm-pop'); void t.offsetWidth; t.classList.add('gm-pop'); return toast(`« ${d.titre} » ajouté à l’impression rapide (${qpQte[d.id]})`,'ok'); }
+    t.classList.remove('gm-pop'); void t.offsetWidth; t.classList.add('gm-pop'); return toast(`« ${d.titre} » ajouté à la pile à imprimer (${qpQte[d.id]})`,'ok'); }
   if(t.dataset.gk){ const x=gchItems().find(y=>y.k===t.dataset.gk); if(!x) return;
     if(x.f) return openForm(x.f.id); if(x.d.modele) return fillWord(x.d); window.open(isLink(x.d)?x.d.url:hrefOf(x.d.chemin),'_blank','noopener'); }
 });
@@ -5446,30 +5447,42 @@ function docSheet(d){
   const href=hrefOf(d.chemin), rs=relState(d), sig=SG_PENDING.has('d:'+d.id), when=d.modifie||d.ajoute;
   stBump('d:'+d.id,'o');
   const trust=sig?`<p class="dsh-t warn">🚩 Un problème a été signalé sur ce document : l’admin va le vérifier.</p>`
-    :rs==='late'?`<p class="dsh-t warn">⏰ À relire depuis le ${frDate(d.relire)} : vérifiez qu’il est toujours juste.</p>`
-    :`<p class="dsh-t ok">✅ Version en vigueur${d.version?' (v'+esc(d.version)+')':''}${when?' · mise à jour le '+frDate(when):''}${d.relire?' · prochaine relecture le '+frDate(d.relire):''}</p>`;
+    :rs==='late'?`<p class="dsh-t warn">⏰ Relecture en retard depuis le ${frDate(d.relire)} : en cas de doute, signalez-le.</p>`
+    :`<p class="dsh-t ok">✅ Version en vigueur${d.relire?' · prochaine relecture le '+frDate(d.relire):''}</p>`;
+  /* version et date toujours écrites en clair sous le titre (elles prouvent que c'est la bonne version) */
+  const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+  const moisAn=v=>{ const m=/^(\d{4})-(\d{2})/.exec(String(v||'')); return m?MOIS[+m[2]-1]+' '+m[1]:''; };
+  const vline=[d.version?'Version '+esc(d.version):'',when?'mise à jour le '+frDate(when):moisAn(d.date)].filter(Boolean).join(' · ');
+  const hist=(d.historique||[]).filter(h=>h&&h.chemin);
+  const meta=`<div class="dsh-meta">
+      <p><span>Fichier</span>${esc(d.fichier||String(d.chemin||'').split('/').pop())}${d.taille?` <small>(${String(d.ext||'').toUpperCase()}, ${Math.max(1,Math.round(d.taille/1024))} Ko)</small>`:''}</p>
+      ${hist.length?`<details class="dsh-hist"><summary>Versions précédentes (${hist.length})</summary><ul>${hist.slice().reverse().map(h=>`<li><a href="${hrefOf(h.chemin)}" target="_blank" rel="noopener">v${esc(h.version||'?')} · ${docDate(h.date)}</a></li>`).join('')}</ul></details>`:''}
+    </div>`;
+  const hasZones=d.ext==='pdf'&&d.zones&&d.zones.length;
   openModal(`<div class="dsh">
     <div class="dsh-pv" tabindex="0" aria-label="Aperçu de ${esc(d.titre)}">${thumbSrc(d)?`<img src="${thumbSrc(d)}" alt="">`:`<span class="dsh-ext">${esc(String(d.ext||'').toUpperCase())}</span>`}</div>
     <div class="dsh-i">
       <button type="button" class="dsh-x" data-close aria-label="Fermer la fiche">×</button>
       <p class="dsh-cat">${esc(catName(d.categorie))}${d.sous?' › '+esc(d.sous):''}</p>
       <h3 id="modal-title">${esc(d.titre)}</h3>
+      ${vline?`<p class="dsh-v">${vline}</p>`:''}
       ${trust}
       ${d.description?`<p class="dsh-d">${esc(d.description)}</p>`:''}
       <div class="dsh-acts">
         ${d.modele?`<button type="button" class="primary" data-dsh="fill">${ICON.pen}Remplir</button>`:''}
-        ${d.ext==='pdf'?`<button type="button" class="secondary dsh-wide" data-dsh="zfill">${ICON.pen}Remplir à l’écran</button>`:''}
         ${printable(d)?`<button type="button" class="${d.modele?'secondary':'primary'}" data-dsh="print">${ICON.print}Imprimer</button>`:''}
         <button type="button" class="secondary" data-dsh="send">${ICON.mail}Envoyer par mail</button>
         <button type="button" class="secondary" data-dsh="dl">${svg('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>')}Télécharger</button>
         <a class="secondary btnlink" href="${href}" target="_blank" rel="noopener">${ICON.open}Ouvrir en grand</a>
       </div>
+      ${hasZones?`<button type="button" class="linkbtn dsh-zf" data-dsh="zfill">${ICON.pen}Remplir à l’écran</button>`:''}
       <div class="dsh-more">
-        ${printable(d)?`<button type="button" class="linkbtn" data-dsh="pile">Ajouter à l’impression rapide</button>`:''}
-        ${favBtn('d:'+d.id)}
+        ${printable(d)?`<button type="button" class="linkbtn" data-dsh="pile">Ajouter à la pile à imprimer</button>`:''}
+        <span class="dsh-fav">${favBtn('d:'+d.id)}<span aria-hidden="true">Favori</span></span>
         <button type="button" class="linkbtn" data-dsh="sig">Signaler un problème</button>
         ${isAdmin?`<button type="button" class="linkbtn" data-dsh="edit">Modifier les infos</button>`:''}
       </div>
+      ${meta}
     </div></div>`,'dsh-dlg');
   /* aperçu net : la première page redessinée en grand (la miniature reste affichée en attendant) */
   /* le document entier, lisible : toutes les pages d'un PDF (jusqu'à 30) les unes sous les autres */
@@ -5479,10 +5492,12 @@ function docSheet(d){
         const c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height); c.className='dsh-cv'; c.setAttribute('role','img'); c.setAttribute('aria-label','Page '+i);
         await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise; pv.appendChild(c); }
       if(pdf.numPages>30) pv.insertAdjacentHTML('beforeend',`<p class="hint">… ${pdf.numPages-30} autres pages : « Ouvrir en grand » pour tout voir.</p>`);
-      pdf.destroy(); }).catch(()=>{});
+      if(!hasZones){ let nf=0; try{ const fo=await pdf.getFieldObjects(); nf=fo?Object.keys(fo).length:0; }catch(e){}
+        const mo=document.querySelector('#modal .dsh-more'); if(nf&&mo&&!document.querySelector('#modal .dsh-zf')) mo.insertAdjacentHTML('beforebegin',`<button type="button" class="linkbtn dsh-zf" data-dsh="zfill">${ICON.pen}Remplir à l’écran</button>`); }
+      pdf.destroy(); }).catch(e=>console.warn('Aperçu de la fiche :',e));
   else if(['png','jpg','jpeg','webp','docx'].includes(d.ext)) readRel(d.chemin).then(f=>makeThumb(f,d.ext)).then(c=>{ const pv=document.querySelector('.dsh-pv'); if(c&&pv){ pv.innerHTML=''; c.className='dsh-cv'; pv.appendChild(c); } }).catch(()=>{});
   $('#modal-box').querySelector('.dsh').onclick=async e=>{ const b=e.target.closest('[data-dsh]'); if(!b) return; const k=b.dataset.dsh;
-    if(k==='pile'){ qpQte[d.id]=(qpQte[d.id]||0)+1; toast(`« ${d.titre} » ajouté à l’impression rapide (${qpQte[d.id]})`,'ok'); return; }
+    if(k==='pile'){ qpQte[d.id]=(qpQte[d.id]||0)+1; toast(`« ${d.titre} » ajouté à la pile à imprimer (${qpQte[d.id]})`,'ok'); return; }
     if(k==='dl'){ try{ const f=await readRel(d.chemin); downloadBlob(new Blob([f],{type:MIME[d.ext]||f.type}),d.fichier||d.chemin.split('/').pop()); toast('Document téléchargé','ok'); }
       catch(err){ if(err instanceof Cancel) return; const a=document.createElement('a'); a.href=href; a.download=d.fichier||''; document.body.appendChild(a); a.click(); a.remove(); } return; }
     closeModal();
@@ -6567,12 +6582,13 @@ const ICON_COPY=svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M
 function recipHTML(id){
   const ts=annuTypes();
   return `<div class="recip" id="${id}">
-    <div class="dest-chips" data-r="quick">${envoi.map(a=>`<button type="button" class="chip" data-to="${esc(a)}" aria-pressed="false">${esc(a)}</button>`).join('')}</div>
+    ${envoi.length?`<div class="recip-quick"><span class="recip-lbl">Adresses de l’équipe</span><div class="dest-chips" data-r="quick">${envoi.map(a=>`<button type="button" class="chip rsug" data-to="${esc(a)}" aria-label="Ajouter ${esc(a)}">${ICON.plus}${esc(a)}</button>`).join('')}</div></div>`:''}
     <div class="recip-add">
       <select class="in" data-r="type" aria-label="Type de partenaire"><option value="">Annuaire : choisir un type…</option>${ts.map(t=>{ const n=ANNU.partenaires.filter(p=>p.type===t&&p.emails.length).length; return `<option value="${esc(t)}">${esc(t)} (${n} avec mail)</option>`; }).join('')}</select>
       <input class="in" data-r="q" placeholder="ou chercher un partenaire, ou taper une adresse" autocomplete="off" spellcheck="false" aria-label="Chercher un partenaire ou taper une adresse">
     </div>
     <div class="recip-list" data-r="list"></div>
+    <div class="recip-msg" data-r="msg" role="status" aria-live="polite"></div>
     <div class="recip-selbox"><div class="recip-count" data-r="count"></div><div class="recip-sel" data-r="sel"></div></div>
   </div>`;
 }
@@ -6583,18 +6599,22 @@ function bindRecip(root,initial){
   const add=a=>{ a=String(a||'').trim(); if(MAIL.test(a)&&!has(a)) sel.push(a); };
   const del=a=>{ const i=sel.findIndex(x=>x.toLowerCase()===a.toLowerCase()); if(i>=0) sel.splice(i,1); };
   let list=[], title='';
+  const say=t=>{ const m=$r('msg'); if(m) m.textContent=t||''; };
   const drawSel=()=>{
-    $r('count').innerHTML=sel.length?`<b>${sel.length}</b> destinataire${sel.length>1?'s':''} choisi${sel.length>1?'s':''}`:'';
+    $r('count').innerHTML=sel.length?`<b>${sel.length}</b> destinataire${sel.length>1?'s':''} choisi${sel.length>1?'s':''}`:'<span class="hint">Aucun destinataire pour l’instant.</span>';
     $r('sel').innerHTML=sel.length?sel.map(a=>`<span class="rchip">${esc(a)}<button type="button" data-del="${esc(a)}" aria-label="Retirer ${esc(a)}">×</button></span>`).join('')+(sel.length>1?`<button type="button" class="ghost" data-clear>Tout retirer</button>`:''):'';
-    root.querySelectorAll('[data-r=quick] .chip').forEach(c=>c.setAttribute('aria-pressed',String(has(c.dataset.to))));
-    root.querySelectorAll('[data-pick]').forEach(c=>c.setAttribute('aria-pressed',String(has(c.dataset.pick))));
+    /* une adresse de l'équipe déjà choisie quitte les suggestions : elle n'apparaît qu'une fois, dans les destinataires */
+    root.querySelectorAll('[data-r=quick] .chip').forEach(c=>{ c.hidden=has(c.dataset.to); });
+    const qk=root.querySelector('.recip-quick'); if(qk) qk.hidden=![...root.querySelectorAll('[data-r=quick] .chip')].some(c=>!c.hidden);
+    root.querySelectorAll('[data-pick]').forEach(c=>{ const on=has(c.dataset.pick); c.setAttribute('aria-pressed',String(on)); c.innerHTML=(on?ICON.check:ICON.plus)+esc(c.dataset.pick); });
+    if(sel.length) say('');
   };
   const drawList=()=>{
     if(!list.length&&!title){ $r('list').innerHTML=''; return; }
     const mails=[...new Set(list.flatMap(p=>p.emails.map(m=>m.toLowerCase())))];
     $r('list').innerHTML=`<div class="row between recip-head"><b>${esc(title)}</b>${mails.length>1?`<button type="button" class="ghost" data-all>${ICON.plus}Tout ajouter (${mails.length} adresse${mails.length>1?'s':''})</button>`:''}</div>
       ${list.length?list.map(p=>`<div class="recip-row"><span class="rname">${esc(p.nom)}${title.startsWith('Résultats')?` <small>${esc(p.type)}</small>`:''}</span>
-        <span class="rmails">${p.emails.length?p.emails.map(m=>`<button type="button" class="chip small" data-pick="${esc(m)}" aria-pressed="${has(m)}">${esc(m)}</button>`).join(''):'<span class="hint">pas d’adresse mail</span>'}</span></div>`).join(''):'<p class="hint">Aucun partenaire trouvé.</p>'}`;
+        <span class="rmails">${p.emails.length?p.emails.map(m=>`<button type="button" class="chip small rsug" data-pick="${esc(m)}" aria-pressed="${has(m)}">${has(m)?ICON.check:ICON.plus}${esc(m)}</button>`).join(''):'<span class="hint">pas d’adresse mail</span>'}</span></div>`).join(''):'<p class="hint">Aucun partenaire trouvé.</p>'}`;
   };
   root.addEventListener('click',e=>{
     const q=e.target.closest('[data-to]'); if(q){ has(q.dataset.to)?del(q.dataset.to):add(q.dataset.to); drawSel(); return; }
@@ -6612,19 +6632,30 @@ function bindRecip(root,initial){
   $r('q').addEventListener('input',e=>{ const v=e.target.value.trim(), ok=MAIL.test(v)&&!has(v), pend=ok?`« ${esc(v)} » sera ${sel.length?'ajoutée aussi':'le destinataire'}`:'';
     if(!sel.length) $r('sel').innerHTML=`<span class="hint">${pend?pend+' (ou Entrée pour l’ajouter maintenant).':''}</span>`;
     else $r('count').innerHTML=`<b>${sel.length}</b> destinataire${sel.length>1?'s':''} choisi${sel.length>1?'s':''}${pend?` <span class="hint">· ${pend}</span>`:''}`; });
-  $r('q').addEventListener('keydown',e=>{ if(e.key!=='Enter') return; e.preventDefault(); const v=e.target.value.trim(); if(MAIL.test(v)){ add(v); e.target.value=''; list=[]; title=''; drawList(); drawSel(); } else if(v) toast('Cette adresse mail semble incomplète : vérifiez-la.'); });
+  $r('q').addEventListener('keydown',e=>{ if(e.key!=='Enter') return; e.preventDefault(); const v=e.target.value.trim(); if(!v) return;
+    if(MAIL.test(v)){ add(v); e.target.value=''; list=[]; title=''; drawList(); drawSel(); return; }
+    /* Entrée sur une recherche : un seul partenaire trouvé → ses adresses sont ajoutées */
+    const mails=[...new Set(list.flatMap(p=>p.emails))];
+    if(list.length===1&&mails.length){ mails.forEach(add); e.target.value=''; list=[]; title=''; drawList(); drawSel(); return; }
+    if(list.length>1) say('Plusieurs partenaires trouvés : cliquez sur l’adresse voulue.');
+    else if(list.length===1) say('Ce partenaire n’a pas d’adresse mail.');
+    else if(v.includes('@')) say('Cette adresse mail semble incomplète : vérifiez-la.');
+    else say('Aucun partenaire trouvé : tapez une adresse complète (nom@exemple.fr).'); });
   drawSel();
-  return {get:()=>{ const v=$r('q').value.trim(); if(MAIL.test(v)){ add(v); $r('q').value=''; drawSel(); } return sel.slice(); }, add:a=>{ add(a); drawSel(); }};
+  return {get:()=>{ const v=$r('q').value.trim(); if(MAIL.test(v)){ add(v); $r('q').value=''; drawSel(); } return sel.slice(); }, add:a=>{ add(a); drawSel(); }, say};
 }
 /* Fenêtre d'envoi commune (document seul, plusieurs documents) */
 function sendDialog(title,intro,nFiles,go){
-  openModal(`<h3 id="modal-title">${esc(title)}</h3>${intro||''}
+  openModal(`<button type="button" class="dsh-x sd-x" data-close aria-label="Fermer">×</button><h3 id="modal-title">${esc(title)}</h3>${intro||''}
     <div class="field"><span>À</span>${recipHTML('rc')}</div>
     ${senderHTML()}
-    ${mailHelp(nFiles,false)}
+    <details class="sd-help"><summary>Comment ça marche ?</summary>${mailHelp(nFiles,false)}</details>
+    <p class="sd-err" id="sd-err" role="alert"></p>
     <div class="btns"><button class="primary" id="sd-go">${ICON.mail}Préparer le mail</button><button class="secondary" data-close>Fermer</button></div>`,'send');
   const R=bindRecip($('#modal-box').querySelector('#rc'),[]);
-  $('#sd-go').onclick=async()=>{ const to=R.get(); if(!to.length){ toast('Choisissez au moins un destinataire.'); return; } await go(to); };
+  const err=$('#sd-err');
+  $('#modal-box').querySelector('#rc').addEventListener('click',()=>setTimeout(()=>{ if(R.get().length) err.textContent=''; }));
+  $('#sd-go').onclick=async()=>{ const to=R.get(); if(!to.length){ err.textContent='Choisissez au moins un destinataire : une adresse de l’équipe, un partenaire ou une adresse tapée.'; $('#modal-box').querySelector('[data-r=q]').focus(); return; } err.textContent=''; await go(to); };
 }
 
 /* ---------- Page Annuaire ----------
@@ -7130,7 +7161,7 @@ function editSemList(l){
   const draw=()=>{ $('#sl-items').innerHTML=items.length?items.map((it,i)=>{ const d=docById(it.doc); return d?`<div class="slrow" data-i="${i}"><span class="grow">${esc(d.titre)}</span>
       <button class="iconbtn" data-up="${i}" ${i?'':'disabled'} aria-label="Monter ${esc(d.titre)}">↑</button><button class="iconbtn" data-down="${i}" ${i<items.length-1?'':'disabled'} aria-label="Descendre ${esc(d.titre)}">↓</button><button class="iconbtn" data-rm="${i}" aria-label="Retirer ${esc(d.titre)}">${ICON.trash}</button></div>`:''; }).join(''):'<p class="hint">Aucun document : ajoutez-en avec la liste ci-dessous.</p>';
     $('#sl-add').innerHTML=`<option value="">Ajouter un document…</option>${opts()}`; };
-  openModal(`<h3 id="modal-title">Documents de l’impression rapide</h3>
+  openModal(`<h3 id="modal-title">Documents de la pile à imprimer</h3>
     <div id="sl-items" class="stack s"></div>
     <select class="in" id="sl-add"></select>
     <p class="hint">PDF, images et documents Word s'impriment en un clic. Les fichiers Excel ou PowerPoint restent à imprimer depuis leur logiciel.</p>
@@ -10850,7 +10881,7 @@ async function dashboard(into){
     <div class="db-trend" aria-label="Utilisations par mois">${ms.map((m,i)=>`<span title="${m} : ${perM[i]}"><i style="height:${Math.round(perM[i]/mx*100)}%"></i><small>${['janv','févr','mars','avr','mai','juin','juil','août','sept','oct','nov','déc'][+m.slice(5)-1]}</small></span>`).join('')}</div>
     <div class="db-grid">
       <section><h5>📄 Documents les plus ouverts</h5>${bars(top(u=>u.o||0,isD),'')}</section>
-      <section><h5>🖨️ Les plus imprimés <small>(impression rapide comprise, en exemplaires)</small></h5>${bars(top(u=>(u.p||0)+(u.q||0),k=>isD(k)||k.startsWith('k:')),'')}</section>
+      <section><h5>🖨️ Les plus imprimés <small>(pile à imprimer comprise, en exemplaires)</small></h5>${bars(top(u=>(u.p||0)+(u.q||0),k=>isD(k)||k.startsWith('k:')),'')}</section>
       <section><h5>✉️ Les plus envoyés par mail</h5>${bars(top(u=>u.e||0,k=>isD(k)||k.startsWith('k:')),'')}</section>
       <section><h5>🧩 Formulaires les plus remplis</h5>${bars(top(u=>(u.g||0)||(u.o||0),isF),'')}</section>
       <section><h5>📁 Utilisation par dossier</h5>${bars(catL.slice(0,8),'')}</section>
@@ -10900,7 +10931,7 @@ async function dashboard(into){
     const go=e.target.closest('[data-dbgo]'); if(go){ const k=go.dataset.dbgo; closeModal(); if(k==='backup') backup(); else if(k==='has') hasPrep(); else if(k==='tx') txSetup(); else if(k==='cerfa'){ const f=window.cerfaCheck||(typeof cerfaCheck==='function'?cerfaCheck:null); f?f():setTab('forms'); } } };
   if($('#db-csv')) $('#db-csv').onclick=()=>{ const c=v=>`"${String(v??'').replace(/"/g,'""')}"`;
     const rows=[...D.map(d=>['Document',d.titre,catName(d.categorie),T['d:'+d.id]||{}]),...F.map(f=>['Formulaire',f.titre,'',T['f:'+f.id]||{}])];
-    const L=[['Type','Titre','Dossier','Ouvertures','Impressions','Exemplaires (impression rapide)','Envois par mail','Documents produits'].map(c).join(';'),...rows.map(([ty,t,ca,u])=>[ty,t,ca,u.o||0,u.p||0,u.q||0,u.e||0,u.g||0].map(c).join(';'))];
+    const L=[['Type','Titre','Dossier','Ouvertures','Impressions','Exemplaires (pile à imprimer)','Envois par mail','Documents produits'].map(c).join(';'),...rows.map(([ty,t,ca,u])=>[ty,t,ca,u.o||0,u.p||0,u.q||0,u.e||0,u.g||0].map(c).join(';'))];
     downloadBlob(new Blob(['﻿'+L.join('\r\n')],{type:'text/csv;charset=utf-8'}),`Statistiques-Librejo_${perLab[dbPer].replace(/\s/g,'-')}_${today()}.csv`); toast('Statistiques téléchargées'); };
 }
 

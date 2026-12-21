@@ -3632,6 +3632,38 @@ body:not(.is-admin) footer .sidever-dot{display:none}
 #livepv canvas{transform-origin:0 0;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 #livepv .lp-page.pv-zoom::after{content:"Zoom sur votre saisie";position:absolute;right:8px;bottom:8px;padding:2px 8px;border-radius:var(--r-full);background:var(--surface);color:var(--text-2);font-size:var(--fs-1);box-shadow:var(--shadow-soft)}
 @media (prefers-reduced-motion:reduce){ #livepv canvas{transition:none} }
+
+/* 2026-12-21 — fiche d'un document (D1–D7) et envoi par mail (E1–E4) */
+.dsh-v{margin:-4px 0 10px;color:var(--text-3);font-size:var(--fs-3);font-weight:600}
+.dsh-zf{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px}
+.dsh-zf svg{width:16px;height:16px}
+.dsh-fav{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-3);color:var(--text-2,var(--text))}
+.dsh-meta{margin-top:var(--sp-4);padding-top:var(--sp-3);border-top:1px solid var(--line);display:grid;gap:var(--sp-2);font-size:var(--fs-3);color:var(--text-2,var(--text))}
+.dsh-meta p{margin:0;overflow-wrap:anywhere}
+.dsh-meta p>span{display:inline-block;min-width:5.5em;color:var(--text-3);font-weight:600}
+.dsh-meta small{color:var(--text-3)}
+.dsh-hist summary{cursor:pointer;font-weight:600;color:var(--navy)}
+.dsh-hist ul{margin:6px 0 0;padding-left:1.2em;display:grid;gap:4px}
+.recip-quick{display:grid;gap:6px}
+.recip-quick[hidden]{display:none}
+.recip-lbl{font-size:var(--fs-2);font-weight:600;color:var(--text-3)}
+.chip.rsug{display:inline-flex;align-items:center;gap:5px;border-style:dashed;background:var(--surface);color:var(--navy)}
+.chip.rsug[hidden]{display:none}
+.chip.rsug svg{width:14px;height:14px;flex:none}
+.chip.rsug::before{content:none!important}
+.chip.rsug[aria-pressed="true"]{border-style:solid;border-color:var(--navy);background:var(--surface-3);color:var(--navy);transform:none;animation:none}
+.recip-msg{font-size:var(--fs-3);color:var(--text);background:var(--warn-bg);border-radius:var(--r-sm);padding:6px 10px}
+.recip-msg:empty{display:none}
+.recip-selbox:has(.recip-count:empty):has(.recip-sel:empty){display:grid}
+.recip-sel:empty{display:none}
+.sd-x{top:10px;right:10px}
+#modal-box:has(.sd-x){position:relative}
+#modal-box:has(.sd-x) #modal-title{padding-right:40px}
+.sd-help{font-size:var(--fs-3);margin:var(--sp-2) 0}
+.sd-help summary{cursor:pointer;font-weight:600;color:var(--navy);width:max-content}
+.sd-help p{margin:6px 0 0}
+.sd-err{margin:var(--sp-2) 0 0;color:var(--text);background:var(--warn-bg);border-radius:var(--r-sm);padding:8px 12px;font-weight:600;font-size:var(--fs-3)}
+.sd-err:empty{display:none}
 </style>
 </head>
 <body>
