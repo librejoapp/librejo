@@ -1194,7 +1194,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-21 v179';
+const DOCUBUS_VERSION='2026-12-21 v187';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -5890,9 +5890,9 @@ let fePv='pdf', feTimer=null, fePdfUrl=null;
    Un clic sur une ligne de l'aperçu ouvre un petit menu : remplir la case de cette ligne, modifier la ligne pour
    ce document (équipe) ; dans l'éditeur, modifier, mettre en forme, insérer une question, supprimer (admin).
    La ligne cliquée est retrouvée dans le texte du modèle d'après ses mots. */
-function pvRows(tc,lib,vp,H){ const R=[]; tc.items.forEach(it=>{ if(!it.str||!it.str.trim()) return; const T=lib.Util.transform(vp.transform,it.transform), h=Math.hypot(T[2],T[3])||10;
-    const r=R.find(q=>Math.abs(q.yb-T[5])<h*.5); if(r){ r.it.push([T[4],it.str]); } else R.push({yb:T[5],h,it:[[T[4],it.str]]}); });
-  return R.map(r=>({y0:(r.yb-r.h)/H,y1:(r.yb+r.h*.3)/H,t:r.it.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join(' ').replace(/\s+/g,' ').trim()})); }
+function pvRows(tc,lib,vp,H,Wd){ const R=[]; Wd=Wd||H*210/297; tc.items.forEach(it=>{ if(!it.str||!it.str.trim()) return; const T=lib.Util.transform(vp.transform,it.transform), h=Math.hypot(T[2],T[3])||10;
+    const r=R.find(q=>Math.abs(q.yb-T[5])<h*.5); const w=(it.width||0)*(vp.scale||1); if(r){ r.it.push([T[4],it.str,w]); } else R.push({yb:T[5],h,it:[[T[4],it.str,w]]}); });
+  return R.map(r=>({x0:Math.min(...r.it.map(x=>x[0]))/Wd,its:r.it.map(x=>({x:x[0]/Wd,w:x[2]/Wd,s:x[1]})),y0:(r.yb-r.h)/H,y1:(r.yb+r.h*.3)/H,t:r.it.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join(' ').replace(/\s+/g,' ').trim()})); }
 function pvRowAt(rows,cv,e){ const r=cv.getBoundingClientRect(), y=(e.clientY-r.top)/r.height; let best=null, bd=1e9;
   (rows||[]).forEach(q=>{ const d=y<q.y0?q.y0-y:y>q.y1?y-q.y1:0; if(d<bd){ bd=d; best=q; } }); return bd<.025?best:null; }
 const pvWords=t=>norm(String(t)).replace(/[^a-z0-9]+/g,' ').split(' ').filter(w=>w.length>=3);
@@ -9189,13 +9189,22 @@ function liveSet(off){ LIVE.off=off; try{ localStorage.setItem('librejo-miniatur
    mot, puis il est dessiné quand le navigateur est libre (requestIdleCallback, 500 ms au plus) : la saisie reste fluide
    sur un PC ancien. Un clic sur un choix (pastille, case) le met à jour plus vite. */
 const LIVE_TYPE_MS=700;
+/* 21/12/2026 : pendant la frappe, l'attente suit la vitesse du poste (le temps du dernier dessin) : presque en direct
+   sur un PC récent, plus espacé sur un PC lent, pour que la saisie ne rame jamais. */
+const liveTypeMs=()=>Math.round(Math.min(LIVE_TYPE_MS,Math.max(90,(LIVE.dur||400)*1.15)));
 function liveSoon(ms){ clearTimeout(LIVE.timer); if(LIVE.idle&&window.cancelIdleCallback) cancelIdleCallback(LIVE.idle); LIVE.idle=0;
-  LIVE.timer=setTimeout(()=>{ if(window.requestIdleCallback) LIVE.idle=requestIdleCallback(()=>{ LIVE.idle=0; liveRefresh(); },{timeout:500}); else liveRefresh(); },ms==null?LIVE_TYPE_MS:ms); }
+  LIVE.timer=setTimeout(()=>{ if(window.requestIdleCallback) LIVE.idle=requestIdleCallback(()=>{ LIVE.idle=0; liveRefresh(); },{timeout:500}); else liveRefresh(); },ms==null?liveTypeMs():ms); }
 /* Aperçu : ce qui est vide n'apparaît pas sur le document ; la liste le dit sous l'aperçu (03/12/2026) */
 function liveSkipped(){ if(tab!=='forms') return []; const f=DATA.formulaires.find(x=>x.id===formView); if(!f||!f.modele) return [];
   const used=new Set([...tplCond(f.modele,fvTruthy(f)).matchAll(/\{([^{}]+)\}/g)].map(m=>norm(m[1].trim())));
   return fieldsShown(f).filter(c=>used.has(norm(c.label))&&!(c.type==='photo'?phList(FV[c.id]).length:String(FV[c.id]??'').trim())).map(c=>c.label); }
-async function liveRefresh(){
+async function liveRefresh(){ if(LIVE.busy){ LIVE.again=true; return; } LIVE.busy=true; const t0=performance.now();
+  try{ return await liveRefresh_(); } finally{ const d=performance.now()-t0; LIVE.dur=LIVE.dur?LIVE.dur*.6+d*.4:d; LIVE.busy=false;
+    if(LIVE.again){ LIVE.again=false; setTimeout(liveRefresh,40); } } }
+/* Frappe (21/12/2026) : on redessine dès que le dessin précédent est fini (une seule fois, avec la dernière saisie) :
+   l'aperçu suit la frappe aussi vite que le poste le permet, sans file d'attente ni saccade. */
+function liveType(){ clearTimeout(LIVE.timer); LIVE.timer=setTimeout(liveRefresh,LIVE.busy?0:60); }
+async function liveRefresh_(){
   const on=liveActive(), box=document.getElementById('livepv'), tb=document.getElementById('livepv-tab');
   const narrow=LIVE_NARROW.matches, off=narrow?!LIVE.peek:LIVE.off;
   document.documentElement.classList.toggle('live-on',on&&!off&&!narrow);
@@ -9217,20 +9226,35 @@ async function liveRefresh(){
   try{
     const lib=await getPdfjs(); if(seq!==LIVE.seq) return;
     const pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise; if(seq!==LIVE.seq){ pdf.destroy(); return; }
-    const page=await pdf.getPage(1), v0=page.getViewport({scale:1}), vp=page.getViewport({scale:1100/v0.width});
+    const page=await pdf.getPage(1), v0=page.getViewport({scale:1}), pw=(b.querySelector('.lp-page')||{}).clientWidth||380, vp=page.getViewport({scale:Math.min(1100,Math.round(pw*(devicePixelRatio||1)*(LIVE.fz?1.85:1.15)))/v0.width}); /* 21/12/2026 : dessin à la taille affichée (plus rapide), plus fin quand l'aperçu zoome */
     const off=document.createElement('canvas'); off.width=Math.round(vp.width); off.height=Math.round(vp.height);
     await page.render({canvasContext:off.getContext('2d'),viewport:vp}).promise; const n=pdf.numPages;
     // alternative texte : les lignes de la page, dans l'ordre de lecture
-    let lines=[]; try{ const tc=await page.getTextContent(), rows={}; LIVE.rows=pvRows(tc,lib,vp,off.height); tc.items.forEach(it=>{ if(!it.str.trim()) return; const y=Math.round(it.transform[5]/3); (rows[y]=rows[y]||[]).push(it); });
+    let lines=[]; try{ const tc=await page.getTextContent(), rows={}; LIVE.rows=pvRows(tc,lib,vp,off.height,off.width); tc.items.forEach(it=>{ if(!it.str.trim()) return; const y=Math.round(it.transform[5]/3); (rows[y]=rows[y]||[]).push(it); });
       lines=Object.keys(rows).map(Number).sort((a,c)=>c-a).map(y=>rows[y].sort((a,c)=>a.transform[4]-c.transform[4]).map(x=>x.str).join(' ').replace(/\s+/g,' ').replace(/[\uFB50-\uFDFF\uFE70-\uFEFC]/g,c=>c.normalize('NFKC')).trim()).filter(Boolean); }catch(e){}   // lam-alif : lettres de base
     pdf.destroy();
     const tx=b.querySelector('.lp-tx'); if(tx&&seq===LIVE.seq) tx.innerHTML=lines.length?lines.map(l=>`<p>${esc(l)}</p>`).join(''):'<p class="hint">Pas de texte lisible.</p>';
     if(seq!==LIVE.seq) return;
     cv.width=off.width; cv.height=off.height; cv.getContext('2d').drawImage(off,0,0); cv.hidden=false; wait.hidden=true;
     b.querySelector('.lp-pg').textContent=n>1?`page 1 sur ${n}`:'';
+    pvFocus();
   }catch(e){ wait.hidden=false; wait.textContent='Aperçu indisponible.'; cv.hidden=true; }
 }
-document.addEventListener('input',e=>{ if(formView&&e.target.closest('main')) liveSoon(); },true);
+document.addEventListener('input',e=>{ if(formView&&e.target.closest('main')){ pvFocusNote(e.target); liveType(); } },true);
+/* Essai (21/12/2026) : pendant la saisie, l'aperçu s'approche de la ligne qui change, puis revient à la page entière
+   après quelques secondes sans rien taper (PV_IDLE). Rien si « réduire les animations » : la page reste entière. */
+const PV_IDLE=4000;
+function pvFocusNote(t){ const v=String(t&&('value' in t)?t.value:(t&&t.dataset&&t.dataset.v)||'').trim();
+  if(v.length<2||(t.type&&/date|checkbox|radio|color|file/.test(t.type))) return; LIVE.fz={v,t:Date.now()}; clearTimeout(LIVE.zt); LIVE.zt=setTimeout(pvUnzoom,PV_IDLE); }
+function pvUnzoom(){ const pg=document.querySelector('#livepv .lp-page'); if(!pg) return; pg.classList.remove('pv-zoom'); const c=pg.querySelector('canvas'); if(c) c.style.transform=''; LIVE.fz=null; }
+function pvFocus(){ const f=LIVE.fz, pg=document.querySelector('#livepv .lp-page'), c=pg&&pg.querySelector('canvas');
+  if(!f||!c||Date.now()-f.t>PV_IDLE||matchMedia('(prefers-reduced-motion:reduce)').matches){ return; }
+  const W=pvWords(f.v); if(!W.length) return; const key=W[W.length-1];
+  const row=(LIVE.rows||[]).find(r=>pvWords(r.t).some(w=>w===key||w.startsWith(key)||key.startsWith(w)&&w.length>=4)); if(!row) return;
+  /* le cadre suit la fin de ce qu'on tape : elle reste vers les trois quarts de la largeur, le début de ligne visible si la place le permet */
+  let xe=row.x0; const nk=norm(key); for(const it of row.its||[]){ const t=norm(it.s), j=t.lastIndexOf(nk); if(j>=0){ xe=it.x+(it.w||0)*Math.min(1,(j+nk.length)/Math.max(1,t.length)); } }
+  const s=1.75, cy=(row.y0+row.y1)/2, txs=-(row.x0*s*100)+5, txe=-(xe*s*100)+75, tx=Math.max(-(s-1)*100,Math.min(0,Math.min(txs,txe))), ty=Math.max(-(s-1)*100,Math.min(0,-(cy*s*100)+50));
+  c.style.transform=`translate(${tx}%,${ty}%) scale(${s})`; pg.classList.add('pv-zoom'); }
 /* un clic dans le formulaire ne change le document que s'il porte sur un choix ; ailleurs (fenêtre qui se ferme, menu) l'aperçu revient */
 document.addEventListener('click',e=>{ const t=e.target; if(formView&&t.closest&&t.closest('main')&&!t.closest('button,[role=button],label,input[type=checkbox],input[type=radio],select')) return; liveSoon(200); },true);
 document.addEventListener('change',e=>{ if(formView&&e.target.closest('main')) liveSoon(150); },true);

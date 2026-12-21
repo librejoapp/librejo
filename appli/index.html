@@ -3628,6 +3628,10 @@ body:not(.is-admin) footer .sidever-dot{display:none}
 .civ-seg button{flex:1 1 auto;white-space:nowrap}
 .civ-autre{margin-top:6px;max-width:220px}
 .errors .errgo{display:inline;text-align:left}
+/* Essai 21/12/2026 : l'aperçu s'approche de la ligne qu'on remplit, puis revient à la page entière */
+#livepv canvas{transform-origin:0 0;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+#livepv .lp-page.pv-zoom::after{content:"Zoom sur votre saisie";position:absolute;right:8px;bottom:8px;padding:2px 8px;border-radius:var(--r-full);background:var(--surface);color:var(--text-2);font-size:var(--fs-1);box-shadow:var(--shadow-soft)}
+@media (prefers-reduced-motion:reduce){ #livepv canvas{transition:none} }
 </style>
 </head>
 <body>
