@@ -32,6 +32,13 @@ colors:
   danger-texte: "#9c3209"
   danger-fond: "#fbe9e2"
   surligne: "#ffe08a"
+  etiquette-fond: "#dcefe9"
+  etiquette-survol: "#c9e6dd"
+  etiquette-filet: "#b9ddd3"
+  etiquette-filet-fort: "#9fd3c3"
+  etiquette-pointille: "#5aa892"
+  etiquette-doux: "#eef8f4"
+  neige: "#8fbdb7"
 typography:
   marque:
     fontFamily: "Poppins, system-ui, sans-serif"
@@ -69,6 +76,7 @@ typography:
     fontWeight: 700
     letterSpacing: "0.09em"
 rounded:
+  xs: "4px"
   sm: "8px"
   md: "14px"
   lg: "18px"
@@ -170,6 +178,10 @@ Une palette de bureau chaleureux : bleu canard profond pour la structure, crème
 - **Vert** (`ok`, `ok-fond`) : réussite, « Document prêt ». **Orange brûlé** (`alerte`, `alerte-fond`) : avertissements, rappels de suppression, MSSanté. **Danger** (`danger`) : actions destructrices seulement ; **texte danger** et **fond danger** (`danger-texte`, `danger-fond`) pour ce qui est retiré ou en retard (comparaison de versions, preuves HAS). Les modules d'administration (comparaison, tableau de bord, préparation HAS, assistant) n'ont pas de couleurs à eux : modifié = alerte, ajouté = vert, retiré = danger. **Surligné** (`surligne`) : correspondances de recherche.
 - Les teintes de **saison** (`--saison`, bleu, vert, jaune, abricot pâles) colorent discrètement l'accueil selon la période ; elles restent des fonds, jamais des couleurs de texte.
 
+### Étiquettes de question
+- **Vert des étiquettes** (`--tk-bg`, `--tk-bg-hover`, `--tk-line`, `--tk-line-strong`, `--tk-dash`, `--tk-soft`) : les étiquettes {Nom} dans les textes des modèles, les boutons qui les insèrent, les suggestions de zones à remplir et les encadrés « proposer une question ». Ce vert ne sert à rien d'autre.
+- **Neige** (`--neige`) : les flocons de la saison d'hiver, une teinte de saison comme les autres.
+
 ### Named Rules
 **The One Warm Voice Rule.** L'ambre est la seule couleur chaude de l'interface, comme le livre ambre de l'étagère. Il sert l'action principale et les signaux d'attention ; il n'habille jamais une surface entière.
 
@@ -192,6 +204,15 @@ Les tailles sont des jetons en rem (`--fs-1` à `--fs-7`) : à 16px, la taille p
 - **Aide compacte** (400, 13px) : métadonnées serrées (listes, tableaux d'administration).
 - **Étiquette** (700, 12px, 0,09em, majuscules) : étiquettes de groupes du menu latéral.
 - Le plancher de lecture est 12px (`--fs-1`), y compris dans les vignettes de liens, les comparaisons de versions et l'aperçu en direct. 10px (`--fs-micro`) n'est admis que pour le type de fichier des pictogrammes (« PDF »), doublé d'un nom accessible (« Fichier PDF »).
+
+### Pictogrammes
+Les emoji, croix et signes dessinés ont leurs propres tailles (`--ico-1` 20px, `--ico-2` 24px, `--ico-3` 28px, `--ico-4` 34px, `--ico-5` 96px pour la grande icône des dossiers) : ce sont des dessins, pas du texte, et ils ne se mesurent pas à l'échelle `--fs-*`.
+
+### Polices des documents
+Le PDF produit peut prendre une autre police que l'interface : l'admin la choisit dans Réglages › Mes courriers (Helvetica, Times New Roman, Georgia, Baskerville, Nunito, Atkinson Hyperlegible ou une police de la structure). L'éditeur des zones d'un PDF montre les cases en Arial, comme le PDF qu'il recouvre. Ces polices ne servent jamais à l'interface.
+
+### Miniatures de pages
+Les dessins de pages (vignettes des documents, papier de l'accueil, aperçu d'un formulaire) peuvent écrire plus petit que le plancher de 12px : c'est l'image d'un papier, pas du texte à lire ; le titre et les informations utiles sont toujours écrits à côté, en taille normale.
 
 ### Named Rules
 **The Enseigne Rule.** Poppins est l'enseigne : il écrit « librejo » et rien d'autre. Toute l'interface parle en Asap. Le nom est affiché par le logo SVG en tracés : aucune police d'affichage n'est chargée (le Permanent Marker de Docubus a été retiré, avec `--f-brand` et `.wordmark`).
@@ -224,7 +245,7 @@ Mouvement réduit (`prefers-reduced-motion`) : une seule règle retire animation
 
 ## Shapes
 
-Arrondis généreux et réguliers : 8px pour les boutons et petits contrôles, 14px pour les cartes et champs, 18px pour les grands panneaux et fenêtres, cercle complet pour les pastilles et badges. Bordures fines (1px, filet) ; un liseré de 4px en haut des cartes de formulaire (bleu canard nuit ou bleu canard) range les sections comme des intercalaires. Dans le menu, le logo de Librejo est le SVG de la charte ; le logo de la structure, s'il est affiché, est posé sur une tuile papier arrondie.
+Arrondis généreux et réguliers : 4px (`--r-xs`) pour les petits repères (pastilles de couleur, cases d'une miniature, surlignage), 8px pour les boutons et petits contrôles, 14px pour les cartes et champs, 18px pour les grands panneaux et fenêtres, cercle complet pour les pastilles et badges. Bordures fines (1px, filet) ; un liseré de 4px en haut des cartes de formulaire (bleu canard nuit ou bleu canard) range les sections comme des intercalaires. Dans le menu, le logo de Librejo est le SVG de la charte ; le logo de la structure, s'il est affiché, est posé sur une tuile papier arrondie.
 
 ## Components
 

@@ -1196,7 +1196,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-22 v200';
+const DOCUBUS_VERSION='2026-12-22 v203';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -11988,7 +11988,7 @@ section.docx{margin:0!important;box-shadow:none!important;break-after:page;page-
 section.docx.land{page:land}
 .docx-wrapper{background:#fff!important;padding:0!important;display:block!important}
 section.docx table{break-inside:avoid;page-break-inside:avoid}section.docx tr{break-inside:avoid;page-break-inside:avoid}
-@media screen{body{background:#888}.pg,section.docx{background:#fff;margin:8px auto!important}}`;
+@media screen{body{background:#f0ece2}.pg,section.docx{background:#fff;margin:8px auto!important}}`;
 /* Pages d'un PDF ou d'une image, en images de bonne définition (environ 150 points par pouce) */
 async function pagesOf(file,ext){
   if(ext==='pdf'){

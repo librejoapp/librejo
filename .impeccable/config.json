@@ -1,0 +1,80 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "times new roman",
+        "createdAt": "2026-12-21T23:45:51.187Z",
+        "reason": "Police des PDF produits ou du PDF recouvert (DESIGN.md › Polices des documents), jamais de l’interface"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "atkinson hyperlegible",
+        "createdAt": "2026-12-21T23:45:51.196Z",
+        "reason": "Police des PDF produits ou du PDF recouvert (DESIGN.md › Polices des documents), jamais de l’interface"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "baskerville",
+        "createdAt": "2026-12-21T23:45:51.203Z",
+        "reason": "Police des PDF produits ou du PDF recouvert (DESIGN.md › Polices des documents), jamais de l’interface"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "georgia",
+        "createdAt": "2026-12-21T23:45:51.210Z",
+        "reason": "Police des PDF produits ou du PDF recouvert (DESIGN.md › Polices des documents), jamais de l’interface"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "nunito",
+        "createdAt": "2026-12-21T23:45:51.217Z",
+        "reason": "Police des PDF produits ou du PDF recouvert (DESIGN.md › Polices des documents), jamais de l’interface"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "arial",
+        "createdAt": "2026-12-21T23:45:51.224Z",
+        "reason": "Police des PDF produits ou du PDF recouvert (DESIGN.md › Polices des documents), jamais de l’interface"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "appli/index.html"
+        ],
+        "createdAt": "2026-12-21T23:45:51.231Z",
+        "reason": "La crème est la couleur de la marque Librejo (logo, site, guides) : DESIGN.md › Colors"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "appli/index.html"
+        ],
+        "createdAt": "2026-12-21T23:45:51.239Z",
+        "reason": "Ombres brun chaud du vocabulaire d’ombres (DESIGN.md › Elevation), pas un halo"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "appli/index.html"
+        ],
+        "createdAt": "2026-12-21T23:45:51.246Z",
+        "reason": "Barre de progression indéterminée (traduction en cours), coupée si réduire les animations"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "appli/index.html"
+        ],
+        "createdAt": "2026-12-21T23:45:51.253Z",
+        "reason": "Hachures des jours fériés du calendrier des congés : elles portent une information"
+      }
+    ]
+  }
+}
