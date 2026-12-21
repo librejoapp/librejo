@@ -26,6 +26,11 @@ window.DOCUBUS_DONNEES = {
    "id": "05 Qualité",
    "nom": "Qualité",
    "ordre": 5
+  },
+  {
+   "id": "06 À trier",
+   "nom": "À trier",
+   "ordre": 6
   }
  ],
  "documents": [
@@ -551,6 +556,46 @@ window.DOCUBUS_DONNEES = {
    "relire": "2028-11-12",
    "statut": "avalider",
    "miniature": "test1"
+  },
+  {
+   "id": "dalimcopie",
+   "chemin": "Documents/01 Accueil/Aide-alimentaire-adresses-copie.pdf",
+   "fichier": "Aide-alimentaire-adresses-copie.pdf",
+   "titre": "Aide alimentaire (copie)",
+   "description": "",
+   "motscles": [
+    "alimentaire",
+    "colis"
+   ],
+   "categorie": "01 Accueil",
+   "ext": "pdf",
+   "version": "1",
+   "date": "2026-11",
+   "ajoute": "2026-11-20",
+   "taille": 44559,
+   "historique": [],
+   "epingle": false
+  },
+  {
+   "id": "durgence",
+   "chemin": "Documents/06 À trier/Numeros-urgence_v1_2026-09.pdf",
+   "fichier": "Numeros-urgence_v1_2026-09.pdf",
+   "titre": "Numéros utiles en cas d’urgence",
+   "description": "Secours, SAMU, pompiers : à afficher près du téléphone.",
+   "motscles": [
+    "urgence",
+    "secours",
+    "malaise",
+    "numéros"
+   ],
+   "categorie": "06 À trier",
+   "ext": "pdf",
+   "version": "1",
+   "date": "2026-09",
+   "ajoute": "2026-09-15",
+   "taille": 2056,
+   "historique": [],
+   "epingle": false
   }
  ],
  "formulaires": [
@@ -640,14 +685,22 @@ window.DOCUBUS_DONNEES = {
    "titre": "Kit d’accueil",
    "description": "Pour une première venue : livret d’accueil, horaires, charte des droits et plan d’accès.",
    "epingle": true,
-   "docs": ["dtest0", "dhoraires", "dcharte", "dplan"]
+   "docs": [
+    "dtest0",
+    "dhoraires",
+    "dcharte",
+    "dplan"
+   ]
   },
   {
    "id": "k-domic",
    "titre": "Domiciliation",
    "description": "Les pièces à apporter et la demande d’élection de domicile.",
    "epingle": false,
-   "docs": ["dtest2", "dcerfa"]
+   "docs": [
+    "dtest2",
+    "dcerfa"
+   ]
   }
  ],
  "semaine": {

@@ -853,6 +853,7 @@ const MIME={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/j
   xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',odt:'application/vnd.oasis.opendocument.text',txt:'text/plain'};
 const extOf=n=>(String(n).split('.').length>1?String(n).split('.').pop():'').toLowerCase();
 const printable=d=>['pdf','png','jpg','jpeg','webp','docx'].includes(d.ext);
+const frMonth=v=>{ const m=/^(\d{4})-(\d{2})/.exec(String(v||'')); return m?['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'][+m[2]-1]+' '+m[1]:''; };
 const docDate=v=>{ v=String(v||''); if(/^\d{4}-\d{2}$/.test(v)){ const [y,m]=v.split('-'); return m+'/'+y; } return frDate(v); };
 // Nom de fichier lisible et sûr pour Windows (accents conservés)
 const isoOr=d=>/^\d{4}-\d{2}-\d{2}/.test(String(d||''))?d:today(); // date d'un nom de fichier (pointillés ou vide : aujourd'hui)
@@ -1195,7 +1196,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-22 v195';
+const DOCUBUS_VERSION='2026-12-22 v199';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -5617,7 +5618,11 @@ async function dupPairs(D){ const pairs=[], seen=new Set(), add=(a,b,why)=>{ con
    Les documents concernés sont toujours montrés (miniature, infos, Aperçu, Ouvrir) ; deux doublons sont côte à côte,
    et « Comparer page par page » ouvre l'outil de comparaison sur les deux. Rien n'est supprimé : « Archiver » range aux
    archives, et le dernier choix s'annule. « Garder » est retenu pour tous les postes (DATA.triOk). */
-const TRI_STEPS=[['dups','Doublons'],['old','Anciens'],['perime','Périmés'],['mots','Mots-clés'],['range','Rangement']];
+const TRI_STEPS=[['dups','Doublons'],['old','Anciens'],['perime','Périmés'],['mots','Mots-clés'],['range','Mal rangés']];
+/* ce que chaque étape a vérifié, dit quand elle ne trouve rien (22/12/2026) */
+const TRI_NONE={dups:'Aucun doublon : Librejo a comparé les fichiers, les titres et, s’il est lu, le texte des documents.',
+  old:'Aucun document ancien sans usage enregistré.',perime:'Aucun indice de date ou de tarif dépassé dans le texte des documents.',
+  mots:'Tous les documents ont une description ou des mots-clés.',range:'Aucun document mal rangé : rien dans un dossier « Divers » ou « À trier », et chaque document est avec ceux qui lui ressemblent.'};
 let TRI={step:'dups',i:0,L:null,undo:null,skip:new Set(),use:{},auto:true};
 const triOk=k=>(DATA.triOk||[]).includes(k);
 const triDupKey=(a,b)=>'dup:'+[a.id,b.id].sort().join('+');
@@ -5625,15 +5630,27 @@ const TRI_VRAC=/(^|\b)(divers|vrac|a trier|à trier|non class|autres?|en vrac|ba
 const TRI_STOP=new Set('les des une un le la de du et ou pour par sur avec dans aux au en a à d l en ce ces son sa ses leur nos vos version v1 v2 v3 final definitif copie doc docx pdf'.split(' '));
 async function triLists(){
   const D=DATA.documents.filter(d=>!isLink(d)), now=Date.now(), age=s=>s?(now-new Date(s).getTime())/864e5:9999;
-  let T={}; try{ T=stSum(await stAll(),null); }catch(e){}
+  let T={}, P=[]; try{ P=await stAll(); T=stSum(P,null); }catch(e){}
+  /* 22/12/2026 : « ancien » seulement avec 12 mois de statistiques ; sinon l'étape dit depuis quand Librejo compte */
+  const m0=P.flatMap(p=>Object.keys(p.mois||{})).sort()[0]||new Date().toISOString().slice(0,7), nm=(()=>{ const [y,m]=m0.split('-').map(Number), d=new Date(); return (d.getFullYear()-y)*12+(d.getMonth()+1-m)+1; })();
+  TRI.stSince=m0; TRI.stMonths=nm;
   const tot=u=>u?(u.o||0)+(u.p||0)+(u.e||0)+(u.q||0)+(u.g||0):0; TRI.use={}; D.forEach(d=>TRI.use[d.id]=tot(T['d:'+d.id]));
   const pairs=(await dupPairs(D)).filter(p=>!triOk(p.k));
-  const old=D.filter(d=>!TRI.use[d.id]&&age(d.modifie||d.ajoute)>365&&!triOk('old:'+d.id)).sort((a,b)=>(a.ajoute||'').localeCompare(b.ajoute||''));
+  const old=nm<12?[]:D.filter(d=>!TRI.use[d.id]&&age(d.modifie||d.ajoute)>365&&!triOk('old:'+d.id)).sort((a,b)=>(a.ajoute||'').localeCompare(b.ajoute||''));
   try{ await txLoad(); }catch(e){}
   const per=perimeScan();
   const mots=D.filter(d=>!d.description&&!(d.motscles||[]).length&&!triOk('mots:'+d.id));
   const ids=new Set(cats().map(c=>c.id));
-  const range=D.filter(d=>(!ids.has(d.categorie)||TRI_VRAC.test(norm(catName(d.categorie))))&&!triOk('range:'+d.id));
+  /* ressemblance d'après les mots-clés (choisis par l'admin) : les mots des titres (« conduite à tenir », « fiche ») sont trop vagues */
+  const W=new Map(D.map(d=>[d,new Set(wordsOf((d.motscles||[]).join(' ')).filter(w=>w.length>=4&&!TRI_STOP.has(w)))]));
+  const like=d=>{ const sc={}, why={}; D.forEach(o=>{ if(o===d||!ids.has(o.categorie)||TRI_VRAC.test(norm(catName(o.categorie)))) return; const c=[...W.get(d)].filter(w=>W.get(o).has(w)); if(c.length){ sc[o.categorie]=(sc[o.categorie]||0)+c.length; (why[o.categorie]=why[o.categorie]||new Set()); c.forEach(w=>why[o.categorie].add(w)); } });
+    const best=Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0], orig=w=>(d.motscles||[]).find(m=>wordsOf(m).includes(w))||w;
+    return {best,sc,why:best?[...new Set([...why[best]].map(orig))].slice(0,4):[]}; };
+  const inDup=new Set(pairs.flatMap(p=>[p.a.id,p.b.id]));   // un doublon se règle dans l'étape Doublons
+  const range=[]; D.forEach(d=>{ if(triOk('range:'+d.id)||inDup.has(d.id)) return; const L=like(d), vrac=!ids.has(d.categorie)||TRI_VRAC.test(norm(catName(d.categorie)));
+    if(vrac) return range.push({d,sug:L.best||'',why:L.why});
+    const here=L.sc[d.categorie]||0, mates=D.filter(o=>o!==d&&o.categorie===d.categorie).length;
+    if(L.best&&L.best!==d.categorie&&here===0&&mates>=2&&L.why.length>=2) range.push({d,sug:L.best,why:L.why}); });
   return {dups:pairs,old,perime:per,mots,range}; }
 function triItems(){ return (TRI.L&&TRI.L[TRI.step]||[]).filter(x=>!TRI.skip.has(TRI.step+':'+(x.k||(x.d||x).id))); }
 const triAge=s=>s?frDate(String(s).slice(0,10)):'date inconnue';
@@ -5649,12 +5666,12 @@ async function drawTri(){ const box=$('#asub'); if(!box) return;
   let L=triItems(); if(!L.length&&TRI.auto){ const nx=TRI_STEPS.find(([k])=>counts[k]); if(nx&&nx[0]!==TRI.step){ TRI.step=nx[0]; TRI.i=0; L=triItems(); } }
   if(TRI.i>=L.length) TRI.i=Math.max(0,L.length-1);
   const total=TRI_STEPS.reduce((a,[k])=>a+counts[k],0), si=TRI_STEPS.findIndex(([k])=>k===TRI.step);
-  const steps=`<ol class="tri-steps">${TRI_STEPS.map(([k,t],n)=>`<li><button type="button" data-tristep="${k}" class="${k===TRI.step?'on':n<si||!counts[k]?'done':''}" aria-current="${k===TRI.step?'step':'false'}"><i></i><span>${t}</span><b>${counts[k]}</b></button></li>`).join('')}</ol>`;
-  const head=`<div class="tri-head"><button type="button" class="linkbtn" data-admgo="tdb">${svg('<path d="m15 18-6-6 6-6"/>')}Aujourd’hui</button><h3>${svg('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>')} Ranger et trier</h3><span class="grow"></span>${TRI.undo?`<button type="button" class="secondary sm" data-triundo>${svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>')}Annuler : ${esc(TRI.undo.lab)}</button>`:''}</div>${steps}`;
+  const steps=`<ol class="tri-steps">${TRI_STEPS.map(([k,t],n)=>`<li><button type="button" data-tristep="${k}" class="${k===TRI.step?'on':!counts[k]?'none':''}" aria-current="${k===TRI.step?'step':'false'}"><i></i><span>${t}</span><b>${counts[k]}</b></button></li>`).join('')}</ol>`;
+  const head=`<div class="tri-head"><button type="button" class="linkbtn" data-admgo="tdb">${svg('<path d="m15 18-6-6 6-6"/>')}Aujourd’hui</button><h3>${svg('<path d="M3 6h18M6 12h12M10 18h4"/>')} Ranger et trier</h3><span class="grow"></span>${TRI.undo?`<button type="button" class="secondary sm" data-triundo>${svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>')}Annuler : ${esc(TRI.undo.lab)}</button>`:''}</div>${steps}`;
   if(!total){ box.innerHTML=`<div class="tri">${head}<div class="tri-card tri-end"><h4>Le dossier est en ordre</h4><p>Plus de doublon, de document ancien jamais ouvert, de document à vérifier, sans mots-clés ou mal rangé. Les documents archivés sont dans Administration › Équipe et sécurité › Archives.</p><button type="button" class="primary" data-admgo="tdb">Revenir au tableau de bord</button></div></div>`; return; }
-  if(!L.length){ const hint=TRI.step==='perime'&&!Object.keys(TXT||{}).length?`<p class="tri-empty">Pour repérer les documents périmés, Librejo doit d’abord lire le texte des documents.</p><div class="row"><button type="button" class="secondary" data-a="txsetup">Préparer la recherche dans le texte</button></div>`:`<p class="tri-empty">Rien à revoir dans cette étape.</p>`;
+  if(!L.length){ const hint=TRI.step==='perime'&&!Object.keys(TXT||{}).length?`<p class="tri-empty">Pour repérer les documents périmés, Librejo doit d’abord lire le texte des documents.</p><div class="row"><button type="button" class="secondary" data-a="txsetup">Préparer la recherche dans le texte</button></div>`:TRI.step==='old'&&(TRI.stMonths||0)<12?`<p class="tri-empty">Librejo compte les ouvertures, impressions et envois depuis ${esc(frMonth(TRI.stSince))}. Pour ne pas proposer d’archiver un document qu’on utilise encore, cette étape attend 12 mois de recul (encore ${12-(TRI.stMonths||0)} mois).</p>`:`<p class="tri-empty">✓ ${esc(TRI_NONE[TRI.step]||'Rien à revoir dans cette étape.')}</p>`;
     box.innerHTML=`<div class="tri">${head}<div class="tri-card"><div class="tri-top"><h4>${TRI_STEPS[si][1]}</h4></div>${hint}</div></div>`; return; }
-  const x=L[TRI.i], pos=`<span class="tri-pos">${TRI.i+1} sur ${L.length}</span>`, nav=`<div class="tri-nav"><button type="button" class="ghost" data-trinav="-1" ${TRI.i?'':'disabled'}>${svg('<path d="m15 18-6-6 6-6"/>')}Précédent</button><span class="grow"></span><button type="button" class="ghost" data-trinav="1">Passer${svg('<path d="m9 18 6-6-6-6"/>')}</button></div>`;
+  const x=L[TRI.i], pos=`<span class="tri-pos">${TRI.i+1} sur ${L.length}</span>`, nav=`<div class="tri-nav"><button type="button" class="ghost" data-trinav="-1" ${TRI.i?'':'disabled'}>${svg('<path d="m15 18-6-6 6-6"/>')}Précédent</button><span class="grow"></span><button type="button" class="ghost" data-trinav="1" title="Il reviendra au prochain passage">Plus tard${svg('<path d="m9 18 6-6-6-6"/>')}</button></div>`;
   let body='';
   if(TRI.step==='dups'){ const {a,b,why}=x;
     body=`<p class="tri-q">Ces deux documents se ressemblent <small>(${esc(why.charAt(0).toLowerCase()+why.slice(1))})</small>.</p>
@@ -5665,7 +5682,7 @@ async function drawTri(){ const box=$('#asub'); if(!box) return;
       if(th.length) (async()=>{ let ok=false; for(const d of th) if(await saveThumb(d)) ok=true; if(ok){ try{ await saveData(); }catch(e){} if(asub==='tri') drawTri(); } })(); }
  }
   else if(TRI.step==='old'){ const d=x;
-    body=`<p class="tri-q">Personne ne l’a ouvert, imprimé ni envoyé depuis plus d’un an. Le garder ?</p>${triDocCard(d)}
+    body=`<p class="tri-q">Aucune ouverture, impression ni envoi enregistrés depuis ${esc(frMonth(TRI.stSince))}. Le garder ?</p>${triDocCard(d)}
       <div class="row gap-s wrap"><button type="button" class="primary" data-triarch>Archiver</button><button type="button" class="secondary" data-trikeep1>Garder</button><button type="button" class="secondary" data-trirel>Garder, à relire</button></div>`; }
   else if(TRI.step==='perime'){ const d=x.d;
     body=`<p class="tri-q">Ce document contient peut-être des informations dépassées.</p>${triDocCard(d,`<ul class="tri-clues">${x.L.map(w=>`<li>${esc(w.txt)}</li>`).join('')}</ul>`)}
@@ -5675,9 +5692,9 @@ async function drawTri(){ const box=$('#asub'); if(!box) return;
       <label class="field"><span>Description (une phrase)</span><input class="in" data-tridesc maxlength="200" placeholder="À quoi sert ce document ?"></label>
       <label class="field"><span>Mots-clés, séparés par des virgules</span><input class="in" data-trimc value="${esc(sug.join(', '))}"></label>
       <div class="row gap-s wrap"><button type="button" class="primary" data-trimots>Enregistrer</button><button type="button" class="secondary" data-trikeep1>Laisser ainsi</button></div>`; }
-  else { const d=x;
-    body=`<p class="tri-q">Ce document est dans « ${esc(catName(d.categorie)||'sans catégorie')} ». Où le ranger ?</p>${triDocCard(d)}
-      <label class="field"><span>Dossier</span><select class="in" data-tridest>${destOptions(d.categorie)}</select></label>
+  else { const d=x.d||x, sug=x.sug||'';
+    body=`<p class="tri-q">Ce document est dans « ${esc(catName(d.categorie)||'sans catégorie')} ». ${sug?`Les documents qui lui ressemblent sont dans « ${esc(catName(sug))} »${(x.why||[]).length?` <small>(mots en commun : ${x.why.map(esc).join(', ')})</small>`:''}.`:'Où le ranger ?'}</p>${triDocCard(d)}
+      <label class="field"><span>Dossier${sug?' <small>(suggestion présélectionnée)</small>':''}</span><select class="in" data-tridest>${destOptions(sug||d.categorie)}</select></label>
       <div class="row gap-s wrap"><button type="button" class="primary" data-trimove>Ranger ici</button><button type="button" class="secondary" data-trikeep1>Laisser où il est</button></div>`; }
   box.innerHTML=`<div class="tri">${head}<div class="tri-card"><div class="tri-top"><h4>${TRI_STEPS[si][1]}</h4>${pos}</div>${body}${nav}</div></div>`; }
 /* Doublons : la paire s'ouvre dans l'outil « Comparer deux documents », réglé pour le tri
