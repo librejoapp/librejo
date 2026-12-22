@@ -1223,7 +1223,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-22 v214';
+const DOCUBUS_VERSION='2026-12-22 v215';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -2355,7 +2355,7 @@ function renderCartes(){
       ${M.champs.acces?fld('acces','Accès / services','',D.acces??M.acces):''}
       <p class="ck-note">Le nom, la photo et les dates restent sur ce poste le temps de l’impression : rien n’est enregistré.</p>`;
   const ph=D.photo;
-  p.innerHTML=`<div class="stickhead"><h2 class="sec"><span class="temoji" aria-hidden="true">💳</span>Cartes</h2><button type="button" class="ghost" data-ckback>${ICON.back||'←'} Tous les formulaires</button></div>
+  p.innerHTML=`<div class="stickhead"><button class="backlink" data-ckback>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button><h2 class="sec"><span class="temoji" aria-hidden="true">💳</span>Cartes</h2></div>
   <div class="ck-tabs" role="tablist"><button type="button" role="tab" class="${CKT==='eq'?'on':''}" aria-selected="${CKT==='eq'}" data-ckt="eq">👥 Carte d’équipe</button><button type="button" role="tab" class="${CKT==='mb'?'on':''}" aria-selected="${CKT==='mb'}" data-ckt="mb">💳 Carte usager·e (membre)</button></div>
   <div class="ck-wrap">
    <div class="ck-stage">
@@ -5019,7 +5019,7 @@ function znSuggest(z){ const L=norm(z.label||''), I=IDENT, S=structure||{};
   return ''; }
 /* « Remplir un PDF reçu », ou un PDF de Librejo sans zones posées : les zones trouvées seules, à corriger */
 let ZTMP=null;
-function znAdhoc(file,titre,src){ ZTMP={id:'tmp'+rid(),titre:titre||String(file.name||'Document').replace(/\.pdf$/i,''),ext:'pdf',_file:file,_src:src||null,zones:[]}; ZF=null;
+function znAdhoc(file,titre,src){ ZTMP={id:'tmp'+rid(),titre:titre||(t=>t.charAt(0).toUpperCase()+t.slice(1))(String(file.name||'Document').replace(/\.pdf$/i,'').replace(/[_]+/g,' ').replace(/\s+/g,' ').trim()||'Document'),ext:'pdf',_file:file,_src:src||null,zones:[]}; ZF=null;
   zonesEdit(ZTMP,{tmp:true,onDone:()=>openForm('pdf:'+ZTMP.id)}); }
 async function znAdhocDoc(d){ try{ const f=await readRel(d.chemin); znAdhoc(new File([f],d.fichier||'document.pdf',{type:'application/pdf'}),d.titre,d.id); }catch(e){ if(e instanceof Cancel) return; toast('Lecture du PDF impossible : '+(fsErr(e)||e.message||e)); } }
 function znPick(){ const i=document.createElement('input'); i.type='file'; i.accept='application/pdf,.pdf'; i.onchange=()=>{ const f=i.files[0]; if(!f) return; if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){ toast('Choisissez un fichier PDF.'); return; } znAdhoc(f); }; i.click(); }
@@ -5120,9 +5120,10 @@ const meds=()=>(PAR.medecins||[]).filter(m=>m&&m.nom);
 const MED_KEY='docubus-medecin';
 /* Médecin réellement choisi dans la liste (sans valeur d'attente) : pour l'attestation, que l'équipe peut signer (01/12/2026) */
 function medPicked(){ let v=''; try{ v=localStorage.getItem(MED_KEY)||''; }catch(e){} return meds().find(m=>m.rpps===v)||null; }
-function medChoice(){ let v=''; try{ v=localStorage.getItem(MED_KEY)||''; }catch(e){} return meds().find(m=>m.rpps===v)||(LIVE_DRY?{nom:'Dr …',rpps:'…'}:MISS_OK?{nom:'Dr '+BLANK,rpps:BLANK}:null); }
-function medSelectHTML(id){ const c=medChoice(); return meds().length?`<label class="field"><span>Signé par</span><select class="in" id="${id}" data-med>
-  <option value="">${esc(structure.signataire)} (sans nom de médecin)</option>${meds().map(m=>`<option value="${esc(m.rpps)}" ${c&&c.rpps===m.rpps?'selected':''}>${esc(m.nom)} – RPPS ${esc(m.rpps)}</option>`).join('')}</select></label>`:''; }
+function medChoice(){ let v=''; try{ v=localStorage.getItem(MED_KEY)||''; }catch(e){} return meds().find(m=>m.rpps===v)||(!v&&meds().length===1?meds()[0]:null)||(LIVE_DRY?{nom:'Dr …',rpps:'…'}:MISS_OK?{nom:'Dr '+BLANK,rpps:BLANK}:null); }
+/* 22/12/2026 : un document médical ne se signe pas « au nom de l'équipe » ; avec un seul médecin, il est choisi d'office */
+function medSelectHTML(id){ const c=id==='as-med'?medPicked():medChoice(); return meds().length?`<label class="field"><span>Signé par</span><select class="in" id="${id}" data-med>
+  <option value="">${id==='as-med'?esc(structure.signataire)+' (sans nom de médecin)':'Choisir le médecin…'}</option>${meds().map(m=>`<option value="${esc(m.rpps)}" ${c&&c.rpps===m.rpps?'selected':''}>${esc(m.nom)} – RPPS ${esc(m.rpps)}</option>`).join('')}</select></label>`:''; }
 document.addEventListener('change',e=>{ if(e.target.matches&&e.target.matches('[data-med]')){ try{ localStorage.setItem(MED_KEY,e.target.value); }catch(_){} } });
 async function docxParts(zip){ return Object.keys(zip.files).filter(n=>/^word\/(document|header\d*|footer\d*)\.xml$/.test(n)); }
 async function docxFields(blob){
@@ -6158,7 +6159,8 @@ function noteOf(t){ if(!t||!('value' in t)) return null; let v=t.value, k='';
 /* zoom 1,75 sur la ligne de l'aperçu qui ressemble le plus à la note ; renvoie la transformation (ou '') */
 function zoomCanvas(c,w,f,prev){ if(!c||!w) return '';
   const keep=()=>{ if(!prev) return ''; c.style.transition='none'; c.style.transform=prev; w.classList.add('pv-zoom'); void c.offsetWidth; c.style.transition=''; return prev; };
-  if(!f||Date.now()-f.t>PV_IDLE||matchMedia('(prefers-reduced-motion:reduce)').matches) return f?keep():'';
+  /* plus rien de tapé depuis PV_IDLE (ou retour sur le formulaire) : la page entière, sans zoom */
+  if(!f||Date.now()-f.t>PV_IDLE||matchMedia('(prefers-reduced-motion:reduce)').matches){ w.classList.remove('pv-zoom'); c.style.transform=''; return ''; }
   const W=[...new Set(pvWords(f.v))]; let best=null, bs=0;
   (c._rows||[]).forEach(r=>{ const S=new Set(pvWords(r.t)); const sc=W.filter(x=>S.has(x)||[...S].some(y=>y.length>=4&&(y.startsWith(x)||x.startsWith(y)))).length/W.length; if(sc>bs){ bs=sc; best=r; } });
   if(!best||bs<.5) return keep();
@@ -8413,7 +8415,8 @@ const admGuideSeen=()=>{ try{ return !!localStorage.getItem('librejo-guide-admin
 const guideSeen=()=>{ try{ return !!localStorage.getItem('docubus-guide'); }catch(e){ return true; } };
 function guideInit(){
   const b=$('#guidebtn'); if(b) b.onclick=()=>openGuide(0);
-  if(b&&!document.getElementById('askbtn')){ const q=document.createElement('button'); q.type='button'; q.className='adminbtn'; q.id='askbtn';
+  /* sans le dossier, une question ne peut être déposée nulle part : le bouton n'apparaît que si l'admin a donné un mail */
+  if(b&&!document.getElementById('askbtn')&&!((SANS||SECOURS)&&!PAR.adminMail)){ const q=document.createElement('button'); q.type='button'; q.className='adminbtn'; q.id='askbtn';
     q.innerHTML=svg('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 9.5h.01M12 9.5h.01M15.5 9.5h.01" stroke-width="2.6"/>')+'<span>Écrire à l’admin</span>'; q.title='Une question, un document ou un formulaire à proposer'; q.setAttribute('aria-label','Question à l’admin');
     q.onclick=writeAdmin; b.parentNode.insertBefore(q,b.nextSibling); }
   // jamais par-dessus l'assistant de première installation : il est montré après « C’est parti »
@@ -10413,7 +10416,11 @@ function comparer(init,opt){
       const best=S.A.doc&&S.B.doc&&U.A!==U.B?(U.A>U.B?'A':'B'):'';
       /* 21/12/2026 : l'ancienne et la nouvelle, d'après la date (du document dans Librejo, sinon du fichier) */
       const dOf=k=>{ const s=S[k]; const v=s.doc&&(s.doc.date||s.doc.ajoute); const t=v?Date.parse(v):(s.file&&s.file.lastModified)||0; return isNaN(t)?0:t; };
-      const dA=dOf('A'), dB=dOf('B'), NEW=MD?'B':(dA&&dB&&Math.abs(dA-dB)>864e5?(dA>dB?'A':'B'):'');
+      /* 22/12/2026 : un numéro de version connu (« v3 » dans le nom, ou la version dans Librejo) passe avant la date :
+         une ancienne version copiée aux archives a une date de fichier récente, mais elle reste l'ancienne */
+      const vOf=k=>{ const s=S[k]; if(s.doc&&s.doc.version&&!isNaN(parseFloat(s.doc.version))) return parseFloat(s.doc.version); const m=String(s.file&&s.file.name||'').match(/(?:^|[_\s-])v(\d+(?:[.,]\d+)?)(?=[_.\s-]|$)/i); return m?parseFloat(m[1].replace(',','.')):NaN; };
+      const vA=vOf('A'), vB=vOf('B');
+      const dA=dOf('A'), dB=dOf('B'), NEW=MD?'B':(!isNaN(vA)&&!isNaN(vB)&&vA!==vB)?(vA>vB?'A':'B'):(dA&&dB&&Math.abs(dA-dB)>864e5?(dA>dB?'A':'B'):'');
       const role=k=>NEW?(k===NEW?'Nouvelle':'Ancienne'):'';
       ROLE=role; DATE=k=>{ const t=k==='A'?dA:dB; return t?frDate(new Date(t).toISOString()):''; };
       const meta=k=>{ const s=S[k], t=s.ocr||(k==='A'?ta:tb), f=s.file, d=s.doc, u=U[k];
@@ -10526,7 +10533,9 @@ function jlog(action,objet,detail){
     await writeRel(JR_REL,new Blob([JSON.stringify(J,null,0)],{type:'application/json'})); }).catch(err=>console.warn('journal',err));
   return jrQ;
 }
-const JR_ICON={Cartes:'💳',Ajout:'➕','Nouvelle version':'🆕',Correction:'✏️',Marquage:'🏷️',Archivage:'🗄️',Restauration:'♻️','Infos modifiées':'📝','Formulaire créé':'🧩','Formulaire modifié':'🧩','Formulaire supprimé':'🧩','Formulaire ajouté':'🧩','Catégorie créée':'📁','Catégorie renommée':'📁','Catégorie supprimée':'📁','Réglages enregistrés':'⚙️','Actualisation':'🔄','Recherche dans le texte':'🔎'};
+const JR_ICON={Cartes:'💳',Ajout:'➕','Nouvelle version':'🆕',Correction:'✏️',Marquage:'🏷️',Archivage:'🗄️',Restauration:'♻️','Infos modifiées':'📝','Formulaire créé':'🧩','Formulaire modifié':'🧩','Formulaire supprimé':'🧩','Formulaire ajouté':'🧩','Catégorie créée':'📁','Catégorie renommée':'📁','Catégorie supprimée':'📁','Réglages enregistrés':'⚙️','Actualisation':'🔄','Recherche dans le texte':'🔎',Sauvegarde:'💾',Relecture:'📖','Sécurité':'🔑','Preuve HAS':'🏅',Proposition:'📥',Validation:'✅',Signalement:'🚩',Renommage:'✏️','Rangé':'📁','Mots':'🏷️',Zones:'🖊️',Conversion:'🔄',Lecture:'👁️',Formule:'✍️',Texte:'📝',Enregistr:'💾',traduction:'🌍','Réglages':'⚙️',Formulaire:'🧩',Archivage:'🗄️','Catégorie':'📁'};
+/* 22/12/2026 : chaque ligne du journal a son pictogramme (le début de l'action suffit) */
+const jrIcon=a=>JR_ICON[a]||(Object.keys(JR_ICON).filter(k=>String(a).startsWith(k)).sort((x,y)=>y.length-x.length).map(k=>JR_ICON[k])[0])||'📝';
 /* Journal : deux parties, les modifications et les cartes imprimées (03/12/2026) */
 const jrTabs=on=>`<div class="jr-tabs" role="tablist"><button type="button" role="tab" class="pill${on==='mod'?' on':''}" aria-selected="${on==='mod'}" data-jrt="mod">📜 Modifications</button><button type="button" role="tab" class="pill${on==='cartes'?' on':''}" aria-selected="${on==='cartes'}" data-jrt="cartes">💳 Cartes imprimées</button></div>`;
 function jrTabsWire(){ document.querySelectorAll('[data-jrt]').forEach(b=>b.onclick=()=>b.dataset.jrt==='cartes'?jrCartes():journal()); }
@@ -10568,7 +10577,7 @@ async function journal(){
     $('#jr-n').textContent=`${rows.length} action${rows.length>1?'s':''}`;
     let last=''; $('#jr-list').innerHTML=rows.slice(0,400).map(e=>{ const day=new Date(e.quand).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
       const h=day!==last?`<div class="jr-day">${esc(day)}</div>`:''; last=day;
-      return h+`<div class="jr-row"><span class="jr-ic" aria-hidden="true">${JR_ICON[e.action]||'•'}</span><span class="jr-t"><b>${esc(e.action)}</b>${e.objet?' · '+esc(e.objet):''}${e.detail?`<small>${esc(e.detail)}</small>`:''}</span><span class="jr-m">${esc(new Date(e.quand).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))}<small>${esc(e.qui)}</small></span></div>`; }).join('')
+      return h+`<div class="jr-row"><span class="jr-ic" aria-hidden="true">${jrIcon(e.action)}</span><span class="jr-t"><b>${esc(e.action)}</b>${e.objet?'<span class="jr-o">'+esc(e.objet)+'</span>':''}${e.detail?`<small>${esc(e.detail)}</small>`:''}</span><span class="jr-m">${esc(new Date(e.quand).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))}<small>${esc(e.qui)}</small></span></div>`; }).join('')
       +(rows.length>400?`<p class="hint">… ${rows.length-400} actions plus anciennes : utilisez l’export.</p>`:''); };
   ['jr-q','jr-a','jr-w'].forEach(id=>{ const el=$('#'+id); if(el) el.addEventListener('input',draw); });
   $('#jr-csv').onclick=()=>{ const c=v=>`"${String(v??'').replace(/"/g,'""')}"`;
@@ -12130,7 +12139,7 @@ function ptState(id){ const T=PT[id]; PTS=PTS||{}; PTS.etat=PTS.etat||{}; const 
 let PT_PREV_T=0, PT_SEQ=0;
 async function renderPT(){
   const id=formView, T=PT[id], p=$('#p-forms'); if(!T) return; await ptLoad(); if(formView!==id) return; const S=ptState(id);
-  p.innerHTML=`<div class="stickhead"><button type="button" class="linkbtn" data-back>${ICON.back||'←'} Tous les formulaires</button><h2 class="sec">${T.emoji} ${esc(T.titre)}</h2></div>
+  p.innerHTML=`<div class="stickhead"><button class="backlink" data-back>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button><h2 class="sec"><span class="temoji" aria-hidden="true">${T.emoji}</span>${esc(T.titre)}</h2></div>
     <p class="hint">${T.intro}</p>
     ${id==='__pt_af'&&(PTS.affichettes||[]).length?`<section class="pt-rth" aria-label="Affichettes déjà imprimées"><h3>Déjà imprimées <small>un clic pour la reprendre</small></h3><div class="pt-rth-l">${PTS.affichettes.map((a,i)=>`<button type="button" class="pt-rth-i" data-ptrecent="${i}" title="Reprendre « ${esc(a.titre||'Sans titre')} »"><span class="pt-rth-pg"><canvas data-rth="${i}" aria-hidden="true"></canvas></span><b>${esc(a.titre||'Sans titre')}</b><small>${a.le?'le '+frDate(a.le):esc(a.quand||'')}</small></button>`).join('')}</div></section>`:''}
     <div class="pt-wrap"><form class="pt-ctl" onsubmit="return false" aria-label="Réglages">${T.controls(S)}
