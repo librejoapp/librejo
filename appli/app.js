@@ -1223,7 +1223,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-22 v211';
+const DOCUBUS_VERSION='2026-12-22 v212';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -3523,6 +3523,16 @@ function sendMany(titre,list){
   });
 }
 
+/* 22/12/2026 (C1) : un kit s'ouvre pour montrer ses documents, chacun avec sa miniature */
+function kitSheet(k){ if(!k) return; const ds=kitDocs(k);
+  openModal(`<h3 id="modal-title">📦 ${esc(k.titre)}</h3>${k.description?`<p class="hint m-0">${esc(k.description)}</p>`:''}
+    <div class="ks-g">${ds.map(d=>{ const s=thumbSrc(d); return `<button type="button" class="ks-d" data-ksdoc="${esc(d.id)}"><span class="ks-pg">${s?`<img src="${s}" alt="" loading="lazy">`:'📄'}</span><span>${esc(d.titre)}</span></button>`; }).join('')||'<p class="hint">Ce kit est vide.</p>'}</div>
+    <div class="btns ks-acts"><button type="button" class="primary" data-kprint="${esc(k.id)}">${ICON.print}Tout imprimer</button><button type="button" class="secondary" data-ksend="${esc(k.id)}">${ICON.mail}Tout envoyer</button><button type="button" class="secondary" data-kdl="${esc(k.id)}">${ICON.dl}Tout télécharger</button>${isAdmin?`<button type="button" class="ghost" data-kedit="${esc(k.id)}">${ICON.pen}Modifier le kit</button>`:''}</div>`,'wide ksdlg');
+  $('#modal-box').addEventListener('click',e=>{ const t=e.target;
+    if(t.closest('[data-kprint]')){ closeModal(); kitPrint(k); return; } if(t.closest('[data-ksend]')){ closeModal(); sendMany(k.titre,kitDocs(k)); return; }
+    if(t.closest('[data-kdl]')){ kitDownload(k); return; } if(t.closest('[data-kedit]')){ closeModal(); setTimeout(()=>editKit(k.id),50); return; }
+    const b=t.closest('[data-ksdoc]'); if(!b) return; const d=docById(b.dataset.ksdoc); closeModal(); if(d) setTimeout(()=>docSheet(d),50); }); }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-kitsheet]'); if(!b) return; e.preventDefault(); kitSheet(DATA.kits.find(k=>k.id===b.dataset.kitsheet)); });
 function renderKits(){
   const ks=DATA.kits;
   return `<div class="cards">${ks.map(k=>{ const ds=kitDocs(k); return `<div class="fcard" data-kit="${esc(k.id)}">
@@ -4418,7 +4428,7 @@ function hfItem(t,x,pin){
   const A=(attr,ico,lab)=>`<button type="button" ${attr} title="${lab}" aria-label="${lab} : ${esc(x.titre)}">${ico}</button>`;
   let pg, acts;
   if(t==='f'){ pg=`<button type="button" class="hf-pg" data-fill="${esc(x.id)}">${hfThumb(t,x)}</button>`; acts=`<button type="button" data-fill="${esc(x.id)}" class="main" title="Remplir" tabindex="-1" aria-hidden="true">${ICON.pen}</button>`; }
-  else if(t==='k'){ pg=`<span class="hf-pg">${hfThumb(t,x)}</span>`; acts=A(`data-kprint="${esc(x.id)}"`,ICON.print,'Tout imprimer')+A(`data-ksend="${esc(x.id)}"`,ICON.mail,'Tout envoyer'); }
+  else if(t==='k'){ pg=`<button type="button" class="hf-pg" data-kitsheet="${esc(x.id)}" aria-label="Voir le contenu du kit ${esc(x.titre)}">${hfThumb(t,x)}</button>`; acts=A(`data-kprint="${esc(x.id)}"`,ICON.print,'Tout imprimer')+A(`data-ksend="${esc(x.id)}"`,ICON.mail,'Tout envoyer'); }
   else { const href=isLink(x)?esc(safeHref(x.url)||'#'):hrefOf(x.chemin);
     pg=`<a class="hf-pg" href="${href}" target="_blank" rel="noopener" aria-label="Ouvrir ${esc(x.titre)}">${hfThumb(t,x)}</a>`;
     acts=`<a href="${href}" target="_blank" rel="noopener" title="Ouvrir" tabindex="-1" aria-hidden="true">${ICON.open}</a>`
@@ -4933,6 +4943,12 @@ async function znDetect(file,opt){ opt=opt||{}; let ocrR=null;
     if(!I.length&&opt.ocr!==false){ if(!ocrR){ opt.onOcr&&opt.onOcr(); try{ ocrR=await ocrPdf(file,null,5); }catch(e){ console.warn('ocr',e); ocrR={lines:[]}; } }
       I=ocrR.lines.filter(l=>l.p===n).map(l=>{ if(l.c!=null&&l.c<35){ const m=l.t.match(/^\s*([A-Za-zÀ-ÿ'’ ]{3,40}?)\s*[:!;]/); if(!m) return null; return {...l,t:m[1].trim()+' :'}; } return l; }).filter(Boolean).map(l=>({s:l.t,x:l.r.x*W,y:(l.r.y+l.r.h*.85)*H,w:l.r.w*W,h:Math.max(6,l.r.h*H*.8),ocr:1})); }
     const hs=I.map(i=>i.h).sort((a,b)=>a-b), th=hs.length?hs[hs.length>>1]:11;
+    /* 22/12/2026 (C4) : un champ du PDF au nom générique (« Texte1 », « Champ 3 », « Check Box2 ») prend le libellé imprimé à sa gauche, ou juste au-dessus */
+    const GEN=/^(texte|text|champ|field|zone|case a cocher|check ?box|cb|untitled|sans titre)?\s*$/i;
+    Z.forEach(z=>{ if(!GEN.test(norm(z.label||'').trim())) return; const zx=z.x*W, cy=(z.y+z.h/2)*H, zh=z.h*H;
+      const left=I.filter(i=>i.x+i.w<=zx+6&&zx-(i.x+i.w)<W*.45&&Math.abs(i.y-i.h*.35-cy)<Math.max(th*.9,zh*.6)).sort((a,b)=>(b.x+b.w)-(a.x+a.w))[0];
+      const above=left?null:I.filter(i=>i.x<zx+z.w*W&&i.x+i.w>zx-4&&i.y<=z.y*H+2&&z.y*H-i.y<th*1.8).sort((a,b)=>b.y-a.y)[0];
+      const t=znLabel((left||above||{}).s||''); if(t&&t.length>1) z.label=t.replace(/\s*:$/,''); });
     const lines=[]; I.sort((a,b)=>a.y-b.y||a.x-b.x).forEach(i=>{ const L=lines.find(l=>Math.abs(l.y-i.y)<Math.max(2,i.h*.45)); if(L) L.it.push(i); else lines.push({y:i.y,it:[i]}); });
     const mc=document.createElement('canvas').getContext('2d'); mc.font='10px Helvetica, Arial, sans-serif';
     lines.forEach(L=>{ L.it.sort((a,b)=>a.x-b.x); let before='';
@@ -4968,7 +4984,10 @@ async function znDetect(file,opt){ opt=opt||{}; let ocrR=null;
         const top=Math.max(0,Math.round(L.y0-tpx*1.3)); let n=0, tot=0; for(let yy=top;yy<L.y0-4;yy++) for(let xx=L.a;xx<L.b;xx+=2){ tot++; if(dark(xx,yy)) n++; }
         if(tot&&n/tot<.035){ const y0=L.y/sc, x0=L.a/sc, x1=L.b/sc; const near=I.filter(i=>i.x<x0-4&&Math.abs(i.y-y0)<th*1.3).sort((p,q)=>q.x-p.x)[0];
           const nlab=near?(near.x+near.w<=x0+6?near.s:near.s.slice(0,Math.max(0,Math.round((x0-near.x)/near.w*near.s.length)))):'';   // une ligne lue au scan : seulement ce qui est avant le trait
-          const zy=(y0-th*1.45)/H, zh=th*1.4/H; if(Z.some(q=>Math.abs((q.y+q.h/2)-(zy+zh/2))<th*1.2/H&&Math.min(q.x+q.w,x1/W)-Math.max(q.x,x0/W)>Math.min(q.w,(x1-x0)/W)*.3)) return;   // déjà trouvée par le texte
+          const zy=(y0-th*1.45)/H, zh=th*1.4/H;
+          /* C4 : le bord haut d'une case déjà trouvée (cadre d'un champ) n'est pas un trait où l'on écrit */
+          if(Z.some(q=>Math.abs(q.y*H-y0)<th*.8&&Math.min(q.x+q.w,x1/W)-Math.max(q.x,x0/W)>Math.min(q.w,(x1-x0)/W)*.5)) return;
+          if(Z.some(q=>Math.abs((q.y+q.h/2)-(zy+zh/2))<th*1.2/H&&Math.min(q.x+q.w,x1/W)-Math.max(q.x,x0/W)>Math.min(q.w,(x1-x0)/W)*.3)) return;   // déjà trouvée par le texte
           add(x0,y0-th*1.45,x1-x0,th*1.4,nlab&&ZN_DATE.test(znLabel(nlab))&&x1-x0<170?'date':'texte',znLabel(nlab)?nlab:'Champ'); } });
       runs.forEach((r,ri)=>{ if(used.has(ri)) return; const [py,a,b]=r, len=b-a;
         /* petit carré vide : bord haut, bord bas à la même largeur, côtés foncés, intérieur blanc */
@@ -7154,7 +7173,7 @@ function renderAnnu(){
     <div class="an-wrap">${shown.length?`<div class="an-grid">
       ${shown.map(x=>{ const P=anPers(x), m0=x.emails[0];
         return `<article class="an-c" style="--c:${anCol(x.type)}"><span class="an-av" aria-hidden="true">${esc(anIni(x.nom))}</span>
-        <div class="an-main"><b>${esc(x.nom)}</b><span class="an-t">${esc(x.type||'')}</span>
+        <div class="an-main"><b><button type="button" class="an-name" data-psheet="${esc(x.id)}">${esc(x.nom)}</button></b><span class="an-t">${esc(x.type||'')}</span>
           ${x.tel?`<span class="an-l">${UI_IC.tel}<span class="tel">${esc(x.tel)}</span></span>`:''}
           ${x.emails.map(m=>`<span class="an-l">${ICON.mail}<button class="linkbtn" data-write="${esc(m)}" title="Préparer un mail">${esc(m)}</button>${who(x,m)}</span>`).join('')}
           ${partAddr(x)?`<span class="an-l an-ad">${UI_IC.pin}${esc(partAddr(x))}</span>`:''}
@@ -7175,6 +7194,9 @@ function renderAnnu(){
     const c=e.target.closest('[data-copy]'); if(c){ copiedOn(c,await copyText(c.dataset.copy)); return; }
     const av=e.target.closest('[data-anver]'); if(av){ const x=ANNU.partenaires.find(y=>y.id===av.dataset.anver); if(!x) return; const was=x.verifie; x.verifie=today();
       if(await run(saveAnnu)){ renderAnnu(); toast(`« ${x.nom} » : vérifiée aujourd’hui`,'ok',{annuler:async()=>{ if(was) x.verifie=was; else delete x.verifie; await run(saveAnnu); renderAnnu(); }}); } else { if(was) x.verifie=was; else delete x.verifie; } return; }
+    const ps=e.target.closest('[data-psheet]'); if(ps){ partSheet(ANNU.partenaires.find(x=>x.id===ps.dataset.psheet)); return; }
+    /* A1 : un clic ailleurs sur la carte (pas sur un bouton, un lien, une sélection de texte) ouvre aussi la fiche */
+    const card=e.target.closest('.an-c'); if(card&&!e.target.closest('button,a,input,select,textarea,summary')&&!String(getSelection()||'')){ const b=card.querySelector('[data-psheet]'); if(b){ partSheet(ANNU.partenaires.find(x=>x.id===b.dataset.psheet)); return; } }
     const ed=e.target.closest('[data-pedit]'); if(ed){ editPartner(ANNU.partenaires.find(x=>x.id===ed.dataset.pedit)); return; }
     const ex=e.target.closest('[data-ex]'); if(ex){ e.target.closest('details').open=false; exportAnnu(ex.dataset.ex,list); return; }
     const a=e.target.closest('[data-an]'); if(!a) return;
@@ -7187,6 +7209,32 @@ function renderAnnu(){
       if(await run(saveAnnu,'Type renommé')) atype=nom; else ANNU.partenaires.forEach(x=>{ if(x.type===nom) x.type=old; }); renderAnnu(); });
   };
 }
+/* 22/12/2026 (A1) : la fiche complète d'un partenaire : coordonnées, contacts, notes, documents qui en parlent,
+   écrire un mail, faire un courrier déjà adressé, copier les coordonnées. */
+function partSheet(x){ if(!x) return; const P=anPers(x), adr=partAddr(x), nk=norm(x.nom).trim();
+  const docs=nk.length>=4?DATA.documents.filter(d=>norm([d.titre,d.description,(d.motscles||[]).join(' ')].join(' ')).includes(nk)).slice(0,6):[];
+  const cop=(v,l)=>`<button type="button" class="iconbtn ps-cp" data-pscopy="${esc(v)}" title="Copier ${l}" aria-label="Copier ${l}">${ICON_COPY}</button>`;
+  const line=(ic,html,extra='')=>`<li>${ic}<span>${html}</span>${extra}</li>`;
+  openModal(`<div class="ps" style="--c:${anCol(x.type)}"><header class="ps-h"><span class="an-av ps-av" aria-hidden="true">${esc(anIni(x.nom))}</span><div><h3 id="modal-title">${esc(x.nom)}</h3><span class="an-t">${esc(x.type||'Partenaire')}</span>${anVerH(x)}</div></header>
+    <div class="ps-g"><section><h4>Coordonnées</h4><ul class="ps-l">
+      ${x.tel?line(UI_IC.tel,`<a href="tel:${esc(String(x.tel).replace(/\s/g,''))}">${esc(x.tel)}</a>`,cop(x.tel,'le téléphone')):''}
+      ${x.emails.map(m=>line(ICON.mail,`<button type="button" class="linkbtn" data-write="${esc(m)}">${esc(m)}</button>`,cop(m,'l’adresse mail'))).join('')}
+      ${adr?line(UI_IC.pin,esc(adr),cop(adr,'l’adresse')):''}
+      ${!x.tel&&!x.emails.length&&!adr?'<li class="hint">Aucune coordonnée pour l’instant.</li>':''}</ul></section>
+    ${P.length?`<section><h4>Contacts</h4><ul class="ps-pers">${P.map(c=>`<li><b>${esc(c.nom||'')}</b>${c.fonction?`<small>${esc(c.fonction)}</small>`:''}<span>${c.tel?`<a href="tel:${esc(String(c.tel).replace(/\s/g,''))}">${esc(c.tel)}</a>`:''}${c.mail?`<button type="button" class="linkbtn" data-write="${esc(c.mail)}">${esc(c.mail)}</button>`:''}</span></li>`).join('')}</ul></section>`:''}
+    ${x.notes?`<section><h4>Notes</h4><p class="ps-note">${esc(x.notes)}</p></section>`:''}
+    ${docs.length?`<section><h4>Dans vos documents</h4><ul class="ps-docs">${docs.map(d=>`<li><button type="button" class="linkbtn" data-psdoc="${esc(d.id)}">📄 ${esc(d.titre)}</button></li>`).join('')}</ul></section>`:''}</div>
+    <div class="btns ps-acts">${x.emails.length?`<button type="button" class="primary" data-pswrite>${ICON.mail}Écrire un mail</button>`:''}<button type="button" class="secondary" data-pscourrier>${ICON.pen}Courrier à ce partenaire</button><button type="button" class="secondary" data-pscopyall>${ICON_COPY}Copier les coordonnées</button>${isAdmin?`<button type="button" class="ghost" data-psedit>Modifier la fiche</button>`:''}</div></div>`,'wide psdlg');
+  const box=$('#modal-box');
+  box.onclick=async e=>{ const t=e.target;
+    const w=t.closest('[data-write]'); if(w){ closeModal(); mailCompose({to:[w.dataset.write],subject:'',body:'Bonjour,\n\n\n\nCordialement,\n'+structure.signataire,files:[]}); return; }
+    if(t.closest('[data-pswrite]')){ closeModal(); mailCompose({to:x.emails.slice(),subject:'',body:'Bonjour,\n\n\n\nCordialement,\n'+structure.signataire,files:[]}); return; }
+    const c=t.closest('[data-pscopy]'); if(c){ copiedOn(c,await copyText(c.dataset.pscopy)); return; }
+    const ca=t.closest('[data-pscopyall]'); if(ca){ const txt=[x.nom,x.type,x.tel,...x.emails,adr,...P.map(c=>[c.nom,c.fonction,c.tel,c.mail].filter(Boolean).join(' · '))].filter(Boolean).join('\n'); const ok=await copyText(txt); copiedOn(ca,ok); if(ok) toast('Coordonnées copiées'); return; }
+    if(t.closest('[data-pscourrier]')){ closeModal(); if(!('dest' in CP)) cpReset(); CP.dest=x.nom; CP.attention=''; CP.adresse=[String(x.adresse||'').trim(),[x.cp,x.ville].filter(Boolean).join(' ')].filter(Boolean).join('\n')||adr; openForm('__cp'); return; }
+    if(t.closest('[data-psedit]')){ closeModal(); setTimeout(()=>editPartner(x),50); return; }
+    const d=t.closest('[data-psdoc]'); if(d){ const doc=docById(d.dataset.psdoc); closeModal(); if(doc) setTimeout(()=>docSheet(doc),50); } };
+  const f=box.querySelector('.ps-acts button'); f&&f.focus(); }
 function editPartner(x){
   const n=x?JSON.parse(JSON.stringify(x)):{id:'p'+rid(),nom:'',type:atype||'',emails:[],tel:'',adresse:'',cp:'',ville:'',notes:'',personnes:[],source:'Librejo'};
   const P=anPers(n), pm=new Set(P.map(c=>String(c.mail||'').toLowerCase()).filter(Boolean));
@@ -7196,15 +7244,19 @@ function editPartner(x){
   openModal(`<h3 id="modal-title">${x?'Modifier la fiche':'Nouvelle fiche'}</h3><div id="pa-wrap">
     <div id="pa-dup" class="pa-dup" hidden></div>
     <div class="fieldgrid">
-      <label class="field wide"><span>Nom de la structure</span><input class="in" id="pa-nom" value="${esc(n.nom)}" data-autofocus></label>
+      <h4 class="pa-sec wide">🏢 La structure</h4>
+      <label class="field"><span>Nom de la structure</span><input class="in" id="pa-nom" value="${esc(n.nom)}" data-autofocus></label>
       <label class="field"><span>Type <small>(ex. CSAPA, CHRS, MDPH…)</small></span><input class="in" id="pa-type" list="pa-types" value="${esc(n.type)}" autocomplete="off"><datalist id="pa-types">${annuTypes().map(t=>`<option value="${esc(t)}">`).join('')}</datalist></label>
+      <h4 class="pa-sec wide">📞 Coordonnées</h4>
       <label class="field"><span>Téléphone (standard)</span><input class="in" id="pa-tel" value="${esc(n.tel)}"></label>
-      <label class="field wide"><span>Mails de la structure <small>(une par ligne : accueil, secrétariat…)</small></span><textarea class="in" id="pa-mails" rows="2" spellcheck="false">${esc(gen.join('\n'))}</textarea></label>
-      <div class="field wide"><span>Contacts <small>(facultatif : les personnes à qui vous écrivez)</small></span><div id="pa-pers">${P.map(prow).join('')}</div><button type="button" class="ghost sm" id="pa-padd">${ICON.plus}Ajouter un contact</button></div>
+      <label class="field"><span>Mails de la structure <small>(un par ligne)</small></span><textarea class="in" id="pa-mails" rows="2" spellcheck="false">${esc(gen.join('\n'))}</textarea></label>
       <label class="field wide"><span>Adresse</span><input class="in" id="pa-adr" value="${esc(n.adresse)}"></label>
       <label class="field"><span>Code postal</span><input class="in" id="pa-cp" value="${esc(n.cp)}"></label>
       <label class="field"><span>Ville</span><input class="in" id="pa-ville" value="${esc(n.ville)}"></label>
-      <label class="field wide"><span>Notes <small>(facultatif : horaires, conditions d’accueil… jamais de nom d’usager)</small></span><textarea class="in" id="pa-notes" rows="2">${esc(n.notes||'')}</textarea></label>
+      <h4 class="pa-sec wide">👥 Contacts <small>(facultatif : les personnes à qui vous écrivez)</small></h4>
+      <div class="field wide"><div id="pa-pers">${P.map(prow).join('')}</div><button type="button" class="ghost sm" id="pa-padd">${ICON.plus}Ajouter un contact</button></div>
+      <h4 class="pa-sec wide">📝 Notes <small>(facultatif : horaires, conditions d’accueil… jamais de nom d’usager)</small></h4>
+      <label class="field wide"><span class="sr">Notes</span><textarea class="in" id="pa-notes" rows="2">${esc(n.notes||'')}</textarea></label>
     </div>
     <div class="row between pa-foot"><div class="row"><button class="primary" id="pa-ok">Enregistrer</button><button class="secondary" data-close>Annuler</button></div>${x?`<button class="ghost danger" id="pa-del">${ICON.trash}Supprimer</button>`:''}</div></div>`,'wide');
   const box=$('#pa-wrap');
@@ -7220,7 +7272,7 @@ function editPartner(x){
     const o=e.target.closest('[data-open]'); if(o){ const t=ANNU.partenaires.find(y=>y.id===o.dataset.open); closeModal(); setTimeout(()=>editPartner(t),50); } });
   if(!x) checkDup();
   $('#pa-ok').onclick=async()=>{
-    const f=readForm(); if(!f.nom){ toast('Le nom de la structure est obligatoire.'); return; }
+    const f=readForm(); if(!f.nom){ const i=$('#pa-nom'); shakeField(i); i.focus(); toast('Indiquez le nom de la structure.'); return; }
     const all=[...f.gen,...f.personnes.map(c=>c.mail).filter(Boolean)], bad=all.filter(m=>!MAIL.test(m)); if(bad.length){ toast('Adresse incorrecte : '+bad[0]); return; }
     const before=x?JSON.parse(JSON.stringify(x)):null, t=x||n;
     Object.assign(t,{nom:f.nom,type:f.type||'Partenaire',tel:f.tel,adresse:f.adresse,cp:f.cp,ville:f.ville,notes:f.notes,personnes:f.personnes,emails:anMails(all),verifie:today()});
@@ -10746,7 +10798,8 @@ function signaler(k){
     try{ localStorage.setItem(SG_WHO,w); }catch(_){}
     try{ await getDir('readwrite'); const rel=`${SG_DIR}/${stPoste()}.json`, L=await sgReadJson(rel,[]); L.push(e); while(L.length>200) L.shift();
       await writeRel(rel,new Blob([JSON.stringify(L)],{type:'application/json'}));
-      const mailed=($('#sg-mail')||{}).checked&&mailAdmin(`Librejo : signalement – ${it.titre}`,`Bonjour,\n\nSignalement sur « ${it.titre} » : ${(SG_MOTIFS.find(x=>x[0]===e.motif)||[,''])[1]}.\n${e.note?'\n'+e.note+'\n':''}\n${w||''}`);
+      if(stored) paperPlane($('#ask-ok'));
+    const mailed=($('#sg-mail')||{}).checked&&mailAdmin(`Librejo : signalement – ${it.titre}`,`Bonjour,\n\nSignalement sur « ${it.titre} » : ${(SG_MOTIFS.find(x=>x[0]===e.motif)||[,''])[1]}.\n${e.note?'\n'+e.note+'\n':''}\n${w||''}`);
       closeModal(); toast(mailed?'Merci : signalement enregistré, et votre mail est prêt à partir.':'Merci : l’admin verra ce signalement dans son tableau de bord.'); }
     catch(err){ toast('Signalement impossible : le dossier n’est pas accessible en écriture sur ce poste.'); } };
 }
@@ -10758,15 +10811,32 @@ const mailBox=()=>PAR.adminMail?`<label class="check"><input type="checkbox" cla
 /* 20/12/2026 : une seule porte pour écrire à l'admin (avant : « Question à l'admin », « Proposer un document »,
    « Proposer un formulaire » à trois endroits). Glisser un fichier sur l'accueil reste le plus court pour un document. */
 document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-annask]')) askAdmin('Annuaire : '); });
+/* 22/12/2026 (DP) : un petit avion de papier part du bouton d'envoi vers le coin de l'écran */
+function paperPlane(from){ try{ if(!from||matchMedia('(prefers-reduced-motion: reduce)').matches) return; const r=from.getBoundingClientRect(); const p=document.createElement('div'); p.className='ppl'; p.setAttribute('aria-hidden','true');
+  p.innerHTML='<svg viewBox="0 0 24 24"><path d="M2 11.5 21 3l-5.5 18-4.2-7.3z" fill="var(--surface)" stroke="var(--navy)" stroke-width="1.6" stroke-linejoin="round"/><path d="M21 3 11.3 13.7" stroke="var(--navy)" stroke-width="1.6"/></svg>';
+  p.style.cssText=`left:${r.left+r.width/2-14}px;top:${r.top+r.height/2-14}px`; document.body.appendChild(p);
+  const dx=innerWidth-60-(r.left+r.width/2), dy=40-(r.top+r.height/2);
+  p.animate([{transform:'translate(0,0) rotate(0) scale(.6)',opacity:0},{transform:`translate(${dx*.25}px,${dy*.05+20}px) rotate(8deg) scale(1)`,opacity:1,offset:.2},{transform:`translate(${dx*.6}px,${dy*.5}px) rotate(-14deg) scale(.9)`,offset:.6},{transform:`translate(${dx}px,${dy}px) rotate(-28deg) scale(.4)`,opacity:0}],{duration:1100,easing:'cubic-bezier(.45,.05,.4,1)'}).finished.then(()=>p.remove(),()=>p.remove()); }catch(e){} }
+/* 22/12/2026 (P3) : les propositions faites depuis ce poste, pour dire où elles en sont */
+const PR_MINE='librejo-mes-propositions';
+const prMineRead=()=>{ try{ return JSON.parse(localStorage.getItem(PR_MINE)||'[]'); }catch(e){ return []; } };
+const prMineAdd=m=>{ try{ const L=prMineRead().filter(x=>x.id!==m.id); L.push({id:m.id,titre:m.titre,type:m.type,quand:String(m.quand).slice(0,10)}); localStorage.setItem(PR_MINE,JSON.stringify(L.slice(-30))); }catch(e){} };
+async function prMineState(){ const L=prMineRead(); if(!L.length) return null; let here=new Set(); try{ here=new Set((await prAll()).map(x=>x.id)); }catch(e){ return null; }
+  const pub=t=>[...DATA.documents,...DATA.formulaires].some(x=>norm(x.titre)===norm(t));
+  return L.map(x=>({...x,st:here.has(x.id)?'wait':pub(x.titre)?'pub':'vu'})).reverse(); }
 function writeAdmin(){ if(!prCan()) return askAdmin();
   const C=(attr,ico,t,d)=>`<button type="button" class="wa-c" ${attr}><span class="wa-i" aria-hidden="true">${ico}</span><span><b>${t}</b><small>${d}</small></span></button>`;
   openModal(`<h3 id="modal-title">Écrire à l’admin</h3>
     <div class="wa-l">${C('data-wa="q"','💬','Une question, un problème','Un document introuvable, pas à jour, une idée…')}
     ${C('data-wa="doc"','📄','Proposer un document','Un fichier utile à toute l’équipe. Plus court : glissez-le sur l’accueil.')}
     ${C('data-wa="form"','✏️','Proposer un formulaire','Un modèle à remplir, avec ses champs.')}</div>
+    <div id="wa-mine"></div>
     <p class="hint m-0">L’admin relit avant de publier. Jamais de nom ni d’information sur une personne accompagnée.</p>
     <div class="btns"><button class="secondary" data-close>Annuler</button></div>`);
-  const f=document.querySelector('#modal [data-wa]'); f&&f.focus(); }
+  const f=document.querySelector('#modal [data-wa]'); f&&f.focus();
+  prMineState().then(L=>{ const box=document.getElementById('wa-mine'); if(!box||!L||!L.length) return; const n=k=>L.filter(x=>x.st===k).length, lab={wait:'⏳ en attente',pub:'✅ publiée',vu:'👁️ relue'};
+    const head=[n('wait')?`${n('wait')} en attente`:'',n('pub')?`${n('pub')} publiée${n('pub')>1?'s':''}`:'',n('vu')?`${n('vu')} relue${n('vu')>1?'s':''}`:''].filter(Boolean).join(' · ');
+    box.innerHTML=`<details class="wa-mine"><summary><b>Vos propositions</b> <span>${head}</span></summary><ul>${L.slice(0,8).map(x=>`<li><span>${x.type==='form'?'🧩':'📄'} ${esc(x.titre)}</span><small>${lab[x.st]} · le ${frDate(x.quand)}</small></li>`).join('')}</ul></details>`; }); }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-wa]'); if(!b) return; const k=b.dataset.wa; closeModal();
   setTimeout(()=>{ if(k==='q') askAdmin(); else if(k==='form') prFormOpen(); else prDocOpen(); },0); });
 function askAdmin(pre){
@@ -10774,11 +10844,15 @@ function askAdmin(pre){
   const canStore=FSA&&!SANS&&!SECOURS;
   if(!canStore&&!PAR.adminMail){ toast('Pour l’instant, posez votre question directement à l’admin : le dossier de la structure n’est pas accessible.'); return; }
   openModal(`<h3 id="modal-title">💬 Une question pour l’admin</h3>
+    <div class="ask-chips" role="group" aria-label="Pour commencer">${[['🔎','Introuvable','Je ne trouve pas : '],['⏰','Pas à jour','Ce document n’est plus à jour : '],['💡','Une idée','Une idée : '],['🛠️','Un problème','Un problème avec Librejo : ']].map(([i,l,t])=>`<button type="button" class="chip" data-askc="${esc(t)}">${i} ${l}</button>`).join('')}</div>
     <label class="field"><span>Votre question ou votre remarque</span><textarea class="in" id="ask-n" rows="4" maxlength="800" placeholder="Ex. : il manque le formulaire de…, je ne trouve pas…, le document … n’est plus à jour">${esc(pre)}</textarea></label>
     <p class="hint m-0">🔒 Jamais de nom ni d’information sur une personne accompagnée.</p>
     <label class="field"><span>Votre prénom <small>(pour que l’admin puisse vous répondre)</small></span><input class="in" id="ask-w" value="${esc(who)}" maxlength="60"></label>
     ${mailBox()}
     <div class="btns"><button class="primary" id="ask-ok">Envoyer à l’admin</button><button class="secondary" data-close>Annuler</button></div>`);
+  $('#modal .ask-chips').onclick=e=>{ const c=e.target.closest('[data-askc]'); if(!c) return; const ta=$('#ask-n'), t=c.dataset.askc, cur=ta.value.trim();
+    ta.value=!cur||/^(Je ne trouve pas|Ce document n’est plus à jour|Une idée|Un problème avec Librejo) ?: ?$/.test(cur)?t:cur+'\n'+t; ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length);
+    $('#modal .ask-chips').querySelectorAll('[data-askc]').forEach(x=>x.setAttribute('aria-pressed',String(x===c))); };
   $('#ask-ok').onclick=async()=>{ const n=$('#ask-n').value.trim(), w=$('#ask-w').value.trim(); if(!n){ $('#ask-n').focus(); shakeField($('#ask-n')); return; }
     try{ localStorage.setItem(SG_WHO,w); }catch(_){}
     let stored=false;
@@ -10846,12 +10920,18 @@ const prNoCan=()=>toast('Proposition impossible : le dossier de la structure n�
 /* ---------- Proposer un document ---------- */
 function prDocOpen(initFile){
   if(!prCan()){ prNoCan(); return; }
-  const C=cats(); let file=null, cat=(C[0]||{}).id||'', kws=[];
+  const C=cats(); let file=null, cat=(C[0]||{}).id||'', kws=[], catMan=false;
+  /* P2 (22/12/2026) : le dossier est proposé d'après les mots du titre, comparés aux documents déjà rangés */
+  const guessCat=t=>{ const W=norm(t).split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!SEARCH_STOP.has(w)).map(w=>w.slice(0,6)); if(!W.length) return '';
+    const sc={}; DATA.documents.forEach(d=>{ const T=norm(d.titre+' '+(d.motscles||[]).join(' ')+' '+(d.description||'')); const n=W.filter(w=>T.includes(w)).length; if(n) sc[d.categorie]=(sc[d.categorie]||0)+n; });
+    const best=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0]; return best&&C.some(c=>c.id===best[0])?best[0]:''; };
+  const suggest=()=>{ if(catMan) return; const g=guessCat($('#pr-t').value); if(!g) return; cat=g; $('#pr-cat').querySelectorAll('[data-prcat]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.prcat===g)));
+    const h=$('#pr-cath'); if(h){ h.textContent=`Proposé d’après le titre : ${(C.find(c=>c.id===g)||{}).nom||''}. Cliquez un autre dossier si besoin.`; h.hidden=false; } };
   openModal(`<h3 id="modal-title">Proposer un document</h3>
     <p class="hint m-0">L’admin le relit, puis le publie. Rien n’apparaît pour l’équipe avant.</p>
     <label class="dropzone pr-drop" id="pr-drop"><span id="pr-dz">${svg('<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>')}<b>Glissez le fichier ici</b><span>ou cliquez pour le choisir (PDF, Word, image…)</span></span><input type="file" id="pr-file" hidden></label>
     <label class="field"><span>Titre</span><input class="in" id="pr-t" maxlength="120" placeholder="Ex. : Orientation vers la PASS"></label>
-    <div class="field"><span>Dossier</span><div class="choice" id="pr-cat">${C.map((c,i)=>`<button type="button" class="chip" data-prcat="${esc(c.id)}" aria-pressed="${i===0}">${esc(c.nom)}</button>`).join('')}</div></div>
+    <div class="field"><span>Dossier</span><div class="choice" id="pr-cat">${C.map((c,i)=>`<button type="button" class="chip" data-prcat="${esc(c.id)}" aria-pressed="${i===0}">${esc(c.nom)}</button>`).join('')}</div><small class="hint" id="pr-cath" hidden></small></div>
     <div class="field"><span>Mots-clés <small>(pour qu’on le retrouve en tapant ces mots ; Entrée ou virgule pour valider)</small></span><div class="pr-kw in" id="pr-kwb"><span id="pr-kwl"></span><input id="pr-kw" placeholder="ajouter…" maxlength="40"></div></div>
     <label class="field"><span>En une phrase, à quoi il sert</span><textarea class="in" id="pr-d" rows="2" maxlength="300"></textarea></label>
     <label class="field"><span>Votre prénom <small>(pour que l’admin puisse vous répondre)</small></span><input class="in" id="pr-w" value="${esc(prWho())}" maxlength="60"></label>
@@ -10863,15 +10943,15 @@ function prDocOpen(initFile){
   const setFile=f=>{ if(!f) return; file=f; const ext=(extOf(f.name)||'').toLowerCase();
     $('#pr-dz').innerHTML=`<span class="pr-th" id="pr-th"></span><span><b>${esc(f.name)}</b><small>${sizeTxt(f.size)} · cliquez pour changer</small></span>`;
     if(!$('#pr-t').value.trim()){ const pn=parseName(f.name.replace(/\.[^.]+$/,'')); pn.titre=accentFr(pn.titre); $('#pr-t').value=pn.titre.charAt(0).toUpperCase()+pn.titre.slice(1); }
-    makeThumb(f,ext).then(c=>{ if(c&&$('#pr-th')){ c.className='pr-cv'; $('#pr-th').appendChild(c); } }).catch(()=>{}); ok(); };
+    makeThumb(f,ext).then(c=>{ if(c&&$('#pr-th')){ c.className='pr-cv'; $('#pr-th').appendChild(c); } }).catch(()=>{}); suggest(); ok(); };
   $('#pr-file').onchange=e=>setFile(e.target.files[0]);
   const dz=$('#pr-drop');
   ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{ e.preventDefault(); dz.classList.add('over'); }));
   ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{ e.preventDefault(); dz.classList.remove('over'); }));
   dz.addEventListener('drop',e=>setFile(e.dataTransfer.files[0]));
   if(initFile) setTimeout(()=>setFile(initFile),0);
-  $('#pr-t').oninput=ok;
-  $('#pr-cat').onclick=e=>{ const b=e.target.closest('[data-prcat]'); if(!b) return; cat=b.dataset.prcat; $('#pr-cat').querySelectorAll('[data-prcat]').forEach(x=>x.setAttribute('aria-pressed',x===b)); };
+  let sgT=0; $('#pr-t').oninput=()=>{ ok(); clearTimeout(sgT); sgT=setTimeout(suggest,350); };
+  $('#pr-cat').onclick=e=>{ const b=e.target.closest('[data-prcat]'); if(!b) return; cat=b.dataset.prcat; catMan=true; const h=$('#pr-cath'); if(h) h.hidden=true; $('#pr-cat').querySelectorAll('[data-prcat]').forEach(x=>x.setAttribute('aria-pressed',x===b)); };
   const drawKw=()=>{ $('#pr-kwl').innerHTML=kws.map((k,i)=>`<span class="pr-k">${esc(k)}<button type="button" data-kwx="${i}" aria-label="Retirer ${esc(k)}">×</button></span>`).join(''); };
   const addKw=()=>{ const i=$('#pr-kw'); kwParse(i.value).forEach(k=>{ if(!kws.includes(k)) kws.push(k); }); i.value=''; drawKw(); };
   $('#pr-kw').onkeydown=e=>{ if(e.key==='Enter'||e.key===','){ e.preventDefault(); addKw(); } else if(e.key==='Backspace'&&!e.target.value&&kws.length){ kws.pop(); drawKw(); } };
@@ -10881,7 +10961,7 @@ function prDocOpen(initFile){
     const ext=(extOf(file.name)||'bin').toLowerCase(), w=$('#pr-w').value.trim(); try{ localStorage.setItem(SG_WHO,w); }catch(_){}
     const meta={id:'p'+rid(),type:'doc',quand:new Date().toISOString(),qui:w,poste:stPoste(),titre:$('#pr-t').value.trim().slice(0,120),categorie:cat,motscles:kws,description:$('#pr-d').value.trim(),nom:file.name,ext,taille:file.size};
     let th=null; try{ const c=await makeThumb(file,ext); if(c) th=await new Promise(r=>c.toBlob(r,'image/jpeg',.8)); }catch(e){}
-    try{ await prSend(meta,file,th); modalGuard=null; closeModal(); toast('Merci ! L’admin la relira avant de la publier.','ok'); }
+    try{ await prSend(meta,file,th); prMineAdd(meta); paperPlane(b); modalGuard=null; closeModal(); toast('Merci ! L’admin la relira avant de la publier.','ok'); }
     catch(e){ b.disabled=false; b.textContent='Envoyer à l’admin'; toast('Envoi impossible : le dossier n’est pas accessible en écriture sur ce poste.'); } };
 }
 
@@ -11004,7 +11084,7 @@ function prFormOpen(){
       const w=$('#prf-w').value.trim(); try{ localStorage.setItem(SG_WHO,w); }catch(_){}
       const form=prfBuild(F);
       const meta={id:'p'+rid(),type:'form',quand:new Date().toISOString(),qui:w,poste:stPoste(),titre:form.titre,description:form.description,mot:$('#prf-m').value.trim(),form};
-      try{ await prSend(meta); modalGuard=null; closeModal(); toast('Merci ! L’admin le relira avant de le publier.','ok'); }
+      try{ await prSend(meta); prMineAdd(meta); paperPlane(x); modalGuard=null; closeModal(); toast('Merci ! L’admin le relira avant de le publier.','ok'); }
       catch(e){ x.disabled=false; x.textContent='Proposer à l’admin'; toast('Envoi impossible : le dossier n’est pas accessible en écriture sur ce poste.'); } };
   };
   draw();
@@ -11704,14 +11784,14 @@ const PT={
       <div class="row gap-s wrap">${S.img?`<img class="pt-imgprev" src="${S.img}" alt="Image de l’affichette">`:''}<label class="secondary sm">${ICON.up}${S.img?'Remplacer l’image':'Ajouter une image'}<input type="file" id="pt-img" accept="image/png,image/jpeg,image/webp" hidden></label>${S.img?'<button type="button" class="ghost danger sm" data-ptimgdel>Retirer</button>':''}</div>
       ${S.img?`<div class="pt-row"><span class="pt-lab">Place</span>${ptPill('imgPos','haut','Au-dessus du titre',S.imgPos)}${ptPill('imgPos','bas','Sous le texte',S.imgPos)}</div>
       <div class="pt-row"><span class="pt-lab">Taille</span>${ptPill('imgTaille','petit','Petite',S.imgTaille)}${ptPill('imgTaille','moyen','Moyenne',S.imgTaille)}${ptPill('imgTaille','grand','Grande',S.imgTaille)}</div>`:'<p class="hint m-0">PNG à fond transparent de préférence. L’image reste sur cet ordinateur.</p>'}</fieldset>
-     ${R.length?`<fieldset class="pt-fs"><legend>Dernières affichettes</legend><div class="pt-recent">${R.map((a,i)=>`<button type="button" class="secondary sm" data-ptrecent="${i}">${esc(a.titre||'Sans titre')}${a.quand?` <small>${esc(a.quand)}</small>`:''}</button>`).join('')}</div></fieldset>`:''}`; },
+     `; },
   trSrc:S=>({titre:S.titre,quand:S.quand,texte:S.texte,urg:S.urgence?'En cas d’urgence, appelez le 115.':''}),
   trFix(R){ if(R.urg&&!/115/.test(trDigits(R.urg))) R.urg+=' : 115'; },
   trEdit:S=>`${ptIn('tr.titre','Titre traduit',S.tr.titre)}${S.quand?ptIn('tr.quand','Quand, traduit',S.tr.quand):''}${S.texte?ptTa('tr.texte','Texte traduit',S.tr.texte,'',3):''}${S.urgence?ptIn('tr.urg','« En cas d’urgence : 115 », traduit',S.tr.urg):''}`,
   setModel(S,k){ const m=this.models[k]; if(!m) return; if(!S.titre||Object.values(this.models).some(x=>x[1]===S.titre)) S.titre=m[1]; },
   name:S=>`Affichette-${fileSafe(S.titre||'affichette')}_${today()}.pdf`,
-  after(S){ const a={modele:S.modele,titre:S.titre,quand:S.quand,texte:S.texte,urgence:S.urgence,format:S.format,orient:S.orient,police:S.police||'',imgPos:S.imgPos,imgTaille:S.imgTaille,...(S.img&&S.img.length<350000?{img:S.img,imgW:S.imgW,imgH:S.imgH}:{img:null,imgW:0,imgH:0})};
-    PTS.affichettes=[a,...(PTS.affichettes||[]).filter(x=>!(x.titre===a.titre&&x.quand===a.quand&&x.texte===a.texte))].slice(0,8); ptSave(); },
+  after(S){ const a={le:today(),modele:S.modele,titre:S.titre,quand:S.quand,texte:S.texte,urgence:S.urgence,format:S.format,orient:S.orient,police:S.police||'',imgPos:S.imgPos,imgTaille:S.imgTaille,...(S.img&&S.img.length<350000?{img:S.img,imgW:S.imgW,imgH:S.imgH}:{img:null,imgW:0,imgH:0})};
+    PTS.affichettes=[a,...(PTS.affichettes||[]).filter(x=>!(x.titre===a.titre&&x.quand===a.quand&&x.texte===a.texte))].slice(0,8); ptSave(); PT_RTH.clear(); },
   async pdf(S){ await loadPdfFont(S.police||MISE().police).catch(()=>{}); PF_OVR=S.police||''; try{ return this.pdf0(S); } finally{ PF_OVR=''; } },
   pdf0(S){ const land=this.orientOf(S)==='paysage', doc=ptDoc(S.format,land), W=ptW(doc), H=ptH(doc), col=(this.models[S.modele]||this.models.information)[2], T=ptTrOn(S)?S.tr:null, k0=Math.min(W,H)/148*(land?1:.92), k=k0*(T?.66:1);
     doc.setFillColor(255,250,240); doc.rect(0,0,W,H,'F'); doc.setFillColor(...col); doc.rect(0,0,W,9*k0,'F');
@@ -11826,8 +11906,9 @@ const PT={
   AL:['Gluten','Crustacés','Œufs','Poisson','Arachides','Soja','Lait','Fruits à coque','Céleri','Moutarde','Sésame','Sulfites','Lupin','Mollusques'],
   TAGS:['Végétarien','Sans porc'],
   def:()=>({semaine:'',rep:{pdj:false,midi:true,soir:true},we:true,p:{}}),
-  controls(S){ const R=this.repas.filter(([k])=>S.rep[k]), J=this.jours.filter(([k])=>S.we||!['sam','dim'].includes(k));
-    return `${ptIn('semaine','Semaine',S.semaine,ptWeekEx())}
+  controls(S){ const R=this.repas.filter(([k])=>S.rep[k]), J=this.jours.filter(([k])=>S.we||!['sam','dim'].includes(k)), M=(PTS.menus||[]).filter(x=>JSON.stringify(x.p)!==JSON.stringify(S.p||{}));
+    return `${M.length?`<div class="pt-row pt-menus"><span class="pt-lab">Reprendre un menu déjà imprimé</span>${M.slice(0,4).map((m,i)=>`<button type="button" class="secondary sm" data-ptmenu="${(PTS.menus||[]).indexOf(m)}">${esc(m.semaine||'Menu')}<small> · imprimé le ${frDate(m.le).slice(0,5)}</small></button>`).join('')}</div>`:''}
+     ${ptIn('semaine','Semaine',S.semaine,ptWeekEx())}
      <div class="pt-row"><span class="pt-lab">Repas</span>${this.repas.map(([k,l])=>ptChk('rep.'+k,l,S.rep[k])).join('')}</div>
      ${ptChk('we','Samedi et dimanche',S.we)}
      <div class="pt-menu">${J.map(([j,jl])=>`<fieldset class="pt-fs pt-day"><legend>${jl}</legend>${R.map(([r,rl])=>{ const c=PT_GET(S.p,j+'.'+r)||{};
@@ -11835,6 +11916,9 @@ const PT={
        <details class="pt-al"><summary>Allergènes et mentions${al.length?` <b>(${al.length})</b>`:''}</summary><div>${[...this.TAGS,...this.AL].map(a=>`<label class="pt-chk sm"><input type="checkbox" data-ptal="${j}.${r}" value="${esc(a)}"${al.includes(a)?' checked':''}>${esc(a)}</label>`).join('')}</div></details></div>`; }).join('')}</fieldset>`).join('')}</div>
      <button type="button" class="linkbtn" data-ptmenuclear>Vider les plats</button>`; },
   name:S=>`Menu_${today()}.pdf`,
+  /* 22/12/2026 (C3) : chaque menu imprimé est gardé (8 au plus) pour le reprendre une autre semaine */
+  after(S){ const m={le:today(),semaine:S.semaine||'',rep:{...S.rep},we:S.we,p:JSON.parse(JSON.stringify(S.p||{}))}, k=JSON.stringify(m.p);
+    PTS.menus=[m,...(PTS.menus||[]).filter(x=>JSON.stringify(x.p)!==k)].slice(0,8); ptSave(); },
   pdf(S){ const doc=ptDoc('A4',true), W=ptW(doc), H=ptH(doc), N=pdfRGB('--navy');
     const R=this.repas.filter(([k])=>S.rep[k]), J=this.jours.filter(([k])=>S.we||!['sam','dim'].includes(k));
     let y=ptBand(doc,'');
@@ -12048,11 +12132,32 @@ async function renderPT(){
   const id=formView, T=PT[id], p=$('#p-forms'); if(!T) return; await ptLoad(); if(formView!==id) return; const S=ptState(id);
   p.innerHTML=`<div class="stickhead"><button type="button" class="linkbtn" data-back>${ICON.back||'←'} Tous les formulaires</button><h2 class="sec">${T.emoji} ${esc(T.titre)}</h2></div>
     <p class="hint">${T.intro}</p>
+    ${id==='__pt_af'&&(PTS.affichettes||[]).length?`<section class="pt-rth" aria-label="Affichettes déjà imprimées"><h3>Déjà imprimées <small>un clic pour la reprendre</small></h3><div class="pt-rth-l">${PTS.affichettes.map((a,i)=>`<button type="button" class="pt-rth-i" data-ptrecent="${i}" title="Reprendre « ${esc(a.titre||'Sans titre')} »"><span class="pt-rth-pg"><canvas data-rth="${i}" aria-hidden="true"></canvas></span><b>${esc(a.titre||'Sans titre')}</b><small>${a.le?'le '+frDate(a.le):esc(a.quand||'')}</small></button>`).join('')}</div></section>`:''}
     <div class="pt-wrap"><form class="pt-ctl" onsubmit="return false" aria-label="Réglages">${T.controls(S)}
       <div class="pt-acts"><button type="button" class="primary big" data-ptprint>${ICON.print}Imprimer</button><button type="button" class="secondary" data-ptpdf>${ICON.dl||''}Télécharger le PDF</button></div></form>
     <div class="pt-prev" aria-live="polite"><div class="pt-paper"><canvas aria-label="Aperçu de la page"></canvas><span class="pt-wait">Aperçu…</span></div><p class="hint pt-note">${T.note?esc(T.note(S)):''}</p></div></div>`;
-  ptPreview(0);
+  ptPreview(0); if(id==='__pt_af') ptRecentThumbs();
 }
+/* C2 : les miniatures des affichettes déjà imprimées, faites ici (pdf.js), gardées le temps de la session */
+const PT_RTH=new Map();
+async function ptRecentThumbs(){ const T=PT.__pt_af, L=PTS.affichettes||[]; try{ await pdfReady(); }catch(e){ return; }
+  for(let i=0;i<L.length;i++){ const cv=document.querySelector(`#p-forms canvas[data-rth="${i}"]`); if(!cv) return; const k=JSON.stringify(L[i]).slice(0,4000);
+    try{ let url=PT_RTH.get(k);
+      if(!url){ PT_PV=true; let f; try{ f=await T.pdf({...T.def(),...L[i]}); }finally{ PT_PV=false; }
+        const lib=await getPdfjs(), pdf=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise, pg=await pdf.getPage(1), v0=pg.getViewport({scale:1}), vp=pg.getViewport({scale:240/v0.width});
+        const c=document.createElement('canvas'); c.width=vp.width; c.height=vp.height; await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise; pdf.destroy(); url=c.toDataURL('image/png'); PT_RTH.set(k,url); }
+      const im=new Image(); im.onload=()=>{ if(!cv.isConnected) return; cv.width=im.width; cv.height=im.height; cv.getContext('2d').drawImage(im,0,0); cv.classList.add('in'); }; im.src=url; }catch(e){ console.warn('miniature affichette',e); } } }
+/* 22/12/2026 (DC) : à l'impression, les premiers tickets de la planche se détachent du carnet */
+function ptTear(S){ try{ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return; const cv=$('#p-forms .pt-paper canvas'); if(!cv||!cv.width) return;
+  const n=+S.n||20, [c,r]=({8:[2,4],12:[3,4],20:[4,5],40:[5,8]})[n]||[4,5], R=cv.getBoundingClientRect(), mx=10/210, my=10/297, cw=(1-2*mx)/c, chh=(1-2*my)/r;
+  const sh=document.querySelector('#p-forms .stickhead'), hb=sh?sh.getBoundingClientRect().bottom:0;
+  let row=0; while(row<r-1&&R.top+(my+row*chh)*R.height<hb+4) row++; if(R.top+(my+row*chh)*R.height>innerHeight-40) return;   // la première rangée visible
+  for(let k=0;k<Math.min(c,3);k++){ const fx=mx+k*cw, fy=my+row*chh, w=cw*R.width, h=chh*R.height, x=R.left+fx*R.width, y=R.top+fy*R.height;
+    const t=document.createElement('canvas'); t.width=Math.round(cw*cv.width); t.height=Math.round(chh*cv.height); t.getContext('2d').drawImage(cv,fx*cv.width,fy*cv.height,t.width,t.height,0,0,t.width,t.height);
+    t.className='tk-tear'; t.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`; const hole=document.createElement('div'); hole.className='tk-hole'; hole.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+    document.body.append(hole,t); const dir=k%2?1:-1, dl=k*140;
+    t.animate([{transform:'none'},{transform:`rotate(${dir*2}deg)`,offset:.12},{transform:`rotate(${-dir*2}deg)`,offset:.22},{transform:`translate(${dir*24}px,${-18}px) rotate(${dir*8}deg)`,offset:.4},{transform:`translate(${dir*70}px,${innerHeight-y}px) rotate(${dir*38}deg)`,opacity:0}],{duration:1300,delay:dl,easing:'cubic-bezier(.5,0,.75,.4)',fill:'both'}).finished.then(()=>t.remove(),()=>t.remove());
+    hole.animate([{opacity:1},{opacity:1,offset:.85},{opacity:0}],{duration:1500+dl,fill:'both'}).finished.then(()=>hole.remove(),()=>hole.remove()); } }catch(e){} }
 function ptPreview(ms){ try{ ptTrLive(); }catch(e){} clearTimeout(PT_PREV_T); PT_PREV_T=setTimeout(async()=>{ const id=formView, T=PT[id]; if(!T) return; const seq=++PT_SEQ;
   try{ await pdfReady(); PT_PV=true; let f; try{ f=await T.pdf(ptState(id)); }finally{ PT_PV=false; } if(seq!==PT_SEQ||formView!==id) return;
     const lib=await getPdfjs(), pdf=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise, pg=await pdf.getPage(1);
@@ -12075,13 +12180,16 @@ $('#p-forms').addEventListener('click',e=>{ const id=formView, T=PT[id]; if(!T) 
     if(id==='__pt_af'&&k==='modele') T.setModel(S,v); PT_SET(S,k,v); ptSave(); const y=scrollY; renderPT().then(()=>scrollTo(0,y)); return; }
   const pf=g('[data-ptfmt]'); if(pf){ const S=ptState(id), [f,o]=pf.dataset.ptfmt.split('|'); S.format=f; S.orient=o; ptSave(); const y=scrollY; renderPT().then(()=>scrollTo(0,y)); return; }
   if(g('[data-ptimgdel]')){ const S=ptState(id), o=[S.img,S.imgW,S.imgH]; S.img=null; S.imgW=S.imgH=0; ptSave(); renderPT(); toast('Image retirée','ok',{annuler:()=>{ const S2=ptState(id); [S2.img,S2.imgW,S2.imgH]=o; ptSave(); renderPT(); }}); return; }
-  if(g('[data-ptprint]')){ ptOut('print'); return; }
+  if(g('[data-ptprint]')){ if(id==='__pt_tk') ptTear(ptState(id)); ptOut('print'); return; }
   if(g('[data-pttrstop]')){ if(TR_AC){ TR_AC.abort(); const x=$('#p-forms .pt-trst'); if(x) x.textContent='Arrêt en cours…'; } return; }
   if(g('[data-pttr]')){ ptTranslate(); return; }
   if(g('[data-pttrno]')){ const S=ptState(id), o=S.tr; S.tr=null; ptSave(); renderPT(); toast('Traduction retirée','ok',{annuler:()=>{ ptState(id).tr=o; ptSave(); renderPT(); }}); return; }
   if(g('[data-ptpdf]')){ ptOut('pdf'); return; }
   if(g('[data-ptall]')){ ptOut('pdf',true); return; }
   const rc=g('[data-ptrecent]'); if(rc){ const a=(PTS.affichettes||[])[+rc.dataset.ptrecent]; if(a){ Object.assign(ptState(id),a); ptSave(); renderPT(); } return; }
+  const pm=g('[data-ptmenu]'); if(pm){ const m=(PTS.menus||[])[+pm.dataset.ptmenu], S=ptState(id); if(!m) return; const old={p:S.p,rep:S.rep,we:S.we};
+    S.p=JSON.parse(JSON.stringify(m.p)); S.rep={...m.rep}; S.we=m.we; ptSave(); const y=scrollY; renderPT().then(()=>scrollTo(0,y));
+    toast(`Plats repris${m.semaine?' du menu '+m.semaine:''} : changez la semaine et ce qui change`,'ok',{annuler:()=>{ Object.assign(ptState(id),old); ptSave(); renderPT(); }}); return; }
   if(g('[data-ptmenuclear]')){ const S=ptState(id), old=JSON.parse(JSON.stringify(S.p)); S.p={}; ptSave(); renderPT(); toast('Plats vidés','ok',{annuler:()=>{ ptState(id).p=old; ptSave(); renderPT(); }}); return; }
 });
 $('#p-forms').addEventListener('input',e=>{ const id=formView, T=PT[id]; if(!T) return; const t=e.target, S=ptState(id);
