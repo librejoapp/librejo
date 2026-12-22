@@ -269,7 +269,14 @@ window.DOCUBUS_DONNEES = {
    "date": "2026-11",
    "ajoute": "2026-11-12",
    "taille": 44559,
-   "historique": [],
+   "historique": [
+    {
+     "version": "3",
+     "date": "2026-05",
+     "chemin": "Documents/02 Démarches/_Archives/Aide-alimentaire-adresses_v3_2026-05.pdf",
+     "archiveLe": "2026-11-25"
+    }
+   ],
    "epingle": true,
    "relireMois": 6,
    "relu": "2026-11-12",

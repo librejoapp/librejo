@@ -187,7 +187,7 @@ if (!WEB) { startMain(); return; }
      démo de Stockaarud). Sans « ?demo », l'application retrouve le vrai dossier et les vraies préférences.
    La démo reste active tant que l'adresse garde « ?demo » (l'application ne change que le #ancre en naviguant). */
 var DEMO = /^\?(?:.*&)?demo(?:[=&]|$)/.test(location.search);
-var DEMO_NS = 'librejo-demo:', DEMO_DIR = 'librejo-demo', DEMO_ZIP = '../telechargements/Librejo-dossier-test.zip', DEMO_OK = '.demo-prete-3'; // -3 (22/12/2026) : un doublon et un dossier « À trier » pour essayer Ranger et trier (-2 : accents du zip)
+var DEMO_NS = 'librejo-demo:', DEMO_DIR = 'librejo-demo', DEMO_ZIP = '../telechargements/Librejo-dossier-test.zip', DEMO_OK = '.demo-prete-4'; // -4 (22/12/2026) : une ancienne version dans les archives ; -3 : un doublon et un dossier « À trier » pour essayer Ranger et trier (-2 : accents du zip)
 var realStore = {};
 function nsStore(name){
   var real = null; try { real = window[name]; } catch(e){}

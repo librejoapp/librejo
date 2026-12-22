@@ -1307,7 +1307,7 @@ html.wiz-on body{overflow:hidden}
 .rsec-b small{color:var(--text-muted);font-size:var(--fs-1)}
 .rsec-b[aria-selected=true]{border-color:var(--accent-line);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent-line) inset}
 .reglages[data-show] .card[data-rsec]{display:none}
-.reglages[data-show=structure] .card[data-rsec=structure],.reglages[data-show=courriers] .card[data-rsec=courriers],.reglages[data-show=fichiers] .card[data-rsec=fichiers],.reglages[data-show=equipe] .card[data-rsec=equipe],.reglages[data-show=apparence] .card[data-rsec=apparence],.reglages[data-show=mail] .card[data-rsec=mail],.reglages[data-show=securite] .card[data-rsec=securite]{display:block}
+.reglages[data-show=structure] .card[data-rsec=structure],.reglages[data-show=courriers] .card[data-rsec=courriers],.reglages[data-show=fichiers] .card[data-rsec=fichiers],.reglages[data-show=equipe] .card[data-rsec=equipe],.reglages[data-show=apparence] .card[data-rsec=apparence],.reglages[data-show=mail] .card[data-rsec=mail],.reglages[data-show=securite] .card[data-rsec=securite],.reglages[data-show=sauvegarde] .card[data-rsec=sauvegarde],.reglages[data-show=journal] .card[data-rsec=journal],.reglages[data-show=archives] .card[data-rsec=archives],.reglages[data-show=postes] .card[data-rsec=postes],.reglages[data-show=maint] .card[data-rsec=maint]{display:block}
 .rsave{display:flex;align-items:center;justify-content:flex-end;gap:var(--sp-2);flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
 .ap-adj{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:var(--fs-2);color:var(--text-muted)}
 .ap-adj code{font-size:.95em}
@@ -3739,6 +3739,17 @@ table.docs.srch tr.txsep th{background:var(--surface-2);color:var(--text-2);font
 .srfix{margin:0 0 var(--sp-3);padding:10px 14px;border-radius:var(--r-sm);background:var(--accent-soft);color:var(--text);font-size:var(--fs-3)}
 .srmore{margin:var(--sp-3) 0 0;color:var(--text-3);font-size:var(--fs-3);text-align:center}
 .listhead .srch-txt{font-size:var(--fs-2);color:var(--text-3)}
+
+/* 2026-12-22 — Équipe et sécurité (S1–S8) */
+.bk-opt>b{font-size:var(--fs-4);line-height:1.3}
+.reglages:is([data-show=sauvegarde],[data-show=journal],[data-show=archives],[data-show=postes],[data-show=maint]) .rs-top:not(.dirty){display:none}
+.sec-jrl{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.sec-jrl li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:var(--fs-3)}
+.sec-jrl small{color:var(--text-3);white-space:nowrap}
+.sec-n{margin:var(--sp-2) 0;font-size:var(--fs-3)}
+.sec-mt{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.sec-mt:last-child{border-bottom:0}
+.sec-mt>div{display:grid;gap:2px}.sec-mt small{color:var(--text-3);font-size:var(--fs-2)}
 </style>
 </head>
 <body>

@@ -1209,7 +1209,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-22 v204';
+const DOCUBUS_VERSION='2026-12-22 v207';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -5556,7 +5556,7 @@ function gridCard(d,ts,showCat){
    4. ADMINISTRATION : formulaires, réglages
    ====================================================================== */
 let asub='tdb', fdraft=null;
-const SECU=new Set(['equipe','securite']);
+const SECU=new Set(['equipe','securite','sauvegarde','journal','archives','postes','maint']);
 const AD_SEC=k=>k==='forms'||k==='syn'||k==='tri'||k==='cont'?'cont':k==='secu'?'secu':k==='reg'?'reg':'tdb';
 const isRegPage=()=>asub==='reg'||asub==='secu';
 /* Boutons d'outil de l'admin : data-a (outil) ou data-admgo (page). Même rendu partout. */
@@ -5606,7 +5606,8 @@ $('#p-admin').addEventListener('click',e=>{ const b=e.target.closest('[data-asub
   const ah=e.target.closest('.adm-home [data-a]'); if(ah){ admAct(ah.dataset.a); return; }
   const ag=e.target.closest('[data-admgo]'); if(ag){ const [x,y]=ag.dataset.admgo.split(':'); const go=()=>{ asub=x; fdraft=null; if(y) rsec=y; renderAdmin(); window.scrollTo({top:0}); }; if(feDirty()) feAsk(go); else go(); return; }
   if(e.target.closest('[data-admguide]')){ openAdmGuide(0); return; }
-  const w=e.target.closest('#asub [data-a=wizard]'); if(w) wizOpen(); });
+  const w=e.target.closest('#asub [data-a=wizard]'); if(w) return wizOpen();
+  const sx=e.target.closest('#asub .reglages [data-a]'); if(sx&&['backup','journal','archives','checks','rescan'].includes(sx.dataset.a)) admAct(sx.dataset.a); });
 /* Tableau de bord de l'admin : actions rapides, outils rangés, puis « À surveiller » et statistiques */
 function drawAdmHome(){
   const q=(a,t,main,go)=>`<button type="button" class="${main?'primary':'secondary'}" ${go?`data-admgo="${go}"`:`data-a="${a}"`}>${ICON.plus}${t}</button>`;
@@ -6424,8 +6425,8 @@ function drawReg(){
     return `<p class="ap-adj"><span class="ap-dot" style="background:${applied}" aria-hidden="true"></span><span>${what} : <code>${esc(applied)}</code>, couleur ajustée pour rester lisible</span></p>`; };
   /* nuanciers : élément Uiverse « Copy Color » de Cobp (voir cdockHTML) */
   const sw=(list,key)=>cdockHTML(list,c=>String(ap[key]).toLowerCase()===c.toLowerCase(),c=>`data-ap="${key}" data-v="${c}"`)+`<input type="color" class="cdock-more" data-apc="${key}" value="${esc(ap[key])}" aria-label="Autre couleur" title="Autre couleur">`;
-  $('#asub').innerHTML=`${asub==='secu'?secuTools():''}<div class="reglages" data-show="${rsec}">
-    <div class="rsec-nav" role="tablist" aria-label="Sections des réglages">${[['structure','🏢 Structure','Adresse, SIRET, agrément, responsable'],['courriers','📝 Mes courriers','Papier à en-tête, signature, tampon'],['fichiers','📁 Mes fichiers','Noms des fichiers et des dossiers'],['apparence','🎨 Apparence','Couleurs et logo de l’application'],['mail','✉️ Mail','Envoi des mails, destinataires'],['equipe','👥 Équipe','Médecins et autres professionnels'],['securite','🔑 Accès','Mot de passe, assistant de démarrage']].filter(x=>SECU.has(x[0])===(asub==='secu')).map(([k,t,d])=>`<button type="button" class="rsec-b" role="tab" id="rsec-tab-${k}" aria-controls="rsec-panel" data-rsecgo="${k}" aria-selected="${rsec===k}"><b>${t}</b><small>${d}</small></button>`).join('')}<p class="rs-top" id="rs-top" aria-hidden="true"></p></div>
+  $('#asub').innerHTML=`<div class="reglages" data-show="${rsec}">
+    <div class="rsec-nav" role="tablist" aria-label="Sections des réglages">${[['structure','🏢 Structure','Adresse, SIRET, agrément, responsable'],['courriers','📝 Mes courriers','Papier à en-tête, signature, tampon'],['fichiers','📁 Mes fichiers','Noms des fichiers et des dossiers'],['apparence','🎨 Apparence','Couleurs et logo de l’application'],['mail','✉️ Mail','Envoi des mails, destinataires'],['equipe','👥 Équipe','Médecins et autres professionnels'],['securite','🔑 Admins et mots de passe','Qui est admin, passation'],['sauvegarde','💾 Sauvegarde','Télécharger ou restaurer'],['journal','📜 Journal','Qui a fait quoi, et quand'],['archives','🗄️ Archives','Anciennes versions'],['postes','🩺 Postes de travail','Installer et tester'],['maint','🧰 Maintenance','Actualiser, assistant de démarrage']].filter(x=>SECU.has(x[0])===(asub==='secu')).map(([k,t,d])=>`<button type="button" class="rsec-b" role="tab" id="rsec-tab-${k}" aria-controls="rsec-panel" data-rsecgo="${k}" aria-selected="${rsec===k}"><b>${t}</b><small>${d}</small></button>`).join('')}<p class="rs-top" id="rs-top" aria-hidden="true"></p></div>
     <div class="rsec-panel" id="rsec-panel" role="tabpanel" tabindex="-1" aria-labelledby="rsec-tab-${rsec}">
     <div class="card top w-wide" data-rsec="structure"><h3>Infos de la structure</h3>
       <p class="hint muted m-0">Servent à pré-remplir les Cerfa (et à rien d’autre). ${(()=>{ const g=czGuess(); return Object.keys(g).length?' En gris : ce que Librejo a trouvé dans votre en-tête ou votre bas de page. C’est utilisé tel quel si vous laissez la case vide ; tapez autre chose pour le remplacer.':' Laissez vide ce que vous n’avez pas : la case restera vide sur le Cerfa.'; })()}</p>
@@ -6535,19 +6536,38 @@ function drawReg(){
       <div class="eqlist eq2">${(rdraft.equipe||[]).map((p,i)=>`<div class="eqrow eq2-r${p.medecin?' med':''}" data-eqr="${i}">${[['nom',p.medecin?'Dr Prénom NOM':'Prénom Nom'],['fonction','Fonction'],['tel','Téléphone'],['mail','Mail']].map(([k,ph])=>`<input class="in" data-ek="${k}" value="${esc(p[k]||'')}" placeholder="${ph}" aria-label="${ph}" ${k==='mail'?'spellcheck="false"':''}>`).join('')}
         <label class="eq-med" title="Médecin : signe les délivrances"><input type="checkbox" class="sw" data-eqmed ${p.medecin?'checked':''} aria-label="${esc(p.nom||'Cette personne')} est médecin"></label>
         <div class="row gap-xs"><button type="button" class="iconbtn" data-equp="${i}" aria-label="Monter ${esc(p.nom||'cette personne')}" ${i?'':'disabled'}>${ICON.upA}</button><button type="button" class="iconbtn" data-eqdel="${i}" aria-label="Retirer ${esc(p.nom||'cette personne')}">${ICON.trash}</button></div>
-        <div class="eq-num"><span>${p.medecin?'N° RPPS':'N° pro'}</span><input class="in" data-ek="numero" value="${esc(p.numero||'')}" placeholder="${p.medecin?'11 chiffres':'ADELI, RPPS… (facultatif)'}" ${p.medecin?'inputmode="numeric" maxlength="11"':''} aria-label="${p.medecin?'N° RPPS':'N° professionnel'} de ${esc(p.nom||'cette personne')}">${p.medecin?'<small>signe les délivrances</small>':''}</div></div>`).join('')||'<p class="hint">Personne pour l’instant.</p>'}</div>
+        <div class="eq-num"><span>${p.medecin?'N° RPPS':'N° pro'}</span><input class="in" data-ek="numero" value="${esc(p.numero||'')}" placeholder="${p.medecin?'11 chiffres':'ADELI, RPPS… (facultatif)'}" ${p.medecin?'inputmode="numeric" maxlength="11"':''} aria-label="${p.medecin?'N° RPPS':'N° professionnel'} de ${esc(p.nom||'cette personne')}">${p.medecin&&!formsOff().includes('__deliv')?'<small>signe les délivrances</small>':''}</div></div>`).join('')||'<p class="hint">Personne pour l’instant.</p>'}</div>
       <div><button type="button" class="secondary" id="r-eqadd">${ICON.plus}Ajouter une personne</button></div>
       <details class="mc-acc eq-line"><summary><span>Lignes imprimées sous le nom des médecins</span><small>${esc(String(rdraft.medecinLigne||'').split('\n')[0]||'—')}</small></summary><div class="mc-b"><textarea class="in" id="r-medline" rows="2">${esc(rdraft.medecinLigne)}</textarea></div></details></div>
-    <div class="card top" data-rsec="securite"><h3>Mot de passe admin</h3>
-      <label class="field"><span>Nouveau mot de passe <small>(laisser vide pour garder l’actuel)</small></span><input class="in" id="r-pw" type="password" value="${esc(rdraft.motdepasse)}" autocomplete="new-password" aria-describedby="r-pw-h"></label>
+    <div class="card top" data-rsec="securite"><h3>Mot de passe de l’admin principal</h3>
+      <div class="grid2"><label class="field"><span>Nouveau mot de passe <small>(laisser vide pour garder l’actuel)</small></span><input class="in" id="r-pw" type="password" value="${esc(rdraft.motdepasse)}" autocomplete="new-password" aria-describedby="r-pw-h"></label>
+      <label class="field"><span>Encore une fois</span><input class="in" id="r-pw2" type="password" value="${esc(rdraft.motdepasse2||'')}" autocomplete="new-password"></label></div>
         <p class="hint muted" id="r-pw-h">Librejo n’enregistre qu’une empreinte du mot de passe : personne ne peut le relire, ni ici ni dans le dossier. En cas d’oubli, un admin qui a encore l’accès en choisit un nouveau.</p>
       <p class="hint muted">Il évite les erreurs de manipulation. La vraie protection, ce sont les droits d'écriture sur le dossier.</p></div>
-    <div class="card top" data-rsec="securite"><h3>Assistant de démarrage</h3>
-      <p class="hint muted m-0">Pour revoir d’un coup la structure, l’équipe, les catégories, les modèles et le mail.</p>
-      <div><button type="button" class="secondary" data-a="wizard">Relancer l’assistant</button></div></div>
+    <div class="card top" data-rsec="securite" id="sec-admins"><h3>Autres admins</h3>${adminsBody()}</div>
+    <div class="card top" data-rsec="sauvegarde"><h3>💾 Sauvegarde</h3>
+      <p>Un fichier .zip à garder <b>ailleurs que dans le dossier Librejo</b> (clé USB, autre disque, espace sécurisé de la structure).</p>
+      <p class="hint m-0">${DATA.sauvegarde?`Dernière sauvegarde : le ${frDate(DATA.sauvegarde)}.`:'Aucune sauvegarde faite depuis Librejo pour l’instant.'}</p>
+      <div class="row"><button type="button" class="primary" data-a="backup">${ICON.save||''}Faire une sauvegarde…</button></div></div>
+    <div class="card top" data-rsec="journal"><h3>📜 Journal des modifications</h3>
+      <p class="hint m-0">Ce que les admins ont ajouté, modifié ou archivé. Aucune donnée de personne accompagnée n’y figure.</p>
+      <div id="sec-jr" class="sec-jr"><p class="hint">Lecture du journal…</p></div>
+      <div class="row"><button type="button" class="secondary" data-a="journal">Ouvrir tout le journal</button></div></div>
+    <div class="card top" data-rsec="archives"><h3>🗄️ Archives</h3>
+      <p class="hint m-0">Les anciennes versions et les documents retirés. Rien n’est jamais supprimé : on peut les consulter, les comparer ou les restaurer.</p>
+      <p class="sec-n">${(()=>{ const nv=DATA.documents.reduce((n,d)=>n+(d.historique||[]).length,0), na=(DATA.archives||[]).length; return `<b>${nv}</b> ancienne${nv>1?'s':''} version${nv>1?'s':''} · <b>${na}</b> document${na>1?'s':''} retiré${na>1?'s':''}`; })()}</p>
+      <div class="row"><button type="button" class="secondary" data-a="archives">Ouvrir les archives</button></div></div>
+    <div class="card top" data-rsec="postes"><h3>🩺 Postes de travail</h3>
+      <p class="hint m-0">À faire une fois sur chaque ordinateur de l’équipe : Librejo vérifie le navigateur, l’accès au dossier et l’impression, et donne un texte à copier pour l’informatique.</p>
+      <div class="row"><button type="button" class="primary" data-a="checks">Installer et tester ce poste</button></div></div>
+    <div class="card top" data-rsec="maint"><h3>🧰 Maintenance</h3>
+      <div class="sec-mt"><div><b>Actualiser depuis le dossier</b><small>Si des fichiers ont été ajoutés ou renommés à la main dans le dossier Librejo.</small></div><button type="button" class="secondary" data-a="rescan">Actualiser</button></div>
+      <div class="sec-mt"><div><b>Assistant de démarrage</b><small>Pour revoir d’un coup la structure, l’équipe, les catégories, les modèles et le mail.</small></div><button type="button" class="secondary" data-a="wizard">Relancer l’assistant</button></div></div>
     </div>
     <div class="rsave rsave-reg" role="region" aria-label="Enregistrement des réglages"><span class="rs-state" aria-live="polite"></span><button class="secondary" id="r-reset">Annuler les modifications</button><button class="primary" id="r-save">Enregistrer les réglages</button></div>
   </div>`;
+  if(asub==='secu'){ adminsBind();
+    const jr=document.getElementById('sec-jr'); if(jr) jrRead().then(J=>{ const L=J.slice(-5).reverse(); jr.innerHTML=L.length?`<ul class="sec-jrl">${L.map(e=>`<li><span>${esc(e.action)}${e.objet?' · '+esc(e.objet):''}</span><small>${frDate(String(e.quand).slice(0,10))} · ${esc(e.qui||'Admin')}</small></li>`).join('')}</ul>`:'<p class="hint">Rien pour l’instant.</p>'; }).catch(()=>{ jr.innerHTML=''; }); }
   const box=$('#asub'); ppSchedule(0);
   box.querySelectorAll('details.mc-acc[data-mc]').forEach(d=>d.addEventListener('toggle',()=>{ if(d.open) MC_OPEN.add(d.dataset.mc); else MC_OPEN.delete(d.dataset.mc); }));
   box.querySelectorAll('details.dest-acc').forEach(d=>d.addEventListener('toggle',()=>{ if(d.open) DEST_OPEN.add(+d.dataset.di); else DEST_OPEN.delete(+d.dataset.di); }));
@@ -6568,6 +6588,7 @@ function drawReg(){
     if(el.id==='r-admail') rdraft.adminMail=el.value.trim();
     if(el.id==='r-nasunc') rdraft.nasUNC=el.value.trim().replace(/^\\?(?=[^\\])/,'\\\\').replace(/[\\/]+$/,'');
     if(el.id==='r-pw') rdraft.motdepasse=el.value;
+    if(el.id==='r-pw2') rdraft.motdepasse2=el.value;
     const mr=el.closest('[data-mi]'); if(mr&&el.dataset.m){ rdraft.medecins[+mr.dataset.mi][el.dataset.m]=el.dataset.m==='rpps'?el.value.replace(/\D/g,''):el.value; }
     if(el.id==='r-medline') rdraft.medecinLigne=el.value;
     if(el.dataset.fiche){ rdraft.fiche[el.dataset.fiche]=el.value; return; }
@@ -6649,7 +6670,8 @@ async function saveReg(){
   (r.equipe||[]).forEach(p=>{ if(String(p.mail||'').trim()&&!MAIL.test(String(p.mail).trim())) errs.push(`Équipe : l’adresse de ${p.nom||'une personne'} est incorrecte.`); });
   if(!/^https:\/\//.test(r.webmail)) errs.push("L'adresse d'Outlook doit commencer par https://");
   if(r.support&&!MAIL.test(r.support)) errs.push(`Signaler un problème : adresse incorrecte « ${r.support} ».`);
-  if(r.motdepasse){ if(r.motdepasse.length<6) errs.push('Le nouveau mot de passe doit avoir au moins 6 caractères.');
+  if(r.motdepasse&&r.motdepasse!==(r.motdepasse2||'')) errs.push('Les deux mots de passe de l’admin principal ne sont pas identiques : retapez-les.');
+  else if(r.motdepasse){ if(r.motdepasse.length<6) errs.push('Le nouveau mot de passe doit avoir au moins 6 caractères.');
     else if(/^(docubus|librejo|motdepasse|123456)$/i.test(r.motdepasse)) errs.push('Choisissez un mot de passe moins courant.');
     else if(pwLikeName(r.motdepasse,r.attestation.nom||structure.nom||'')) errs.push('Le mot de passe ressemble trop au nom de la structure : choisissez autre chose.'); }
   r.medecins.forEach((m,i)=>{ if(!String(m.nom||'').replace(/^Dr\s*/,'').trim()) errs.push(`Médecin ${i+1} : nom manquant.`); if(!/^\d{11}$/.test(m.rpps||'')) errs.push(`${m.nom||'Médecin '+(i+1)} : le n° RPPS doit compter 11 chiffres.`); });
@@ -9859,11 +9881,12 @@ function pwResetOpen(){
         closeModal(); setAdmin(true); formView=null; asub='tdb'; setTab('admin'); jlog('Sécurité','Mot de passe admin réinitialisé','par le dossier « '+PW_RESET_DIR+' »'); toast('Nouveau mot de passe enregistré','ok');
       }catch(x){ console.error(x); $('#pwr-ok').disabled=false; e.textContent='Le mot de passe n’a pas pu être enregistré. Vérifiez l’accès au dossier et réessayez.'; e.hidden=false; } }; };
 }
-function adminsOpen(){
+/* 22/12/2026 : les admins sont dans Équipe et sécurité › Admins et mots de passe (plus de fenêtre à part) */
+function adminsOpen(){ asub='secu'; rsec='securite'; fdraft=null; if(tab!=='admin') setTab('admin'); else renderAdmin(); window.scrollTo({top:0}); }
+function adminsBody(){
   const L=PAR.admins||[];
-  openModal(`<h3 id="modal-title">👥 Admins et passation</h3>
-    <p class="hint">Chaque admin a son prénom et son propre mot de passe. Le journal note qui a fait quoi. Deux admins au moins, c’est la sécurité : si l’un·e part, Librejo continue.</p>
-    <ul class="adm-list"><li><span><b>Admin principal</b><small>Son mot de passe se change dans Réglages</small></span></li>
+  return `<p class="hint">Chaque admin a son prénom et son propre mot de passe. Le journal note qui a fait quoi. Deux admins au moins, c’est la sécurité : si l’un·e part, Librejo continue.</p>
+    <ul class="adm-list"><li><span><b>Admin principal</b><small>Son mot de passe se change juste au-dessus</small></span></li>
       ${L.map((a,i)=>`<li><span><b>${esc(a.nom)}</b><small>ajouté·e le ${frDate(a.depuis||today())}</small></span><button type="button" class="ghost sm" data-admdel="${i}">Retirer</button></li>`).join('')}</ul>
     ${L.length<5?`<fieldset class="pt-fs"><legend>Ajouter un·e admin</legend>
       <label class="field"><span>Prénom</span><input class="in" id="adn-nom" autocomplete="off"></label>
@@ -9871,17 +9894,19 @@ function adminsOpen(){
       <label class="field"><span>Encore une fois</span><input class="in" id="adn-2" type="password" autocomplete="new-password"></label>
       <p class="hint">L’idéal : la personne le tape elle-même, ici.</p><p class="fielderr" id="adn-err" role="alert" hidden></p>
       <button type="button" class="primary" id="adn-ok">Ajouter</button></fieldset>`:'<p class="hint">5 admins au plus.</p>'}
-    <div class="adm-pass"><div><b>Fiche de passation</b><small>Une page à imprimer et à ranger : où est le dossier, qui est admin, que faire si le mot de passe est oublié.</small></div><button type="button" class="secondary" id="adn-fiche">${ICON.print}Imprimer la fiche</button></div>
-    <div class="btns"><button class="secondary" data-close>Fermer</button></div>`,'wide');
+    <div class="adm-pass"><div><b>Fiche de passation</b><small>Une page à imprimer et à ranger : où est le dossier, qui est admin, que faire si le mot de passe est oublié.</small></div><button type="button" class="secondary" id="adn-fiche">${ICON.print}Imprimer la fiche</button></div>`; }
+function adminsBind(){
+  const L=PAR.admins||[], redraw=()=>{ const c=document.getElementById('sec-admins'); if(c){ c.innerHTML='<h3>Autres admins</h3>'+adminsBody(); adminsBind(); } };
+  if(!document.getElementById('adn-fiche')) return;
   const err=m=>{ const e=$('#adn-err'); e.textContent=m; e.hidden=!m; };
   const ok=$('#adn-ok'); if(ok) ok.onclick=async()=>{ const nom=$('#adn-nom').value.trim(), a=$('#adn-1').value; if(!nom) return err('Écrivez le prénom de la personne.');
     if(L.some(x=>norm(x.nom)===norm(nom))) return err('Un·e admin porte déjà ce prénom : ajoutez l’initiale du nom.');
     const m=pwRules(a,$('#adn-2').value); if(m) return err(m); if((await pwCheckAny(a)).ok) return err('Ce mot de passe est déjà celui d’un·e autre admin : choisissez-en un autre.');
     ok.disabled=true; const h=await pwHash(a); if(typeof h!=='object'){ ok.disabled=false; return err('Ce navigateur ne permet pas de protéger ce mot de passe : utilisez Edge ou Chrome.'); }
     const keep=PAR.admins; PAR={...PAR,admins:[...L,{nom,depuis:today(),...h}]};
-    try{ await saveParams(); jlog('Sécurité','Admin ajouté·e',nom); toast(`${nom} est maintenant admin`,'ok'); adminsOpen(); }catch(x){ PAR={...PAR,admins:keep}; ok.disabled=false; err('L’ajout n’a pas pu être enregistré.'); } };
+    try{ await saveParams(); jlog('Sécurité','Admin ajouté·e',nom); toast(`${nom} est maintenant admin`,'ok'); redraw(); }catch(x){ PAR={...PAR,admins:keep}; ok.disabled=false; err('L’ajout n’a pas pu être enregistré.'); } };
   document.querySelectorAll('[data-admdel]').forEach(b=>b.onclick=async()=>{ const a=L[+b.dataset.admdel], keep=PAR.admins; PAR={...PAR,admins:L.filter(x=>x!==a)};
-    try{ await saveParams(); jlog('Sécurité','Admin retiré·e',a.nom); adminsOpen(); toast(`${a.nom} n’est plus admin`,'ok',{annuler:async()=>{ PAR={...PAR,admins:keep}; await saveParams(); adminsOpen(); }}); }catch(x){ PAR={...PAR,admins:keep}; toast('Le retrait n’a pas pu être enregistré','err'); } });
+    try{ await saveParams(); jlog('Sécurité','Admin retiré·e',a.nom); redraw(); toast(`${a.nom} n’est plus admin`,'ok',{annuler:async()=>{ PAR={...PAR,admins:keep}; await saveParams(); redraw(); }}); }catch(x){ PAR={...PAR,admins:keep}; toast('Le retrait n’a pas pu être enregistré','err'); } });
   $('#adn-fiche').onclick=()=>passationPdf().catch(e=>{ console.error(e); toast('La fiche n’a pas pu être créée','err'); });
 }
 async function passationPdf(){ await pdfReady(); const doc=ptDoc('A4'), W=ptW(doc), N=pdfRGB('--navy'); let y=ptBand(doc,'Fiche du '+frDate(today()));
