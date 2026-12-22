@@ -2,6 +2,16 @@
    ou directement en version fichier. Fichier à part pour la politique de sécurité (CSP : script-src 'self'). */
 (function(){
 'use strict';
+/* MODE LÉGER (22/12/2026) : sur un ordinateur qui peine (vieux poste, écran grand, carte graphique faible), les animations
+   saccadent. Librejo le mesure lui-même pendant les ouvertures animées : si les images se figent, ce poste passe en mode léger
+   (les écrans changent tout de suite, sans fondu ni vol). On le règle aussi à la main : Aide › Vérifier ce poste.
+   Tout le code qui respecte « moins d'animations » le respecte du même coup. */
+const LITE_K='librejo-leger';
+const liteOn=()=>{ try{ return localStorage.getItem(LITE_K)==='1'; }catch(e){ return false; } };
+{ const mm=window.matchMedia.bind(window);
+  window.matchMedia=q=>{ const r=mm(q); if(/prefers-reduced-motion:\s*reduce/.test(q)&&liteOn()) return {matches:true,media:q,onchange:null,addListener(){},removeListener(){},addEventListener(){},removeEventListener(){},dispatchEvent(){return false}}; return r; };
+  if(liteOn()) document.documentElement.classList.add('lite'); }
+function liteSet(on){ try{ on?localStorage.setItem(LITE_K,'1'):localStorage.setItem(LITE_K,'0'); }catch(e){} document.documentElement.classList.toggle('lite',!!on); }
 /* Miniatures : orientation et image absente. Écouteurs posés ici plutôt que dans des attributs onload/onerror
    (la politique de sécurité de la page interdit le code écrit dans le HTML). */
 document.addEventListener('load',e=>{ const t=e.target; if(t.tagName==='IMG'&&t.hasAttribute('data-land')){ t.classList.add('loaded'); if(t.naturalWidth>t.naturalHeight) t.classList.add('land'); } },true);
@@ -1223,7 +1233,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-22 v217';
+const DOCUBUS_VERSION='2026-12-22 v218';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -2833,6 +2843,9 @@ let VT_IN=false, VT_CLICK=null;
 document.addEventListener('pointerdown',e=>{ VT_CLICK=e.target; },true);
 document.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' ') VT_CLICK=e.target; },true);
 const vtOK=()=>!!document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!VT_IN;
+let VT_CUR=null;
+/* attend la fin de l'animation en cours puis un moment calme : les gros calculs (pages d'un PDF) ne la font pas saccader */
+const afterVT=()=>Promise.resolve(VT_CUR).then(()=>new Promise(r=>requestAnimationFrame(()=>(window.requestIdleCallback||setTimeout)(r,{timeout:250}))));
 function vtGo(update,src,dstFn,kind){
   if(!vtOK()){ update(); return; }
   VT_IN=true; const html=document.documentElement; if(kind) html.dataset.vt=kind;
@@ -2841,7 +2854,13 @@ function vtGo(update,src,dstFn,kind){
   try{
     const t=document.startViewTransition(()=>{ if(src) src.style.viewTransitionName=''; try{ update(); } finally{ VT_IN=false; }
       dst=src&&dstFn?dstFn():null; if(dst) dst.style.viewTransitionName='lj-hero'; });
-    t.finished.finally(()=>{ if(dst) dst.style.viewTransitionName=''; delete html.dataset.vt; }).catch(()=>{});
+    VT_CUR=t.finished.catch(()=>{});
+    /* on regarde si les images suivent : 3 images figées plus de 70 ms, deux fois → mode léger (sauf si la personne a choisi) */
+    let last=performance.now(), slow=0, run=true; const tick=n=>{ if(n-last>70) slow++; last=n; if(run) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+    t.finished.finally(()=>{ run=false; if(dst) dst.style.viewTransitionName=''; delete html.dataset.vt;
+      if(slow>=3){ let k=0; try{ k=+(localStorage.getItem('librejo-leger-n')||0)+1; localStorage.setItem('librejo-leger-n',k); }catch(e){}
+        let chosen=null; try{ chosen=localStorage.getItem(LITE_K); }catch(e){}
+        if(k>=2&&chosen===null){ liteSet(true); toast('Cet ordinateur a du mal avec les animations : elles sont réduites. Pour les remettre : Aide › Vérifier ce poste.','ok'); } } }).catch(()=>{});
   }catch(e){ VT_IN=false; if(src) src.style.viewTransitionName=''; delete html.dataset.vt; update(); } }
 function vtSrcFill(id){ const c=VT_CLICK&&VT_CLICK.closest&&VT_CLICK.closest('[data-fill]'); if(!c||c.dataset.fill!==id) return null;
   return c.querySelector('.fl-t b,.hf-ph i,.gt-t,b')||c; }
@@ -5603,16 +5622,28 @@ function docSheet(d){
     </div></div>`,'dsh-dlg');
   /* aperçu net : la première page redessinée en grand (la miniature reste affichée en attendant) */
   /* le document entier, lisible : toutes les pages d'un PDF (jusqu'à 30) les unes sous les autres */
-  if(d.ext==='pdf') readRel(d.chemin).then(async f=>{ const lib=await getPdfjs(), pdf=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise;
-      const pv=document.querySelector('.dsh-pv'); if(!pv) return; pv.innerHTML=''; pv.classList.add('all'); const W=Math.min(1400,Math.round((pv.clientWidth||520)*(window.devicePixelRatio||1)));
-      for(let i=1;i<=Math.min(pdf.numPages,30);i++){ if(!document.querySelector('.dsh-pv')) break; const pg=await pdf.getPage(i), v1=pg.getViewport({scale:1}), vp=pg.getViewport({scale:W/v1.width});
+  /* 22/12/2026 : les pages sont dessinées APRÈS l'ouverture animée, et seulement quand on les fait défiler jusqu'à elles
+     (le moteur PDF tourne dans la page : 30 pages d'un coup figeaient l'écran sur un ordinateur modeste) */
+  if(d.ext==='pdf') afterVT().then(()=>readRel(d.chemin)).then(async f=>{ const pv0=document.querySelector('.dsh-pv'); if(!pv0) return;
+      const lib=await getPdfjs(), pdf=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise;
+      const pv=document.querySelector('.dsh-pv'); if(!pv){ pdf.destroy(); return; } const W=Math.min(1100,Math.round((pv.clientWidth||520)*Math.min(2,window.devicePixelRatio||1)));
+      const N=Math.min(pdf.numPages,30), slots=[]; let q=Promise.resolve();
+      const draw=i=>{ q=q.then(async()=>{ const sl=slots[i-1]; if(!sl||sl.dataset.ok||!sl.parentNode) return; sl.dataset.ok='1';
+        const pg=await pdf.getPage(i), v1=pg.getViewport({scale:1}), vp=pg.getViewport({scale:W/v1.width});
         const c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height); c.className='dsh-cv'; c.setAttribute('role','img'); c.setAttribute('aria-label','Page '+i);
-        await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise; pv.appendChild(c); }
+        await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise; sl.replaceWith(c); slots[i-1]=c; }).catch(()=>{}); return q; };
+      const p1=await pdf.getPage(1), r1=p1.getViewport({scale:1}), ar=r1.width/r1.height;
+      const frag=document.createDocumentFragment();
+      for(let i=1;i<=N;i++){ const sl=document.createElement('div'); sl.className='dsh-cv dsh-slot'; sl.style.aspectRatio=String(ar); sl.dataset.p=i; slots.push(sl); frag.appendChild(sl); }
+      await draw(1); if(!pv.isConnected){ pdf.destroy(); return; }
+      pv.innerHTML=''; pv.classList.add('all'); pv.appendChild(frag);
+      const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ io.unobserve(e.target); draw(+e.target.dataset.p); } }),{root:pv.scrollHeight>pv.clientHeight+4?pv:null,rootMargin:'600px 0px'});
+      slots.slice(1).forEach(sl=>sl.tagName==='DIV'&&io.observe(sl));
       if(pdf.numPages>30) pv.insertAdjacentHTML('beforeend',`<p class="hint">… ${pdf.numPages-30} autres pages : « Ouvrir en grand » pour tout voir.</p>`);
       if(!hasZones){ let nf=0; try{ const fo=await pdf.getFieldObjects(); nf=fo?Object.keys(fo).length:0; }catch(e){}
         const mo=document.querySelector('#modal .dsh-more'); if(nf&&mo&&!document.querySelector('#modal .dsh-zf')) mo.insertAdjacentHTML('beforebegin',`<button type="button" class="linkbtn dsh-zf" data-dsh="zfill">${ICON.pen}Remplir à l’écran</button>`); }
-      pdf.destroy(); }).catch(e=>console.warn('Aperçu de la fiche :',e));
-  else if(['png','jpg','jpeg','webp','docx'].includes(d.ext)) readRel(d.chemin).then(f=>makeThumb(f,d.ext)).then(c=>{ const pv=document.querySelector('.dsh-pv'); if(c&&pv){ pv.innerHTML=''; c.className='dsh-cv'; pv.appendChild(c); } }).catch(()=>{});
+      const gone=setInterval(()=>{ if(!pv.isConnected){ clearInterval(gone); io.disconnect(); q.then(()=>pdf.destroy()); } },2000); }).catch(e=>console.warn('Aperçu de la fiche :',e));
+  else if(['png','jpg','jpeg','webp','docx'].includes(d.ext)) afterVT().then(()=>readRel(d.chemin)).then(f=>makeThumb(f,d.ext)).then(c=>{ const pv=document.querySelector('.dsh-pv'); if(c&&pv){ pv.innerHTML=''; c.className='dsh-cv'; pv.appendChild(c); } }).catch(()=>{});
   $('#modal-box').querySelector('.dsh').onclick=async e=>{ const b=e.target.closest('[data-dsh]'); if(!b) return; const k=b.dataset.dsh;
     if(k==='pile'){ qpQte[d.id]=(qpQte[d.id]||0)+1; toast(`« ${d.titre} » ajouté à la pile à imprimer (${qpQte[d.id]})`,'ok'); return; }
     if(k==='dl'){ try{ const f=await readRel(d.chemin); downloadBlob(new Blob([f],{type:MIME[d.ext]||f.type}),d.fichier||d.chemin.split('/').pop()); toast('Document téléchargé','ok'); }
@@ -13156,8 +13187,10 @@ function posteWizard(){ pwMark();
   openModal(`<h3 id="modal-title">Installer et tester ce poste</h3>
     <p class="hint">À faire une fois sur chaque ordinateur de la structure. Librejo vérifie chaque point ici, sur ce poste ; quand tout est vert, ce poste est prêt.</p>
     <div id="pw-box"></div>
+    <label class="pw-lite"><input type="checkbox" id="pw-lite"${liteOn()?' checked':''}> <span><b>Animations réduites sur ce poste</b> Pour un ordinateur un peu lent : les écrans changent tout de suite, sans fondu ni vol. Coché tout seul si Librejo voit que ça saccade.</span></label>
     ${SANS?'':protectHTML()}
     <div class="btns"><a class="ghost btnlink" href="${LJ_SITE}informatique.html" target="_blank" rel="noopener">La page pour le service informatique</a><button class="primary" data-close>Fermer</button></div>`,'wide');
+  const lc=$('#pw-lite'); if(lc) lc.onchange=()=>{ liteSet(lc.checked); toast(lc.checked?'Animations réduites sur ce poste':'Animations remises sur ce poste','ok'); };
   return pwDraw(); }
 const PW_COLLEGUE=()=>[`Installer Librejo sur ton poste (5 minutes)`,'',
   `1. Ouvre Microsoft Edge ou Google Chrome (pas Firefox), puis cette adresse : ${location.protocol==='file:'?'le fichier Librejo.html du dossier de la structure':LJ_URL()}`,
