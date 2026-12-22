@@ -48,7 +48,9 @@
 /* 22/12/2026 : écran de départ, deux choix de même poids */
 #lj-boot .lj-choix{display:grid;gap:10px;margin:14px 0 6px}
 #lj-boot .lj-ch{font:inherit;text-align:left;display:grid;gap:4px;padding:14px 16px;border:1.5px solid #d2cbbb;border-radius:12px;background:#fff;color:#1b2b2a;cursor:pointer}
-#lj-boot .lj-ch b{color:#174f4c;font-size:1.05rem}
+#lj-boot .lj-ch>b{color:#174f4c;font-size:1.05rem}
+#lj-boot .lj-ch span b{font-size:inherit;color:#1b2b2a}
+#lj-boot .lj-btn+.lj-aide{margin-top:10px}
 #lj-boot .lj-ch span{font-size:.9rem;color:#4b5654;line-height:1.4}
 #lj-boot .lj-ch:hover{border-color:#174f4c;background:#f6f3ea}
 #lj-boot .lj-ch:focus-visible{outline:3px solid #174f4c;outline-offset:2px}

@@ -172,22 +172,22 @@ function nasDownload(o){
   setTimeout(function(){ URL.revokeObjectURL(u); }, 60000);
   nasSet(o);
 }
-/* Le même outil, dans l'écran « Le dossier ne répond pas » et dans l'application (Vérifications du poste) */
+/* Le même outil, dans l'écran « Le dossier ne répond pas » et dans l'application (Vérifications du poste) */
 window.LJ_NAS = {get:nasGet, check:nasCheck, script:nasScript, download:nasDownload};
 
 if (!WEB) { startMain(); return; }
 
 /* ---------- Démo en ligne : appli/?demo ----------
-   La même application, ouverte sur la structure fictive « Association des Tilleuls », copiée dans le stockage privé
-   du navigateur (Origin Private File System, dossier « librejo-demo »). Rien n'est envoyé, rien n'est partagé entre
+   La même application, ouverte sur la structure fictive « Association des Tilleuls », copiée dans le stockage privé
+   du navigateur (Origin Private File System, dossier « librejo-demo »). Rien n'est envoyé, rien n'est partagé entre
    visiteurs. La démo ne touche jamais à la vraie installation du poste :
-   - le dossier de la structure mémorisé en IndexedDB (« docubus » › « dossier ») n'est ni lu ni écrit ;
+   - le dossier de la structure mémorisé en IndexedDB (« docubus » › « dossier ») n'est ni lu ni écrit ;
    - les préférences du poste (localStorage) et le mode admin (sessionStorage) sont rangés à part : pendant la démo,
-     localStorage et sessionStorage sont remplacés par des vues préfixées « librejo-demo: » (comme STK_NS dans la
-     démo de Stockaarud). Sans « ?demo », l'application retrouve le vrai dossier et les vraies préférences.
-   La démo reste active tant que l'adresse garde « ?demo » (l'application ne change que le #ancre en naviguant). */
+     localStorage et sessionStorage sont remplacés par des vues préfixées « librejo-demo: » (comme STK_NS dans la
+     démo de Stockaarud). Sans « ?demo », l'application retrouve le vrai dossier et les vraies préférences.
+   La démo reste active tant que l'adresse garde « ?demo » (l'application ne change que le #ancre en naviguant). */
 var DEMO = /^\?(?:.*&)?demo(?:[=&]|$)/.test(location.search);
-var DEMO_NS = 'librejo-demo:', DEMO_DIR = 'librejo-demo', DEMO_ZIP = '../telechargements/Librejo-dossier-test.zip', DEMO_OK = '.demo-prete-4'; // -4 (22/12/2026) : une ancienne version dans les archives ; -3 : un doublon et un dossier « À trier » pour essayer Ranger et trier (-2 : accents du zip)
+var DEMO_NS = 'librejo-demo:', DEMO_DIR = 'librejo-demo', DEMO_ZIP = '../telechargements/Librejo-dossier-test.zip', DEMO_OK = '.demo-prete-4'; // -4 (22/12/2026) : une ancienne version dans les archives ; -3 : un doublon et un dossier « À trier » pour essayer Ranger et trier (-2 : accents du zip)
 var realStore = {};
 function nsStore(name){
   var real = null; try { real = window[name]; } catch(e){}
@@ -240,7 +240,7 @@ function idbGet(k){ return idbOpen().then(function(db){ return new Promise(funct
 function idbSet(k,v){ return idbOpen().then(function(db){ return new Promise(function(res){ var t=db.transaction('h','readwrite'); t.objectStore('h').put(v,k); t.oncomplete=function(){ res(true); }; t.onerror=function(){ res(false); }; }); }); }
 
 var dir = null;
-/* Mode « formulaires seulement » : choisi sur ce poste (ou imposé quand le navigateur n'a pas l'accès aux dossiers) */
+/* Mode « formulaires seulement » : choisi sur ce poste (ou imposé quand le navigateur n'a pas l'accès aux dossiers) */
 var SD_KEY = 'librejo-sans-dossier';
 var KIT_DSI = 'https://github.com/librejoapp/librejo#si-lacc%C3%A8s-aux-dossiers-est-bloqu%C3%A9';
 function sdSet(v){ try { if (v) localStorage.setItem(SD_KEY, v); else localStorage.removeItem(SD_KEY); } catch(e){} }
@@ -277,13 +277,13 @@ function done(){ ui.hidden = true; cover(false); cacheSuite(); }
 /* Service worker : second temps de la mise en cache (aperçus, polices arabe et géorgienne), une fois l'application ouverte */
 function cacheSuite(){ if (!('serviceWorker' in navigator)) return;
   setTimeout(function(){ navigator.serviceWorker.ready.then(function(r){ if (!r.active) return; r.active.postMessage('librejo-cache-suite');
-    if (DEMO) r.active.postMessage('librejo-cache-demo'); /* le zip de la démo : « Remettre à zéro » marche aussi hors ligne */ }).catch(function(){}); }, 4000); }
+    if (DEMO) r.active.postMessage('librejo-cache-demo'); /* le zip de la démo : « Remettre à zéro » marche aussi hors ligne */ }).catch(function(){}); }, 4000); }
 function show(html){ if (window.LJ_LOADED) LJ_LOADED(); ui.hidden=false; cover(true); ui.querySelector('.lj-in').innerHTML = html;
   var h=ui.querySelector('.lj-in h1'); if (h) { h.id='lj-t';
-    /* titre de l'onglet : l'écran affiché (« Accès au dossier refusé – Librejo ») ; l'application prend ensuite le relais */
+    /* titre de l'onglet : l'écran affiché (« Accès au dossier refusé – Librejo ») ; l'application prend ensuite le relais */
     var t=h.textContent.trim(); document.title = /Librejo/.test(t) ? t : t+' – Librejo'; } }
 function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-/* Entrée « Remplir un formulaire sans dossier », sous le choix du dossier (raison : refus, introuvable, choix) */
+/* Entrée « Remplir un formulaire sans dossier », sous le choix du dossier (raison : refus, introuvable, choix) */
 function sdOffer(raison){
   var b=document.createElement('div'); b.className='lj-sd';
   b.innerHTML='<button class="lj-btn lj-sec" id="lj-sd">Remplir un formulaire sans dossier</button>'
@@ -305,7 +305,7 @@ async function load(){
   /* Le dossier connu ne répond plus (lecteur réseau pas reconnecté, NAS éteint, dossier déplacé) : on le dit,
      au lieu de parler de réglages manquants */
   /* Un NAS qui se réveille peut laisser la demande en attente très longtemps : au-delà de 12 s, on affiche
-     « Le dossier ne répond pas » (avec les essais automatiques) plutôt qu'une page blanche */
+     « Le dossier ne répond pas » (avec les essais automatiques) plutôt qu'une page blanche */
   if (!DEMO) { try { await Promise.race([dir.getDirectoryHandle('app'), new Promise(function(_,ko){ setTimeout(function(){ ko({name:'délai dépassé'}); }, 12000); })]); }
     catch(e){ unreachable(e); return; } }
   var missing = [];
@@ -361,14 +361,14 @@ async function create(){
     document.getElementById('lj-pick').onclick = create; sdOffer('refus');
   }
 }
-/* Accès refusé (navigateur, stratégie de l'informatique, ou réponse « Bloquer ») : on le dit, et les formulaires restent possibles */
+/* Accès refusé (navigateur, stratégie de l'informatique, ou réponse « Bloquer ») : on le dit, et les formulaires restent possibles */
 function refused(e){
   var n = e && e.name || '';
   if ((n==='NotFoundError'||n==='NotReadableError') && dir) return unreachable(e);
   show('<h1>Accès au dossier refusé</h1><p>Le navigateur n’a pas pu ouvrir le dossier'+(n?' ('+esc(n)+')':'')+'. Si le dossier est sur le réseau, vérifiez qu’il est bien connecté. Si votre service informatique bloque l’accès aux dossiers dans le navigateur, il peut l’autoriser pour Librejo seulement.</p><button class="lj-btn" id="lj-pick">Réessayer</button>');
   document.getElementById('lj-pick').onclick = pick; sdOffer('refus');
 }
-/* Essais automatiques toutes les 10 secondes tant que l'écran « Le dossier ne répond pas » est affiché :
+/* Essais automatiques toutes les 10 secondes tant que l'écran « Le dossier ne répond pas » est affiché :
    dès que le lecteur réseau revient, Librejo s'ouvre sans clic. Seulement si l'accord de lecture est déjà donné
    (le navigateur n'accepte de le redemander qu'après un clic). */
 var AR_T = null;
@@ -385,11 +385,11 @@ function autoRetry(){
     var ok = false;
     if (st === 'granted') { try { await Promise.race([dir.getDirectoryHandle('app'), new Promise(function(_,ko){ setTimeout(ko, 8000); })]); ok = true; } catch(x){} }
     if (ok) { clearInterval(AR_T); p.textContent = 'Le dossier répond, ouverture…'; try { await load(); } catch(x){ unreachable(x); } return; }
-    busy = false; n = 10; p.textContent = st === 'granted' ? 'Toujours pas de réponse. Nouvel essai dans 10 s…' : 'Cliquez sur « Réessayer » pour redonner l’accord au navigateur.';
+    busy = false; n = 10; p.textContent = st === 'granted' ? 'Toujours pas de réponse. Nouvel essai dans 10 s…' : 'Cliquez sur « Réessayer » pour redonner l’accord au navigateur.';
     if (st !== 'granted') clearInterval(AR_T);
   }, 1000);
 }
-/* Le dossier mémorisé ne répond pas : un message clair, « Réessayer », et l'outil du lecteur réseau */
+/* Le dossier mémorisé ne répond pas : un message clair, « Réessayer », et l'outil du lecteur réseau */
 /* Mode secours : le dossier ne répond pas, mais une copie des réglages existe sur ce poste. Librejo s'ouvre avec elle
    (formulaires, annuaire, guides, liens web) ; les documents du dossier et l'administration attendent le retour du dossier.
    Librejo vérifie toutes les 10 s et propose de recharger dès que le dossier répond. Rien n'est écrit pendant ce temps. */
@@ -487,8 +487,8 @@ function demoFailed(e){
 function loadScript(src){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=function(){ rej({name:'reseau'}); }; document.head.appendChild(s); }); }
 /* le dossier de la structure dans librejo-demo (celui qui contient app et Documents) */
 async function demoFind(base){ for await (var e of base.values()) if (e.kind==='directory' && await looksRight(e).catch(function(){ return false; })) return e; return null; }
-/* Une seule source : le zip du site (telechargements/Librejo-dossier-test.zip, le même que la page « Télécharger »),
-   décompressé avec JSZip. Le repère « .demo-prete » n'est écrit qu'une fois tout copié : une copie interrompue
+/* Une seule source : le zip du site (telechargements/Librejo-dossier-test.zip, le même que la page « Télécharger »),
+   décompressé avec JSZip. Le repère « .demo-prete » n'est écrit qu'une fois tout copié : une copie interrompue
    est refaite au lancement suivant. */
 async function demoInstall(root){
   try { await root.removeEntry(DEMO_DIR, {recursive:true}); } catch(e){}
@@ -517,7 +517,7 @@ async function demoBoot(){
     var root = await navigator.storage.getDirectory(), h = null;
     try { var base = await root.getDirectoryHandle(DEMO_DIR); await base.getFileHandle(DEMO_OK); h = await demoFind(base); } catch(e){ h = null; }
     if (!h) {
-      show('<h1>Préparation de la démo</h1><p role="status">Librejo copie la structure fictive « Association des Tilleuls » dans ce navigateur…</p>');
+      show('<h1>Préparation de la démo</h1><p role="status">Librejo copie la structure fictive « Association des Tilleuls » dans ce navigateur…</p>');
       h = await demoInstall(root);
     }
     dir = h; window.LJ_DEMO.dir = h; window.LJ_CHOIX = 'demo';
@@ -529,14 +529,14 @@ async function demoBoot(){
 }
 
 /* L'icône Librejo pour Windows : un petit fichier .cmd qui ouvre Librejo dans Edge ou Chrome, profil séparé,
-   sans aucune extension (même texte que « Vérifications du poste › Protéger Librejo des extensions »). */
+   sans aucune extension (même texte que « Vérifications du poste › Protéger Librejo des extensions »). */
 var LJ_WIN = /Windows/.test(navigator.userAgent), LJ_LANCEUR = /[?&]lanceur(?:[=&]|$)/.test(location.search);
 /* Fenêtre ouverte par l'icône du bureau : on l'agrandit à tout l'écran si elle est petite (anciens raccourcis sans
    --start-maximized, ou taille gardée en mémoire par le navigateur). Une fenêtre d'application accepte resizeTo. */
 if (LJ_LANCEUR) { try { var aw=screen.availWidth, ah=screen.availHeight;
   if (window.outerWidth < aw*0.9 || window.outerHeight < ah*0.85) { window.moveTo(screen.availLeft||0, screen.availTop||0); window.resizeTo(aw, ah); } } catch(e){} }
 /* Texte du lanceur Librejo.cmd (partagé avec app.js). Il ouvre Librejo sans extensions, puis, la première fois,
-   pose sur le bureau un vrai raccourci « Librejo » avec le logo (qui lance le navigateur directement : plus de fenêtre
+   pose sur le bureau un vrai raccourci « Librejo » avec le logo (qui lance le navigateur directement : plus de fenêtre
    noire) et s'efface. Si le raccourci n'a pas pu être créé, le fichier reste et continue de marcher comme avant. */
 window.ljCmdText = function(edge, url){
   var exe=edge?'msedge':'chrome', dir=edge?'Librejo-Edge':'Librejo-Chrome';
@@ -566,22 +566,22 @@ async function ljLanceur(){
   var u=URL.createObjectURL(new Blob([txt],{type:'application/octet-stream'})), a=document.createElement('a'); a.href=u; a.download='Librejo.cmd'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },4000);
   return 'dl';
 }
-/* « Ça ne fonctionne pas ? » : ce qu'il faut faire si Windows bloque le fichier, et le raccourci Windows fait à la main
-   (pas de fenêtre noire, pas d'avertissement). Le raccourci ouvre Librejo dans un profil « Librejo » à part, qui n'a
-   aucune extension. Partagé avec app.js (bouton « Installer Librejo sur ce poste », Vérifications du poste). */
+/* « Ça ne fonctionne pas ? » : ce qu'il faut faire si Windows bloque le fichier, et le raccourci Windows fait à la main
+   (pas de fenêtre noire, pas d'avertissement). Le raccourci ouvre Librejo dans un profil « Librejo » à part, qui n'a
+   aucune extension. Partagé avec app.js (bouton « Installer Librejo sur ce poste », Vérifications du poste). */
 window.ljLanceurAide = function(){
   var url=encodeURI(decodeURI(location.origin+location.pathname))+'?lanceur';
   var ed='"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe" --profile-directory="Librejo" --start-maximized --no-first-run --app="'+url+'"';
   var ch='"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --profile-directory="Librejo" --start-maximized --no-first-run --app="'+url+'"';
   var row=function(t,l){ return '<p class="lj-cmdl"><b>'+t+'</b><code>'+esc(l)+'</code><button type="button" class="lj-btn lj-sec" data-ljcopy="'+esc(l)+'">Copier</button></p>'; };
   return '<details class="lj-aidel"><summary>Ça ne fonctionne pas ? Cliquez ici</summary>'
-    +'<p><b>Windows affiche « Windows a protégé votre ordinateur »</b> : cliquez sur <b>Informations complémentaires</b>, puis sur <b>Exécuter quand même</b>. C’est le fichier que vous venez d’enregistrer, il ne fait qu’ouvrir Librejo.</p>'
-    +'<p><b>Le fichier est bloqué</b> (« bloqué par votre administrateur », ou rien ne se passe) : faites le raccourci à la main, une fois par poste. Pas de fenêtre noire, pas d’avertissement.</p>'
+    +'<p><b>Windows affiche « Windows a protégé votre ordinateur »</b> : cliquez sur <b>Informations complémentaires</b>, puis sur <b>Exécuter quand même</b>. C’est le fichier que vous venez d’enregistrer, il ne fait qu’ouvrir Librejo.</p>'
+    +'<p><b>Le fichier est bloqué</b> (« bloqué par votre administrateur », ou rien ne se passe) : faites le raccourci à la main, une fois par poste. Pas de fenêtre noire, pas d’avertissement.</p>'
     +'<ol><li>Cliquez sur <b>Copier</b> à côté de votre navigateur.</li>'
     +'<li>Sur le bureau : clic droit › <b>Nouveau</b> › <b>Raccourci</b>. Collez (Ctrl+V), puis <b>Suivant</b>.</li>'
     +'<li>Nom : <b>Librejo</b>, puis <b>Terminer</b>. Double-cliquez sur ce raccourci pour ouvrir Librejo.</li></ol>'
     +row('Edge',ed)+row('Chrome',ch)
-    +'<p class="lj-aide">Le raccourci ouvre Librejo dans un profil « Librejo » séparé, qui n’a aucune extension (ne vous connectez pas à un compte dans ce profil : il récupérerait vos extensions). Si Windows ne trouve pas le navigateur, essayez l’autre ligne, ou montrez cette page à la personne qui s’occupe de l’informatique.</p></details>';
+    +'<p class="lj-aide">Le raccourci ouvre Librejo dans un profil « Librejo » séparé, qui n’a aucune extension (ne vous connectez pas à un compte dans ce profil : il récupérerait vos extensions). Si Windows ne trouve pas le navigateur, essayez l’autre ligne, ou montrez cette page à la personne qui s’occupe de l’informatique.</p></details>';
 };
 document.addEventListener('click', async function(e){ var b=e.target.closest&&e.target.closest('[data-ljcopy]'); if(!b) return; e.preventDefault();
   var t=b.getAttribute('data-ljcopy'), ok=false; try{ await navigator.clipboard.writeText(t); ok=true; }catch(_){ var x=document.createElement('textarea'); x.value=t; document.body.appendChild(x); x.select(); try{ ok=document.execCommand('copy'); }catch(__){} x.remove(); }
@@ -591,13 +591,13 @@ async function boot(){
   /* Navigateur sans accès aux dossiers (Firefox, Safari…) : les formulaires marchent quand même */
   if (!window.showDirectoryPicker) { formsOnly('api'); return; }
   dir = await idbGet('dossier');
-  /* « Formulaires seulement » choisi sur ce poste, sans dossier connu : on y retourne directement
-     (le bandeau propose « Choisir le dossier ») */
+  /* « Formulaires seulement » choisi sur ce poste, sans dossier connu : on y retourne directement
+     (le bandeau propose « Choisir le dossier ») */
   if (!dir && sdGet()) { formsOnly(sdGet()==='refus'?'refus':'choix'); return; }
   if (dir) {
     var st = 'prompt'; try { st = await dir.queryPermission({mode:'read'}); } catch(e){}
     if (st === 'granted') { try { await load(); return; } catch(e){} }
-    show('<h1>Bonjour</h1><p>Pour ouvrir les documents de votre structure, Librejo a besoin de votre accord pour lire le dossier <b>'+esc(dir.name)+'</b>.</p><p class="lj-aide">Si le navigateur propose <b>« Autoriser à chaque visite »</b>, choisissez-le : vous n’aurez plus à le refaire.</p><button class="lj-btn" id="lj-go">Ouvrir le dossier</button> <button class="lj-btn lj-sec" id="lj-other">Choisir un autre dossier</button>');
+    show('<h1>Bonjour</h1><p>Pour ouvrir les documents de votre structure, Librejo a besoin de votre accord pour lire le dossier <b>'+esc(dir.name)+'</b>.</p><p class="lj-aide">Si le navigateur propose <b>« Autoriser à chaque visite »</b>, choisissez-le : vous n’aurez plus à le refaire.</p><button class="lj-btn" id="lj-go">Ouvrir le dossier</button> <button class="lj-btn lj-sec" id="lj-other">Choisir un autre dossier</button>');
     document.getElementById('lj-go').onclick = reauth;
     document.getElementById('lj-other').onclick = pick;
     sdOffer('choix');
@@ -606,8 +606,8 @@ async function boot(){
   /* Windows, premier passage hors du lanceur : on propose d'abord l'icône Librejo (fenêtre à part, sans extension) ;
      le dossier se choisit ensuite dans cette fenêtre (l'autorisation y est propre au profil du lanceur). */
   if (LJ_WIN && !LJ_LANCEUR && location.protocol!=='file:' && !sessionStorage.getItem('lj-sans-icone')) {
-    show('<h1>Bienvenue dans Librejo</h1><p><b>1. Installez Librejo sur ce poste.</b> Librejo pose une icône sur le bureau : elle ouvre Librejo dans sa propre fenêtre, <b>sans les extensions du navigateur</b>, qui pourraient lire ce qui est tapé.</p><button class="lj-btn" id="lj-lan">Mettre l’icône Librejo sur le bureau</button><p class="lj-aide">Dans la fenêtre « Enregistrer », cliquez sur <b>Enregistrer</b>. Une fenêtre noire s’affiche une seconde au lancement : c’est normal. Windows peut demander une confirmation la première fois : <b>Exécuter</b>.</p><p><b>2. Double-cliquez sur Librejo</b>, sur le bureau, puis choisissez le dossier de votre structure dans la fenêtre qui s’ouvre.</p>'+window.ljLanceurAide()+'<p class="lj-aide"><button class="lj-link" id="lj-lan-non">Continuer ici sans l’icône</button></p>');
-    document.getElementById('lj-lan').onclick = async function(){ var ok = await ljLanceur(); if (ok) { var p=document.createElement('p'); p.className='lj-ok'; p.textContent=ok==='dl'?'Le fichier « Librejo.cmd » est dans vos Téléchargements : déplacez-le sur le bureau, puis double-cliquez dessus.':'Icône posée. Vous pouvez fermer cet onglet et double-cliquer sur « Librejo », sur le bureau.'; this.insertAdjacentElement('afterend',p); this.disabled=true; } };
+    show('<h1>Bienvenue dans Librejo</h1><p><b>1. Installez Librejo sur ce poste.</b> Librejo pose une icône sur le bureau : elle ouvre Librejo dans sa propre fenêtre, <b>sans les extensions du navigateur</b>, qui pourraient lire ce qui est tapé.</p><button class="lj-btn" id="lj-lan">Mettre l’icône Librejo sur le bureau</button><p class="lj-aide">Dans la fenêtre « Enregistrer », cliquez sur <b>Enregistrer</b>. Une fenêtre noire s’affiche une seconde au lancement : c’est normal. Windows peut demander une confirmation la première fois : <b>Exécuter</b>.</p><p><b>2. Double-cliquez sur Librejo</b>, sur le bureau, puis choisissez le dossier de votre structure dans la fenêtre qui s’ouvre.</p>'+window.ljLanceurAide()+'<p class="lj-aide"><button class="lj-link" id="lj-lan-non">Continuer ici sans l’icône</button></p>');
+    document.getElementById('lj-lan').onclick = async function(){ var ok = await ljLanceur(); if (ok) { var p=document.createElement('p'); p.className='lj-ok'; p.textContent=ok==='dl'?'Le fichier « Librejo.cmd » est dans vos Téléchargements : déplacez-le sur le bureau, puis double-cliquez dessus.':'Icône posée. Vous pouvez fermer cet onglet et double-cliquer sur « Librejo », sur le bureau.'; this.insertAdjacentElement('afterend',p); this.disabled=true; } };
     document.getElementById('lj-lan-non').onclick = function(){ try{ sessionStorage.setItem('lj-sans-icone','1'); }catch(e){} boot(); };
     return;
   }
@@ -619,7 +619,7 @@ async function boot(){
   document.getElementById('lj-new').onclick = create;
   sdOffer('choix');
 }
-/* Depuis le bandeau « formulaires seulement » : revenir à l'écran de choix du dossier */
+/* Depuis le bandeau « formulaires seulement » : revenir à l'écran de choix du dossier */
 window.LJ_CHOISIR_DOSSIER = function(){ sdSet(null); location.reload(); };
 
 /* ---------- liens vers les documents : lus dans le dossier, pas sur le site ---------- */
@@ -649,7 +649,7 @@ async function fixImg(img){
   if (!src || !/^app\/miniatures\//.test(src) || !dir) return;
   img.removeAttribute('src');
   try {
-    /* le nom est encodé dans l'adresse (accents, espaces : « h%C3%A9bergement… ») : on le décode avant de le chercher
+    /* le nom est encodé dans l'adresse (accents, espaces : « h%C3%A9bergement… ») : on le décode avant de le chercher
        dans le dossier. La clé garde le ?v= pour qu'une miniature refaite remplace l'ancienne. */
     var key = src, path = decodeURIComponent(src.split('?')[0]);
     if (!thumbs[key]) { var p=path.split('/'), n=p.pop(); var d=await sub(p); thumbs[key] = URL.createObjectURL(await (await d.getFileHandle(n)).getFile()); }
