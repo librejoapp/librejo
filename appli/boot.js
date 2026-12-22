@@ -664,6 +664,12 @@ async function ljPreview(h){ var info={};
     document.getElementById('lj-ok').onclick=function(){ res(true); };
     document.getElementById('lj-again').onclick=function(){ res(false); pick(); };
     document.getElementById('lj-ok').focus(); }); }
+/* OS (22/12/2026) : depuis « formulaires seulement », retenter l'accès au dossier ; si ça marche, on recharge avec lui */
+window.LJ_RETEST = async function(){
+  try { var h = await window.showDirectoryPicker({id:'docubus', mode:'read'});
+    if (!(await looksRight(h))) { var inner=null; for await (var e of h.values()) if (e.kind==='directory' && (await looksRight(e).catch(function(){ return false; }))) { inner=e; break; } if (!inner) return 'mauvais'; h=inner; }
+    await idbSet('dossier', h); sdSet(null); setTimeout(function(){ location.reload(); }, 900); return 'ok';
+  } catch(e) { return e && e.name==='AbortError' ? 'abort' : 'bloque'; } };
 window.LJ_CHOISIR_DOSSIER = function(){ sdSet(null); location.reload(); };
 
 /* ---------- liens vers les documents : lus dans le dossier, pas sur le site ---------- */

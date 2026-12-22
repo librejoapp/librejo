@@ -3950,6 +3950,44 @@ html[data-vt=wave]::view-transition-old(root){z-index:0}html[data-vt=wave]::view
 .dbdlg .db-sh .db-h{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #p-forms>.stickhead:has(>.backlink){flex-direction:column;align-items:flex-start;gap:0}
 .jr-t .jr-o{display:block}
+
+/* 2026-12-22 — F1 cases attendues, F2 la feuille qui se pose, F3 signataire repris, K1 carte en main, Z1 relecture des zones,
+   C1 différences une à une, FO1 compteur d'usage */
+.fill-left{display:flex;align-items:center;gap:8px;margin:0 0 var(--sp-3);font-size:var(--fs-3);font-weight:600;color:var(--text);max-width:var(--w-form,760px)}
+.fill-left .fl-n{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:var(--r-full);background:var(--accent);color:var(--accent-ink);font-weight:800;font-variant-numeric:tabular-nums}
+.fill-left .fl-bar{flex:0 1 160px;height:6px;margin-left:6px;border-radius:var(--r-full);background:var(--line-strong);overflow:hidden}
+.fill-left .fl-bar i{display:block;height:100%;width:calc(var(--k,0) * 100%);background:var(--accent);border-radius:inherit;transition:width .4s cubic-bezier(.2,.8,.3,1)}
+.fill-left.done{color:var(--ok-text,var(--ok))}
+.fill-left .fl-ok{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ok);color:#fff;font-size:var(--fs-1);font-weight:800}
+@media (prefers-reduced-motion:no-preference){ .fill-left.tick .fl-n,.fill-left.tick .fl-ok{animation:flTick .45s cubic-bezier(.2,1.5,.4,1)} }
+@keyframes flTick{from{transform:scale(1.5)}to{transform:none}}
+.dv-fly{position:fixed;z-index:10050;pointer-events:none;border-radius:var(--r-xs);box-shadow:var(--shadow-raised);transform-origin:50% 50%;background:#fff}
+@media (prefers-reduced-motion:no-preference){ .dv-file.dv-land{animation:dvLand .5s cubic-bezier(.2,1.4,.4,1)} }
+@keyframes dvLand{0%{transform:scale(.96)}50%{transform:scale(1.03)}100%{transform:none}}
+.me-sug{display:inline-flex;align-items:center;gap:6px;margin-top:6px;justify-self:start;align-self:start;width:fit-content;padding:3px 10px;border:1px dashed var(--accent);border-radius:var(--r-full);background:var(--surface);color:var(--accent-ink);font:inherit;font-size:var(--fs-2);font-weight:600;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me-sug:hover{background:var(--accent-soft)}
+.ck-flipl{margin:0 0 6px;text-align:right}
+.ckflipdlg .ck-flip{display:block;margin:var(--sp-4) auto;border:0;background:none;padding:0;cursor:pointer;perspective:1400px;width:min(480px,100%);aspect-ratio:85.6/54}
+.ckflipdlg .ck-flip.vert{width:min(300px,70%);aspect-ratio:54/85.6}
+.ckflipdlg .ck-fi{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,.7,.2,1)}
+.ckflipdlg .ck-fi img{position:absolute;inset:0;width:100%;height:100%;border-radius:var(--r-md);box-shadow:0 14px 34px rgba(23,48,47,.28);backface-visibility:hidden}
+.ckflipdlg .ck-fb{transform:rotateY(180deg)}
+.ckflipdlg .ck-flip:hover .ck-fi,.ckflipdlg .ck-flip[aria-pressed=true] .ck-fi{transform:rotateY(180deg)}
+.ckflipdlg .ck-flip[aria-pressed=true]:hover .ck-fi{transform:none}
+.ckflipdlg .ck-flip:focus-visible{outline:3px solid var(--focus);outline-offset:6px;border-radius:var(--r-lg)}
+@media (prefers-reduced-motion:reduce){ .ckflipdlg .ck-fi{transition:none} }
+@media (prefers-reduced-motion:no-preference){ .zn-z.zn-hit{animation:znHit .7s ease-out} }
+@keyframes znHit{0%{box-shadow:0 0 0 0 rgba(233,162,59,.0);background:rgba(233,162,59,.0)}35%{box-shadow:0 0 0 4px rgba(233,162,59,.55);background:rgba(233,162,59,.28)}100%{box-shadow:0 0 0 0 rgba(233,162,59,0)}}
+@media (prefers-reduced-motion:no-preference){
+  .cmpv-hl,.cmpv-ins{animation:cmpIn .45s calc(var(--n,1) * 180ms + 200ms) cubic-bezier(.2,.9,.3,1) both}
+  .cmpv-hl.cmpv-go,.cmpv-ins.cmpv-go{animation:cmpGo .9s ease-out}
+}
+@keyframes cmpIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes cmpGo{0%,40%{box-shadow:0 0 0 4px var(--focus)}100%{box-shadow:0 0 0 0 transparent}}
+.cmpv-keys{font-size:var(--fs-2);color:var(--text-3)}
+.cmpv-keys kbd{font:inherit;font-weight:700;padding:0 6px;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:var(--r-xs);background:var(--surface);color:var(--text)}
+.cmpv-keys #cmpv-at{margin-left:6px;font-weight:600;color:var(--text-2)}
+.fl-use{color:var(--text-3);font-size:var(--fs-1);font-weight:600;font-variant-numeric:tabular-nums;margin-right:4px}
 </style>
 </head>
 <body>

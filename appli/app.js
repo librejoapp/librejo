@@ -1223,7 +1223,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-22 v215';
+const DOCUBUS_VERSION='2026-12-22 v216';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1778,6 +1778,7 @@ function addDocs(initFiles,initDest,opt){
         if(tp&&(tp.nom||tp.num)) nd.tampon={nom:!!tp.nom,num:!!tp.num};
         if(p.statut) nd.statut=p.statut;
         if(+p.relireMois){ nd.relireMois=+p.relireMois; nd.relu=today(); nd.relire=addMonths(today(),nd.relireMois); }
+        if(opt&&opt.zones&&N===1&&nd.ext==='pdf') nd.zones=JSON.parse(JSON.stringify(opt.zones));
         await detectModel(nd,f); await saveThumb(nd,f); DATA.documents.push(nd);
         k++; pg.set(k/N);
       }
@@ -2360,6 +2361,7 @@ function renderCartes(){
   <div class="ck-wrap">
    <div class="ck-stage">
      ${A?'<p class="ck-tip">Glissez un texte, le logo ou la photo pour le déplacer.</p>':'<p class="ck-tip">Cliquez sur un texte de la carte pour le modifier.</p>'}
+     <p class="ck-flipl"><button type="button" class="linkbtn" data-ckflip>🔄 Voir la carte en main</button></p>
      <div class="ck-faces${M.modele==='verticale'?' vert':''}"><figure><figcaption>Recto</figcaption><div class="ck-cv" data-side="recto"><canvas id="ck-recto" aria-label="Recto de la carte"></canvas></div></figure>
        <figure><figcaption>Verso</figcaption><div class="ck-cv" data-side="verso"><canvas id="ck-verso" aria-label="Verso de la carte"></canvas></div></figure></div>
      ${A?`<div class="ck-elbar"><label>Élément <select class="in sm" data-cksel><option value="">Choisir…</option>${['recto','verso'].map(sd=>`<optgroup label="${sd==='recto'?'Recto':'Verso'}">${(CK_BOX[sd]||[]).map(b=>`<option value="${sd}:${b.k}"${CK_SEL===b.k&&CK_SIDE_SEL===sd?' selected':''}>${esc(CK_ELNAMES[b.k]||b.k)}</option>`).join('')}</optgroup>`).join('')}</select></label>
@@ -2452,6 +2454,13 @@ async function ckReg(e){ const r={quand:new Date().toISOString(),qui:jrWho()||'A
   try{ let J=[]; try{ J=JSON.parse(await (await readRel(CKP_REG)).text()); if(!Array.isArray(J)) J=[]; }catch(x){}
     J.push(r); await writeRel(CKP_REG,new Blob([JSON.stringify(J)],{type:'application/json'})); }catch(x){ console.warn('registre cartes',x); } }
 async function ckRegRead(){ try{ const J=JSON.parse(await (await readRel(CKP_REG)).text()); return Array.isArray(J)?J:[]; }catch(e){ return []; } }
+/* K1 (22/12/2026) : la carte seule, à taille écran, qui se retourne au survol (ou au clic, au clavier : Entrée) */
+document.addEventListener('click',e=>{ if(!e.target.closest||!e.target.closest('[data-ckflip]')) return; const r=$('#ck-recto'), v=$('#ck-verso'); if(!r||!v) return;
+  let a='',b=''; try{ a=r.toDataURL('image/png'); b=v.toDataURL('image/png'); }catch(_){ return; } const vert=r.height>r.width;
+  openModal(`<h3 id="modal-title">La carte en main</h3><p class="hint m-0">Passez la souris sur la carte, ou cliquez, pour la retourner.</p>
+    <button type="button" class="ck-flip${vert?' vert':''}" aria-label="Retourner la carte" aria-pressed="false"><span class="ck-fi"><img class="ck-ff" src="${a}" alt="Recto"><img class="ck-fb" src="${b}" alt="Verso"></span></button>
+    <div class="btns"><button class="secondary" data-close>Fermer</button></div>`,'ckflipdlg');
+  const f=$('#modal-box .ck-flip'); f.onclick=()=>{ const on=f.getAttribute('aria-pressed')!=='true'; f.setAttribute('aria-pressed',String(on)); }; f.focus(); });
 function ckpPwForm(title,intro,go,extra){
   openModal(`<h3 id="modal-title">${title}</h3><p class="hint">${intro}</p>
     <label class="field"><span>Mot de passe des cartes</span><input class="in" id="ckp1" type="password" autocomplete="new-password"></label>
@@ -2737,11 +2746,16 @@ function guichetHTML(mini,home){
     <div class="gch-tiles">${tiles.map((S,i)=>`<button type="button" class="gch-t" style="--i:${i}" data-gsit="${S[0]}" aria-pressed="${GSIT===S[0]}"><span class="gch-e" aria-hidden="true">${S[1]}</span><span class="gch-l">${esc(S[2])}</span><small>${n[S[0]]}</small></button>`).join('')}</div>
     <div class="gch-wallw">${gchWallHTML()}</div></section>`;
 }
+/* H2 (22/12/2026) : les documents de la situation choisie s'étalent en éventail depuis sa vignette */
+let GCH_FROM=null;
+function gchFan(w,from){ const o=from.getBoundingClientRect(), ox=o.left+o.width/2, oy=o.top+o.height/2, C=[...w.querySelectorAll('.gm-wall > *')].slice(0,18), mid=(C.length-1)/2;
+  C.forEach((c,i)=>{ const r=c.getBoundingClientRect(); if(r.top>innerHeight+200) return; const dx=ox-(r.left+r.width/2), dy=oy-(r.top+r.height/2);
+    c.animate([{transform:`translate(${dx}px,${dy}px) rotate(${(i-mid)*7}deg) scale(.35)`,opacity:0},{opacity:1,offset:.35},{transform:'none',opacity:1}],{duration:560,delay:i*40,easing:'cubic-bezier(.2,.9,.3,1.05)',fill:'backwards'}); }); }
 function gchRedraw(focusSel){
   document.querySelectorAll('.gch').forEach(g=>{
     g.querySelectorAll('.gch-t').forEach(t=>t.setAttribute('aria-pressed',String(t.dataset.gsit===GSIT)));
-    const w=g.querySelector('.gch-wallw'); if(w){ w.innerHTML=gchWallHTML(); if(GSIT&&!gchRM()) w.firstElementChild&&w.firstElementChild.classList.add('gm-in-anim'); }
-  });
+    const w=g.querySelector('.gch-wallw'); if(w){ w.innerHTML=gchWallHTML(); if(GSIT&&!gchRM()){ w.firstElementChild&&w.firstElementChild.classList.add('gm-in-anim'); if(GCH_FROM&&g.contains(GCH_FROM)) gchFan(w,GCH_FROM); } }
+  }); GCH_FROM=null;
   if(focusSel){ const el=document.querySelector(focusSel); el&&el.focus({preventScroll:true}); }
 }
 document.addEventListener('click',e=>{
@@ -2751,7 +2765,7 @@ document.addEventListener('click',e=>{
     const w=t.closest('.gm-cw'); if(w&&!gchRM()){ w.classList.add('gm-out'); setTimeout(()=>gchSave('Retiré de cette situation'),220); } else gchSave('Retiré de cette situation'); return; }
   if(t.hasAttribute('data-gadd')) return gchAddPick();
   if(t.hasAttribute('data-greset')){ const g=gchFix(); delete g.add[GSIT]; delete g.del[GSIT]; return gchSave('Rangement automatique rétabli'); }
-  if(t.dataset.gsit!==undefined){ const v=t.dataset.gsit; GSIT=GSIT===v?'':v; GFLT='*'; GLOOK=''; gchRedraw(GSIT?`.gch-t[data-gsit="${GSIT}"]`:'');
+  if(t.dataset.gsit!==undefined){ const v=t.dataset.gsit; GSIT=GSIT===v?'':v; GCH_FROM=GSIT&&t.classList.contains('gch-t')?t:null; GFLT='*'; GLOOK=''; gchRedraw(GSIT?`.gch-t[data-gsit="${GSIT}"]`:'');
     if(GSIT){ const w=document.querySelector('.gch .gm'); w&&w.scrollIntoView({behavior:gchRM()?'auto':'smooth',block:w.offsetHeight>innerHeight*.5?'start':'nearest'}); } return; }
   if(t.dataset.gflt){ GFLT=t.dataset.gflt; GLOOK=''; return gchRedraw(`.gch [data-gflt="${GFLT}"]`); }
   if(t.dataset.gfill){ return openForm(t.dataset.gfill); }
@@ -2919,6 +2933,7 @@ function renderFill(){
     if(c.type==='photo') return photoField(c,B);
     if(c.type==='cases'){ const sel=new Set(String(v).split('\n')); return `<div class="choice cases${B}">${caseOpts(c.options).map(o=>`<button type="button" class="chip" data-case="${c.id}" data-v="${esc(o)}" aria-pressed="${sel.has(o)}">${esc(o)}</button>`).join('')}</div>${caseEdHTML(c,sel)}`; }
     return `<input class="in${B}" data-f="${c.id}" value="${esc(v)}" autocomplete="off">`; };
+  setTimeout(fillLeftCustom,0);
   $('#p-forms').innerHTML=`<button class="backlink" data-back>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button>
     <h2 class="sec"><span class="temoji" aria-hidden="true">${esc(formEmoji(f))}</span>${esc(f.titre)}${guideBtn(f,'inh')}</h2>
     ${f.description?`<p class="hint w-form">${esc(f.description)}</p>`:''}
@@ -3339,10 +3354,21 @@ function docSante(){
   return !!(f&&(formGroup(f)==='med'||(f.confidentiel&&!f.groupe)));   // comme la mention « Confidentiel – données de santé » de makeLetter
 }
 /* Fenêtre unique « document prêt » : aperçu, puis Imprimer · Envoyer par mail · Télécharger. */
+/* F2 (22/12/2026) : le PDF créé sort de l'aperçu et vient se poser sur la fenêtre « Document prêt » */
+const DV_SRC='#livepv .lp-page canvas,#p-forms .pt-paper canvas,.zn-prev .zn-page img,.prf-r canvas';
+let DV_LAST=null;   // l'aperçu vu au moment du clic : il est souvent masqué quand la fenêtre « Document prêt » s'ouvre
+document.addEventListener('pointerdown',e=>{ if(!e.target.closest||!e.target.closest('button')) return; const c=[...document.querySelectorAll(DV_SRC)].find(vtVisible); if(c) DV_LAST={c,r:c.getBoundingClientRect(),t:Date.now()}; },true);
+function dvFly(box){ try{ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let src=[...document.querySelectorAll(DV_SRC)].find(vtVisible), a=src&&src.getBoundingClientRect();
+  if(!src&&DV_LAST&&Date.now()-DV_LAST.t<20000&&DV_LAST.c.isConnected){ src=DV_LAST.c; a=DV_LAST.r; }
+  const dst=box.querySelector('.dv-file'); if(!src||!dst||a.width<40) return; let url=''; try{ url=src.tagName==='CANVAS'?src.toDataURL('image/jpeg',.7):src.src; }catch(_){ return; }
+  const im=document.createElement('img'); im.src=url; im.className='dv-fly'; im.alt=''; im.style.cssText=`left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`; document.body.appendChild(im);
+  requestAnimationFrame(()=>{ const b=dst.getBoundingClientRect(), sc=Math.min(48/a.width,1), dx=b.left+24-(a.left+a.width/2), dy=b.top+b.height/2-(a.top+a.height/2);
+    im.animate([{transform:'none',opacity:1},{transform:`translate(${dx*.4}px,${dy*.4-40}px) scale(.55) rotate(-4deg)`,opacity:1,offset:.5},{transform:`translate(${dx}px,${dy}px) scale(${sc})`,opacity:.2}],{duration:720,easing:'cubic-bezier(.45,.05,.3,1)'}).finished.then(()=>{ im.remove(); dst.classList.add('dv-land'); },()=>im.remove()); }); }catch(e){} }
 function deliver({files,title,steps,mail,sensitive,onDone,sante}){
   if(!LIVE_DRY&&!pdfCharsOk()) return;
   if(sante==null&&!LIVE_DRY) sante=docSante();
-  if(stLastForm&&Date.now()-stLastForm.t<4*3600e3){ stBump(stLastForm.k,'g'); stLastForm=null; }
+  if(stLastForm&&Date.now()-stLastForm.t<4*3600e3){ stBump(stLastForm.k,'g'); stLastForm=null; FL_USE=null; }
   if(LIVE_DRY){ LIVE_OUT=files; return; }
   sendUrls.forEach(u=>URL.revokeObjectURL(u)); sendUrls=files.map(f=>URL.createObjectURL(f));
   const N=files.length, mode=PAR.mail||'outlook', to=(mail&&mail.to)||[];
@@ -3364,6 +3390,7 @@ function deliver({files,title,steps,mail,sensitive,onDone,sante}){
     <div class="dv-perso" id="dv-perso" role="status" hidden></div>
     <div class="dv-foot"><button class="ghost" data-close>Revenir sans effacer</button><button class="primary alt" id="dv-done">Terminé : effacer</button></div>`,'deliver');
   const box=$('#modal-box'), note=box.querySelector('#dv-note'), perso=box.querySelector('#dv-perso');
+  dvFly(box);
   const say=html=>{ note.innerHTML=html; note.hidden=false; };
   /* Rappel : un fichier créé sur le poste reste dans Téléchargements. Encadré visible dès sa création,
      avec le nom exact de chaque fichier, et rappel à « Terminé : effacer ». */
@@ -4476,7 +4503,12 @@ function renderHomeTiles(){
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-hf]'); if(!b) return; HF=b.dataset.hf; TILE_ALL.delete('hf'); try{ localStorage.setItem(HF_K,HF); }catch(_){ } hfRedraw(); requestAnimationFrame(()=>{ const n=document.querySelector(`[data-hf="${HF}"]`); n&&n.focus({preventScroll:true}); }); });
 const DF_K='librejo-docs-dossier'; let DOC_FOLD='';   // un clic ouvre un dossier, un second clic le referme
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-dfold]'); if(!b) return; DOC_FOLD=DOC_FOLD===b.dataset.dfold?'':b.dataset.dfold; try{ localStorage.setItem(DF_K,DOC_FOLD); }catch(_){ }
-  renderDocs(); requestAnimationFrame(()=>{ const n=document.querySelector(`[data-dfold="${CSS.escape(DOC_FOLD)}"]`); n&&n.focus({preventScroll:true}); }); });
+  renderDocs(); requestAnimationFrame(()=>{ const n=document.querySelector(`[data-dfold="${CSS.escape(DOC_FOLD)}"]`); n&&n.focus({preventScroll:true}); if(n&&DOC_FOLD) dfUnfold(n); }); });
+/* DO1 (22/12/2026) : un dossier qui s'ouvre déplie ses miniatures, comme des feuilles qu'on sort de la chemise */
+function dfUnfold(f){ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return; const o=f.getBoundingClientRect(), ox=o.left+o.width/2, oy=o.top+o.height*.45;
+  const C=[...document.querySelectorAll('#p-docs .df-tray .gcard, #p-docs .df-tray tr[data-row]')].slice(0,16);
+  C.forEach((c,i)=>{ const r=c.getBoundingClientRect(); if(r.top>innerHeight+100) return; const dx=ox-(r.left+r.width/2), dy=oy-(r.top+r.height/2);
+    c.animate([{transform:`translate(${dx}px,${dy}px) scale(.18) rotate(${i%2?4:-4}deg)`,opacity:0},{opacity:1,offset:.3},{transform:'none',opacity:1}],{duration:520,delay:i*45,easing:'cubic-bezier(.2,.85,.3,1)',fill:'backwards'}); }); }
 /* ---------- Épinglés (page d'accueil) ---------- */
 function renderPinned(){
   const {order:o0,nPin}=pinnedAndUsed(), order=o0.slice(0,Math.max(6,nPin));
@@ -5068,7 +5100,8 @@ async function renderPdfFill(){
   const ze=p.querySelector('[data-znedit]'); if(ze) ze.onclick=()=>d._file?zonesEdit(d,{tmp:true,onDone:()=>renderPdfFill()}):zonesEdit(d);
   p.querySelectorAll('[data-zsig]').forEach(b=>{ b.onclick=()=>sigPad(img=>{ V[b.dataset.zsig]=img; renderPdfFill(); }); });
   p.querySelectorAll('[data-zsigx]').forEach(b=>{ b.onclick=()=>{ delete V[b.dataset.zsigx]; renderPdfFill(); }; });
-  const zk=p.querySelector('[data-zkeep]'); if(zk) zk.onclick=()=>{ if(isAdmin) addDocs([d._file],(cats()[0]||{}).id||'',{}); else prDocOpen(d._file); };
+  /* OZ (22/12/2026) : garder le PDF vierge pour l'équipe, rangé d'après son titre, avec les zones déjà posées : il arrive tout prêt dans Formulaires */
+  const zk=p.querySelector('[data-zkeep]'); if(zk) zk.onclick=()=>{ if(isAdmin) addDocs([d._file],'',{pre:{titre:d.titre},zones:(d.zones||[]).length?d.zones:null,onDone:()=>{ if((d.zones||[]).length) setTimeout(()=>toast('Rangé avec ses zones : l’équipe le trouve aussi dans Formulaires, prêt à remplir','ok',{ms:6000}),600); }}); else prDocOpen(d._file); };
   /* suggestions d'après le nom de la zone : rien n'est rempli sans clic */
   p.querySelectorAll('[data-zsug]').forEach(b=>{ b.onclick=()=>{ const el=p.querySelector(`[data-zf="${b.dataset.zsug}"]`); if(!el) return; el.value=b.dataset.v; el.dispatchEvent(new Event('input')); b.remove(); }; });
   p.querySelectorAll('[data-zdo]').forEach(b=>{ b.onclick=()=>znDo(d,b.dataset.zdo); });
@@ -5091,6 +5124,9 @@ async function znBuild(d){
     }catch(e){ console.warn('zone',z.label,e); } });
   return new File([await pd.save()],`${fileSafe(d.titre)}_${today()}.pdf`,{type:'application/pdf'}); }
 let ZN_URL='';
+/* Z1 (22/12/2026) : le PDF créé, les cases remplies s'allument une à une sur l'aperçu : une relecture d'un coup d'œil */
+function znSweep(){ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return; const B=[...document.querySelectorAll('#p-forms .zn-prev .zn-z')].filter(b=>(b.textContent||'').trim()||b.querySelector('img')).slice(0,24);
+  B.forEach((b,i)=>setTimeout(()=>{ b.classList.remove('zn-hit'); void b.offsetWidth; b.classList.add('zn-hit'); },i*160)); }
 async function znDo(d,a){
   if(a==='clear'){ const old=ZF; ZF=null; renderPdfFill(); toast('Champs effacés','ok',{annuler:()=>{ ZF=old; renderPdfFill(); }}); return; }
   /* 13/12/2026 : une case « Prévenir si vide » laissée vide avertit, sans bloquer (« Créer quand même ») */
@@ -5099,6 +5135,7 @@ async function znDo(d,a){
   const pg=progOpen({titre:'Création du PDF',nom:d.titre,texte:'Création du PDF…',delai:350});
   let f; try{ f=await znBuild(d); }catch(e){ pg.close(); if(e instanceof Cancel) return; console.error(e); toast('Création du PDF impossible : '+(fsErr(e)||e.message||e)); return; } if(!f){ pg.close(); return; }
   await pg.done('PDF prêt');
+  znSweep();
   if(!d._file) stBump('f:pdf:'+d.id,'g');
   if(a==='pdf'){ if(ZN_URL) URL.revokeObjectURL(ZN_URL); ZN_URL=URL.createObjectURL(f); previewUrl(ZN_URL,d.titre); }
   if(a==='print') printBlob(f,true);
@@ -8105,10 +8142,36 @@ function expMark(id){ const p=$('#p-'+id); if(!p||p.hidden) return; let keys;
   try{ keys=new Set(EXP_V[id]().filter(x=>/manquant|cochez|choisissez|nécessaire/i.test(x[1])).map(x=>x[0])); }catch(e){ return; }
   p.querySelectorAll('.field').forEach(f=>{ const lab=f.querySelector(':scope > span'); if(!lab) return;
     let hit=false; f.querySelectorAll('*').forEach(el=>{ if(hit) return; for(const a of el.attributes){ if(a.name.startsWith('data-')&&a.name!=='data-v'&&a.name!=='data-errk'&&keys.has(a.value)){ hit=true; break; } } });
-    let m=lab.querySelector('.exp'); if(hit&&!m){ m=document.createElement('small'); m.className='exp'; m.textContent='à remplir'; lab.append(' ',m); } else if(!hit&&m) m.remove(); }); }
+    let m=lab.querySelector('.exp'); if(hit&&!m){ m=document.createElement('small'); m.className='exp'; m.textContent='à remplir'; lab.append(' ',m); } else if(!hit&&m) m.remove(); });
+  fillLeft(p,keys.size); }
+/* F1 (22/12/2026) : en haut du formulaire, ce qui reste attendu ; la ligne descend à chaque case remplie */
+const FL_MAX=new Map();
+function fillLeft(p,n){ if(!p) return; const mx=Math.max(n,FL_MAX.get(p.id)||0); FL_MAX.set(p.id,mx); let el=p.querySelector(':scope > .fill-left');
+  if(!el){ el=document.createElement('p'); el.className='fill-left'; el.setAttribute('aria-live','polite'); const h=p.querySelector(':scope > h2.sec'); const nx=h&&h.nextElementSibling&&h.nextElementSibling.matches('p.hint,p.lead')?h.nextElementSibling:h; if(!nx) return; nx.after(el); el.dataset.n=String(n); }
+  const was=+(el.dataset.n||n); el.dataset.n=String(n); el.classList.toggle('done',!n);
+  el.innerHTML=n?`<span class="fl-n">${n}</span> case${n>1?'s':''} encore attendue${n>1?'s':''}<span class="fl-bar" aria-hidden="true"><i style="--k:${mx?1-n/mx:0}"></i></span>`:'<span class="fl-ok" aria-hidden="true">✓</span> Tout ce qui est attendu est rempli';
+  if(n<was){ el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } }
 const expAll=()=>Object.keys(EXP_V).forEach(expMark);
 Object.keys(EXP_V).forEach(id=>{ const p=$('#p-'+id); if(p) new MutationObserver(()=>{ clearTimeout(expAll.t); expAll.t=setTimeout(()=>expMark(id),40); }).observe(p,{childList:true}); });
 ['input','click','change'].forEach(ev=>document.addEventListener(ev,e=>{ const p=e.target.closest&&e.target.closest('[id^="p-"]'); if(!p) return; const id=p.id.slice(2); if(!EXP_V[id]) return; clearTimeout(expAll.t2); expAll.t2=setTimeout(()=>expMark(id),ev==='input'?250:60); }));
+function fillLeftCustom(){ const f=formView&&DATA.formulaires.find(x=>x.id===formView); const p=$('#p-forms'); if(!f||!p) return; let n=0;
+  try{ n=fieldsShown(f).filter(c=>c.requis&&!(c.type==='photo'?phList(FV[c.id]).length:String(FV[c.id]??'').trim())).length; }catch(e){ return; }
+  if(!fieldsShown(f).some(c=>c.requis)) return; fillLeft(p,n); }
+['input','click','change'].forEach(ev=>document.addEventListener(ev,e=>{ if(tab!=='forms'||!e.target.closest||!e.target.closest('#p-forms')) return; clearTimeout(fillLeftCustom.t); fillLeftCustom.t=setTimeout(fillLeftCustom,ev==='input'?200:60); }));
+/* F3 (22/12/2026) : le nom et la fonction de la personne qui signe, le contact dans la structure : gardés sur ce poste
+   et reproposés en un clic quand la case est vide (rien sur la personne accompagnée) */
+const ME_K='librejo-signataire', ME_F=['signNom','signFonction','contact','signature'];
+const ME_A=['c','u','a','r','m','cl','ck','e'];   // chaque formulaire a son attribut (data-u pour les urgences, data-a pour l'attestation…)
+const meKey=el=>{ const d=el&&el.dataset; if(!d) return null; for(const a of ME_A) if(ME_F.includes(d[a])) return d[a]; return null; };
+const ME_SEL=ME_A.flatMap(a=>ME_F.map(k=>`input[data-${a}="${k}"],textarea[data-${a}="${k}"]`)).join(',');
+const meRead=()=>{ try{ return JSON.parse(localStorage.getItem(ME_K)||'{}')||{}; }catch(e){ return {}; } };
+document.addEventListener('change',e=>{ const k=meKey(e.target); if(!k) return; const v=String(e.target.value||'').trim(); if(!v) return; const M=meRead(); M[k]=v.slice(0,120); try{ localStorage.setItem(ME_K,JSON.stringify(M)); }catch(_){} },true);
+function meSugg(root){ const M=meRead(); root.querySelectorAll(ME_SEL).forEach(i=>{ const v=M[meKey(i)], has=i.parentNode.querySelector(':scope > .me-sug');
+    if(!v||String(i.value||'').trim()){ if(has) has.remove(); return; } if(has) return;
+    const b=document.createElement('button'); b.type='button'; b.className='me-sug'; b.innerHTML=`<span aria-hidden="true">↵</span> ${esc(v.split('\n')[0])}`; b.title='Reprendre : '+v; b.setAttribute('aria-label','Reprendre « '+v.split('\n')[0]+' »');
+    b.onclick=()=>{ i.value=v; i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true})); b.remove(); i.focus(); }; i.after(b); }); }
+Object.keys(EXP_V).forEach(id=>{ const p=$('#p-'+id); if(p) new MutationObserver(()=>{ clearTimeout(meSugg.t); meSugg.t=setTimeout(()=>meSugg(p),60); }).observe(p,{childList:true}); });
+document.addEventListener('input',e=>{ if(!meKey(e.target)) return; const p=e.target.closest('[id^="p-"]'); if(p) meSugg(p); });
 /* Civilité « Autre » : le texte tapé devient la civilité (l'aperçu en direct le reprend) */
 const CIV_REG={rc:()=>[RL,renderRelais],ac:()=>[AS,renderAtt],mc:()=>[MT,renderMt],uc:()=>[UR,renderUrg],ckc:()=>[CC,renderCcas],clc:()=>[CL,renderCl],cs:()=>[CM,renderCmi]};
 document.addEventListener('input',e=>{ const i=e.target.closest&&e.target.closest('[data-civautre]'); if(!i) return; const r=CIV_REG[i.dataset.civautre]; if(!r) return; const [S]=r(); S.civ=i.value.trim()||'__autre'; FORM_DIRTY=true; });
@@ -10320,6 +10383,14 @@ function cmpBlocks(rows){
   return {B,mark};
 }
 /* Une colonne : vraies pages (PDF) ou feuilles de texte, avec les différences surlignées et numérotées */
+/* C1 (22/12/2026) : touche N (ou P) : la différence suivante (ou précédente), des deux côtés à la fois */
+let CMP_I=0;
+document.addEventListener('keydown',e=>{ const m=document.querySelector('#modal-box.cmpdlg'); if(!m||$('#modal').hidden||e.ctrlKey||e.metaKey||e.altKey) return; const t=e.target; if(t&&t.closest&&t.closest('input,textarea,select')) return;
+  const k=e.key.toLowerCase(); if(k!=='n'&&k!=='p') return; const N=[...new Set([...m.querySelectorAll('[data-blk]')].map(x=>+x.dataset.blk))].sort((a,b)=>a-b); if(!N.length) return; e.preventDefault();
+  CMP_I=k==='n'?(CMP_I%N.length)+1:((CMP_I-2+N.length)%N.length)+1; const n=N[CMP_I-1];
+  m.querySelectorAll('.cmpv-scroll').forEach(sc=>{ const el=sc.querySelector(`[data-blk="${n}"]`); if(!el) return; const r=el.getBoundingClientRect(), R=sc.getBoundingClientRect(); sc.scrollTo({top:sc.scrollTop+r.top-R.top-R.height/2+r.height/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); });
+  m.querySelectorAll(`[data-blk="${n}"]`).forEach(el=>{ el.classList.remove('cmpv-go'); void el.offsetWidth; el.classList.add('cmpv-go'); });
+  const st=m.querySelector('#cmpv-at'); if(st) st.textContent=`Différence ${n} sur ${N[N.length-1]}`; });
 function cmpColumn(side,t,thumbs,mk,B){
   const anchors=new Map(); B.forEach(b=>{ const a=side==='A'?b.anchorA:b.anchorB, has=side==='A'?b.a.length:b.b.length; if(!has&&a&&a.l){ (anchors.get(a.l)||anchors.set(a.l,[]).get(a.l)).push({n:b.n,pos:a.pos}); } });
   const lead=new Map(); B.forEach(b=>{ const L=side==='A'?b.a:b.b; if(L.length) lead.set(L[0],b.n); });
@@ -10327,8 +10398,8 @@ function cmpColumn(side,t,thumbs,mk,B){
   if(thumbs){
     return thumbs.map((pg,i)=>{ const n=i+1, ls=t.lines.filter(l=>l.p===n&&l.r);
       const hl=ls.map(l=>{ const m=mk.get(l), r=l.r, st=`left:${(r.x*100).toFixed(2)}%;top:${(r.y*100).toFixed(2)}%;width:${(r.w*100).toFixed(2)}%;height:${(r.h*100).toFixed(2)}%`;
-        let s=''; if(m) s+=`<div class="cmpv-hl k-${m.k}" data-blk="${m.n}" style="${st}">${lead.get(l)===m.n?badge(m.n):''}</div>`;
-        (anchors.get(l)||[]).forEach(a=>{ s+=`<div class="cmpv-ins" data-blk="${a.n}" style="left:${(r.x*100).toFixed(2)}%;top:calc(${((a.pos==='top'?r.y:r.y+r.h)*100).toFixed(2)}% ${a.pos==='top'?'- 5px':'+ 3px'});width:${Math.max(20,r.w*100).toFixed(2)}%">${badge(a.n)}</div>`; });
+        let s=''; if(m) s+=`<div class="cmpv-hl k-${m.k}" data-blk="${m.n}" style="${st};--n:${Math.min(m.n,12)}">${lead.get(l)===m.n?badge(m.n):''}</div>`;
+        (anchors.get(l)||[]).forEach(a=>{ s+=`<div class="cmpv-ins" data-blk="${a.n}" style="--n:${Math.min(a.n,12)};left:${(r.x*100).toFixed(2)}%;top:calc(${((a.pos==='top'?r.y:r.y+r.h)*100).toFixed(2)}% ${a.pos==='top'?'- 5px':'+ 3px'});width:${Math.max(20,r.w*100).toFixed(2)}%">${badge(a.n)}</div>`; });
         return s; }).join('');
       return `<div class="cmpv-pg" style="aspect-ratio:${pg.w}/${pg.h}"><img src="${pg.src}" alt="Page ${n}">${hl}<span class="cmpv-pno">${n}</span></div>`; }).join('')
       +(t.pages>thumbs.length?`<p class="hint">Pages ${thumbs.length+1} à ${t.pages} non affichées.</p>`:'');
@@ -10430,7 +10501,8 @@ function comparer(init,opt){
       const scanA=isPdf('A')&&TA&&!TA.lines.length, scanB=isPdf('B')&&TB&&!TB.lines.length;
       const [thA,thB]=await Promise.all(['A','B'].map(k=>isPdf(k)?(S[k].thumbs||(S[k].thumbs=cmpThumbs(S[k].file,460))):null));
       if(!$('#cmp-out')) return;
-      const view=(rows,mk,B)=>`<div class="cmpv-tools"><label class="check"><input type="checkbox" class="sw" id="cmpv-link" checked> Faire défiler les deux côtés ensemble</label>
+      CMP_I=0;
+      const view=(rows,mk,B)=>`<div class="cmpv-tools"><label class="check"><input type="checkbox" class="sw" id="cmpv-link" checked> Faire défiler les deux côtés ensemble</label>${B.length?`<span class="cmpv-keys"><kbd>N</kbd> différence suivante · <kbd>P</kbd> précédente <span id="cmpv-at" aria-live="polite"></span></span>`:''}
           <div class="cmpv-zoom choice" role="group" aria-label="Taille des pages"><span>Taille :</span>${[['52%','Petite'],['72%','Moyenne'],['100%','Grande']].map(([v,l])=>`<button type="button" class="chip" data-zoom="${v}" aria-pressed="${v==='72%'}">${l}</button>`).join('')}</div></div>
         <div class="cmpv${mid?' has-mid':''}">
           <div class="cmpv-col"><div class="cmpv-scroll" data-side="A">${cmpColumn('A',TA,thA,mk,B)}</div></div>${mid}
@@ -12241,8 +12313,14 @@ function formSheet(f){
    Les grandes tuiles restent sur l'accueil. Avant : tuiles + rubriques repliées + miniatures.
    ====================================================================== */
 let FSIT='';
-function formRow(f){ const d=(f.description||'').replace(/\s+/g,' ').trim();
-  return `<li class="fl-row"><button type="button" class="fl-go" data-fill="${esc(f.id)}"${d?` title="${esc(d)}"`:''}><span class="fl-em" aria-hidden="true">${esc(formEmoji(f))}</span><span class="fl-t"><b>${esc(f.titre)}</b>${d?`<span>${esc(d)}</span>`:''}</span></button><span class="fl-x">${favBtn('f:'+f.id)}${guideBtn(f,'row')}</span></li>`; }
+/* FO1 (22/12/2026) : combien de fois chaque formulaire a servi ces trois derniers mois (tous les postes), en petit ;
+   les favoris se rangent du plus servi au moins servi */
+let FL_USE=null;
+function flUseLoad(){ if(FL_USE||flUseLoad.busy) return; flUseLoad.busy=true;
+  stAll().then(P=>{ const T=stSum(P,monthsBack(3)); FL_USE=new Map(Object.entries(T).filter(([k])=>k.startsWith('f:')).map(([k,u])=>[k.slice(2),u.g||0]));
+    const B=$('#fl-body'); if(B&&tab==='forms'&&!formView) B.innerHTML=flBodyHTML(); }).catch(()=>{ FL_USE=new Map(); }).finally(()=>{ flUseLoad.busy=false; }); }
+function formRow(f){ const d=(f.description||'').replace(/\s+/g,' ').trim(), u=FL_USE&&FL_USE.get(f.id);
+  return `<li class="fl-row"><button type="button" class="fl-go" data-fill="${esc(f.id)}"${d?` title="${esc(d)}"`:''}><span class="fl-em" aria-hidden="true">${esc(formEmoji(f))}</span><span class="fl-t"><b>${esc(f.titre)}</b>${d?`<span>${esc(d)}</span>`:''}</span></button><span class="fl-x">${u?`<small class="fl-use" title="Rempli ${u} fois ces trois derniers mois, tous postes confondus">${u}×</small>`:''}${favBtn('f:'+f.id)}${guideBtn(f,'row')}</span></li>`; }
 function formListSec(titre,l,emo){ if(!l.length) return '';
   return `<section class="fl-sec"><h3 class="fl-h">${emo?`<span aria-hidden="true">${emo}</span>`:''}${titre}<small>${l.length}</small></h3><ul class="fl-l">${l.map(formRow).join('')}</ul></section>`; }
 function flChipsHTML(){ const n=id=>gchFor(id).filter(x=>x.f).length;
@@ -12251,7 +12329,7 @@ function flChipsHTML(){ const n=id=>gchFor(id).filter(x=>x.f).length;
 function flBodyHTML(){
   if(FSIT){ const S=GCH_SIT.find(x=>x[0]===FSIT), L=gchFor(FSIT).filter(x=>x.f).map(x=>x.f);
     return S?`<div class="fl-cols one">${formListSec(esc(S[2]),L,S[1])||'<p class="hint">Aucun formulaire pour cette situation.</p>'}</div><p class="hint fl-more">${gchFor(FSIT).some(x=>x.d)?'Des documents vont aussi avec cette situation : ils sont sur l’accueil, sous « Une personne en face ».':''} <button type="button" class="linkbtn" data-fsit="">Voir tous les formulaires</button></p>`:''; }
-  const fav=favItems('f').map(x=>x[1]);
+  flUseLoad(); const fav=favItems('f').map(x=>x[1]).sort((a,b)=>((FL_USE&&FL_USE.get(b.id))||0)-((FL_USE&&FL_USE.get(a.id))||0));
   return `${fav.length?`<div class="fl-cols one">${formListSec('Vos favoris',fav,'🧡')}</div>`:''}<div class="fl-cols">${formsByGroupHTML()}</div>`; }
 document.addEventListener('click',e=>{ const c=e.target.closest&&e.target.closest('[data-fsit]'); if(!c||!c.closest('#p-forms')) return;
   FSIT=c.dataset.fsit; document.querySelectorAll('#p-forms .fl-chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fsit===FSIT)));
@@ -12743,10 +12821,15 @@ function sdStart(){
   nav.after(off);
   const bar=document.createElement('div'); bar.id='sdbar'; bar.setAttribute('role','region'); bar.setAttribute('aria-label','Formulaires seulement');
   bar.innerHTML=`${svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/>')}<p><b>Formulaires seulement.</b> ${esc(SD_RAISON[SANS.raison]||SD_RAISON.choix)} Les documents, l’annuaire et les réglages de la structure ne sont pas disponibles.</p>
-    <div class="sd-acts"><button type="button" class="linkbtn" id="sd-why">Pourquoi ?</button>${SANS.raison==='api'?autreNavHTML():''}${SANS.api?'<button type="button" class="secondary sm" id="sd-pick">Choisir le dossier</button>':''}</div>`;
+    <div class="sd-acts"><button type="button" class="linkbtn" id="sd-why">Pourquoi ?</button><a class="linkbtn" href="../informatique.html#dossiers" target="_blank" rel="noopener">Ce qu’il faut demander à l’informatique</a>${SANS.raison==='api'?autreNavHTML():''}${SANS.api?`<button type="button" class="secondary sm" id="sd-pick">${SANS.raison==='refus'?'L’informatique a débloqué ? Tester à nouveau':'Choisir le dossier'}</button>`:''}</div>`;
   $('.content').prepend(bar);
   $('#sd-why').onclick=sdWhy;
-  const pk=$('#sd-pick'); if(pk) pk.onclick=()=>window.LJ_CHOISIR_DOSSIER&&window.LJ_CHOISIR_DOSSIER();
+  /* OS (22/12/2026) : on retente l'ouverture du dossier tout de suite ; si c'est débloqué, Librejo s'ouvre en entier */
+  const pk=$('#sd-pick'); if(pk) pk.onclick=async()=>{ if(!window.LJ_RETEST){ window.LJ_CHOISIR_DOSSIER&&window.LJ_CHOISIR_DOSSIER(); return; }
+    pk.disabled=true; const r=await window.LJ_RETEST(); pk.disabled=false;
+    if(r==='ok'){ toast('C’est débloqué : Librejo s’ouvre avec le dossier','ok'); return; }
+    if(r==='mauvais') toast('Ce dossier ne contient pas « app » et « Documents » : choisissez le dossier de la structure.','',{ms:8000});
+    else if(r==='bloque') toast('Toujours bloqué : le navigateur refuse encore d’ouvrir un dossier sur ce poste.','',{ms:8000,action:{label:'Que demander ?',fn:()=>window.open('../informatique.html#dossiers','_blank','noopener')}}); };
   const r=document.querySelector('footer .reassure'); if(r) r.lastChild.textContent='Rien n’est enregistré : le formulaire ne va que dans le PDF ou le mail';
   tab='forms';
 }
