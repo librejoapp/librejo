@@ -1150,12 +1150,23 @@ const catName=id=>(DATA.categories.find(c=>c.id===id)||{}).nom||id||'';
    la description, les mots-clés, la catégorie ou le nom du fichier ; le titre compte le plus. */
 function terms(q){ return norm(q).split(/[\s,;'’]+/).filter(t=>t.length>0); }
 const SEARCH_STOP=new Set('de du des le la les l un une et ou a au aux en pour par sur sans avec dans chez qui que quoi comment quel quelle quels quelles est son sa ses ce cette ces d patient patiente patients personne personnes usager usagere usagers quelqu qu on il elle faire avoir besoin veut faut'.split(' '));
+/* 22/12/2026 : une faute de frappe (« domicilation ») : on cherche le mot le plus proche parmi ceux des titres,
+   descriptions et mots-clés (1 lettre d'écart jusqu'à 7 lettres, 2 au-delà), et on cherche avec lui. */
+let VOCAB=null, VOCAB_K='';
+function vocab(){ const k=DATA.documents.length+'|'+(DATA.formulaires||[]).length+'|'+DATA.kits.length; if(VOCAB&&VOCAB_K===k) return VOCAB;
+  const V=new Set(); docs().concat(formItems()).concat(DATA.kits).forEach(it=>norm([it.titre,it.description,(it.motscles||[]).join(' ')].join(' ')).split(/[^a-z0-9]+/).forEach(w=>{ if(w.length>=4) V.add(w); }));
+  VOCAB=[...V]; VOCAB_K=k; return VOCAB; }
+function fixTypos(ts){ let changed=false; const out=ts.map(t=>{ if(t.length<4||SEARCH_STOP.has(t)) return t;
+    const hit=docs().concat(formItems()).concat(DATA.kits.map(k=>({...k,kind:'kit'}))).some(it=>scoreItem(it,[t],true)>0); if(hit) return t;
+    const max=t.length<=7?1:2; let best=null, bd=9; for(const w of vocab()){ if(Math.abs(w.length-t.length)>max) continue; const d=anLev(t,w); if(d<bd||(d===bd&&w.length===t.length)){ bd=d; best=w; } }
+    if(best&&bd<=max){ changed=true; return best; } return t; });
+  return changed?out:null; }
 function looseSearch(ts){ const T=ts.filter(t=>t.length>1&&!SEARCH_STOP.has(t)); if(T.length<2) return [];
   const need=Math.max(1,Math.ceil(T.length/2));
   return docs().concat(formItems()).concat(DATA.kits.map(k=>({...k,kind:'kit'}))).map(it=>{ let n=0, s=0; T.forEach(t=>{ const x=scoreItem(it,[t]); if(x>0){ n++; s+=x; } }); return {it,n,s}; })
     .filter(x=>x.n>=need).sort((a,b)=>b.n-a.n||b.s-a.s).slice(0,30).map(x=>x.it); }
-function scoreItem(it,ts){
-  const F={t:norm(it.titre),k:norm((it.motscles||[]).join(' ')),d:norm(it.description),c:norm(catName(it.categorie)),f:norm(it.fichier||''),x:TXT_ON&&!it.kind?txOf(it):''};
+function scoreItem(it,ts,noTx){
+  const F={t:norm(it.titre),k:norm((it.motscles||[]).join(' ')),d:norm(it.description),c:norm(catName(it.categorie)),f:norm(it.fichier||''),x:TXT_ON&&!it.kind&&!noTx?txOf(it):''};
   let s=0;
   for(const t0 of ts){
     let best=0;
@@ -1170,14 +1181,16 @@ function scoreItem(it,ts){
   }
   return s;
 }
+/* 22/12/2026 : les mots tapés sont surlignés ; les mots proches (synonymes) seulement soulignés, avec une info-bulle */
 function hl(text,ts){
   text=String(text||''); if(!ts.length||!text) return esc(text);
-  ts=[...new Set(ts.flatMap(expandTerm))];
+  const exact=[...new Set(ts)], syn=[...new Set(ts.flatMap(expandTerm))].filter(t=>!exact.includes(t));
   const chars=[...text], nchars=chars.map(c=>norm(c)), joined=nchars.join(''), map=[];
   nchars.forEach((n,i)=>{ for(let k=0;k<n.length;k++) map.push(i); });
-  const mark=new Array(chars.length).fill(false);
-  for(const t of ts){ let i=joined.indexOf(t); while(i>=0){ for(let k=i;k<i+t.length&&k<map.length;k++) mark[map[k]]=true; i=joined.indexOf(t,i+t.length); } }
-  let out='',open=false; chars.forEach((c,i)=>{ if(mark[i]&&!open){ out+='<mark>'; open=true; } if(!mark[i]&&open){ out+='</mark>'; open=false; } out+=esc(c); }); if(open) out+='</mark>';
+  const mark=new Array(chars.length).fill(0);
+  const put=(L,v)=>{ for(const t of L){ if(!t) continue; let i=joined.indexOf(t); while(i>=0){ for(let k=i;k<i+t.length&&k<map.length;k++) if(!mark[map[k]]) mark[map[k]]=v; i=joined.indexOf(t,i+t.length); } } };
+  put(exact,1); put(syn,2);
+  let out='',cur=0; chars.forEach((c,i)=>{ if(mark[i]!==cur){ if(cur) out+='</mark>'; if(mark[i]) out+=mark[i]===1?'<mark>':'<mark class="syn" title="Mot proche de votre recherche">'; cur=mark[i]; } out+=esc(c); }); if(cur) out+='</mark>';
   return out;
 }
 function excerpt(desc,ts,max=220){
@@ -1196,7 +1209,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-22 v203';
+const DOCUBUS_VERSION='2026-12-22 v204';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1250,13 +1263,19 @@ function formsOff(){ const on=new Set(PAR.formsOn||[]), off=new Set(formsOffBase
   BUILTIN_FORMS.forEach(f=>{ if(!on.has(f.id)&&formsAuto(f.id)) off.add(f.id); }); return [...off]; }
 const tsoOn=()=>TSO_FORMS.some(id=>!formsOff().includes(id)); // traitement de substitution proposé dans les courriers
 const BIG_LIST=24;
+let SR_FIX=null, SR_TS=null, SR_TXONLY=new Set();
 function renderDocs(){
   if(!viewChosen) view=isAdmin?'liste':'vignettes';
   const p=$('#p-docs');
-  const ts=terms(query);
+  let ts=terms(query);
   let list, title, showCat=true;
   if(ts.length){
-    list=docs().concat(formItems()).concat(DATA.kits.map(k=>({...k,kind:'kit'}))).map(it=>({it,s:scoreItem(it,ts)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).map(x=>x.it);
+    /* 22/12/2026 : une seule liste par pertinence. Ce qui a les mots dans le titre, la description, les mots-clés
+       passe toujours avant ce qui ne les a que dans le texte des documents. */
+    const run=T=>docs().concat(formItems()).concat(DATA.kits.map(k=>({...k,kind:'kit'}))).map(it=>{ const m=scoreItem(it,T,true); return {it,m,s:m||scoreItem(it,T)}; }).filter(x=>x.s>0).sort((a,b)=>(b.m>0)-(a.m>0)||b.s-a.s);
+    let R0=run(ts); SR_FIX=null;
+    if(!R0.length){ const F=fixTypos(ts); if(F){ const R1=run(F); if(R1.length){ R0=R1; SR_FIX={from:query.trim(),to:F.join(' ')}; ts=F; } } }
+    SR_TXONLY=new Set(R0.filter(x=>!x.m).map(x=>x.it)); list=R0.map(x=>x.it);
     title=`${list.length} résultat${list.length>1?'s':''}`;
     /* Phrase en langage courant (« patient sans papier couverture santé ») : si aucun document ne contient tous les mots,
        on montre ceux qui en contiennent au moins la moitié, mots vides retirés et synonymes compris. */
@@ -1282,7 +1301,7 @@ function renderDocs(){
     const [k,lab]=kind(d.ext), href=docHref(d);
     return `<tr data-row="${esc(d.chemin)}"${isAdmin?' draggable="true"':''}><td class="col-actions">${thumbHtml(d,'thumb')}</td>
       <td class="t"><a href="${href}" target="_blank" rel="noopener">${hl(d.titre,ts)}</a>${d.modele?'<span class="badge accent">Modèle à remplir</span>':''}${stBadge(d)}${isAdmin?relBadge(d):''}${favBtn('d:'+d.id)}${isAdmin&&d.epingle?' <span title="Épinglé en accueil">★</span>':''}
-        <small>${showCat?esc(destName(destOf(d)))+' · ':(d.sous&&!filter.includes('/')?esc(d.sous)+' · ':'')}${esc(d.fichier)}</small>
+        <small>${showCat?esc(destName(destOf(d)))+' · ':(d.sous&&!filter.includes('/')?esc(d.sous)+' · ':'')}${ts.length?`${d.version?'v'+esc(d.version)+' · ':''}${docDate(d.date)}`:esc(d.fichier)}</small>
         ${d.description?`<span class="desc">${hl(excerpt(d.description,ts),ts)}</span>`:''}
         ${TXT_ON&&ts.length&&txOf(d)&&ts.some(t=>txOf(d).includes(t))?`<span class="desc txhit">📄 « ${hl(excerpt(txRaw(d),ts,160),ts)} »</span>`:''}
         ${(d.motscles||[]).length?`<div>${(d.motscles||[]).map(m=>`<span class="badge">${hl(m,ts)}</span>`).join('')}</div>`:''}</td>
@@ -1315,7 +1334,8 @@ function renderDocs(){
     return subs.map(sb=>{ const M=L.filter(d=>(d.sous||'')===sb);
       return (sb?`<tr class="subrow"${c.id?` data-dest="${esc(c.id+'/'+sb)}" style="${catColVars(c.id)}"`:''}><th colspan="5" scope="rowgroup"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><b>${esc(sb)}</b><small>${M.length} document${M.length>1?'s':''}</small></th></tr>`:(subs.length>1?`<tr class="subrow sub0"><th colspan="5" scope="rowgroup"><b>Documents du dossier</b><small>${M.length}</small></th></tr>`:''))
         +(M.length?M.map(d=>(sb?rowOf(d).replace(/^(\s*)<tr\b([^>]*)>/,(m,a,b)=>a+'<tr'+(/\bstyle=/.test(b)?b.replace(/style="/,'style="--c:'+subCol+';'):b+' style="--c:'+subCol+'"')+' data-insub="1">'):rowOf(d))).join(''):(sb?'<tr class="subempty"><td colspan="5">Ce sous-dossier est vide.</td></tr>':'')); }).join(''); };
-  const rows=grp?shownG.map(([c,L],i)=>`<tr class="catrow" id="catsec-${i}"${c.id?` data-dest="${esc(c.id)}"`:''} style="${c.id?catColVars(c.id):''}"><th colspan="5" scope="rowgroup">${catHead(c)}<small>${L.length}</small></th></tr>`+subRows(c,L)).join('')+list.filter(x=>x.kind).map(rowOf).join(''):list.map(rowOf).join(''), home=!ts.length&&filter==='recent';
+  const srRows=()=>{ let sep=false; return list.map(d=>{ let pre=''; if(!sep&&SR_TXONLY.has(d)){ sep=true; pre=`<tr class="subrow txsep"><th colspan="5" scope="rowgroup"><b>Trouvé seulement dans le texte des documents</b><small>${SR_TXONLY.size}</small></th></tr>`; } return pre+rowOf(d); }).join(''); };
+  const rows=ts.length?srRows():grp?shownG.map(([c,L],i)=>`<tr class="catrow" id="catsec-${i}"${c.id?` data-dest="${esc(c.id)}"`:''} style="${c.id?catColVars(c.id):''}"><th colspan="5" scope="rowgroup">${catHead(c)}<small>${L.length}</small></th></tr>`+subRows(c,L)).join('')+list.filter(x=>x.kind).map(rowOf).join(''):list.map(rowOf).join(''), home=!ts.length&&filter==='recent';
   const chips=fold?folders:grp&&groups.length>1?`<div class="catchips" role="navigation" aria-label="Aller à un dossier">${isAdmin?'<span class="catchip-tip">Glissez un document sur un dossier pour le ranger :</span>':''}${groups.map(([c,L],i)=>`<button type="button" class="catchip" data-catjump="${i}"${c.id?` data-dest="${esc(c.id)}"`:''} style="${c.id?catColVars(c.id):''}">${catHead(c)}<small>${L.length}</small></button>`).join('')}</div>`:'';
   const pt=$('#pagetitle'); if(pt&&tab==='docs'){ pt.hidden=home; pt.textContent='Documents'; }
   if(home) setTimeout(neige,600);
@@ -1329,12 +1349,12 @@ function renderDocs(){
     ${home?startHTML()+relHomeHTML()+(ts.length?'':guichetHTML(true,true))+renderNews()+renderHomeTiles()+homeAddHTML():''}
     ${!ts.length&&filter==='all'?tilesSec('df','🧡 Mes documents favoris',favItems('d'),'',3)+tilesSec('du','Les plus utilisés sur ce poste',usedItems('d'),'',3):''}
     <div class="panel"${home?' hidden':''}>
-      <div class="listhead"><h2 class="sec">${title}</h2>${!isAdmin&&prCan()&&filter!=='kits'?`<button type="button" class="secondary pr-btn" data-propose="doc">${ICON.plus}Proposer un document</button>`:''}${ts.length?`<label class="check srch-txt"><input type="checkbox" id="qtxt" ${TXT_ON?'checked':''}> 📄 Chercher aussi dans le texte des documents <small>(plus lent)</small></label>`:''}${filter!=='kits'||ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
+      <div class="listhead"><h2 class="sec">${title}</h2>${!ts.length&&!isAdmin&&prCan()&&filter!=='kits'?`<button type="button" class="secondary pr-btn" data-propose="doc">${ICON.plus}Proposer un document</button>`:''}${ts.length&&!TXT_ON?`<span class="hint srch-txt">📄 Le texte des documents n’est pas encore lu : la recherche regarde les titres, descriptions et mots-clés.</span>`:''}${filter!=='kits'&&!ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
       ${bigCat?`<p class="bigcat">📂 <span><b>${docs().filter(d=>d.categorie===filter&&!d.sous).length} documents en vrac dans ce dossier.</b> Au-delà d’une vingtaine, l’équipe doit beaucoup faire défiler : des sous-dossiers (2 à 4 suffisent) la rendent plus facile à parcourir. Bouton « Nouveau sous-dossier » ci-dessous, puis « Gérer » sur chaque document pour le ranger.</span></p>`:''}
       ${!ts.length&&filter!=='recent'&&filter!=='kits'&&isAdmin&&catTarget()?(filter.includes('/')?`<div class="row"><button class="ghost danger" data-a="delsous">Supprimer le sous-dossier</button></div>`:`<div class="row cat-acts">${filter==='all'?`<span class="cat-acts-l">Dossier « ${esc(catTarget().nom)} » :</span>`:''}<button class="ghost" data-a="addsous">${ICON.plus}Nouveau sous-dossier</button><button class="ghost" data-a="renamecat">Renommer</button><button class="ghost" data-a="emojicat">Changer l’emoji</button><button class="ghost danger" data-a="delcat">Supprimer</button></div>`):''}
-      ${!ts.length&&filter==='kits'?renderKits():view==='vignettes'&&list.some(x=>!x.kind)?(fold?folders+trayV:grp?chips+groups.map(([c,L],i)=>`<h3 class="catsec" id="catsec-${i}"${c.id?` data-dest="${esc(c.id)}"`:''} style="${c.id?catColVars(c.id):''}">${catHead(c)}<small>${L.length}</small></h3><div class="grid">${L.map(d=>gridCard(d,ts,false)).join('')}</div>`).join(''):`<div class="grid">${list.filter(x=>!x.kind).map(d=>gridCard(d,ts,showCat)).join('')}</div>`)+`${list.some(x=>x.kind)?`<div class="tablebox mt-m"><table class="docs"><tbody>${list.filter(x=>x.kind).map(rowOf).join('')}</tbody></table></div>`:''}`:`${chips}<div class="tablebox">${list.length?`<table class="docs"><thead><tr><th scope="col"><span class="sr">Type</span></th>${th('titre','Document')}${th('version','Version')}${th('date','Date')}<th class="right" scope="col">Actions</th></tr></thead><tbody>${rows}</tbody></table>`
-        :(ts.length?illu('search','Rien trouvé pour cette recherche','Essayez un autre mot, ou moins de mots. La recherche regarde aussi les descriptions et les mots-clés.',
-          (TXT_ON?'':`<button type="button" class="primary" data-txton>📄 Chercher aussi dans le texte des documents</button>`)+(isAdmin?'':`<button type="button" class="secondary" data-askfor>${ICON.mail}Demander ce document à l’admin</button>`)+`<button type="button" class="linkbtn" data-qclear>Effacer la recherche</button>`)
+      ${!ts.length&&filter==='kits'?renderKits():!ts.length&&view==='vignettes'&&list.some(x=>!x.kind)?(fold?folders+trayV:grp?chips+groups.map(([c,L],i)=>`<h3 class="catsec" id="catsec-${i}"${c.id?` data-dest="${esc(c.id)}"`:''} style="${c.id?catColVars(c.id):''}">${catHead(c)}<small>${L.length}</small></h3><div class="grid">${L.map(d=>gridCard(d,ts,false)).join('')}</div>`).join(''):`<div class="grid">${list.filter(x=>!x.kind).map(d=>gridCard(d,ts,showCat)).join('')}</div>`)+`${list.some(x=>x.kind)?`<div class="tablebox mt-m"><table class="docs"><tbody>${list.filter(x=>x.kind).map(rowOf).join('')}</tbody></table></div>`:''}`:`${chips}${SR_FIX&&ts.length?`<p class="srfix">Aucun résultat pour « ${esc(SR_FIX.from)} ». Voici les résultats pour <b>« ${esc(SR_FIX.to)} »</b>. <button type="button" class="linkbtn" data-qset="${esc(SR_FIX.to)}">Corriger la recherche</button></p>`:''}<div class="tablebox">${list.length?`<table class="docs${ts.length?' srch':''}">${ts.length?'':`<thead><tr><th scope="col"><span class="sr">Type</span></th>${th('titre','Document')}${th('version','Version')}${th('date','Date')}<th class="right" scope="col">Actions</th></tr></thead>`}<tbody>${rows}</tbody></table>${ts.length&&!isAdmin?`<p class="srmore">Pas ce que vous cherchiez ? <button type="button" class="linkbtn" data-askfor>Demander ce document à l’admin</button>${prCan()?` · <button type="button" class="linkbtn" data-propose="doc">Proposer un document</button>`:''}</p>`:''}`
+        :(ts.length?illu('search','Rien trouvé pour cette recherche',`Essayez un autre mot, ou moins de mots. La recherche regarde les titres, les descriptions, les mots-clés${TXT_ON?' et le texte des documents':''}.`,
+          (isAdmin?'':`<button type="button" class="secondary" data-askfor>${ICON.mail}Demander ce document à l’admin</button>`)+`<button type="button" class="linkbtn" data-qclear>Effacer la recherche</button>`)
           :DATA.documents.length?illu('shelf','Rien ici pour l’instant',isAdmin?'Ajoutez un document avec le bouton « Ajouter un document », ou glissez un fichier sur la page.':'Les documents de ce dossier apparaîtront ici.')
           :illu('shelf','Votre bibliothèque est encore vide',isAdmin?'Commencez par « Ajouter un document ».':'Un admin peut ajouter les premiers documents (bouton « Admin », en bas du menu).'))}</div>`}
     </div>`;
@@ -1380,6 +1400,7 @@ $('#p-docs').addEventListener('click',e=>{
   if(e.target.closest('[data-txton]')){ const c=$('#qtxt'); if(c){ c.checked=true; c.dispatchEvent(new Event('change',{bubbles:true})); } return; }
   if(e.target.closest('[data-askfor]')){ askAdmin(`Je ne trouve pas de document pour « ${query} ».`); return; }
   if(e.target.closest('[data-qclear]')){ const q=$('#q'); if(q){ q.value=''; q.dispatchEvent(new Event('input',{bubbles:true})); q.focus(); } return; }
+  const qs=e.target.closest('[data-qset]'); if(qs){ const q=$('#q'); if(q){ q.value=qs.dataset.qset; q.dispatchEvent(new Event('input',{bubbles:true})); q.focus(); } return; }
 });
 $('#p-docs').addEventListener('change',async e=>{ if(e.target.id!=='qtxt') return; TXT_ON=e.target.checked;
   if(TXT_ON){ await txLoad(); if(!Object.keys(TXT).length){ toast(isAdmin?'La recherche dans le texte se prépare toute seule en arrière-plan : réessayez dans une minute':'La recherche dans le texte n’est pas encore prête : elle se prépare dès que l’admin se connecte'); } }

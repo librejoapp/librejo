@@ -2575,7 +2575,7 @@ button.ad-k:hover,button.ad-k:focus-visible{transform:translateY(-2px);border-co
 .toast.held .tbar{display:none}
 /* Recherche : le premier résultat, ouvert par Entrée, est signalé tant qu'on tape */
 #p-docs:has(#q:focus) .kbfirst{outline:2px solid var(--accent);outline-offset:3px;border-radius:var(--r-sm)}
-#p-docs:has(#q:focus) td.t>a.kbfirst::after{content:"Entrée";margin-left:8px;padding:1px 7px;border-radius:var(--r-full);background:var(--accent-soft);color:var(--navy);font-size:var(--fs-1);font-weight:700;vertical-align:2px}
+#p-docs:has(#q:focus) td.t>a.kbfirst::after{content:"↵ Entrée pour ouvrir";margin-left:8px;padding:1px 7px;border-radius:var(--r-full);background:var(--accent-soft);color:var(--navy);font-size:var(--fs-1);font-weight:700;vertical-align:2px}
 #p-docs td.t>a:focus-visible,#p-docs .gcard a.gthumb:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 /* Pile à imprimer : piles gardées, kits, pages, garde-fou */
 .qp-presets{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}
@@ -3730,6 +3730,15 @@ textarea[data-a=entete],textarea[data-a=pied],textarea[data-misem]{field-sizing:
 details.wz-nom>summary{cursor:pointer;font-weight:700;color:var(--navy)}
 details.wz-nom>summary small{font-weight:500;color:var(--text-3)}
 details.wz-nom[open]>summary{margin-bottom:8px}
+
+/* 2026-12-22 — résultats de recherche (R1–R7) */
+.illu-acts svg{width:18px;height:18px;flex:none}
+mark.syn{background:none;color:inherit;text-decoration:underline dotted var(--accent-line) 2px;text-underline-offset:3px;padding:0}
+table.docs.srch td.num{display:none}
+table.docs.srch tr.txsep th{background:var(--surface-2);color:var(--text-2);font-weight:600}
+.srfix{margin:0 0 var(--sp-3);padding:10px 14px;border-radius:var(--r-sm);background:var(--accent-soft);color:var(--text);font-size:var(--fs-3)}
+.srmore{margin:var(--sp-3) 0 0;color:var(--text-3);font-size:var(--fs-3);text-align:center}
+.listhead .srch-txt{font-size:var(--fs-2);color:var(--text-3)}
 </style>
 </head>
 <body>
