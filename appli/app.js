@@ -1223,7 +1223,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-22 v210';
+const DOCUBUS_VERSION='2026-12-22 v211';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -2458,7 +2458,7 @@ function ckpPwForm(title,intro,go,extra){
     <label class="field"><span>Encore une fois</span><input class="in" id="ckp2" type="password" autocomplete="new-password"></label>
     <p class="hint">10 caractères au moins, différent du mot de passe admin. Une phrase courte se retient mieux : « Carte-bleue-du-bus-31 ».</p>
     <p class="ckp-err" id="ckp-err" role="alert" hidden></p>${extra||''}
-    <div class="btns"><button type="button" class="secondary" id="ckp-x">Annuler</button><button type="button" class="primary" id="ckp-ok">Enregistrer</button></div>`);
+    <div class="btns"><button type="button" class="primary" id="ckp-ok">Enregistrer</button><button type="button" class="secondary" id="ckp-x">Annuler</button></div>`);
   const err=m=>{ const e=$('#ckp-err'); e.textContent=m; e.hidden=!m; };
   $('#ckp-x').onclick=closeModal; setTimeout(()=>$('#ckp1').focus(),50);
   $('#ckp2').onkeydown=e=>{ if(e.key==='Enter') $('#ckp-ok').click(); };
@@ -2489,7 +2489,7 @@ function ckpUnlock(next){
     <label class="field"><span>Mot de passe des cartes</span><input class="in" id="ckp-pw" type="password" autocomplete="current-password"></label>
     <p class="ckp-err" id="ckp-err" role="alert" hidden></p>
     <details class="ckp-lost"><summary>Mot de passe oublié ?</summary><p class="hint">Vous pouvez en choisir un nouveau. Le tampon des cartes, chiffré avec l’ancien, sera effacé : il faudra le recharger.</p><button type="button" class="secondary sm" id="ckp-reset">Choisir un nouveau mot de passe</button></details>
-    <div class="btns"><button type="button" class="secondary" id="ckp-x">Annuler</button><button type="button" class="primary" id="ckp-ok">Ouvrir les cartes</button></div>`);
+    <div class="btns"><button type="button" class="primary" id="ckp-ok">Ouvrir les cartes</button><button type="button" class="secondary" id="ckp-x">Annuler</button></div>`);
   const err=m=>{ const e=$('#ckp-err'); e.textContent=m; e.hidden=!m; };
   $('#ckp-x').onclick=closeModal; setTimeout(()=>$('#ckp-pw').focus(),50);
   $('#ckp-pw').onkeydown=e=>{ if(e.key==='Enter') $('#ckp-ok').click(); };
@@ -2775,7 +2775,7 @@ function renderForms(){
   if(formView==='__cartes') return renderCartes();
   if(PT[formView]) return renderPT();
   if(formView&&formView!=='__deliv'){ return renderFill(); }
-  p.innerHTML=`<div class="stickhead"><h2 class="sec">Formulaires</h2><button type="button" class="secondary pr-btn" data-pdfx>📄 Remplir un PDF reçu</button>${!isAdmin&&prCan()?`<button type="button" class="secondary pr-btn" data-propose="form">${ICON.plus}Proposer un formulaire</button>`:''}</div>
+  p.innerHTML=`<div class="stickhead"><h2 class="sec">Formulaires</h2><button type="button" class="secondary pr-btn" data-pdfx>${ICON.file}Remplir un PDF reçu</button>${!isAdmin&&prCan()?`<button type="button" class="secondary pr-btn" data-propose="form">${ICON.plus}Proposer un formulaire</button>`:''}</div>
     <p class="hint">Remplissez, Librejo crée le PDF à l'en-tête de la structure, puis prépare le mail.</p>
     <div class="fq"><span class="fq-ic" aria-hidden="true">${ICON.search||'🔎'}</span><input type="search" class="in" id="fq" placeholder="Chercher un formulaire : attestation, certificat, CCAS, hébergement…" aria-label="Chercher un formulaire" value="${esc(FQ)}" autocomplete="off"></div>
     ${SANS?'':flChipsHTML()}
@@ -2969,8 +2969,8 @@ document.addEventListener('toggle',e=>{ if(e.target.dataset&&e.target.dataset.fo
 function fixOfferHTML(f){ if(!FIXO||FIXO.fid!==f.id) return '';
   return `<div class="card top w-form ftx-offer" role="status"><span class="ftx-oi" aria-hidden="true">💡</span><div>
     <b>${isAdmin?'Garder ce texte pour tout le monde ?':'Votre changement de texte servirait aux autres ?'}</b>
-    <p class="hint m-0">${isAdmin?'Le formulaire prendra le texte que vous venez d’utiliser. Vous pourrez toujours le retoucher dans l’éditeur.':'Le coordinateur verra l’ancien et le nouveau texte, et pourra l’adopter. Seul le texte du modèle part, jamais vos réponses.'}</p>
-    <div class="row gap-s">${isAdmin?'<button type="button" class="primary sm" data-fixsave>Garder ce texte</button>':'<button type="button" class="primary sm" data-fixsend>Proposer au coordinateur</button>'}<button type="button" class="ghost sm" data-fixno>Non merci</button></div></div></div>`; }
+    <p class="hint m-0">${isAdmin?'Le formulaire prendra le texte que vous venez d’utiliser. Vous pourrez toujours le retoucher dans l’éditeur.':'L’admin verra l’ancien et le nouveau texte, et pourra l’adopter. Seul le texte du modèle part, jamais vos réponses.'}</p>
+    <div class="row gap-s">${isAdmin?'<button type="button" class="primary sm" data-fixsave>Garder ce texte</button>':'<button type="button" class="primary sm" data-fixsend>Proposer à l’admin</button>'}<button type="button" class="ghost sm" data-fixno>Non merci</button></div></div></div>`; }
 document.addEventListener('click',async e=>{ const t=e.target.closest&&e.target.closest('[data-ftxreset],[data-fixno],[data-fixsend],[data-fixsave]'); if(!t) return;
   const f=DATA.formulaires.find(x=>x.id===formView); if(!f) return;
   if(t.dataset.ftxreset!=null){ FV._modele=null; renderFill(); return; }
@@ -2983,7 +2983,7 @@ document.addEventListener('click',async e=>{ const t=e.target.closest&&e.target.
     if(await run(saveData,'Texte gardé pour « '+f.titre+' »')){ jlog('Formulaire modifié',f.titre,'texte repris d’un document fait avec un texte retouché'); FIXO=null; renderFill(); } else f.modele=old; return; }
   if(!prCan()){ prNoCan(); return; }
   const meta={id:'p'+rid(),type:'fix',quand:new Date().toISOString(),qui:prWho(),poste:stPoste(),titre:f.titre,fid:f.id,old:String(f.modele||''),neu:FIXO.neu};
-  try{ await prSend(meta); FIXO=null; renderFill(); toast('Merci ! Le coordinateur verra votre proposition.','ok'); }
+  try{ await prSend(meta); FIXO=null; renderFill(); toast('Merci ! L’admin verra votre proposition.','ok'); }
   catch(err){ toast('Envoi impossible : le dossier n’est pas accessible en écriture sur ce poste.'); } });
 /* 17/12/2026 : une ligne cochée se modifie pour ce document (dose, durée…), et on peut ajouter des lignes libres.
    FV._ed[champ][ligne proposée] = texte modifié ; FV._add[champ] = lignes ajoutées. Tout s'efface avec le reste. */
@@ -4304,7 +4304,7 @@ function guideTools(k,G){ let h='';
     <button type="button" class="secondary sm" data-gdprint>🖨️ Imprimer les dates</button></section>`;
   if(G.pieces) h+=`<section class="gp-tool"><h3>📎 Pièces à joindre</h3><ul class="gp-pieces">${G.pieces.map((x,i)=>`<li><label><input type="checkbox" data-gpiece="${i}"> ${esc(x)}</label></li>`).join('')}</ul></section>`;
   const C=gdContacts(G);
-  if(C) h+=`<section class="gp-tool"><h3>📇 Qui contacter</h3>${C.length?`<ul class="gp-cont">${C.map(p=>`<li><b>${esc(p.nom)}</b>${p.type?` <small>${esc(p.type)}</small>`:''}${p.tel?`<br><a href="tel:${esc(String(p.tel).replace(/\s/g,''))}">${esc(p.tel)}</a>`:''}${(p.emails||[]).length?`<br>${p.emails.map(m=>`<a href="mailto:${esc(m)}">${esc(m)}</a>`).join(', ')}`:''}${p.ville?`<br><small>${esc([p.adresse,p.cp,p.ville].filter(Boolean).join(' '))}</small>`:''}</li>`).join('')}</ul>`:`<p class="hint">Aucun partenaire de l’annuaire ne correspond${isAdmin?' : vous pouvez en ajouter dans l’annuaire':' : le coordinateur peut en ajouter dans l’annuaire'}.</p>`}</section>`;
+  if(C) h+=`<section class="gp-tool"><h3>📇 Qui contacter</h3>${C.length?`<ul class="gp-cont">${C.map(p=>`<li><b>${esc(p.nom)}</b>${p.type?` <small>${esc(p.type)}</small>`:''}${p.tel?`<br><a href="tel:${esc(String(p.tel).replace(/\s/g,''))}">${esc(p.tel)}</a>`:''}${(p.emails||[]).length?`<br>${p.emails.map(m=>`<a href="mailto:${esc(m)}">${esc(m)}</a>`).join(', ')}`:''}${p.ville?`<br><small>${esc([p.adresse,p.cp,p.ville].filter(Boolean).join(' '))}</small>`:''}</li>`).join('')}</ul>`:`<p class="hint">Aucun partenaire de l’annuaire ne correspond${isAdmin?' : vous pouvez en ajouter dans l’annuaire':' : l’admin peut en ajouter dans l’annuaire'}.</p>`}</section>`;
   if(G.falc) h+=`<section class="gp-tool"><h3>🗒️ Fiche pour la personne</h3><p class="hint">En mots simples, sans nom${G.dates?', avec les dates saisies ci-dessus (ou des lignes vides pour les écrire)':''}. À imprimer et à remettre.</p>
     <button type="button" class="secondary sm" data-gfalc>🖨️ Imprimer la fiche</button></section>`;
   return h; }
@@ -4383,7 +4383,7 @@ function guideAvant(f,go){ const k=guideKey(f), G=k&&GUIDES[k]; if(!G||!G.avant|
 const TILE_ALL=new Set();
 function tileOf(t,x,pin){
   const fav=t==='k'?'':favBtn(t+':'+x.id);
-  const mark=pin?`<span class="pinmark" title="Épinglé par le coordinateur : affiché sur l’accueil de tous les postes">📌${isAdmin?`<button type="button" class="pinoff" data-unpin="${t}:${esc(x.id)}" title="Retirer de l’accueil" aria-label="Retirer ${esc(x.titre)} de l’accueil">×</button>`:''}</span>`:'';
+  const mark=pin?`<span class="pinmark" title="Épinglé par l’admin : affiché sur l’accueil de tous les postes">📌${isAdmin?`<button type="button" class="pinoff" data-unpin="${t}:${esc(x.id)}" title="Retirer de l’accueil" aria-label="Retirer ${esc(x.titre)} de l’accueil">×</button>`:''}</span>`:'';
   let ico='', title, sub, btns;
   if(t==='f'){ ico=`<span class="te" aria-hidden="true">${esc(formEmoji(x))}</span>`; title=`<a href="#" data-fill="${esc(x.id)}">${esc(x.titre)}</a>`; sub='Formulaire'; btns=`<button class="lbtn" data-fill="${esc(x.id)}">${ICON.pen}Remplir</button>`; }
   else if(t==='k'){ ico='<span class="badge accent m-0">Kit</span> '; title=esc(x.titre); sub=`${kitDocs(x).length} documents`; btns=`<button class="lbtn" data-kprint="${esc(x.id)}" aria-label="Imprimer le kit ${esc(x.titre)}">${ICON.print}Tout imprimer</button><button class="lbtn" data-ksend="${esc(x.id)}" aria-label="Envoyer le kit ${esc(x.titre)}">${ICON.mail}Tout envoyer</button>`; }
@@ -7163,7 +7163,7 @@ function renderAnnu(){
         <div class="an-acts">${m0?`<button type="button" class="main" data-write="${esc(m0)}" title="Écrire un mail" aria-label="Écrire à ${esc(x.nom)}">${ICON.mail}</button><button type="button" data-copy="${esc(x.emails.join('; '))}" title="Copier ${x.emails.length>1?'les adresses':'l’adresse'}" aria-label="Copier le mail de ${esc(x.nom)}">${ICON_COPY}</button>`:''}${x.tel?`<button type="button" data-copy="${esc(x.tel)}" title="Copier le téléphone" aria-label="Copier le téléphone de ${esc(x.nom)}">${svg('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>')}</button>`:''}${isAdmin?`<button type="button" data-pedit="${esc(x.id)}" title="Modifier" aria-label="Modifier ${esc(x.nom)}">${ICON.pen}</button>`:''}</div></article>`; }).join('')}
       </div>${list.length>shown.length?`<p class="hint pad">${list.length-shown.length} autres : précisez la recherche.</p>`:''}`
       :ANNU.partenaires.length?illu('search','Aucune fiche ne correspond',atype||aOnlyMail?'Essayez un autre mot, ou retirez le filtre.':'Essayez un autre mot, ou un morceau du nom.',
-        (aq?`<button type="button" class="secondary" data-anclear>Effacer la recherche</button>`:'')+(atype||aOnlyMail?`<button type="button" class="secondary" data-anall>Voir toutes les fiches</button>`:'')):illu('people','L’annuaire est vide pour l’instant',isAdmin?'Ajoutez une fiche, ou importez vos contacts depuis Outlook, Gmail ou un tableau Excel.':'Le coordinateur peut y ajouter les partenaires de la structure.')}</div>`;
+        (aq?`<button type="button" class="secondary" data-anclear>Effacer la recherche</button>`:'')+(atype||aOnlyMail?`<button type="button" class="secondary" data-anall>Voir toutes les fiches</button>`:'')):illu('people','L’annuaire est vide pour l’instant',isAdmin?'Ajoutez une fiche, ou importez vos contacts depuis Outlook, Gmail ou un tableau Excel.':'L’admin peut y ajouter les partenaires de la structure.')}</div>`;
   const qi=$('#an-q'); qi.oninput=()=>{ aq=qi.value; const pos=qi.selectionStart; renderAnnu(); const n=$('#an-q'); n.focus(); try{ n.setSelectionRange(pos,pos); }catch(_){} };
   $('#an-mail').onchange=e=>{ aOnlyMail=e.target.checked; renderAnnu(); };
   p.onclick=async e=>{
@@ -7206,7 +7206,7 @@ function editPartner(x){
       <label class="field"><span>Ville</span><input class="in" id="pa-ville" value="${esc(n.ville)}"></label>
       <label class="field wide"><span>Notes <small>(facultatif : horaires, conditions d’accueil… jamais de nom d’usager)</small></span><textarea class="in" id="pa-notes" rows="2">${esc(n.notes||'')}</textarea></label>
     </div>
-    <div class="row between"><div class="row"><button class="primary" id="pa-ok">Enregistrer</button><button class="secondary" data-close>Annuler</button></div>${x?`<button class="ghost danger" id="pa-del">${ICON.trash}Supprimer</button>`:''}</div></div>`,'wide');
+    <div class="row between pa-foot"><div class="row"><button class="primary" id="pa-ok">Enregistrer</button><button class="secondary" data-close>Annuler</button></div>${x?`<button class="ghost danger" id="pa-del">${ICON.trash}Supprimer</button>`:''}</div></div>`,'wide');
   const box=$('#pa-wrap');
   const readPers=()=>[...box.querySelectorAll('.pp-row')].map(r=>{ const g=k=>r.querySelector(`[data-pk=${k}]`).value.trim(); return {nom:g('nom'),fonction:g('fonction'),mail:g('mail'),tel:g('tel')}; }).filter(c=>c.nom||c.mail||c.tel);
   const readForm=()=>({nom:$('#pa-nom').value.trim(),type:$('#pa-type').value.trim(),tel:$('#pa-tel').value.trim(),adresse:$('#pa-adr').value.trim(),cp:$('#pa-cp').value.trim(),ville:$('#pa-ville').value.trim(),notes:$('#pa-notes').value.trim(),
@@ -8308,7 +8308,7 @@ function guideSteps(){
      `Librejo crée le PDF sur ce poste, puis efface le formulaire : <b>rien n’est enregistré</b>. ${mail}${exp}`]},
   {ico:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',t:'Et aussi',
    p:['<b>Pile à imprimer</b> : cliquez sur les documents à imprimer (un clic = un exemplaire de plus), puis « Imprimer la pile ».','<b>Annuaire</b> : les partenaires, pour écrire par exemple à tous les partenaires d’un même type d’un coup.',
-     'En haut, à côté du nom de la structure, <b>Dossier connecté</b> indique que Librejo lit bien le dossier (sinon, cliquez dessus pour l’autoriser). Le bouton <b>Admin</b>, en bas du menu, ouvre l’accès admin. Vous pouvez aussi <b>proposer</b> un document ou un formulaire : le coordinateur le relit avant de le publier.']},
+     'En haut, à côté du nom de la structure, <b>Dossier connecté</b> indique que Librejo lit bien le dossier (sinon, cliquez dessus pour l’autoriser). Le bouton <b>Admin</b>, en bas du menu, ouvre l’accès admin. Vous pouvez aussi <b>proposer</b> un document ou un formulaire : l’admin le relit avant de le publier.']},
   ]; }
 function openGuide(i=0){
   const GUIDE=guideSteps(), g=GUIDE[i], last=i===GUIDE.length-1;
@@ -10848,16 +10848,16 @@ function prDocOpen(initFile){
   if(!prCan()){ prNoCan(); return; }
   const C=cats(); let file=null, cat=(C[0]||{}).id||'', kws=[];
   openModal(`<h3 id="modal-title">Proposer un document</h3>
-    <p class="hint m-0">Le coordinateur le relit, puis le publie. Rien n’apparaît pour l’équipe avant.</p>
+    <p class="hint m-0">L’admin le relit, puis le publie. Rien n’apparaît pour l’équipe avant.</p>
     <label class="dropzone pr-drop" id="pr-drop"><span id="pr-dz">${svg('<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>')}<b>Glissez le fichier ici</b><span>ou cliquez pour le choisir (PDF, Word, image…)</span></span><input type="file" id="pr-file" hidden></label>
     <label class="field"><span>Titre</span><input class="in" id="pr-t" maxlength="120" placeholder="Ex. : Orientation vers la PASS"></label>
     <div class="field"><span>Dossier</span><div class="choice" id="pr-cat">${C.map((c,i)=>`<button type="button" class="chip" data-prcat="${esc(c.id)}" aria-pressed="${i===0}">${esc(c.nom)}</button>`).join('')}</div></div>
     <div class="field"><span>Mots-clés <small>(pour qu’on le retrouve en tapant ces mots ; Entrée ou virgule pour valider)</small></span><div class="pr-kw in" id="pr-kwb"><span id="pr-kwl"></span><input id="pr-kw" placeholder="ajouter…" maxlength="40"></div></div>
     <label class="field"><span>En une phrase, à quoi il sert</span><textarea class="in" id="pr-d" rows="2" maxlength="300"></textarea></label>
-    <label class="field"><span>Votre prénom <small>(pour que le coordinateur puisse vous répondre)</small></span><input class="in" id="pr-w" value="${esc(prWho())}" maxlength="60"></label>
+    <label class="field"><span>Votre prénom <small>(pour que l’admin puisse vous répondre)</small></span><input class="in" id="pr-w" value="${esc(prWho())}" maxlength="60"></label>
     <p class="hint m-0">🔒 Jamais de document concernant une personne accompagnée.</p>
     ${mailBox()}
-    <div class="btns"><button class="primary" id="pr-ok" disabled>Envoyer au coordinateur</button><button class="secondary" data-close>Annuler</button></div>`);
+    <div class="btns"><button class="primary" id="pr-ok" disabled>Envoyer à l’admin</button><button class="secondary" data-close>Annuler</button></div>`);
   modalGuard=()=>file?'Fermer sans envoyer la proposition ?':'';
   const ok=()=>{ $('#pr-ok').disabled=!(file&&$('#pr-t').value.trim()); };
   const setFile=f=>{ if(!f) return; file=f; const ext=(extOf(f.name)||'').toLowerCase();
@@ -10881,8 +10881,8 @@ function prDocOpen(initFile){
     const ext=(extOf(file.name)||'bin').toLowerCase(), w=$('#pr-w').value.trim(); try{ localStorage.setItem(SG_WHO,w); }catch(_){}
     const meta={id:'p'+rid(),type:'doc',quand:new Date().toISOString(),qui:w,poste:stPoste(),titre:$('#pr-t').value.trim().slice(0,120),categorie:cat,motscles:kws,description:$('#pr-d').value.trim(),nom:file.name,ext,taille:file.size};
     let th=null; try{ const c=await makeThumb(file,ext); if(c) th=await new Promise(r=>c.toBlob(r,'image/jpeg',.8)); }catch(e){}
-    try{ await prSend(meta,file,th); modalGuard=null; closeModal(); toast('Merci ! Le coordinateur la relira avant de la publier.','ok'); }
-    catch(e){ b.disabled=false; b.textContent='Envoyer au coordinateur'; toast('Envoi impossible : le dossier n’est pas accessible en écriture sur ce poste.'); } };
+    try{ await prSend(meta,file,th); modalGuard=null; closeModal(); toast('Merci ! L’admin la relira avant de la publier.','ok'); }
+    catch(e){ b.disabled=false; b.textContent='Envoyer à l’admin'; toast('Envoi impossible : le dossier n’est pas accessible en écriture sur ce poste.'); } };
 }
 
 /* ---------- Proposer un formulaire : nom et rubrique, ce qu'on remplit, proposer ---------- */
@@ -10932,7 +10932,7 @@ function prFormOpen(){
   const hl=()=>{ const t=$('#prf-i'); if(t) hlPaint(t,$('#prf-hl'),new Set([...F.champs.filter(c=>c.type!=='fixe').map(c=>norm(c.label.trim())),...Object.keys(AUTO_FIELDS).map(norm)])); };
   const steps=()=>`<div class="prf-steps">${['Nom et rubrique','Ce qu’on remplit','Proposer'].map((t,i)=>`<span class="${i+1<step?'done':i+1===step?'cur':''}"><b>${i+1<step?'✓':i+1}</b>${t}</span>`).join('')}</div>`;
   const draw=()=>{ const L=$('#prf-l'); if(!L) return;
-    if(step===1) L.innerHTML=`<h3 id="modal-title">Proposer un formulaire</h3><p class="hint">Trois étapes, sans rien de technique. Le coordinateur le relit, puis le publie : l’équipe ne le voit qu’après.</p>${steps()}
+    if(step===1) L.innerHTML=`<h3 id="modal-title">Proposer un formulaire</h3><p class="hint">Trois étapes, sans rien de technique. L’admin le relit, puis le publie : l’équipe ne le voit qu’après.</p>${steps()}
       <label class="field"><span>Nom du formulaire</span><input class="in" id="prf-t" maxlength="100" value="${esc(F.titre)}" placeholder="Ex. : Fiche d’orientation vers la PASS"></label>
       <div class="field"><span>Rubrique</span><div class="choice" id="prf-g">${FORM_GROUPS.map(([g,n,e])=>`<button type="button" class="chip" data-g="${g}" aria-pressed="${F.groupe===g}">${e} ${esc(n)}</button>`).join('')}</div></div>
       <div class="field"><span>Pictogramme</span><div class="choice prf-emo" id="prf-e">${PR_EMO.map(e=>`<button type="button" class="chip" data-e="${e}" aria-pressed="${F.emoji===e}">${e}</button>`).join('')}</div></div>
@@ -10956,11 +10956,11 @@ function prFormOpen(){
       <div class="btns"><button class="primary" id="prf-n" ${F.champs.some(c=>c.label.trim())?'':'disabled'}>Suivant : proposer</button><button class="secondary" id="prf-b">← Retour</button></div>`;
     if(step===3) L.innerHTML=`<h3 id="modal-title">${esc(F.titre)}</h3>${steps()}
       <p>${esc(F.emoji)} <b>${esc(F.titre)}</b> · ${esc((FORM_GROUPS.find(g=>g[0]===F.groupe)||[,''])[1])} · ${(n=>`${n} ligne${n>1?'s':''} à remplir`)(F.champs.filter(c=>c.type!=='fixe').length)}</p>
-      <label class="field"><span>Votre prénom <small>(pour que le coordinateur puisse vous répondre)</small></span><input class="in" id="prf-w" value="${esc(prWho())}" maxlength="60"></label>
-      <label class="field"><span>Un mot pour le coordinateur <small>(facultatif)</small></span><textarea class="in" id="prf-m" rows="2" maxlength="300" placeholder="Ex. : on en a besoin pour les orientations du mardi"></textarea></label>
+      <label class="field"><span>Votre prénom <small>(pour que l’admin puisse vous répondre)</small></span><input class="in" id="prf-w" value="${esc(prWho())}" maxlength="60"></label>
+      <label class="field"><span>Un mot pour l’admin <small>(facultatif)</small></span><textarea class="in" id="prf-m" rows="2" maxlength="300" placeholder="Ex. : on en a besoin pour les orientations du mardi"></textarea></label>
       <p class="hint">🔒 Le formulaire ne contient que des cases vides : jamais de nom ni d’information sur une personne accompagnée.</p>
       ${mailBox()}
-      <div class="btns"><button class="primary" id="prf-ok">Proposer au coordinateur</button><button class="secondary" id="prf-b">← Retour</button></div>`;
+      <div class="btns"><button class="primary" id="prf-ok">Proposer à l’admin</button><button class="secondary" id="prf-b">← Retour</button></div>`;
     pv(); bind(); };
   const bind=()=>{
     const n=$('#prf-n'), b=$('#prf-b');
@@ -11004,8 +11004,8 @@ function prFormOpen(){
       const w=$('#prf-w').value.trim(); try{ localStorage.setItem(SG_WHO,w); }catch(_){}
       const form=prfBuild(F);
       const meta={id:'p'+rid(),type:'form',quand:new Date().toISOString(),qui:w,poste:stPoste(),titre:form.titre,description:form.description,mot:$('#prf-m').value.trim(),form};
-      try{ await prSend(meta); modalGuard=null; closeModal(); toast('Merci ! Le coordinateur le relira avant de le publier.','ok'); }
-      catch(e){ x.disabled=false; x.textContent='Proposer au coordinateur'; toast('Envoi impossible : le dossier n’est pas accessible en écriture sur ce poste.'); } };
+      try{ await prSend(meta); modalGuard=null; closeModal(); toast('Merci ! L’admin le relira avant de le publier.','ok'); }
+      catch(e){ x.disabled=false; x.textContent='Proposer à l’admin'; toast('Envoi impossible : le dossier n’est pas accessible en écriture sur ce poste.'); } };
   };
   draw();
 }
@@ -11566,6 +11566,9 @@ function PT_SET(o,p,v){ const k=p.split('.'); let a=o; k.slice(0,-1).forEach(x=>
 const ptLines=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
 const ptPill=(key,v,lab,cur)=>`<button type="button" class="pill${String(cur)===String(v)?' on':''}" data-ptset="${key}" data-v="${esc(v)}" aria-pressed="${String(cur)===String(v)}">${lab}</button>`;
 const ptChk=(key,lab,on,extra)=>`<label class="pt-chk"><input type="checkbox" data-pt="${key}"${on?' checked':''}>${lab}${extra||''}</label>`;
+/* 22/12/2026 : l'exemple de semaine suit la date du jour (la semaine qui vient), au lieu d'une date figée */
+function ptWeekEx(){ const d=new Date(); d.setDate(d.getDate()+((8-d.getDay())%7||7)); const e=new Date(d); e.setDate(d.getDate()+6);
+  const M=x=>x.toLocaleDateString('fr-FR',{month:'long'}); return d.getMonth()===e.getMonth()?`du ${d.getDate()} au ${e.getDate()} ${M(e)}`:`du ${d.getDate()} ${M(d)} au ${e.getDate()} ${M(e)}`; }
 const ptIn=(key,lab,val,ph,type)=>`<label class="field"><span>${lab}</span><input class="in" data-pt="${key}" value="${esc(val||'')}"${ph?` placeholder="${esc(ph)}"`:''}${type?` type="${type}"`:''}></label>`;
 const ptTa=(key,lab,val,ph,rows)=>`<label class="field"><span>${lab}</span><textarea class="in" rows="${rows||3}" data-pt="${key}"${ph?` placeholder="${esc(ph)}"`:''}>${esc(val||'')}</textarea></label>`;
 const ptLong=iso=>{ if(!iso) return ''; const d=new Date(iso+'T12:00'); if(isNaN(d)) return iso; const s=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); return s.charAt(0).toUpperCase()+s.slice(1); };
@@ -11680,7 +11683,7 @@ const PT={
 
  __pt_af:{titre:'Affichettes',emoji:'📌',groupe:'accueil',
   desc:'Fermeture exceptionnelle, horaires, changement, information, consigne : A4 ou A5, prête à afficher.',
-  intro:'Les dernières affichettes sont gardées : un clic pour les reprendre et les réimprimer.',
+  intro:'Chaque affichette imprimée est gardée sur ce poste : vous pourrez la reprendre et la réimprimer en un clic.',
   motscles:['affiche','affichette','fermeture','horaires','information','consigne','vacances','férié','affichage'],
   def:()=>({modele:'fermeture',titre:'Fermeture exceptionnelle',quand:'',texte:'',urgence:true,format:'A5',police:'',img:null,imgW:0,imgH:0,imgPos:'haut',imgTaille:'moyen',trLang:'ar',trLocal:'',tr:null}),
   orientOf(S){ return S.orient||(S.format==='A5'?'paysage':'portrait'); },
@@ -11824,7 +11827,7 @@ const PT={
   TAGS:['Végétarien','Sans porc'],
   def:()=>({semaine:'',rep:{pdj:false,midi:true,soir:true},we:true,p:{}}),
   controls(S){ const R=this.repas.filter(([k])=>S.rep[k]), J=this.jours.filter(([k])=>S.we||!['sam','dim'].includes(k));
-    return `${ptIn('semaine','Semaine',S.semaine,'du 7 au 13 décembre')}
+    return `${ptIn('semaine','Semaine',S.semaine,ptWeekEx())}
      <div class="pt-row"><span class="pt-lab">Repas</span>${this.repas.map(([k,l])=>ptChk('rep.'+k,l,S.rep[k])).join('')}</div>
      ${ptChk('we','Samedi et dimanche',S.we)}
      <div class="pt-menu">${J.map(([j,jl])=>`<fieldset class="pt-fs pt-day"><legend>${jl}</legend>${R.map(([r,rl])=>{ const c=PT_GET(S.p,j+'.'+r)||{};
