@@ -54,3 +54,35 @@
 #lj-boot .lj-ch span{font-size:.9rem;color:#4b5654;line-height:1.4}
 #lj-boot .lj-ch:hover{border-color:#174f4c;background:#f6f3ea}
 #lj-boot .lj-ch:focus-visible{outline:3px solid #174f4c;outline-offset:2px}
+
+/* 22/12/2026 : D1 le dossier qui se construit, D2 le bureau, D3 bonjour, O2 ce poste, O3 le dossier choisi */
+#lj-boot .lj-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#lj-boot .lj-chk{list-style:none;margin:0 0 4px;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.84rem;color:#3e4b4a}
+#lj-boot .lj-chk li{display:flex;align-items:center;gap:6px}
+#lj-boot .lj-chk small{color:#6b7776}
+#lj-boot .lj-chk-d{width:17px;height:17px;border-radius:50%;display:grid;place-items:center;font-size:.7rem;font-weight:800;color:#fff;background:#2e7d4f;flex:none}
+#lj-boot .lj-chk li.ko .lj-chk-d{background:#b4561c}
+#lj-boot .lj-chk-all{font-weight:700;color:#1e6b3a}
+#lj-boot .lj-tree{list-style:none;margin:14px 0 12px;padding:12px 14px;background:#f8f4ea;border:1px solid #ece5d8;border-radius:12px;font-size:.95rem}
+#lj-boot .lj-tree li{display:flex;align-items:baseline;gap:8px;padding:3px 0 3px calc(var(--d) * 22px);position:relative}
+#lj-boot .lj-tree li small{color:#6b7776;font-size:.8rem}
+#lj-boot .lj-tree li b{font-weight:600}
+#lj-boot .lj-desk{margin:12px 0 6px;max-width:260px}
+#lj-boot .lj-desk svg{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 4px 14px rgba(23,48,47,.18)}
+#lj-boot p.lj-now{background:#fdf3e1;border-left:4px solid #E9A23B;padding:8px 12px;border-radius:6px}
+#lj-boot img.lj-me{height:64px;max-width:160px;object-fit:contain;margin:-4px 0 14px}
+#lj-boot .lj-kick{margin:0 0 2px;font-size:.8rem;font-weight:700;color:#6b7776}
+#lj-boot .lj-found{list-style:none;margin:8px 0 14px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+#lj-boot .lj-found li{background:#f8f4ea;border:1px solid #ece5d8;border-radius:10px;padding:8px 12px;font-size:.9rem}
+#lj-boot .lj-found b{font-size:1.15rem;color:#174f4c;margin-right:2px}
+@media (prefers-reduced-motion:no-preference){
+  #lj-boot .lj-chk li{animation:ljIn .35s calc(var(--i) * 90ms + 150ms) both}
+  #lj-boot .lj-tree li,#lj-boot .lj-tree-n{animation:ljIn .4s calc(var(--i) * 280ms + 200ms) both}
+  #lj-boot .lj-desk-ic{animation:ljDrop .7s .2s cubic-bezier(.3,1.5,.5,1) both;transform-box:fill-box;transform-origin:50% 100%}
+  #lj-boot .lj-desk-cur{animation:ljCur 1.6s 1s ease-in-out both}
+  #lj-boot .lj-found li{animation:ljIn .35s both}
+  #lj-boot .lj-found li:nth-child(2){animation-delay:.1s} #lj-boot .lj-found li:nth-child(3){animation-delay:.2s}
+}
+@keyframes ljIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes ljDrop{0%{opacity:0;transform:translateY(-60px)}60%{opacity:1}100%{transform:none}}
+@keyframes ljCur{0%{transform:translate(60px,20px)}60%{transform:translate(-30px,-26px)}70%,80%{transform:translate(-30px,-26px) scale(.9)}100%{transform:translate(-30px,-26px)}}

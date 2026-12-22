@@ -327,6 +327,9 @@ async function load(){
   if (!(await startMain())) return;
   done();
   try { var n=(window.DOCUBUS_PARAMETRES||{}).attestation; var f=document.getElementById('lj-foot'); if(f&&n&&n.nom) f.textContent='Librejo · '+n.nom; } catch(e){}
+  /* D3 (22/12/2026) : le nom et le logo de la structure, gardés sur ce poste pour dire bonjour la prochaine fois (rien sur les personnes) */
+  if (!DEMO) try { var PP=window.DOCUBUS_PARAMETRES||{}, A=PP.attestation||{}, L=(PP.apparence&&PP.apparence.logo)||window.DOCUBUS_LOGO_ASSO, lg=typeof L==='string'?L:(L&&(L.dataUrl||L.data||L.src))||'';
+    localStorage.setItem(ME_KEY, JSON.stringify({nom:String(A.nom||'').slice(0,80), logo:/^data:image\//.test(lg)&&lg.length<150000?lg:''})); } catch(e){}
 }
 async function pick(){
   try {
@@ -337,6 +340,7 @@ async function pick(){
       if (!inner) { show('<h1>Ce n’est pas le bon dossier</h1><p>Le dossier <b>'+esc(h.name)+'</b> ne contient pas les sous-dossiers <b>app</b> et <b>Documents</b>. Choisissez le dossier de votre structure.</p><button class="lj-btn" id="lj-pick">Choisir le dossier</button>'); document.getElementById('lj-pick').onclick=pick; sdOffer('choix'); return; }
       h = inner;
     }
+    if (!(await ljPreview(h))) return;
     dir = h; window.LJ_CHOIX = 'dossier'; await idbSet('dossier', h); await load();
   } catch(e) {
     if (e && e.name === 'AbortError') return;
@@ -354,7 +358,7 @@ async function create(){
     var files = [['parametres.js','window.DOCUBUS_PARAMETRES = {"assistant":"a-faire"};\n'],['donnees.js','window.DOCUBUS_DONNEES = {"categories":[],"documents":[],"formulaires":[]};\n'],['annuaire.js','window.DOCUBUS_ANNUAIRE = {"partenaires":[],"types":[]};\n']];
     for (var i=0;i<files.length;i++){ var ex=true; try { await app.getFileHandle(files[i][0]); } catch(_){ ex=false; }
       if (!ex) { var w=await (await app.getFileHandle(files[i][0], {create:true})).createWritable(); await w.write('// Librejo (créé à l\'installation)\n'+files[i][1]); await w.close(); } }
-    dir = root; window.LJ_CHOIX = 'creation'; await idbSet('dossier', root); await load();
+    dir = root; window.LJ_CHOIX = 'creation'; await idbSet('dossier', root); await ljTree(root.name); await load();
   } catch(e) {
     if (e && e.name === 'AbortError') return;
     show('<h1>Création impossible</h1><p>Le navigateur n’a pas pu écrire dans ce dossier ('+esc(e && e.name || 'erreur')+'). Choisissez un dossier où vous avez le droit d’écrire.</p><button class="lj-btn" id="lj-pick">Réessayer</button>');
@@ -597,7 +601,8 @@ async function boot(){
   if (dir) {
     var st = 'prompt'; try { st = await dir.queryPermission({mode:'read'}); } catch(e){}
     if (st === 'granted') { try { await load(); return; } catch(e){} }
-    show('<h1>Bonjour</h1><p>Pour ouvrir les documents de votre structure, Librejo a besoin de votre accord pour lire le dossier <b>'+esc(dir.name)+'</b>.</p><p class="lj-aide">Si le navigateur propose <b>« Autoriser à chaque visite »</b>, choisissez-le : vous n’aurez plus à le refaire.</p><button class="lj-btn" id="lj-go">Ouvrir le dossier</button> <button class="lj-btn lj-sec" id="lj-other">Choisir un autre dossier</button>');
+    var me = ljMe();
+    show((me.logo?'<img class="lj-me" src="'+esc(me.logo)+'" alt="">':'')+'<h1>Bonjour'+(me.nom?', '+esc(me.nom):'')+'</h1><p>Pour ouvrir les documents'+(me.nom?' de la structure':' de votre structure')+', Librejo a besoin de votre accord pour lire le dossier <b>'+esc(dir.name)+'</b>.</p><p class="lj-aide">Si le navigateur propose <b>« Autoriser à chaque visite »</b>, choisissez-le : vous n’aurez plus à le refaire.</p><button class="lj-btn" id="lj-go">Ouvrir le dossier</button> <button class="lj-btn lj-sec" id="lj-other">Choisir un autre dossier</button>');
     document.getElementById('lj-go').onclick = reauth;
     document.getElementById('lj-other').onclick = pick;
     sdOffer('choix');
@@ -606,20 +611,59 @@ async function boot(){
   /* Windows, premier passage hors du lanceur : on propose d'abord l'icône Librejo (fenêtre à part, sans extension) ;
      le dossier se choisit ensuite dans cette fenêtre (l'autorisation y est propre au profil du lanceur). */
   if (LJ_WIN && !LJ_LANCEUR && location.protocol!=='file:' && !sessionStorage.getItem('lj-sans-icone')) {
-    show('<h1>Bienvenue dans Librejo</h1><p><b>1. Installez Librejo sur ce poste.</b> Librejo pose une icône sur le bureau : elle ouvre Librejo dans sa propre fenêtre, <b>sans les extensions du navigateur</b>, qui pourraient lire ce qui est tapé.</p><button class="lj-btn" id="lj-lan">Mettre l’icône Librejo sur le bureau</button><p class="lj-aide">Dans la fenêtre « Enregistrer », cliquez sur <b>Enregistrer</b>. Une fenêtre noire s’affiche une seconde au lancement : c’est normal. Windows peut demander une confirmation la première fois : <b>Exécuter</b>.</p><p><b>2. Double-cliquez sur Librejo</b>, sur le bureau, puis choisissez le dossier de votre structure dans la fenêtre qui s’ouvre.</p>'+window.ljLanceurAide()+'<p class="lj-aide"><button class="lj-link" id="lj-lan-non">Continuer ici sans l’icône</button></p>');
-    document.getElementById('lj-lan').onclick = async function(){ var ok = await ljLanceur(); if (ok) { var p=document.createElement('p'); p.className='lj-ok'; p.textContent=ok==='dl'?'Le fichier « Librejo.cmd » est dans vos Téléchargements : déplacez-le sur le bureau, puis double-cliquez dessus.':'Icône posée. Vous pouvez fermer cet onglet et double-cliquer sur « Librejo », sur le bureau.'; this.insertAdjacentElement('afterend',p); this.disabled=true; } };
+    show('<h1>Bienvenue dans Librejo</h1><p><b>1. Installez Librejo sur ce poste.</b> Librejo pose une icône sur le bureau : elle ouvre Librejo dans sa propre fenêtre, <b>sans les extensions du navigateur</b>, qui pourraient lire ce qui est tapé.</p><button class="lj-btn" id="lj-lan">Mettre l’icône Librejo sur le bureau</button><p class="lj-aide">Dans la fenêtre « Enregistrer », cliquez sur <b>Enregistrer</b>. Une fenêtre noire s’affiche une seconde au lancement : c’est normal. Windows peut demander une confirmation la première fois : <b>Exécuter</b>.</p><p id="lj-st2"><b>2. Double-cliquez sur Librejo</b>, sur le bureau, puis choisissez le dossier de votre structure dans la fenêtre qui s’ouvre.</p>'+window.ljLanceurAide()+'<p class="lj-aide"><button class="lj-link" id="lj-lan-non">Continuer ici sans l’icône</button></p>');
+    document.getElementById('lj-lan').onclick = async function(){ var ok = await ljLanceur(); if (ok) { var p=document.createElement('p'); p.className='lj-ok'; p.textContent=ok==='dl'?'Le fichier « Librejo.cmd » est dans vos Téléchargements : déplacez-le sur le bureau, puis double-cliquez dessus.':'Icône posée. Vous pouvez fermer cet onglet et double-cliquer sur « Librejo », sur le bureau.'; this.insertAdjacentElement('afterend',p); this.disabled=true; ljDesk(this, ok); } };
     document.getElementById('lj-lan-non').onclick = function(){ try{ sessionStorage.setItem('lj-sans-icone','1'); }catch(e){} boot(); };
     return;
   }
   /* 22/12/2026 : deux choix de même poids ; l'admin qui installe n'a plus à chercher un petit lien */
-  show('<h1>Bienvenue dans Librejo</h1><p class="lj-aide">Les documents restent dans le dossier de votre structure. Rien n’est envoyé sur Internet.</p>'
+  show('<h1>Bienvenue dans Librejo</h1><p class="lj-aide">Les documents restent dans le dossier de votre structure. Rien n’est envoyé sur Internet.</p><ul class="lj-chk" id="lj-chk" aria-label="Ce poste"></ul>'
     +'<div class="lj-choix"><button class="lj-ch" id="lj-new"><b>J’installe Librejo pour la première fois</b><span>Librejo crée le dossier de la structure, puis un assistant vous guide (quelques minutes).</span></button>'
     +'<button class="lj-ch" id="lj-pick"><b>Le dossier Librejo existe déjà</b><span>Choisissez le dossier qui contient <b>app</b> et <b>Documents</b> : sur ce poste, un NAS, un lecteur réseau ou OneDrive.</span></button></div>');
   document.getElementById('lj-pick').onclick = pick;
   document.getElementById('lj-new').onclick = create;
-  sdOffer('choix');
+  sdOffer('choix'); ljCheck(document.getElementById('lj-chk'));
 }
 /* Depuis le bandeau « formulaires seulement » : revenir à l'écran de choix du dossier */
+/* ---------- 22/12/2026 : touches de l'installation ---------- */
+var ME_KEY = 'librejo-structure-accueil';
+function ljMe(){ try { return JSON.parse(localStorage.getItem(ME_KEY)||'{}')||{}; } catch(e){ return {}; } }
+var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+/* O2 : ce poste peut-il faire tourner Librejo ? (navigateur, accès aux dossiers, stockage) ; vérifié ici, rien n'est envoyé */
+async function ljCheck(ul){ if (!ul) return;
+  var ua=navigator.userAgent, ed=/Edg\//.test(ua), ch=!ed&&/Chrome\//.test(ua), v=(ua.match(ed?/Edg\/(\d+)/:/Chrome\/(\d+)/)||[])[1]||'';
+  var st=false; try { st = await new Promise(function(r){ var q=indexedDB.open('librejo-essai'); q.onsuccess=function(){ q.result.close(); r(true); }; q.onerror=function(){ r(false); }; }); } catch(e){}
+  var sp=''; try { var es=navigator.storage&&await navigator.storage.estimate(); if (es&&es.quota) sp=es.quota>=1e9?Math.round(es.quota/1e9)+' Go':Math.round(es.quota/1e6)+' Mo'; } catch(e){}
+  var L=[[ed||ch,(ed?'Edge':ch?'Chrome':'Navigateur')+(v?' '+v:''),ed||ch?'':'Chrome ou Edge conseillés'],[!!window.showDirectoryPicker,'Accès aux dossiers',''],[st,'Stockage sur ce poste',sp?sp+' disponibles':''],[navigator.onLine,navigator.onLine?'Connecté':'Hors connexion','']];
+  L.forEach(function(x,i){ var li=document.createElement('li'); li.className=x[0]?'ok':'ko'; li.style.setProperty('--i',i);
+    li.innerHTML='<span class="lj-chk-d" aria-hidden="true">'+(x[0]?'✓':'!')+'</span><span>'+esc(x[1])+(x[2]?' <small>'+esc(x[2])+'</small>':'')+'</span><span class="lj-sr">'+(x[0]?' : prêt':' : à vérifier')+'</span>'; ul.appendChild(li); });
+  if (L.every(function(x){ return x[0]; })) { var li=document.createElement('li'); li.className='lj-chk-all'; li.style.setProperty('--i',L.length); li.textContent='Ce poste est prêt'; ul.appendChild(li); } }
+/* D1 : le dossier qui vient d'être créé se dessine, ligne après ligne, avant l'assistant */
+function ljTree(nom){ return new Promise(function(res){
+  var T=[[0,'📁',nom||'Librejo',''],[1,'📁','app','les réglages'],[2,'📄','parametres.js',''],[2,'📄','donnees.js',''],[2,'📄','annuaire.js',''],[1,'📁','Documents','vos documents, rangés par dossier']];
+  show('<h1>Le dossier de la structure est prêt</h1><p class="lj-aide">Librejo vient de le préparer. Les dossiers de documents se créent avec l’assistant.</p><ul class="lj-tree">'+T.map(function(t,i){ return '<li style="--d:'+t[0]+';--i:'+i+'"><span aria-hidden="true">'+t[1]+'</span><b>'+esc(t[2])+'</b>'+(t[3]?'<small>'+esc(t[3])+'</small>':'')+'</li>'; }).join('')+'</ul><p class="lj-aide lj-tree-n" style="--i:'+T.length+'">L’assistant s’ouvre…</p>');
+  setTimeout(res, RM?600:2600); }); }
+/* D2 : l'icône se pose sur un petit bureau dessiné ; l'étape 2 passe au premier plan */
+function ljDesk(btn, ok){ try { var d=document.createElement('div'); d.className='lj-desk'; d.setAttribute('aria-hidden','true');
+  d.innerHTML='<svg viewBox="0 0 240 110"><rect x="2" y="2" width="236" height="106" rx="10" fill="#1F6F6B"/><rect x="2" y="92" width="236" height="16" fill="#174f4c"/><rect x="108" y="95" width="24" height="10" rx="3" fill="#2d8a84"/>'
+    +'<g class="lj-desk-ic"><rect x="20" y="16" width="36" height="36" rx="8" fill="#FBF6EC"/><rect x="27" y="24" width="4.5" height="20" rx="1" fill="#1F6F6B"/><rect x="33" y="24" width="4.5" height="20" rx="1" fill="#1F6F6B"/><rect x="39" y="24" width="4.5" height="20" rx="1" fill="#1F6F6B"/><rect x="45" y="23" width="4.5" height="21" rx="1" fill="#E9A23B" transform="rotate(-14 47 34)"/><text x="38" y="66" text-anchor="middle" font-size="9.5" font-family="Asap,sans-serif" font-weight="700" fill="#fff">Librejo</text></g>'
+    +'<path class="lj-desk-cur" d="M74 64v17l4.3-4.2 3.2 7.2 3.1-1.4-3.2-7.1h6z" fill="#fff" stroke="#17302F" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+  var after=btn.parentNode.querySelector('.lj-ok')||btn; after.insertAdjacentElement('afterend',d);
+  var s2=document.getElementById('lj-st2'); if (s2) { s2.classList.add('lj-now'); if (ok==='dl') s2.innerHTML='<b>2. Déplacez « Librejo.cmd » sur le bureau</b>, puis double-cliquez dessus et choisissez le dossier de votre structure.'; } } catch(e){} }
+/* O3 : avant d'ouvrir un dossier existant, ce que Librejo y trouve, pour ne pas ouvrir le mauvais */
+async function ljPreview(h){ var info={};
+  try { var app=await h.getDirectoryHandle('app'); var rd=async function(n,k){ try { var f=await (await app.getFileHandle(n)).getFile(); return parseData(await f.text(),k); } catch(e){ return null; } };
+    var P=await rd('parametres.js','DOCUBUS_PARAMETRES'), D=await rd('donnees.js','DOCUBUS_DONNEES'), A=await rd('annuaire.js','DOCUBUS_ANNUAIRE');
+    if (!P&&!D) return true;
+    info={nom:P&&P.attestation&&P.attestation.nom||'', docs:D&&D.documents?D.documents.filter(function(d){ return d.ext!=='lien'; }).length:null, forms:D&&D.formulaires?D.formulaires.length:null, parts:A&&A.partenaires?A.partenaires.length:null, neuf:!!(P&&P.assistant==='a-faire')}; } catch(e){ return true; }
+  return new Promise(function(res){
+    var n=function(x,a,b){ return x==null?'':'<li><b>'+x+'</b> '+(x>1?b:a)+'</li>'; };
+    show('<p class="lj-kick">Le dossier choisi</p><h1>'+(info.nom?esc(info.nom):esc(h.name))+'</h1><p class="lj-aide">Dossier <b>'+esc(h.name)+'</b>'+(info.neuf?' · l’installation n’est pas terminée : l’assistant reprendra':'')+'</p>'
+      +'<ul class="lj-found">'+n(info.docs,'document','documents')+n(info.forms,'formulaire de la structure','formulaires de la structure')+n(info.parts,'partenaire dans l’annuaire','partenaires dans l’annuaire')+'</ul>'
+      +'<button class="lj-btn" id="lj-ok">C’est le bon dossier</button> <button class="lj-btn lj-sec" id="lj-again">Choisir un autre dossier</button>');
+    document.getElementById('lj-ok').onclick=function(){ res(true); };
+    document.getElementById('lj-again').onclick=function(){ res(false); pick(); };
+    document.getElementById('lj-ok').focus(); }); }
 window.LJ_CHOISIR_DOSSIER = function(){ sdSet(null); location.reload(); };
 
 /* ---------- liens vers les documents : lus dans le dossier, pas sur le site ---------- */

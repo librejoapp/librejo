@@ -43,6 +43,18 @@
     <p class="phone"><a class="btn btn--go" data-sendlink href="mailto:?subject=Librejo&amp;body=https%3A%2F%2Flibrejoapp.github.io%2F">M’envoyer le lien</a><small>Librejo s’utilise sur un ordinateur. Envoyez-vous le lien pour l’ouvrir au bureau.</small></p>
   </div>
 </section>
+<section class="part reveal" id="tester">
+  <div class="container">
+    <h2>Ce poste peut-il installer Librejo ?</h2>
+    <div class="ptest">
+      <p>Librejo vérifie ce navigateur en quelques secondes, ici même. Rien n’est envoyé.</p>
+      <div class="actions"><button type="button" class="btn btn--go" id="pt-run">Tester ce poste</button></div>
+      <ul class="ptest-l" id="pt-l" hidden aria-live="polite"></ul>
+      <div class="ptest-dir" id="pt-dir" hidden><p><b>Dernière vérification : l’accès aux dossiers.</b> Choisissez n’importe quel dossier, par exemple Documents ; Librejo n’y lit rien. Si le navigateur demande l’autorisation, acceptez.</p><button type="button" class="btn btn--card" id="pt-dirb">Essayer d’ouvrir un dossier</button></div>
+      <p class="ptest-v" id="pt-v" hidden aria-live="polite"></p>
+    </div>
+  </div>
+</section>
 <section class="part reveal guide">
   <div class="container duo">
     <div>
@@ -87,6 +99,42 @@ document.querySelectorAll('[data-sendlink]').forEach((a) => {
   a.href = 'mailto:?subject=' + encodeURIComponent('Librejo, à ouvrir sur un ordinateur') + '&body=' + encodeURIComponent(url);
   a.addEventListener('click', (e) => { if (navigator.share) { e.preventDefault(); navigator.share({ title: 'Librejo', url }).catch(() => {}); } });
 });
+// Tester ce poste (22/12/2026) : navigateur, accès aux dossiers, stockage ; tout se vérifie dans le navigateur, rien n'est envoyé
+(() => {
+  const run = document.getElementById('pt-run'); if (!run) return;
+  const L = document.getElementById('pt-l'), D = document.getElementById('pt-dir'), V = document.getElementById('pt-v');
+  const li = (ok, t, d) => { const e = document.createElement('li'); e.className = ok === true ? 'ok' : ok === false ? 'ko' : 'wait'; e.innerHTML = '<span class="d" aria-hidden="true">' + (ok === true ? '✓' : ok === false ? '!' : '…') + '</span><span><b>' + t + '</b>' + (d ? '<small>' + d + '</small>' : '') + '</span>'; L.appendChild(e); return e; };
+  const verdict = (ok, html) => { V.hidden = false; V.className = 'ptest-v ' + (ok ? 'ok' : 'ko'); V.innerHTML = html; };
+  const IT = ' <a href="informatique.html">Ce qu’il faut demander au service informatique</a>.';
+  run.addEventListener('click', async () => {
+    L.innerHTML = ''; L.hidden = false; D.hidden = true; V.hidden = true; run.disabled = true;
+    const ua = navigator.userAgent, ed = /Edg\//.test(ua), ch = !ed && /Chrome\//.test(ua) && !/OPR\//.test(ua), v = +((ua.match(ed ? /Edg\/(\d+)/ : /Chrome\/(\d+)/) || [])[1] || 0);
+    const mob = (navigator.userAgentData && navigator.userAgentData.mobile) || /Android|iPhone|iPad/.test(ua);
+    const step = (ms) => new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms));
+    const pb = []; await step(250);
+    if (mob) { li(false, 'Téléphone ou tablette', 'Librejo s’utilise sur un ordinateur.'); pb.push('mob'); }
+    else li(true, 'Ordinateur');
+    await step(250);
+    if ((ed || ch) && v >= 86) li(true, (ed ? 'Edge ' : 'Chrome ') + v);
+    else { li(false, ed || ch ? (ed ? 'Edge ' : 'Chrome ') + v + ' : version trop ancienne' : 'Navigateur : ni Chrome ni Edge', ed || ch ? 'Mettez le navigateur à jour.' : 'Ouvrez cette page avec Chrome ou Edge.'); pb.push('nav'); }
+    await step(250);
+    const fsa = 'showDirectoryPicker' in window; li(fsa, 'Accès aux dossiers dans le navigateur', fsa ? '' : 'Ce navigateur ne sait pas ouvrir un dossier.'); if (!fsa) pb.push('fsa');
+    await step(250);
+    let st = false; try { localStorage.setItem('lj-essai', '1'); localStorage.removeItem('lj-essai'); st = await new Promise((r) => { const q = indexedDB.open('librejo-essai'); q.onsuccess = () => { q.result.close(); r(true); }; q.onerror = () => r(false); }); } catch (e) {}
+    let sp = ''; try { const es = await navigator.storage.estimate(); sp = es.quota >= 1e9 ? Math.round(es.quota / 1e9) + ' Go disponibles' : Math.round(es.quota / 1e6) + ' Mo disponibles'; } catch (e) {}
+    li(st, 'Stockage sur ce poste', st ? sp : 'Le navigateur refuse de garder des données (navigation privée, ou réglage de l’informatique).'); if (!st) pb.push('st');
+    run.disabled = false; run.textContent = 'Refaire le test';
+    if (pb.length) { verdict(false, pb.includes('mob') ? 'Ouvrez cette page sur l’ordinateur du bureau pour le tester.' : 'Ce poste ne peut pas encore faire tourner Librejo. Corrigez les points en orange, ou faites lire cette page à l’informatique.' + IT); return; }
+    D.hidden = false; document.getElementById('pt-dirb').focus();
+  });
+  document.getElementById('pt-dirb').addEventListener('click', async () => {
+    try { await window.showDirectoryPicker({ mode: 'read' }); D.hidden = true; li(true, 'Ouverture d’un dossier');
+      verdict(true, '<b>Ce poste est prêt.</b> Vous pouvez installer Librejo : <a href="appli/">ouvrir Librejo</a>.'); }
+    catch (e) { if (e && e.name === 'AbortError') { verdict(false, 'Aucun dossier choisi. Recommencez et choisissez n’importe quel dossier : c’est juste pour voir si le navigateur l’accepte.'); return; }
+      D.hidden = true; li(false, 'Ouverture d’un dossier', 'Le navigateur l’a bloquée (' + (e && e.name || 'erreur') + ').');
+      verdict(false, 'L’accès aux dossiers est bloqué sur ce poste, sans doute par un réglage de l’informatique. Il peut l’autoriser pour Librejo seulement.' + IT + ' En attendant, Librejo permet de remplir les formulaires sans dossier.'); }
+  });
+})();
 const ready = (s) => s.classList.add('ready');
 document.querySelectorAll('.shot').forEach((s) => { const im = s.querySelector('img:last-of-type'); if (!im || im.complete) return ready(s); im.addEventListener('load', () => ready(s), { once: true }); im.addEventListener('error', () => ready(s), { once: true }); setTimeout(() => ready(s), 5000); });
 
