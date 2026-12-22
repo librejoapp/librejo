@@ -1223,7 +1223,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-22 v216';
+const DOCUBUS_VERSION='2026-12-22 v217';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -2933,7 +2933,7 @@ function renderFill(){
     if(c.type==='photo') return photoField(c,B);
     if(c.type==='cases'){ const sel=new Set(String(v).split('\n')); return `<div class="choice cases${B}">${caseOpts(c.options).map(o=>`<button type="button" class="chip" data-case="${c.id}" data-v="${esc(o)}" aria-pressed="${sel.has(o)}">${esc(o)}</button>`).join('')}</div>${caseEdHTML(c,sel)}`; }
     return `<input class="in${B}" data-f="${c.id}" value="${esc(v)}" autocomplete="off">`; };
-  setTimeout(fillLeftCustom,0);
+  queueMicrotask(()=>{ try{ fillLeftCustom(); }catch(e){} });   // avant l'affichage : pas de saut
   $('#p-forms').innerHTML=`<button class="backlink" data-back>${svg('<path d="m15 6-6 6 6 6"/>')}Tous les formulaires</button>
     <h2 class="sec"><span class="temoji" aria-hidden="true">${esc(formEmoji(f))}</span>${esc(f.titre)}${guideBtn(f,'inh')}</h2>
     ${f.description?`<p class="hint w-form">${esc(f.description)}</p>`:''}
@@ -8152,7 +8152,9 @@ function fillLeft(p,n){ if(!p) return; const mx=Math.max(n,FL_MAX.get(p.id)||0);
   el.innerHTML=n?`<span class="fl-n">${n}</span> case${n>1?'s':''} encore attendue${n>1?'s':''}<span class="fl-bar" aria-hidden="true"><i style="--k:${mx?1-n/mx:0}"></i></span>`:'<span class="fl-ok" aria-hidden="true">✓</span> Tout ce qui est attendu est rempli';
   if(n<was){ el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } }
 const expAll=()=>Object.keys(EXP_V).forEach(expMark);
-Object.keys(EXP_V).forEach(id=>{ const p=$('#p-'+id); if(p) new MutationObserver(()=>{ clearTimeout(expAll.t); expAll.t=setTimeout(()=>expMark(id),40); }).observe(p,{childList:true}); });
+/* 22/12/2026 : les repères (« à remplir », cases attendues, signataire repris) sont remis AVANT l'affichage, dans la même image
+   que le formulaire redessiné : sinon la page saute d'une ligne à chaque clic, le temps qu'ils reviennent */
+Object.keys(EXP_V).forEach(id=>{ const p=$('#p-'+id); if(p) new MutationObserver(()=>{ if(p.hidden) return; try{ expMark(id); meSugg(p); }catch(e){} }).observe(p,{childList:true}); });
 ['input','click','change'].forEach(ev=>document.addEventListener(ev,e=>{ const p=e.target.closest&&e.target.closest('[id^="p-"]'); if(!p) return; const id=p.id.slice(2); if(!EXP_V[id]) return; clearTimeout(expAll.t2); expAll.t2=setTimeout(()=>expMark(id),ev==='input'?250:60); }));
 function fillLeftCustom(){ const f=formView&&DATA.formulaires.find(x=>x.id===formView); const p=$('#p-forms'); if(!f||!p) return; let n=0;
   try{ n=fieldsShown(f).filter(c=>c.requis&&!(c.type==='photo'?phList(FV[c.id]).length:String(FV[c.id]??'').trim())).length; }catch(e){ return; }
@@ -8170,7 +8172,6 @@ function meSugg(root){ const M=meRead(); root.querySelectorAll(ME_SEL).forEach(i
     if(!v||String(i.value||'').trim()){ if(has) has.remove(); return; } if(has) return;
     const b=document.createElement('button'); b.type='button'; b.className='me-sug'; b.innerHTML=`<span aria-hidden="true">↵</span> ${esc(v.split('\n')[0])}`; b.title='Reprendre : '+v; b.setAttribute('aria-label','Reprendre « '+v.split('\n')[0]+' »');
     b.onclick=()=>{ i.value=v; i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true})); b.remove(); i.focus(); }; i.after(b); }); }
-Object.keys(EXP_V).forEach(id=>{ const p=$('#p-'+id); if(p) new MutationObserver(()=>{ clearTimeout(meSugg.t); meSugg.t=setTimeout(()=>meSugg(p),60); }).observe(p,{childList:true}); });
 document.addEventListener('input',e=>{ if(!meKey(e.target)) return; const p=e.target.closest('[id^="p-"]'); if(p) meSugg(p); });
 /* Civilité « Autre » : le texte tapé devient la civilité (l'aperçu en direct le reprend) */
 const CIV_REG={rc:()=>[RL,renderRelais],ac:()=>[AS,renderAtt],mc:()=>[MT,renderMt],uc:()=>[UR,renderUrg],ckc:()=>[CC,renderCcas],clc:()=>[CL,renderCl],cs:()=>[CM,renderCmi]};
