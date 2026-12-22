@@ -2347,9 +2347,9 @@ button.ad-k:hover,button.ad-k:focus-visible{transform:translateY(-2px);border-co
 /* éditeur compact */
 .fe-top{grid-template-columns:2fr 1.2fr 110px!important}
 .fe-top .wide{grid-column:1/-1}
-.fe-hd{display:grid;grid-template-columns:34px minmax(0,1fr) 190px 116px 38px;gap:8px;padding:0 8px;font-size:var(--fs-1);font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em}
+.fe-hd{display:grid;grid-template-columns:54px minmax(0,1fr) 190px 116px 38px;gap:8px;padding:0 8px;font-size:var(--fs-1);font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em}
 .fe-rows{gap:6px!important}
-.fe-row{display:grid!important;grid-template-columns:34px minmax(0,1fr) 190px 116px 38px;gap:8px;align-items:center;border:1.5px solid var(--line-strong);border-radius:var(--r-md);padding:6px 8px;background:var(--surface)}
+.fe-row{display:grid!important;grid-template-columns:54px minmax(0,1fr) 190px 116px 38px;gap:8px;align-items:center;border:1.5px solid var(--line-strong);border-radius:var(--r-md);padding:6px 8px;background:var(--surface)}
 .fe-row:focus-within{border-color:var(--navy);box-shadow:var(--shadow-soft)}
 .fe-row .in{padding:7px 10px}
 .fe-req{justify-self:center}
@@ -3584,7 +3584,7 @@ body.touring #aidebtn{visibility:hidden}
 @keyframes pv-wipe{0%{clip-path:inset(0 0 100% 0)}28%{clip-path:inset(0 0 0 0);opacity:1}72%{clip-path:inset(0 0 0 0);opacity:1}100%{clip-path:inset(0 0 0 0);opacity:0}}
 @keyframes pv-wb{0%,22%{opacity:0;translate:0 6px}34%,74%{opacity:1;translate:0 0}100%{opacity:0}}
 .wz-letter{display:grid;place-items:center;margin:var(--sp-3) 0;padding:var(--sp-4);background:var(--bg);border-radius:var(--r-md)}
-.wz-letter canvas{width:min(300px,100%);height:auto;border:1px solid var(--line-strong);border-radius:var(--r-xs);box-shadow:var(--shadow-sheet);animation:wz-paper .7s cubic-bezier(.16,1,.3,1) both}
+.wz-letter canvas{width:min(300px,100%);height:auto;border:1px solid var(--line-strong);border-radius:var(--r-xs);box-shadow:var(--shadow-sheet)}
 @keyframes wz-paper{from{translate:0 24px;rotate:-2deg;opacity:0}to{translate:0 0;rotate:0deg;opacity:1}}
 @media (prefers-reduced-motion:reduce){.qp-stack>.drop,.qp-stack.fly>*,.qp-stack.fly::before,.wz-letter canvas{animation:none}
   .pv-wipe{clip-path:none;background:transparent;animation:pv-fade 2.2s linear forwards}.pv-wipe .pv-wb{animation:none;opacity:1}}
@@ -3732,7 +3732,7 @@ details.wz-nom>summary small{font-weight:500;color:var(--text-3)}
 details.wz-nom[open]>summary{margin-bottom:8px}
 
 /* 2026-12-22 — résultats de recherche (R1–R7) */
-.illu-acts svg{width:18px;height:18px;flex:none}
+.illu-acts svg,.empty.illu .illu-acts svg{margin:0;animation:none;width:18px;height:18px;flex:none}
 mark.syn{background:none;color:inherit;text-decoration:underline dotted var(--accent-line) 2px;text-underline-offset:3px;padding:0}
 table.docs.srch td.num{display:none}
 table.docs.srch tr.txsep th{background:var(--surface-2);color:var(--text-2);font-weight:600}
@@ -3765,6 +3765,121 @@ table.docs.srch tr.txsep th{background:var(--surface-2);color:var(--text-2);font
 .hs-h{margin:0;font-size:var(--fs-6);color:var(--navy)}
 .hs-first{padding:10px 14px;border-radius:var(--r-sm);background:var(--danger-bg);color:var(--text);font-size:var(--fs-3)}
 .hs-rel{display:inline-flex;align-items:center;gap:8px;margin-left:8px}
+
+/* 2026-12-22 — D2 mail prêt, O2a complétion */
+.rq-w{position:relative;display:block;flex:1;min-width:0}
+.rq-w>input{width:100%;position:relative;background:transparent;z-index:1}
+.rq-w{background:var(--surface);border-radius:var(--r-md)}
+.rq-gh{position:absolute;inset:0;padding:inherit;display:flex;align-items:center;white-space:pre;overflow:hidden;color:var(--text-muted);pointer-events:none;font:inherit;z-index:0}
+.rq-gh .rq-t{color:transparent}
+.dialog.mrdlg{width:min(440px,94vw)}
+.mr{display:grid;justify-items:center;text-align:center;gap:6px}
+.mr h3{margin:4px 0 0}
+.mr-to{margin:0;font-weight:600;color:var(--text-2)}
+.mr .btns{justify-content:center;width:100%}
+.mr-env svg{width:120px;height:84px;overflow:visible}
+.mr-back{fill:var(--accent-soft);stroke:var(--accent-line);stroke-width:2}
+.mr-paper rect{fill:#fff;stroke:var(--line-strong);stroke-width:1.5}.mr-paper path{stroke:var(--tk-dash);stroke-width:3;stroke-linecap:round}
+.mr-front{fill:var(--accent-soft);stroke:var(--accent-line);stroke-width:2}
+.mr-flap{fill:var(--accent-on-dark);stroke:var(--accent-line);stroke-width:2;transform-origin:60px 14px;transform:scaleY(-1)}
+@media (prefers-reduced-motion:no-preference){
+  .mr-paper{animation:mrIn .55s cubic-bezier(.3,.7,.3,1) both}
+  .mr-flap{animation:mrFlap .35s .5s cubic-bezier(.3,.7,.3,1) both}
+}
+@media (prefers-reduced-motion:reduce){.mr-flap{transform:none}.mr-paper{transform:translateY(18px)}}
+@keyframes mrIn{from{transform:translateY(-26px)}to{transform:translateY(18px)}}
+@keyframes mrFlap{from{transform:scaleY(-1)}to{transform:scaleY(1)}}
+.mr-paper{transform:translateY(18px)}.mr-flap{transform:scaleY(1)}
+
+/* 2026-12-22 — D3 étiquette qui vole, O3a questions à glisser */
+.tk-fly{position:fixed;z-index:9999;pointer-events:none;padding:2px 8px;border-radius:var(--r-sm);background:var(--tk-bg);border:1px solid var(--tk-line-strong);color:var(--navy);font-weight:700;font-size:var(--fs-2);box-shadow:var(--shadow-raised);white-space:nowrap}
+.fe-mv{display:flex;align-items:center;gap:2px}
+.fe-grip{display:inline-grid;place-items:center;width:18px;height:32px;cursor:grab;color:var(--text-3);border-radius:var(--r-xs)}
+.fe-grip svg{fill:currentColor}
+.fe-grip:hover{background:var(--surface-2);color:var(--navy)}
+.fe-row.fe-drag{opacity:.55;outline:2px dashed var(--accent-line);outline-offset:2px}
+
+/* 2026-12-22 — O4a vague de couleur */
+html[data-vt=wave]::view-transition-old(root),html[data-vt=wave]::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html[data-vt=wave]::view-transition-old(root){z-index:0}html[data-vt=wave]::view-transition-new(root){z-index:1}
+
+/* 2026-12-22 — D5/O5a bacs du tri */
+.tri-bins{display:inline-flex;gap:6px;margin-right:8px}
+.tri-bin{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:var(--r-full);background:var(--surface);border:1px solid var(--line);font-size:var(--fs-2);color:var(--text-2)}
+.tri-bin i{font-style:normal}.tri-bin b{color:var(--navy)}
+.tri-flying{box-shadow:var(--shadow-raised);border-radius:var(--r-md);background:var(--surface)}
+.tri-keys{margin:var(--sp-2) 0 0;color:var(--text-3);font-size:var(--fs-2);text-align:center}
+.tri-keys kbd{display:inline-block;min-width:1.5em;padding:0 5px;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:var(--r-xs);background:var(--surface);font:inherit;font-weight:700;color:var(--navy)}
+.tri-bilan{font-size:var(--fs-4);color:var(--navy)}
+
+/* 2026-12-22 — D6 le premier papier sort de l'imprimante ; O6a le courrier accompagne l'assistant */
+.wz-letter{display:grid;justify-items:center;gap:0}
+.wzp svg{width:min(340px,100%);height:auto;display:block;position:relative;z-index:2}
+.wzp-top{fill:var(--surface-2);stroke:var(--line-strong);stroke-width:2}
+.wzp-body{fill:var(--surface);stroke:var(--line-strong);stroke-width:2}
+.wzp-slot{fill:var(--text)}
+.wzp-led{fill:var(--ok)}
+.wzp-out{overflow:hidden;width:min(244px,72%);margin-top:-16px;padding:0 6px 10px;display:grid;justify-items:center;position:relative;z-index:1}
+.wzp-out canvas{width:100%}
+@media (prefers-reduced-motion:no-preference){
+  .wzp-out canvas{animation:wzOut 1.6s .25s cubic-bezier(.45,.05,.3,1) both}
+  .wzp-led{animation:wzLed .5s 3 alternate}
+}
+@keyframes wzOut{from{transform:translateY(-102%)}to{transform:none}}
+@keyframes wzLed{to{opacity:.25}}
+.wz-mini{margin:18px 6px 0;display:grid;gap:6px;justify-items:center}
+.wz-mini-pg{position:relative;width:100%;max-width:190px;aspect-ratio:210/297;background:#fff;border:1px solid var(--line-strong);border-radius:var(--r-xs);box-shadow:var(--shadow-sheet);overflow:hidden}
+.wz-mini-pg>img,.wz-mini-pg>canvas{position:absolute;inset:0;width:100%;height:100%}
+.wz-mini-pg>canvas{opacity:0;transition:opacity .35s ease}
+.wz-mini-pg>canvas.in{opacity:1}
+.wz-mini figcaption{font-size:var(--fs-2);color:var(--text-3);font-weight:600}
+@media (max-height:760px){.wz-mini{display:none}}
+
+/* 2026-12-22 — D7 mots proches */
+.srsyn{margin:0 0 var(--sp-2);color:var(--text-2);font-size:var(--fs-3)}
+.srsyn b{color:var(--navy)}
+
+/* 2026-12-22 — D8 sceau de sauvegarde, O8a état de sécurité, D10 tampon HAS, O10a grille des critères, O8c ce qui change */
+.bk-seal{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;margin:0 0 var(--sp-3)}
+.bk-seal small{grid-column:2;color:var(--text-3)}
+.bk-stamp{grid-row:span 2;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:var(--fs-6);color:var(--ok);border:2.5px solid var(--ok);background:var(--ok-bg,transparent)}
+@media (prefers-reduced-motion:no-preference){ .bk-seal.just .bk-stamp{animation:stampIn .5s cubic-bezier(.2,1.4,.4,1) both} }
+@keyframes stampIn{from{transform:scale(1.8) rotate(-14deg);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}
+.bk-diff{margin:var(--sp-3) 0 var(--sp-2);padding:var(--sp-3);border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--surface-2)}
+.bk-diff ul{margin:6px 0 0;padding-left:1.2em;display:grid;gap:4px}
+.bk-diff p{margin:6px 0 0}
+.sc-box{margin-top:var(--sp-4);padding:var(--sp-3);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface)}
+.sc-box.all{border-color:var(--ok)}
+.sc-h{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 6px}
+.sc-h span{color:var(--text-3);font-variant-numeric:tabular-nums}
+.sc-box ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.sc-i{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:6px 4px;border-radius:var(--r-xs);color:inherit;font:inherit;cursor:pointer}
+.sc-i:hover{background:var(--surface-2)}
+.sc-i b{display:block;font-size:var(--fs-3);font-weight:600}
+.sc-i small{color:var(--text-3)}
+.sc-dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--line-strong);display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;transition:background .3s,border-color .3s}
+.sc-box li.ok .sc-dot{background:var(--ok);border-color:var(--ok)}
+.hs-kpi i{transition:width .9s cubic-bezier(.16,1,.3,1)}
+@media (prefers-reduced-motion:no-preference){ .hp.ok.stamp,.hs-cell.stamp{animation:stampIn .55s cubic-bezier(.2,1.4,.4,1) both} }
+.hs-all{margin:var(--sp-3) 0;padding:var(--sp-3);border-left:4px solid var(--ok);background:var(--surface-2);border-radius:var(--r-xs)}
+.hs-all span{margin-right:6px}
+@media (prefers-reduced-motion:no-preference){ .hs-all.new{animation:stampIn .6s cubic-bezier(.2,1.2,.4,1) both} }
+.hs-grid{display:grid;gap:6px;margin:var(--sp-3) 0 var(--sp-4)}
+.hs-gch{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.hs-gl{width:40px;font-weight:700;color:var(--text-3);font-size:var(--fs-2)}
+.hs-cell{position:relative;width:22px;height:22px;padding:0;border-radius:var(--r-xs);border:1px solid transparent;cursor:pointer}
+.hs-cell.ok{background:var(--ok)}
+.hs-cell.late{background:var(--warn)}
+.hs-cell.none{background:var(--surface-2);border-color:var(--line-strong)}
+.hs-cell.imp i{position:absolute;inset:6px;border-radius:50%;background:var(--surface);opacity:.9}
+.hs-cell.none.imp i{background:var(--text-3)}
+.hs-cell:hover{outline:2px solid var(--navy);outline-offset:1px}
+.hs-leg{margin:2px 0 0 44px;font-size:var(--fs-2);color:var(--text-3);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hs-leg span{display:inline-block;width:12px;height:12px;border-radius:var(--r-xs);vertical-align:-1px;margin-right:2px}
+.hs-leg .ok{background:var(--ok)}.hs-leg .late{background:var(--warn)}.hs-leg .none{background:var(--surface-2);border:1px solid var(--line-strong)}
+.hs-leg .imp{border-radius:50%;background:var(--text-3)}
+@media (prefers-reduced-motion:no-preference){ .hs-c.hs-flash{animation:hsFlash 1.4s ease} }
+@keyframes hsFlash{0%,30%{box-shadow:0 0 0 3px var(--navy)}100%{box-shadow:0 0 0 0 transparent}}
 </style>
 </head>
 <body>
