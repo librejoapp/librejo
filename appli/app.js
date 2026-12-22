@@ -414,7 +414,7 @@ function makePdf(pt,logo,tp){
   att.forEach((t,i)=>{ doc.text(doc.splitTextToSize(t,W-36),L+36,y+i*6); }); y+=Math.max(1,att.length)*6+8;
   const fem=pt.civ==='Mme';
   const who=[pt.civ?civT(pt.civ):'M./Mme',pt.ini.trim()||BL].filter(Boolean).join(' ')+(pt.dossier.trim()?` (n° de dossier : ${pt.dossier.trim()})`:'');
-  const body=`L'équipe du ${st.nom||'notre structure'} vous informe que ${who}, né${pt.civ?civE(pt.civ):'(e)'} le ${pt.ddn.trim()||BL}, a bénéficié à titre exceptionnel, dans notre structure, de la délivrance de son traitement aux dates suivantes :`;
+  const body=`${st.nom||'Notre structure'} vous informe que ${who}, né${pt.civ?civE(pt.civ):'(e)'} le ${pt.ddn.trim()||BL}, a bénéficié à titre exceptionnel, dans notre structure, de la délivrance de son traitement aux dates suivantes :`;
   const lines=doc.splitTextToSize(body,W);
   doc.text(lines,L,y,{lineHeightFactor:1.45}); y+=lines.length*11.5*0.3528*1.45+6;
   const trt=(TRT_NAME[pt.trt]||BL)+(pt.forme?` (${pt.forme.charAt(0).toLowerCase()+pt.forme.slice(1)})`:'');
@@ -1233,7 +1233,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-22 v218';
+const DOCUBUS_VERSION='2026-12-22 v219';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -3067,11 +3067,11 @@ function tplCond(txt,truthy){ let t=String(txt||''), g=0, m;
   while((m=t.match(COND_RE))&&g++<200){ const [yes,no='']=m[3].split(/\[\[\s*sinon\s*\]\]/i), on=!!truthy(m[2])!==!!m[1];
     t=t.slice(0,m.index)+(on?yes:no)+t.slice(m.index+m[0].length); }
   return t; }
-const fvTruthy=f=>k=>{ const c=(f.champs||[]).find(x=>norm(x.label)===norm(k)); return !!(c&&String(FV[c.id]??'').trim()); };
+const fvTruthy=f=>k=>{ const c=(f.champs||[]).find(x=>nk(x.label)===nk(k)); return !!(c&&String(FV[c.id]??'').trim()); };
 /* Les champs qui ne servent que dans un bloc masqué ne sont pas proposés (ex. la zone « hors ALD » tant que « Bizone » n'est pas cochée) */
 function fieldsShown(f){ const raw=String(f.modele||''); if(!/\[\[\s*si\s/i.test(raw)) return f.champs||[];
-  const live=new Set([...tplCond(raw,fvTruthy(f)).matchAll(/\{([^{}]+)\}/g)].map(m=>norm(m[1].trim()))), all=new Set([...raw.matchAll(/\{([^{}]+)\}/g)].map(m=>norm(m[1].trim())));
-  return (f.champs||[]).filter(c=>{ const n=norm(c.label); return live.has(n)||!all.has(n); }); }
+  const live=new Set([...tplCond(raw,fvTruthy(f)).matchAll(/\{([^{}]+)\}/g)].map(m=>nk(m[1].trim()))), all=new Set([...raw.matchAll(/\{([^{}]+)\}/g)].map(m=>nk(m[1].trim())));
+  return (f.champs||[]).filter(c=>{ const n=nk(c.label); return live.has(n)||!all.has(n); }); }
 /* ---------- Photo dans les formulaires (01/12/2026) ----------
    Champ « Photo » : l'admin choisit la taille (identité 35 × 45 mm, petite, moyenne, grande, toute la largeur) et la place.
    La personne choisit une image, la glisse, ou la prend avec la webcam. L'image reste dans la mémoire du navigateur
@@ -3200,10 +3200,27 @@ function dropEmpty(txt,empty){
   }
   return t;
 }
+/* 22/12/2026 : une case remplie ne doit jamais disparaître du PDF.
+   1) les étiquettes {…} du texte se retrouvent même avec une petite différence d'écriture (accents, majuscules, espaces, ponctuation) ;
+   2) une case remplie dont l'étiquette manque dans le texte (texte d'une ancienne version, étiquette effacée par mégarde) est
+      ajoutée en « Intitulé : réponse », juste après la ligne de la question qui la précède dans le formulaire. */
+const nk=s=>norm(String(s||'').trim()).replace(/[^a-z0-9]+/g,' ').trim();
+function tplUsed(t){ const S=new Set(); String(t||'').replace(/\{([^{}]+)\}/g,(m,k)=>{ S.add(nk(k)); return m; }); String(t||'').replace(/\[\[\s*si\s+(?:non\s+)?([^\]]+?)\s*\]\]/gi,(m,k)=>{ S.add(nk(k)); return m; }); return S; }
+function tplMissing(f,vals){ let t=String(f.modele||''); const used=tplUsed(t), C=f.champs||[];
+  C.forEach((c,ci)=>{ if(!c||c.type==='photo'||c.type==='titre'||c.type==='texte-fixe') return; const lab=String(c.label||'').trim(); if(!lab||used.has(nk(lab))) return;
+    const v=String((vals||{})[c.id]??'').trim(); if(!v) return;
+    const line=`${lab} : {${lab}}`; let done=false;
+    for(let k=ci-1;k>=0&&!done;k--){ const p=C[k]; if(!p||!String(p.label||'').trim()) continue; const pk=nk(p.label);
+      const L=t.split('\n'); const at=L.findIndex(l=>[...l.matchAll(/\{([^{}]+)\}/g)].some(m=>nk(m[1])===pk));
+      if(at>=0){ L.splice(at+1,0,line); t=L.join('\n'); done=true; } }
+    if(!done){ const L=t.split('\n'); const at=L.findIndex(l=>/:\s*\{[^{}]+\}\s*$/.test(l)); if(at>=0){ L.splice(at,0,line); t=L.join('\n'); } else t=t.replace(/\s*$/,'')+'\n\n'+line; }
+    used.add(nk(lab)); });
+  return t; }
 function fillTemplate(f,vals,ph){   /* ph (20/12/2026) : aperçu seulement, une case vide s'affiche « [Intitulé] » pour montrer où ira la réponse ; le PDF n'en a jamais */
-  const map={}; Object.entries(AUTO_FIELDS).forEach(([k,fn])=>{ map[norm(k)]=fn()||''; }); (f.champs||[]).forEach(c=>{ if(c.type==='photo'){ const v=vals[c.id]; map[norm(c.label)]=c.plusieurs?phList(v).map((_,i)=>PH_TOK(`${c.id}-${i}`)).join(''):v?PH_TOK(c.id):''; return; } let v=String(vals[c.id]??'').trim(); if(c.type==='date'&&v) v=frDate(v); if(!v&&ph) v='['+String(c.label).trim()+']'; map[norm(c.label)]=v; });
+  const map={}; Object.entries(AUTO_FIELDS).forEach(([k,fn])=>{ map[nk(k)]=fn()||''; }); (f.champs||[]).forEach(c=>{ if(c.type==='photo'){ const v=vals[c.id]; map[nk(c.label)]=c.plusieurs?phList(v).map((_,i)=>PH_TOK(`${c.id}-${i}`)).join(''):v?PH_TOK(c.id):''; return; } let v=String(vals[c.id]??'').trim(); if(c.type==='date'&&v) v=frDate(v); if(!v&&ph) v='['+String(c.label).trim()+']'; map[nk(c.label)]=v; });
   Object.keys(map).forEach(k=>{ if(map[k]===BLANK) map[k]=''; });   // « Continuer quand même » : la case vide n'apparaît pas non plus
-  return dropEmpty(tplCond(f.modele,k=>!!map[norm(String(k).trim())]),k=>{ const n=norm(String(k).trim()); return n in map&&!map[n]; }).replace(/\{([^{}]+)\}/g,(m,k)=>{ const n=norm(k.trim()); return n in map?map[n]:m; })
+    const mod=tplMissing(f,vals);
+  return dropEmpty(tplCond(mod,k=>!!map[nk(k)]),k=>{ const n=nk(k); return n in map&&!map[n]; }).replace(/\{([^{}]+)\}/g,(m,k)=>{ const n=nk(k); return n in map?map[n]:m; })
     .split(/\n{2,}/).map(p=>p.trim()).filter(Boolean);
 }
 function formBlob(f,tp,preview){
@@ -6132,7 +6149,7 @@ const PV_FMT=[['b','<b>G</b> Mettre la ligne en gras'],['c','↔ Centrer la lign
 function pvFillMenu(f,cv,e){ const row=pvRowAt(LIVE.rows,cv,e); if(!row) return liveZoom();
   const V=fvOut(f), src=FV._modele!=null&&!f.fige?FV._modele:String(f.modele||''), sh=k=>{ const c=(f.champs||[]).find(x=>norm(x.label)===norm(k)); return c?String(V[c.id]||''):''; };
   const i=pvTplLine(src,row.t,sh), line=i>=0?src.split('\n')[i]:'', items=[];
-  const shown=fieldsShown(f), tok=[...line.matchAll(/\{([^{}]+)\}/g)].map(m=>shown.find(c=>norm(c.label)===norm(m[1].trim()))).filter(Boolean);
+  const shown=fieldsShown(f), tok=[...line.matchAll(/\{([^{}]+)\}/g)].map(m=>shown.find(c=>nk(c.label)===nk(m[1].trim()))).filter(Boolean);
   /* sinon : une réponse qui se lit dans la ligne (case cochée, ligne ajoutée…) */
   if(!tok.length) shown.forEach(c=>{ const v=String(V[c.id]||''); if(v.split('\n').some(x=>x.trim().length>2&&norm(row.t).includes(norm(x.trim()).slice(0,40)))) tok.push(c); });
   [...new Set(tok)].forEach(c=>items.push({l:`✏️ Remplir « ${esc(c.label)} »`,f:()=>fillGoto(c)}));
@@ -6258,15 +6275,14 @@ const FE_PRESETS=[['Nom','texte'],['Prénom','texte'],['Date de naissance','date
 
 let feCaret=null, feTry={}, feSel=[0,0];
 function feToQ(label,from,to){ const f=fdraft; label=label.replace(/[{}]/g,'').trim().slice(0,60); if(!label) return; let c=f.champs.find(x=>norm(x.label)===norm(label)); if(!c){ c={id:'c'+rid(),label,type:'texte',options:'',requis:false}; f.champs.push(c); } f.modele=f.modele.slice(0,from)+'{'+c.label+'}'+f.modele.slice(to); f._dirty=true; }
-const feUsed=f=>{ const S=new Set(); String(f.modele||'').replace(/\{([^{}]+)\}/g,(m,k)=>{ S.add(norm(k.trim())); return m; });
-  String(f.modele||'').replace(/\[\[\s*si\s+(?:non\s+)?([^\]]+?)\s*\]\]/gi,(m,k)=>{ S.add(norm(k.trim())); return m; }); return S; };
+const feUsed=f=>tplUsed(f.modele);
 function feHints(){
   const f=fdraft, box=$('#asub'); if(!f||!box) return; feHl();
-  const used=feUsed(f), auto=Object.keys(AUTO_FIELDS).map(norm), labels=f.champs.map(c=>norm(String(c.label||'').trim()));
+  const used=feUsed(f), auto=Object.keys(AUTO_FIELDS).map(nk), labels=f.champs.map(c=>nk(c.label));
   box.querySelectorAll('[data-ci]').forEach(r=>{ const c=f.champs[+r.dataset.ci], h=r.querySelector('.fe-miss'); if(!c||!h) return;
-    const off=!!String(c.label||'').trim()&&!used.has(norm(c.label.trim()));
+    const off=!!String(c.label||'').trim()&&!used.has(nk(c.label));
     h.hidden=!off; });
-  const unk=[...new Set([...String(f.modele||'').matchAll(/\{([^{}]+)\}/g)].map(m=>m[1].trim()).filter(k=>k&&!labels.includes(norm(k))&&!auto.includes(norm(k))))];
+  const unk=[...new Set([...String(f.modele||'').matchAll(/\{([^{}]+)\}/g)].map(m=>m[1].trim()).filter(k=>k&&!labels.includes(nk(k))&&!auto.includes(nk(k))))];
   const P=[...new Set([...String(f.modele||'').matchAll(PAREN_RE)].map(m=>m[1].trim()))], hp=$('#fe-par');
   if(hp) hp.innerHTML=P.length?`<span class="muted">Entre parenthèses :</span> ${P.slice(0,6).map(p=>`<button type="button" class="chip sm" data-fpar="${esc(p)}">« ${esc(p)} » → question</button>`).join('')}${P.length>1?'<button type="button" class="chip sm" data-fpar="*">Tout transformer</button>':''}`:'';
   const u=$('#fe-unk'); if(u) u.innerHTML=unk.map(k=>`<p class="fe-unk1"><b>{${esc(k)}}</b> ne correspond à aucune question. <button type="button" class="linkbtn" data-cmk="${esc(k)}">Créer cette question</button></p>`).join('');
@@ -6434,12 +6450,12 @@ function drawFormEditor(){
     if(b.hasAttribute('data-fsave')){
       const errs=[]; if(!f.titre.trim()) errs.push('Ajoutez un titre.');
       if(!f.champs.length) errs.push('Ajoutez au moins un champ.');
-      const labels=f.champs.map(c=>norm(c.label.trim())); if(labels.some(l=>!l)) errs.push('Chaque champ doit avoir un nom.');
+      const labels=f.champs.map(c=>nk(c.label.trim())); if(labels.some(l=>!l)) errs.push('Chaque champ doit avoir un nom.');
       if(new Set(labels).size!==labels.length) errs.push('Deux champs ont le même nom.');
       f.champs.forEach(c=>{ if(c.type==='choix'&&kwParse(c.options).length<2) errs.push(`« ${c.label} » : indiquez au moins deux choix.`); if(c.type==='cases'&&!caseOpts(c.options).length) errs.push(`« ${c.label} » : indiquez au moins une case.`); });
       String(f.destinataires||'').split(/[\s,;]+/).filter(Boolean).forEach(a=>{ if(!MAIL.test(a)) errs.push(`Adresse incorrecte : ${a}`); });
       if(!String(f.modele||'').trim()) errs.push('Le texte du document est vide.');
-      const unknown=[...String(f.modele).matchAll(/\{([^{}]+)\}/g)].map(m=>m[1]).filter(k=>!labels.includes(norm(k.trim()))&&!Object.keys(AUTO_FIELDS).map(norm).includes(norm(k.trim())));
+      const unknown=[...String(f.modele).matchAll(/\{([^{}]+)\}/g)].map(m=>m[1]).filter(k=>!labels.includes(nk(k.trim()))&&!Object.keys(AUTO_FIELDS).map(norm).includes(nk(k.trim())));
       if(unknown.length) errs.push('Champ inconnu dans le texte : {'+unknown.join('}, {')+'}');
       if(errs.length){ openModal(`<h3 id="modal-title">À corriger</h3><ul class="errors">${errs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><button class="secondary" data-close>OK</button>`); return; }
       const clean={...f}; delete clean._new; delete clean._lib; delete clean._dirty; clean.titre=clean.titre.trim();
@@ -8606,8 +8622,9 @@ function clValidate(){
 }
 function clStart(){
   const md=medChoice(), e_=civE(CL.civ);
-  const who=CL.civ&&CL.nom.trim()?fmtCivNom(CL.civ,CL.nom,CL.prenom)+(parseDDN(CL.ddn.trim())?`, né${e_} le ${CL.ddn.trim()},`:''):'';
-  return `Je soussigné(e), ${md?md.nom:'Dr …'}, certifie ${CL.examine&&who?`avoir examiné ce jour ${who} et `:''}que`;
+  /* 22/12/2026 : le nom tapé apparaît toujours, même sans civilité ni « examiné ce jour » (avant, il disparaissait du PDF) */
+  const who=(CL.nom.trim()||CL.prenom.trim())?fmtCivNom(CL.civ,CL.nom,CL.prenom)+(parseDDN(CL.ddn.trim())?`, né${e_} le ${CL.ddn.trim()},`:''):'';
+  return `Je soussigné(e), ${md?md.nom:'Dr …'}, certifie${CL.examine&&who?` avoir examiné ce jour ${who} et que`:who?`, concernant ${who.replace(/,$/,'')}, que`:' que'}`;
 }
 function renderCl(){
   const p=$('#p-cl'); if(!p) return;
@@ -9604,8 +9621,8 @@ function liveSoon(ms){ clearTimeout(LIVE.timer); if(LIVE.idle&&window.cancelIdle
   LIVE.timer=setTimeout(()=>{ if(window.requestIdleCallback) LIVE.idle=requestIdleCallback(()=>{ LIVE.idle=0; liveRefresh(); },{timeout:500}); else liveRefresh(); },ms==null?liveTypeMs():ms); }
 /* Aperçu : ce qui est vide n'apparaît pas sur le document ; la liste le dit sous l'aperçu (03/12/2026) */
 function liveSkipped(){ if(tab!=='forms') return []; const f=DATA.formulaires.find(x=>x.id===formView); if(!f||!f.modele) return [];
-  const used=new Set([...tplCond(f.modele,fvTruthy(f)).matchAll(/\{([^{}]+)\}/g)].map(m=>norm(m[1].trim())));
-  return fieldsShown(f).filter(c=>used.has(norm(c.label))&&!(c.type==='photo'?phList(FV[c.id]).length:String(FV[c.id]??'').trim())).map(c=>c.label); }
+  const used=new Set([...tplCond(f.modele,fvTruthy(f)).matchAll(/\{([^{}]+)\}/g)].map(m=>nk(m[1].trim())));
+  return fieldsShown(f).filter(c=>used.has(nk(c.label))&&!(c.type==='photo'?phList(FV[c.id]).length:String(FV[c.id]??'').trim())).map(c=>c.label); }
 async function liveRefresh(){ if(LIVE.busy){ LIVE.again=true; return; } LIVE.busy=true; const t0=performance.now();
   try{ return await liveRefresh_(); } finally{ const d=performance.now()-t0; LIVE.dur=LIVE.dur?LIVE.dur*.6+d*.4:d; LIVE.busy=false;
     if(LIVE.again){ LIVE.again=false; setTimeout(liveRefresh,40); } } }
