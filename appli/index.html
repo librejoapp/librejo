@@ -3750,6 +3750,21 @@ table.docs.srch tr.txsep th{background:var(--surface-2);color:var(--text-2);font
 .sec-mt{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
 .sec-mt:last-child{border-bottom:0}
 .sec-mt>div{display:grid;gap:2px}.sec-mt small{color:var(--text-3);font-size:var(--fs-2)}
+
+/* 2026-12-22 — pile à imprimer (K1–K6) */
+.qp-grid .qp-sep{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;margin:var(--sp-3) 0 0;padding-top:var(--sp-3);border-top:1px solid var(--line);list-style:none}
+.qp-grid .qp-sep b{color:var(--navy)}.qp-grid .qp-sep small{color:var(--text-3);font-size:var(--fs-2)}
+.qp-pile button[data-sw=print]{white-space:nowrap}
+.qp-pile.vide{background:transparent;box-shadow:none;border-style:dashed}
+.qp-pile.vide h3{color:var(--text-3)}
+
+/* 2026-12-22 — évaluation HAS en page (A1–A6) */
+.hs-page{max-width:1000px;margin:0 auto;display:grid;gap:var(--sp-3)}
+.hs-page>p,.hs-page>div{margin:0}
+.hs-back{margin:0}
+.hs-h{margin:0;font-size:var(--fs-6);color:var(--navy)}
+.hs-first{padding:10px 14px;border-radius:var(--r-sm);background:var(--danger-bg);color:var(--text);font-size:var(--fs-3)}
+.hs-rel{display:inline-flex;align-items:center;gap:8px;margin-left:8px}
 </style>
 </head>
 <body>

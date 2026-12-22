@@ -1209,7 +1209,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-22 v207';
+const DOCUBUS_VERSION='2026-12-22 v209';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -3427,7 +3427,8 @@ function printHelp(o){ o=o||{};
   $('#modal-box').querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{ closeModal(); if(b.dataset.ph==='retry') o.retry(); else previewUrl(URL.createObjectURL(o.blob),'Impression'); });
 }
 let LAST_PRINT=null;
-function printSent(o){ LAST_PRINT=o||{}; toast('Impression envoyée','ok',{ms:15000,action:{label:'Rien n’est sorti ?',fn:()=>printHelp(o)}}); }
+let PRINT_QUIET=false;   // pile à imprimer : le panneau dit déjà « Rien n’est sorti ? »
+function printSent(o){ LAST_PRINT=o||{}; if(PRINT_QUIET){ toast('Impression envoyée','ok',{ms:2500}); return; } toast('Impression envoyée','ok',{ms:15000,action:{label:'Rien n’est sorti ?',fn:()=>printHelp(o)}}); }
 function printFrame(fr,o){ try{ fr.contentWindow.focus(); fr.contentWindow.print(); printSent(o); return true; }
   catch(err){ printFail('Le navigateur a refusé d’ouvrir la fenêtre d’impression'+(err&&err.message?' ('+err.message+')':'')+'.',o); return false; } }
 async function printBlob(blob,isPdf,name){
@@ -5596,7 +5597,7 @@ function renderAdmin(){
     <div class="row">${ch('tdb','Aujourd’hui')}${ch('cont','Contenu')}${ch('reg','Réglages')}${ch('secu','Équipe et sécurité')}<span class="grow"></span><span class="admq-w">${ICON.search}<input type="search" id="admq" class="in" placeholder="Chercher un réglage ou un outil" aria-label="Chercher un réglage ou un outil" autocomplete="off"><div id="admq-res" class="admq-res" hidden></div></span></div>
     </div>
     <div id="asub"></div>`;
-  if(asub==='tdb') drawAdmHome(); else if(asub==='cont') $('#asub').innerHTML=contenuHTML(); else if(asub==='forms') fdraft?drawFormEditor():drawFormList(); else if(asub==='syn') drawSyn(); else if(asub==='tri') drawTri(); else drawReg();
+  if(asub==='tdb') drawAdmHome(); else if(asub==='cont') $('#asub').innerHTML=contenuHTML(); else if(asub==='forms') fdraft?drawFormEditor():drawFormList(); else if(asub==='syn') drawSyn(); else if(asub==='tri') drawTri(); else if(asub==='has') drawHas(); else drawReg();
 }
 $('#p-admin').addEventListener('input',e=>{ if(e.target.id==='admq') admSearch(e.target.value); });
 $('#p-admin').addEventListener('click',e=>{ if(e.target.closest('#admq-res button')){ const q=$('#admq'); if(q) q.value=''; admSearch(''); } },true);
@@ -7157,7 +7158,10 @@ const SEM_KEY='docubus-semaine';
 let semAdj={}; try{ semAdj=JSON.parse(localStorage.getItem(SEM_KEY)||'{}')||{}; }catch(e){ semAdj={}; }
 const saveAdj=()=>{ try{ localStorage.setItem(SEM_KEY,JSON.stringify(semAdj)); }catch(e){} };
 const qteOf=(l,it)=>{ const a=semAdj[l.id]; return a&&a[it.doc]!=null?a[it.doc]:(+it.qte||0); };
-const semDocs=l=>l.items.map(it=>({it,d:docById(it.doc)})).filter(x=>x.d);
+/* 22/12/2026 : un document ajouté à la pile depuis Documents (ou par un kit) sans être dans la liste choisie par l'admin
+   apparaît aussi, à part, et part à l'impression (avant : compté mais invisible, et jamais imprimé) */
+const semDocs=l=>{ const base=l.items.map(it=>({it,d:docById(it.doc)})).filter(x=>x.d), ids=new Set(base.map(x=>x.d.id));
+  return base.concat(Object.keys(qpQte).filter(id=>(qpQte[id]||0)>0&&!ids.has(id)).map(id=>({it:null,d:docById(id),extra:true})).filter(x=>x.d&&printable(x.d))); };
 const PRINTABLE_MERGE=['pdf','png','jpg','jpeg'];
 /* Pile à imprimer : une seule liste de documents choisis par l'admin.
    L'équipe indique le nombre d'exemplaires de chacun, puis un clic sur « Imprimer ».
@@ -7193,12 +7197,12 @@ function renderSemaine(){
   const p=$('#p-semaine'); if(!p) return;
   const l=quickList(), rows=semDocs(l), total=rows.reduce((s,{d})=>s+(qpQte[d.id]||0),0);
   p.innerHTML=`<div class="stickhead"><div class="listhead"><h2 class="sec">Pile à imprimer</h2>${isAdmin?`<button class="secondary" data-sw="edit">${ICON.pen}Choisir les documents</button><button class="secondary" data-kitnew>📦 Créer un kit</button>`:''}</div></div>
-    <p class="hint">Choisissez le nombre d’exemplaires : toute la pile part en une seule impression.</p>
-    ${rows.length?(()=>{ const ids=new Set(rows.map(({d})=>d.id)), piles=pilesRead(), kits=(DATA.kits||[]).filter(k=>kitDocs(k).some(d=>ids.has(d.id)));
-      return (piles.length||kits.length?`<div class="qp-presets">${piles.length?`<span class="qp-pl">Piles de ce poste</span>${piles.map((x,i)=>`<span class="qp-chip"><button type="button" data-pile="${i}">${esc(x.nom)}</button><button type="button" class="qp-x" data-pilex="${i}" aria-label="Oublier la pile ${esc(x.nom)}">×</button></span>`).join('')}`:''}${kits.length?`<span class="qp-pl">Ajouter un kit à la pile</span>${kits.map(k=>`<span class="qp-chip"><button type="button" data-qkit="${esc(k.id)}" title="Ajoute un exemplaire de chaque document du kit">📦 ${esc(k.titre)} <small>+${kitDocs(k).length}</small></button></span>`).join('')}`:''}</div>`:'')+(()=>{ const sel=rows.filter(({d})=>qpQte[d.id]);
+    <p class="hint">Choisissez le nombre d’exemplaires : toute la pile part en une seule impression. Un autre document ? Dans <a href="#" data-gotodocs>Documents</a>, ouvrez-le puis « Ajouter à la pile à imprimer ».</p>
+    ${rows.length?(()=>{ const ids=new Set(rows.map(({d})=>d.id)), piles=pilesRead(), kits=(DATA.kits||[]).filter(k=>kitDocs(k).some(printable));
+      return (piles.length||kits.length?`<div class="qp-presets">${piles.length?`<span class="qp-pl">Piles de ce poste</span>${piles.map((x,i)=>`<span class="qp-chip"><button type="button" data-pile="${i}">${esc(x.nom)}</button><button type="button" class="qp-x" data-pilex="${i}" aria-label="Oublier la pile ${esc(x.nom)}">×</button></span>`).join('')}`:''}${kits.length?`<span class="qp-pl">Ajouter un kit à la pile</span>${kits.map(k=>`<span class="qp-chip"><button type="button" data-qkit="${esc(k.id)}" title="Ajoute un exemplaire de chaque document du kit">📦 ${esc(k.titre)} <small>+${kitDocs(k).filter(printable).length}${kitDocs(k).some(d=>!printable(d))?` · ${kitDocs(k).filter(d=>!printable(d)).length} à part`:''}</small></button></span>`).join('')}`:''}</div>`:'')+(()=>{ const sel=rows.filter(({d})=>qpQte[d.id]);
       /* Pile à imprimer (30/11/2026) : des miniatures avec − / +, et à droite la pile à imprimer */
-      return `<div class="qp2"><ul class="qp-grid">${rows.map(({d})=>{ const q=qpQte[d.id]||0, src=thumbSrc(d);
-        return `<li class="qp-i${q?' on':''}"><button type="button" class="qp-pg" data-qp="${esc(d.id)}" aria-label="Un de plus : ${esc(d.titre)}" title="Cliquer pour ajouter un exemplaire">${src?`<img src="${src}" alt="" loading="lazy" data-err="remove">`:`<span class="qp-ph">${esc((d.ext||'').toUpperCase())}</span>`}${q?`<span class="qp-badge" aria-hidden="true">×${q}</span>`:''}</button>
+      return `<div class="qp2"><ul class="qp-grid">${rows.map(({d,extra},ri)=>{ const q=qpQte[d.id]||0, src=thumbSrc(d), first=extra&&!(rows[ri-1]||{}).extra;
+        return `${first?`<li class="qp-sep" aria-hidden="false"><b>Ajoutés pour cette fois</b><small>depuis Documents ou un kit</small></li>`:''}<li class="qp-i${q?' on':''}${extra?' extra':''}"><button type="button" class="qp-pg" data-qp="${esc(d.id)}" aria-label="Un de plus : ${esc(d.titre)}" title="Cliquer pour ajouter un exemplaire">${src?`<img src="${src}" alt="" loading="lazy" data-err="remove">`:`<span class="qp-ph">${esc((d.ext||'').toUpperCase())}</span>`}${q?`<span class="qp-badge" aria-hidden="true">×${q}</span>`:''}</button>
           <span class="qp-t">${esc(d.titre)}${PRINT_EXT.includes(d.ext)?'':'<small>à imprimer depuis son logiciel</small>'}</span>
           <div class="stepper"><button type="button" data-qm="${esc(d.id)}" aria-label="Un de moins : ${esc(d.titre)}">−</button><input class="in" type="number" min="0" max="500" value="${q}" data-q="${esc(d.id)}" aria-label="Exemplaires de ${esc(d.titre)}"><button type="button" data-qp="${esc(d.id)}" aria-label="Un de plus : ${esc(d.titre)}">+</button></div></li>`; }).join('')}</ul>
       <aside class="qp-pile${sel.length?'':' vide'}" aria-label="À imprimer"><h3>À imprimer</h3>
@@ -7206,7 +7210,7 @@ function renderSemaine(){
         <p>${total?`<b>${total} exemplaire${total>1?'s':''}</b> · ${sel.length} document${sel.length>1?'s':''}<br><small id="qp-pages" class="qp-pages"></small>`:'Choisissez des exemplaires à gauche.'}</p>
         ${sel.length?`<ul>${sel.map(({d})=>`<li><span>${esc(d.titre)}</span><b>×${qpQte[d.id]}</b></li>`).join('')}</ul>`:''}
         ${QP_DONE&&total?`<p class="qp-done" role="status">${CK_SVG}<span>Envoyée à l’imprimante à ${QP_DONE}.</span><button type="button" class="linkbtn" data-sw="help">Rien n’est sorti ?</button><button type="button" class="linkbtn" data-sw="zero">Vider la pile</button></p>`:''}
-        <button class="primary big" data-sw="print"${total?'':' disabled'}>${ICON.print}${QP_DONE&&total?'Imprimer à nouveau':'Imprimer la pile'}</button>
+        <button class="${QP_DONE&&total?'secondary':'primary big'}" data-sw="print"${total?'':' disabled'}>${ICON.print}${QP_DONE&&total?'Réimprimer':'Imprimer la pile'}</button>
         ${total?`<div class="qp-pilebtns"><button class="ghost" data-sw="keep">${UI_IC.save||''}Garder cette pile</button><button class="ghost" data-sw="zero">Tout remettre à 0</button></div>`:''}</aside></div>`; })(); })()
     :`<div class="empty">Aucun document pour l'instant.${isAdmin?' Cliquez sur « Choisir les documents ».':' Un admin peut choisir les documents proposés ici.'}</div>`}`;
   qpSheets(); qpPileFx();
@@ -7230,9 +7234,10 @@ function bindSemaine(){
   p.addEventListener('click',e=>{
     const pi=e.target.closest('[data-pile]'); if(pi){ const x=pilesRead()[+pi.dataset.pile]; if(!x) return; const o=qpQte; qpQte={}; Object.entries(x.q||{}).forEach(([id,n])=>{ if(docById(id)) setQ(id,n); }); renderSemaine(); toast(`Pile « ${x.nom} » chargée`,'ok',{annuler:()=>{ qpQte=o; renderSemaine(); }}); return; }
     const px=e.target.closest('[data-pilex]'); if(px){ const a=pilesRead(), i=+px.dataset.pilex, x=a[i]; if(!x) return; a.splice(i,1); pilesWrite(a); renderSemaine(); toast(`Pile « ${x.nom} » oubliée`,'ok',{annuler:()=>{ const b=pilesRead(); b.splice(Math.min(i,b.length),0,x); pilesWrite(b); renderSemaine(); }}); return; }
-    const qk=e.target.closest('[data-qkit]'); if(qk){ const k=(DATA.kits||[]).find(x=>x.id===qk.dataset.qkit); if(!k) return; const ids=new Set(semDocs(quickList()).map(({d})=>d.id)), ds=kitDocs(k), inL=ds.filter(d=>ids.has(d.id)), out=ds.length-inL.length, o={...qpQte};
+    const gd=e.target.closest('[data-gotodocs]'); if(gd){ e.preventDefault(); filter='all'; query=''; setTab('docs'); return; }
+    const qk=e.target.closest('[data-qkit]'); if(qk){ const k=(DATA.kits||[]).find(x=>x.id===qk.dataset.qkit); if(!k) return; const ds=kitDocs(k), inL=ds.filter(d=>printable(d)), out=ds.length-inL.length, o={...qpQte};
       inL.forEach(d=>setQ(d.id,(qpQte[d.id]||0)+1)); renderSemaine();
-      toast(`Kit « ${k.titre} » : ${inL.length} document${inL.length>1?'s':''} ajouté${inL.length>1?'s':''}${out?` (${out} hors de la Pile à imprimer : à imprimer depuis Documents)`:''}`,'ok',{annuler:()=>{ qpQte=o; renderSemaine(); }}); return; }
+      toast(`Kit « ${k.titre} » : ${inL.length} document${inL.length>1?'s':''} ajouté${inL.length>1?'s':''}${out?` (${out} à ouvrir dans son logiciel pour l’imprimer)`:''}`,'ok',{annuler:()=>{ qpQte=o; renderSemaine(); }}); return; }
     const m=e.target.closest('[data-qm]'), pl=e.target.closest('[data-qp]');
     if(m||pl){ const id=(m||pl).dataset[m?'qm':'qp']; setQ(id,(qpQte[id]||0)+(m?-1:1)); renderSemaine(); const b=$(`#p-semaine [data-${m?'qm':'qp'}="${CSS.escape(id)}"]`); b&&b.focus(); return; }
     const a=e.target.closest('[data-sw]'); if(!a) return;
@@ -7280,7 +7285,7 @@ async function semPrint(l){
   try{
     toast('Préparation de l’impression…');
     const parts=[]; for(const {d,n} of pr) parts.push({file:await readRel(d.chemin),ext:d.ext,n,titre:d.titre});
-    if(!await printPack(parts)) return;
+    PRINT_QUIET=true; let okp; try{ okp=await printPack(parts); }finally{ PRINT_QUIET=false; } if(!okp) return;
     { const n=new Date(); qpFly(()=>{ QP_DONE=`${n.getHours()} h ${pad(n.getMinutes())}`; renderSemaine(); }); }
     if(other.length) setTimeout(()=>othersModal(false),1500);
   }catch(e){ if(e instanceof Cancel) return; console.error(e); const m=fsErr(e); m&&toast(m); }
@@ -11226,42 +11231,50 @@ document.addEventListener('click',async e=>{
   const m=+d.relireMois||12, before={relireMois:d.relireMois,relu:d.relu,relire:d.relire}; d.relireMois=m; d.relu=today(); d.relire=addMonths(today(),m);
   if(await run(saveData,'Relecture notée : prochaine le '+frDate(d.relire))){ jlog('Relecture',d.titre,'relu, toujours valable · prochaine le '+frDate(d.relire));
     const li=t.closest('li'); if(li){ li.className='rr-ok'; li.querySelector('small').textContent='relu aujourd’hui · prochaine relecture le '+frDate(d.relire); t.remove(); }
-    if(tab==='docs') renderDocs(); }
+    if(tab==='docs') renderDocs(); if(tab==='admin'&&asub==='has') drawHas(); }
   else Object.assign(d,before); });
 let hasFilt='tous';
 function hasProofs(c){ return [...DATA.documents.filter(d=>hasOf(d).includes(c.id)).map(d=>({k:'d',it:d})),...DATA.formulaires.filter(f=>hasOf(f).includes(c.id)).map(f=>({k:'f',it:f}))]; }
 function hasStatus(c){ const P=hasProofs(c); if(!P.length) return 'none'; if(P.some(p=>p.k==='d'&&relState(p.it)==='late')) return 'late'; return 'ok'; }
-async function hasPrep(){
+/* 22/12/2026 : l'évaluation HAS est une page de l'Administration (plus une fenêtre) : on y revient et on garde sa place */
+async function hasPrep(){ asub='has'; fdraft=null; if(tab!=='admin') setTab('admin'); else renderAdmin(); window.scrollTo({top:0}); }
+async function drawHas(){
   const all=HAS_CRIT, st=Object.fromEntries(all.map(c=>[c.id,hasStatus(c)]));
   const ok=all.filter(c=>st[c.id]==='ok').length, imp=all.filter(c=>c.imp), impOk=imp.filter(c=>st[c.id]==='ok').length;
-  const L=all.filter(c=>hasFilt==='tous'||(hasFilt==='imp'&&c.imp)||(hasFilt==='none'&&st[c.id]==='none')||(hasFilt==='late'&&st[c.id]==='late'));
+  const L=all.filter(c=>hasFilt==='tous'||(hasFilt==='imp'&&c.imp)||(hasFilt==='impnone'&&c.imp&&st[c.id]==='none')||(hasFilt==='none'&&st[c.id]==='none')||(hasFilt==='late'&&st[c.id]==='late'));
+  const impNone=imp.filter(c=>st[c.id]==='none').length;
+  /* les preuves habituelles d'abord dans la liste « Relier » (mots du critère retrouvés dans le titre) */
+  const stem=w=>w.slice(0,Math.min(w.length,6)), likeAtt=(c,t)=>{ const W=norm(c.att).split(/[^a-z0-9]+/).filter(w=>w.length>=5&&!SEARCH_STOP.has(w)).map(stem); const T=norm(t); return W.some(w=>T.includes(w)); };
   const pick=[...DATA.documents.filter(d=>!isLink(d)||true).map(d=>[`d:${d.id}`,`📄 ${d.titre}`]),...DATA.formulaires.map(f=>[`f:${f.id}`,`🧩 ${f.titre}`])].sort((a,b)=>a[1].localeCompare(b[1],'fr'));
-  const tpl=c=>MODELES.filter(m=>[...(m.has||[]),...(m.hasTpl||[])].includes(c.id)&&!modeleAdded(m));
+  const tpl=c=>st[c.id]==='none'?MODELES.filter(m=>[...(m.has||[]),...(m.hasTpl||[])].includes(c.id)&&!modeleAdded(m)):[];
   const pill={ok:'<span class="hp ok">✅ Preuve à jour</span>',late:'<span class="hp late">⏰ Preuve à revoir</span>',none:'<span class="hp none">❌ Aucune preuve</span>'};
   let lastCh=0;
   const body=L.map(c=>{ const P=hasProofs(c), h=c.ch!==lastCh?`<h4 class="hs-ch">${HAS_CH[c.ch]}</h4>`:''; lastCh=c.ch;
     return h+`<div class="hs-c ${st[c.id]}" data-crit="${c.id}"><div class="hs-top"><b class="hs-n">${c.id}</b>${c.imp?'<span class="hp imp">Impératif</span>':''}${pill[st[c.id]]}</div>
       <p class="hs-t">${esc(c.txt)}</p><p class="hint">Preuves habituelles : ${esc(c.att)}</p>
-      ${P.length?`<ul class="hs-p">${P.map(p=>`<li>${p.k==='d'?'📄':'🧩'} ${esc(p.it.titre)}${p.k==='d'?` <small>v${esc(p.it.version||'1')}${p.it.relire?' · à revoir le '+frDate(p.it.relire):' · pas de date de relecture'}</small>${relBadge(p.it)}`:' <small>formulaire</small>'}<button type="button" class="ghost sm" data-hunl="${p.k}:${esc(p.it.id)}" aria-label="Retirer cette preuve">×</button></li>`).join('')}</ul>`:''}
-      <div class="hs-act"><select class="in sm" data-hlink aria-label="Relier un document au critère ${c.id}"><option value="">＋ Relier un document ou un formulaire…</option>${pick.filter(([k])=>!P.some(p=>`${p.k}:${p.it.id}`===k)).map(([k,t])=>`<option value="${esc(k)}">${esc(t)}</option>`).join('')}</select>
-        ${tpl(c).map(m=>`<button type="button" class="secondary sm" data-htpl="${esc(m.id)}">${esc(m.emoji||'🧩')} Créer depuis le modèle « ${esc(m.titre.replace(/^Trame : /,''))} »</button>`).join('')}</div></div>`; }).join('');
-  openModal(`<h3 id="modal-title">🏅 Préparer l’évaluation HAS</h3>
+      ${P.length?`<ul class="hs-p">${P.map(p=>`<li>${p.k==='d'?'📄':'🧩'} ${esc(p.it.titre)}${p.k==='d'?` <small>v${esc(p.it.version||'1')}${p.it.relire?' · à revoir le '+frDate(p.it.relire):' · pas de date de relecture'}</small>${relBadge(p.it)}${p.k==='d'&&p.it.relire&&p.it.relire<today()?`<span class="hs-rel"><button type="button" class="linkbtn" data-hopen="${esc(p.it.id)}">Relire</button><button type="button" class="secondary sm" data-relok="${esc(p.it.id)}">Marquer relu</button></span>`:''}`:' <small>formulaire</small>'}<button type="button" class="ghost sm" data-hunl="${p.k}:${esc(p.it.id)}" aria-label="Retirer cette preuve">×</button></li>`).join('')}</ul>`:''}
+      <div class="hs-act"><select class="in sm" data-hlink aria-label="Relier un document au critère ${c.id}"><option value="">＋ Relier un document ou un formulaire…</option>${(()=>{ const free=pick.filter(([k])=>!P.some(p=>`${p.k}:${p.it.id}`===k)), A=free.filter(([,t])=>likeAtt(c,t)), B=free.filter(x=>!A.includes(x)), o=L=>L.map(([k,t])=>`<option value="${esc(k)}">${esc(t)}</option>`).join('');
+          return A.length?`<optgroup label="Proches des preuves habituelles">${o(A)}</optgroup><optgroup label="Autres documents et formulaires">${o(B)}</optgroup>`:o(B); })()}</select>
+        ${tpl(c).map(m=>{ const cs=[...new Set([...(m.has||[]),...(m.hasTpl||[])])].filter(x=>HAS_CRIT.some(k=>k.id===x)); return `<button type="button" class="secondary sm" data-htpl="${esc(m.id)}">${esc(m.emoji||'🧩')} Créer depuis le modèle « ${esc(m.titre.replace(/^Trame : /,''))} »${cs.length>1?` <small>(sert aussi pour ${cs.filter(x=>x!==c.id).join(', ')})</small>`:''}</button>`; }).join('')}</div></div>`; }).join('');
+  $('#asub').innerHTML=(`<div class="hs-page"><p class="hs-back"><button type="button" class="ghost sm" data-asub="tdb">← Tableau de bord</button></p><h3 class="hs-h">🏅 Préparer l’évaluation HAS</h3>
     <p class="hint">Reliez chaque document aux critères du référentiel qu’il prouve. Librejo montre ce qui existe, ce qui est à revoir et ce qui manque. Les critères applicables dépendent de votre catégorie FINESS ; les intitulés des critères non impératifs sont résumés : <a href="${HAS_URL}" target="_blank" rel="noopener">référentiel et manuel sur le site de la HAS</a>.</p>
     <div class="hs-kpi"><div><b>${ok}/${all.length}</b><span>critères avec une preuve à jour</span><i style="width:${Math.round(ok/all.length*100)}%"></i></div><div class="imp"><b>${impOk}/${imp.length}</b><span>critères impératifs prouvés</span><i style="width:${Math.round(impOk/imp.length*100)}%"></i></div></div>
-    <div class="hs-bar"><div class="choice" role="group" aria-label="Afficher">${[['tous','Tous'],['imp','Impératifs'],['none','❌ Sans preuve'],['late','⏰ À revoir']].map(([k,l])=>`<button type="button" class="chip" data-hf="${k}" aria-pressed="${hasFilt===k}">${l}</button>`).join('')}</div>
+    ${impNone&&hasFilt!=='impnone'?`<p class="hs-first">⚠️ <b>À faire d’abord : ${impNone} critère${impNone>1?'s':''} impératif${impNone>1?'s':''} sans preuve.</b> <button type="button" class="linkbtn" data-hf="impnone">Les voir</button></p>`:''}
+    <div class="hs-bar"><div class="choice" role="group" aria-label="Afficher">${[['tous','Tous'],['impnone','Impératifs sans preuve'],['imp','Impératifs'],['none','❌ Sans preuve'],['late','⏰ À revoir']].map(([k,l])=>`<button type="button" class="chip" data-hf="${k}" aria-pressed="${hasFilt===k}">${l}</button>`).join('')}</div>
       <span class="row gap-s"><button type="button" class="secondary" id="hs-csv">Dossier de preuves (tableur)</button><button type="button" class="secondary" id="hs-zip">Documents de preuve (zip)</button></span></div>
     <div id="hs-root"><div class="hs-list">${body||'<p class="hint">Rien à afficher avec ce filtre.</p>'}</div>
-    </div><div class="row end mt"><button type="button" class="ghost" data-close>Fermer</button></div>`,'wide hsdlg');
-  const box=$('#modal-box'), keepScroll=()=>{ const y=box.scrollTop; return ()=>{ const b=$('#modal-box'); if(b) b.scrollTop=y; }; };
-  const save=async(it,ids,msg,crit)=>{ const before=it.has; it.has=ids; if(await run(saveData)){ jlog('Preuve HAS',it.titre,msg+' '+crit); const back=keepScroll(); await hasPrep(); back(); } else it.has=before; };
+    </div></div>`);
+  const box=$('#asub'), keepScroll=()=>{ const y=window.scrollY; return ()=>window.scrollTo({top:y}); };
+  const save=async(it,ids,msg,crit)=>{ const before=it.has; it.has=ids; if(await run(saveData)){ jlog('Preuve HAS',it.titre,msg+' '+crit); const back=keepScroll(); await drawHas(); back(); } else it.has=before; };
   const root=box; root.onchange=null;
   box.querySelector('.hs-list').addEventListener('change',async e=>{ const s=e.target.closest('[data-hlink]'); if(!s||!s.value) return; const crit=s.closest('[data-crit]').dataset.crit, [k,id]=s.value.split(':');
     const it=k==='d'?docById(id):DATA.formulaires.find(f=>f.id===id); if(it) save(it,[...new Set([...hasOf(it),crit])],'reliée au critère',crit); });
-  box.querySelector('.hs-bar').addEventListener('click',e=>{ const f=e.target.closest('[data-hf]'); if(f){ hasFilt=f.dataset.hf; hasPrep(); } });
+  box.querySelector('.hs-page').addEventListener('click',e=>{ const f=e.target.closest('[data-hf]'); if(f){ hasFilt=f.dataset.hf; drawHas(); return; }
+    const o=e.target.closest('[data-hopen]'); if(o){ const d=docById(o.dataset.hopen); if(d) docSheet(d); } });
   box.querySelector('.hs-list').addEventListener('click',async e=>{
     const f=null; if(f){ hasFilt=f.dataset.hf; hasPrep(); return; }
     const u=e.target.closest('[data-hunl]'); if(u){ const crit=u.closest('[data-crit]').dataset.crit, [k,id]=u.dataset.hunl.split(':'); const it=k==='d'?docById(id):DATA.formulaires.find(x=>x.id===id); if(it) save(it,hasOf(it).filter(x=>x!==crit),'retirée du critère',crit); return; }
-    const t=e.target.closest('[data-htpl]'); if(t){ const back=keepScroll(); await addModele(t.dataset.htpl); await hasPrep(); back(); const m=MODELES.find(x=>x.id===t.dataset.htpl); toast(m&&m.has?'Modèle ajouté et relié au critère':'Trame ajoutée aux formulaires : remplissez-la, puis reliez ici le document obtenu'); return; }
+    const t=e.target.closest('[data-htpl]'); if(t){ const back=keepScroll(); await addModele(t.dataset.htpl); await drawHas(); back(); const m=MODELES.find(x=>x.id===t.dataset.htpl); toast(m&&m.has?`Modèle ajouté et relié ${m.has.length>1?'aux critères '+m.has.join(', '):'au critère'}`:'Trame ajoutée aux formulaires : remplissez-la, puis reliez ici le document obtenu'); return; }
   });
   $('#hs-csv').onclick=()=>{ const c=v=>`"${String(v??'').replace(/"/g,'""')}"`, L=[['Critère','Impératif','Intitulé','État','Preuve','Type','Version','Date du document','Prochaine relecture','Emplacement'].map(c).join(';')];
     HAS_CRIT.forEach(cr=>{ const P=hasProofs(cr), s={ok:'Preuve à jour',late:'À revoir',none:'Aucune preuve'}[hasStatus(cr)];
