@@ -105,10 +105,11 @@ const layerTop=()=>{ for(const s of LAYERS){ const e=document.querySelector(s); 
 const inertSet=new Set();
 function layersSync(){
   const top=layerTop();
-  inertSet.forEach(el=>{ if(!top||el.parentNode!==document.body||el===top||el.contains(top)){ el.inert=false; inertSet.delete(el); } });
+  /* 23/12/2026 : les petits menus posés par-dessus une fenêtre (correcteur, clic droit) restent cliquables : inertes, leurs clics tombaient sur ce qu'il y a derrière */
+  inertSet.forEach(el=>{ if(!top||el.parentNode!==document.body||el===top||el.contains(top)||el.matches('.sp-menu,.pvmenu,#menu')){ el.inert=false; inertSet.delete(el); } });
   if(!top) return;
   for(const el of document.body.children){
-    if(el===top||el.contains(top)||el.id==='toast'||el.id==='lj-boot'||/^(SCRIPT|STYLE|LINK)$/.test(el.tagName)||el.inert) continue;
+    if(el===top||el.contains(top)||el.id==='toast'||el.id==='lj-boot'||el.matches('.sp-menu,.pvmenu,#menu')||/^(SCRIPT|STYLE|LINK)$/.test(el.tagName)||el.inert) continue;
     el.inert=true; inertSet.add(el);
   }
 }
@@ -1234,7 +1235,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-23 v230';
+const DOCUBUS_VERSION='2026-12-23 v231';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -5542,7 +5543,14 @@ function weImgTools(sheet,pg,HF,changed){ let sel=null; const ib=document.create
   sheet.addEventListener('keydown',e=>{ if(sel&&(e.key==='Delete'||e.key==='Backspace')&&!ib.hidden&&getSelection().isCollapsed&&document.activeElement&&!zones.includes(document.activeElement)){ sel.remove(); sel=null; ib.hidden=true; changed(); } });
   zones.forEach(z=>z.addEventListener('input',pos)); new ResizeObserver(pos).observe(sheet); }
 /* ---------- Administration › Sécurité : la liste des profils, la dernière signature de chacun, supprimer ---------- */
-async function sgAdminFill(){ const box=document.getElementById('sec-sg'); if(!box) return; const P=await sgLoad();
+/* le tampon de la structure : proposé (coché) d'office à chaque nouveau profil ; c'est aussi celui des papiers et des cartes */
+function sgDefFill(){ const d=document.getElementById('sg-def'); if(!d) return;
+  d.innerHTML=`<div class="sg-defl">${PAR.tampon?`<img src="${PAR.tampon}" alt="Tampon par défaut">`:'<span class="sg-def0">Aucun</span>'}</div><div class="sg-defr"><b>Tampon proposé par défaut</b><small>Coché d’office quand quelqu’un crée son profil de signature (chacun peut choisir le sien ou aucun). C’est aussi le tampon de la structure sur les courriers.</small>
+    <div class="row"><label class="secondary sm">${ICON.up}${PAR.tampon?'Changer':'Ajouter le tampon'}<input type="file" id="sg-deff" accept="image/png,image/jpeg" hidden></label>${PAR.tampon?'<button type="button" class="ghost danger sm" id="sg-defdel">Retirer</button>':''}</div></div>`;
+  const save=async v=>{ const old=PAR.tampon; PAR.tampon=v; if(await run(saveParams,v?'Tampon par défaut enregistré':'Tampon par défaut retiré')){ jlog('Tampon par défaut',v?'changé':'retiré',''); try{ if(typeof rdraft!=='undefined'&&rdraft) rdraft.tampon=v; }catch(_){ } } else PAR.tampon=old; sgDefFill(); };
+  d.querySelector('#sg-deff').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const fr=new FileReader(); fr.onload=async()=>{ try{ const c=await sgPng(fr.result); const k=Math.min(1,900/Math.max(c.width,c.height)), o=document.createElement('canvas'); o.width=Math.round(c.width*k); o.height=Math.round(c.height*k); o.getContext('2d').drawImage(c,0,0,o.width,o.height); save(o.toDataURL('image/png')); }catch(err){ toast('Cette image ne s’ouvre pas : essayez un PNG ou un JPEG.'); } }; fr.readAsDataURL(f); };
+  const del=d.querySelector('#sg-defdel'); if(del) del.onclick=()=>askConfirm('Retirer le tampon par défaut ?','Les profils qui l’utilisent signeront sans tampon. Il disparaît aussi des courriers.','Retirer',()=>save(null)); }
+async function sgAdminFill(){ sgDefFill(); const box=document.getElementById('sec-sg'); if(!box) return; const P=await sgLoad();
   let J=[]; try{ J=JSON.parse(await (await readRel(SG_REG)).text()); if(!Array.isArray(J)) J=[]; }catch(e){}
   const last=p=>{ const e=J.filter(x=>x.qui===sgName(p)&&x.action==='signature').pop(); return e?`dernière signature le ${frDate(String(e.quand).slice(0,10))}${e.document?` (« ${esc(e.document)} »)`:''}`:'pas encore utilisée'; };
   box.innerHTML=P.length?`<ul class="sg-adm">${P.map(p=>`<li><span class="sg-av" aria-hidden="true">${esc((p.prenom||'?').charAt(0).toUpperCase()+(p.nom||'').charAt(0).toUpperCase())}</span><span class="sg-adt"><b>${esc(sgName(p))}</b><small>${esc(p.fonction?p.fonction+' · ':'')}${last(p)}</small></span><button type="button" class="ghost danger" data-sgdel="${esc(p.id)}">${ICON.trash}Supprimer</button></li>`).join('')}</ul>
@@ -5599,7 +5607,7 @@ function sgCreate(edit,back){ const P0=edit&&edit.p, pl0=edit&&edit.pl; let sig=
       <div id="sg-scan" hidden><label class="dropzone sg-drop"><input type="file" accept="image/*" id="sg-sf" hidden><span>Photo ou scan de votre signature sur papier blanc : le blanc devient transparent.</span></label></div>
       <div class="sg-prev" id="sg-sp"${sig?'':' hidden'}><img alt="Aperçu de la signature" id="sg-spi"${sig?` src="${sig}"`:''}></div></div>
     <div class="field"><span>Tampon posé avec la signature</span><div class="sg-tabs" role="radiogroup">
-      ${PAR.tampon?`<label class="chip"><input type="radio" name="sg-tm" value="asso"${tMode==='asso'?' checked':''}>Tampon de la structure</label>`:''}
+      ${PAR.tampon?`<label class="chip"><input type="radio" name="sg-tm" value="asso"${tMode==='asso'?' checked':''}>Tampon de la structure <small>(par défaut)</small></label>`:''}
       <label class="chip"><input type="radio" name="sg-tm" value="perso"${tMode==='perso'?' checked':''}>Mon tampon (médecin…)</label>
       <label class="chip"><input type="radio" name="sg-tm" value="aucun"${tMode==='aucun'?' checked':''}>Sans tampon</label></div>
       <div id="sg-tp"${tMode==='perso'?'':' hidden'}><label class="dropzone sg-drop"><input type="file" accept="image/*" id="sg-tf" hidden><span>${tPerso?'Tampon enregistré : cliquez pour le changer.':'Photo ou scan de votre tampon sur papier blanc.'}</span></label><div class="sg-prev"${tPerso?'':' hidden'} id="sg-tpv"><img alt="Aperçu du tampon" id="sg-tpi"${tPerso?` src="${tPerso}"`:''}></div></div></div>
@@ -6916,7 +6924,7 @@ function rtBar(sel){ return `<div class="rtbar" role="toolbar" aria-label="Mise 
   <button type="button" data-rt="r" title="Aligner la ligne à droite">⇥ À droite</button>
   <button type="button" data-rt="t" title="Titre centré en gras">Titre</button>
   <button type="button" data-rt="h" title="Un trait sur toute la largeur">— Trait</button>
-  <span class="rt-tip">Entrée : à la ligne · une ligne vide : nouveau paragraphe</span></div>`; }
+  <span class="rt-tip">Entrée : à la ligne · les lignes vides sont gardées</span></div>`; }
 document.addEventListener('mousedown',e=>{ if(e.target.closest&&e.target.closest('[data-rt]')) e.preventDefault(); });   // garde la sélection dans le texte
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-rt]'); if(!b) return; const bar=b.closest('[data-rtfor]'), t=bar&&document.querySelector(bar.dataset.rtfor); if(!t) return; rtApply(t,b.dataset.rt); });
 function rtApply(t,k){
@@ -7472,6 +7480,7 @@ function drawReg(){
     <div class="card top" data-rsec="securite" id="sec-admins"><h3>Autres admins</h3>${adminsBody()}</div>
     <div class="card top" data-rsec="securite"><h3>✍️ Signatures enregistrées</h3>
       <p class="hint m-0">Les profils de signature de l’équipe. Quand quelqu’un quitte la structure, supprimez son profil : sa signature ne pourra plus être utilisée. Les documents déjà signés ne changent pas.</p>
+      <div class="sg-def" id="sg-def"></div>
       <div id="sec-sg" class="sec-sg"><p class="hint">Lecture…</p></div></div>
     <div class="card top" data-rsec="sauvegarde"><h3>💾 Sauvegarde</h3>
       <p>Un fichier .zip à garder <b>ailleurs que dans le dossier Librejo</b> (clé USB, autre disque, espace sécurisé de la structure).</p>
@@ -8897,6 +8906,18 @@ function letterPdf(title,subtitle){
     room(n){ if(P.y+n>footTop){ doc.addPage(); P.y=25; } },
     para(t,o={}){ doc.setFont(PF(),o.bold?'bold':o.italic?'italic':'normal'); doc.setFontSize(o.size||10.5); doc.setTextColor(...(o.color||C.INK));
       doc.splitTextToSize(t,W-(o.indent||0)).forEach(l=>{ P.room(5.6); doc.text(l,L+(o.indent||0),P.y); P.y+=5.2; }); P.y+=o.after??2.5; },
+    /* 23/12/2026 : texte écrit à la main (en-tête libre, courrier) : chaque retour à la ligne est gardé, une ligne vide saute une ligne,
+       et la même mise en forme que les modèles : **gras**, « >>> » à droite, « >< » centré, « >> titre << », « --- » trait */
+    rich(txt,o={}){ const lines=String(txt||'').replace(/\s+$/,'').replace(/^(\s*\n)+/,'').split('\n');
+      lines.forEach(line=>{ if(!line.trim()){ P.y+=5.2; return; }
+        if(line.trim()==='---'){ P.room(8); doc.setDrawColor(...C.INK); doc.setLineWidth(.4); doc.line(L,P.y-1.5,R,P.y-1.5); P.y+=5; return; }
+        const c=line.trim().match(/^>>\s*(.*?)\s*<<$/);
+        if(c){ doc.setFont(PF(),'bold'); doc.setFontSize(11.5); doc.setTextColor(...C.NAVY); doc.splitTextToSize(c[1].replace(/\*\*/g,''),W).forEach(l=>{ P.room(6); doc.text(l,L+W/2,P.y,{align:'center'}); P.y+=5.6; }); return; }
+        const r=line.match(/^\s*>>>\s?(.*)$/), m=!r&&line.match(/^\s*><\s?(.*)$/), al=r?'right':m?'center':'left';
+        doc.setFontSize(o.size||10.5); doc.setTextColor(...C.INK);
+        richLines(doc,r?r[1]:m?m[1]:line,W).forEach(ws=>{ P.room(5.6); let x=al==='left'?L:al==='right'?R-ws.w:L+(W-ws.w)/2;
+          ws.runs.forEach(([t,b])=>{ doc.setFont(PF(),b?'bold':'normal'); doc.text(t,x,P.y); x+=doc.getTextWidth(t); }); P.y+=5.2; }); });
+      doc.setFont(PF(),'normal'); P.y+=o.after??3; },
     right(lines,o={}){ doc.setFont(PF(),o.bold?'bold':'normal'); doc.setFontSize(o.size||10.5); doc.setTextColor(...C.INK);
       lines.filter(Boolean).forEach(l=>{ doc.text(l,R,P.y,{align:'right'}); P.y+=5; }); P.y+=o.after??3; },
     /* « Fait à … » à gauche, signataire et cadre de signature à droite */
@@ -9888,7 +9909,7 @@ function renderCp(){
     <div class="card top w-form"><h3>Courrier</h3>
       <label class="field"><span>Objet</span>${txt('objet','ex. Demande de partenariat, présentation de nos permanences…')}</label>
       <div class="field"><span>Formule d'appel</span><div class="choice">${CP_APPELS.map(a=>`<button type="button" class="chip" data-cc="appel" data-v="${esc(a)}" aria-pressed="${CP.appel===a}">${esc(a)}</button>`).join('')}</div></div>
-      <label class="field"><span>Texte du courrier <small>(laissez une ligne vide entre deux paragraphes)</small></span>${area('message','',9)}</label>
+      <div class="field"><span>Texte du courrier</span>${rtBar('textarea[data-c=message]')}${area('message','',9)}</div>
       ${poliHTML('cp',{appel:CP.appel,auto:cpPoliAuto(CP.appel)})}</div>
     <div class="card top w-form"><h3>Signature</h3>
       <div class="field"><span>Signataire</span><div class="seg">${[['equipe','Membre de l’équipe'],['med','Médecin']].map(([k,l])=>`<button type="button" data-cc="signe" data-v="${k}" aria-pressed="${CP.signe===k}">${l}</button>`).join('')}</div></div>
@@ -9937,7 +9958,7 @@ function cpPdf(){
   P.right([`${villeLe(st)}${frDate(CP.date||today())}`],{after:5});
   P.para(`Objet : ${CP.objet.trim()}`,{bold:true,after:5});
   P.para(CP.appel,{after:4});
-  CP.message.trim().split(/\n\s*\n/).forEach(par=>P.para(par.replace(/\s*\n\s*/g,' '),{after:3}));
+  P.rich(CP.message,{after:3});
   if(cpPolitesse()) P.para(cpPolitesse(),{after:6});
   if(CP.signe==='med'){ const md=medChoice(); P.sign(md.nom,['N° RPPS : '+md.rpps,...String(PAR.medecinLigne||DEFAULT_MED_LINE).split('\n')]); }
   else P.sign(CP.signNom.trim(),[CP.signFonction.trim(),st.nom]);
@@ -10237,7 +10258,7 @@ function renderEl(){
         <label class="field wide"><span>Destinataire <small>(facultatif, en haut à droite)</small></span>${area('dest','ex. CHRS Forbin\nÀ l’attention de …',3)}</label>
         <label class="field wide"><span>Objet <small>(facultatif)</small></span><input class="in" data-e="objet" value="${esc(EL.objet)}" autocomplete="off"></label>
       </div>
-      <label class="field"><span>Texte <small>(laissez une ligne vide entre deux paragraphes)</small></span>${area('texte','',14)}</label>
+      <div class="field"><span>Texte</span>${rtBar('#p-el textarea[data-e=texte]')}${area('texte','',14)}</div>
       <label class="field"><span>Signature <small>(facultatif : nom, fonction… une info par ligne)</small></span>${area('signature','ex. Julie Exemple\nTravailleuse sociale',3)}</label>
     </div>
     <div class="card top w-form">${poliHTML('el',POLI_EL)}</div>
@@ -10265,7 +10286,7 @@ function elPdf(){
   P.y=64; P.right(EL.dest.split('\n').map(s=>s.trim()),{after:5});
   P.right([`${villeLe(st)}${frDate(EL.date)}`],{after:6});
   if(EL.objet.trim()) P.para(`Objet : ${EL.objet.trim()}`,{bold:true,after:5});
-  EL.texte.trim().split(/\n\s*\n/).filter(Boolean).forEach(par=>P.para(par.replace(/[ \t]*\n[ \t]*/g,' '),{after:3}));
+  P.rich(EL.texte,{after:3});
   { const t=poliText('el',POLI_EL); if(t) P.para(t,{after:6}); }
   const sig=EL.signature.split('\n').map(s=>s.trim()).filter(Boolean);
   if(sig.length){ P.room(14+sig.length*5); P.y+=6; const d=P.doc;
@@ -10413,7 +10434,9 @@ async function liveRefresh_(){
 document.addEventListener('input',e=>{ if(formView&&e.target.closest('main')){ pvFocusNote(e.target); liveType(); } },true);
 /* Essai (21/12/2026) : pendant la saisie, l'aperçu s'approche de la ligne qui change, puis revient à la page entière
    après quelques secondes sans rien taper (PV_IDLE). Rien si « réduire les animations » : la page reste entière. */
-const PV_IDLE=4000;
+const PV_IDLE=2500;
+/* 23/12/2026 : la case quittée, l'aperçu revient vite à la page entière */
+document.addEventListener('focusout',e=>{ if(!formView||!LIVE.fz||!e.target.closest||!e.target.closest('main')) return; clearTimeout(LIVE.zt); LIVE.zt=setTimeout(pvUnzoom,700); },true);
 function pvFocusNote(t){ const v=String(t&&('value' in t)?t.value:(t&&t.dataset&&t.dataset.v)||'').trim();
   if(v.length<2||(t.type&&/date|checkbox|radio|color|file/.test(t.type))) return; LIVE.fz={v,t:Date.now()}; clearTimeout(LIVE.zt); LIVE.zt=setTimeout(pvUnzoom,PV_IDLE); }
 function pvUnzoom(){ const pg=document.querySelector('#livepv .lp-page'); if(!pg) return; pg.classList.remove('pv-zoom'); const c=pg.querySelector('canvas'); if(c) c.style.transform=''; LIVE.fz=null; }
