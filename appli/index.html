@@ -4195,8 +4195,18 @@ body.sm-on .toast{bottom:96px}
 .we-stat{margin-left:auto;font-size:var(--fs-2);color:var(--text-3);font-weight:600}
 .we-note{margin:0;padding:8px 16px;font-size:var(--fs-2);background:color-mix(in srgb,var(--accent) 14%,#fff);border-bottom:1px solid var(--line)}
 .we-scroll{flex:1;min-height:0;overflow:auto;padding:28px 16px 60px;background:color-mix(in srgb,var(--text) 8%,var(--surface-2))}
-.we-page{box-sizing:border-box;width:min(794px,100%);min-height:1123px;margin:0 auto;padding:76px 76px 90px;background:#fff;color:var(--text);box-shadow:0 2px 10px rgba(23,48,47,.18);font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif;font-size:var(--fs-3);line-height:1.4;outline:none;overflow-wrap:break-word}
-.we-page:focus,.we-page:focus-visible{outline:none!important;border:0!important;box-shadow:0 2px 10px rgba(23,48,47,.18)!important}
+.we-sheet{box-sizing:border-box;width:min(794px,100%);min-height:1123px;margin:0 auto;padding:28px 76px 30px;display:flex;flex-direction:column;background:#fff;box-shadow:0 2px 10px rgba(23,48,47,.18);font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif;font-size:var(--fs-3);line-height:1.4;color:var(--text)}
+.we-sheet[data-land]{width:min(1123px,100%);min-height:794px}
+.we-hf{min-height:30px;padding:6px 8px;margin:0 -8px;border:1px dashed transparent;border-radius:var(--r-xs);color:var(--text-2);font-size:var(--fs-2);outline:none;overflow-wrap:break-word}
+.we-hf p{margin:0}
+.we-hf:hover,.we-hf:focus{border-color:var(--line-strong);background:color-mix(in srgb,var(--surface-2) 50%,#fff)}
+.we-hf:empty::before{content:attr(data-ph);color:var(--text-3);opacity:0;transition:opacity .15s}
+.we-sheet:hover .we-hf:empty::before,.we-hf:empty:focus::before{opacity:1}
+.we-hd{margin-bottom:22px}
+.we-ft{margin-top:auto;padding-top:10px}
+.we-fld{display:inline-block;padding:0 5px;border-radius:var(--r-xs);background:var(--surface-2);color:var(--navy);font-weight:700;font-size:.92em;white-space:nowrap}
+.we-page{box-sizing:border-box;flex:1;width:100%;min-height:900px;margin:0;padding:0;background:transparent;outline:none;overflow-wrap:break-word}
+.we-page:focus,.we-page:focus-visible,.we-hf:focus,.we-hf:focus-visible{outline:none!important;box-shadow:none!important}
 .we-page p{margin:0 0 8px}
 .we-page h1{font-size:var(--fs-6);margin:18px 0 8px;color:var(--navy)}
 .we-page h2{font-size:var(--fs-5);margin:14px 0 6px;color:var(--navy)}
