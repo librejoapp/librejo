@@ -1234,7 +1234,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-23 v226';
+const DOCUBUS_VERSION='2026-12-23 v227';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -5496,6 +5496,17 @@ async function sgBlock(prof,pl,o){ const S=await sgImg(pl.sig), T=o.tampon?await
   if(cap.length){ x.fillStyle='#17302F'; cap.forEach((t,i)=>{ x.font=`${i?'400':'700'} 32px Asap, Arial, sans-serif`; x.fillText(t,sx||0,H+36+i*40); }); }
   return c; }
 
+/* ---------- Administration › Sécurité : la liste des profils, la dernière signature de chacun, supprimer ---------- */
+async function sgAdminFill(){ const box=document.getElementById('sec-sg'); if(!box) return; const P=await sgLoad();
+  let J=[]; try{ J=JSON.parse(await (await readRel(SG_REG)).text()); if(!Array.isArray(J)) J=[]; }catch(e){}
+  const last=p=>{ const e=J.filter(x=>x.qui===sgName(p)&&x.action==='signature').pop(); return e?`dernière signature le ${frDate(String(e.quand).slice(0,10))}${e.document?` (« ${esc(e.document)} »)`:''}`:'pas encore utilisée'; };
+  box.innerHTML=P.length?`<ul class="sg-adm">${P.map(p=>`<li><span class="sg-av" aria-hidden="true">${esc((p.prenom||'?').charAt(0).toUpperCase()+(p.nom||'').charAt(0).toUpperCase())}</span><span class="sg-adt"><b>${esc(sgName(p))}</b><small>${esc(p.fonction?p.fonction+' · ':'')}${last(p)}</small></span><button type="button" class="ghost danger" data-sgdel="${esc(p.id)}">${ICON.trash}Supprimer</button></li>`).join('')}</ul>
+    <details class="sg-regd"><summary>Registre des signatures (${J.length})</summary><ul class="sec-jrl">${J.slice(-30).reverse().map(e=>`<li><span>${esc(e.qui||'')} · ${esc(e.action||'')}${e.document?` · « ${esc(e.document)} »`:''}</span><small>${frDate(String(e.quand).slice(0,10))} ${String(e.quand).slice(11,16)}</small></li>`).join('')}</ul></details>`
+    :'<p class="hint">Personne n’a encore enregistré sa signature. Chacun crée son profil au moment de signer (bouton « ✍️ Signer »).</p>';
+  box.onclick=e=>{ const b=e.target.closest('[data-sgdel]'); if(!b) return; const p=P.find(x=>x.id===b.dataset.sgdel); if(!p) return;
+    askConfirm(`Supprimer le profil de ${esc(sgName(p))} ?`,'Sa signature et son tampon ne pourront plus être utilisés. Les documents déjà signés ne changent pas.','Supprimer',async()=>{
+      try{ await sgSave((await sgLoad()).filter(x=>x.id!==p.id)); await sgReg({qui:sgName(p),action:'profil supprimé par un admin'}); jlog&&jlog('Signature supprimée',sgName(p),''); toast(`Profil de ${sgName(p)} supprimé`,'ok'); sgAdminFill(); }
+      catch(err){ toast(fsErr(err)||'Suppression impossible'); } }); }; }
 /* ---------- choisir qui signe, puis le code ---------- */
 async function sgChoose(onReady,why,back){ const P=await sgLoad();
   openModal(`${back?`<button type="button" class="ghost we-back" id="sg-rb">${svg('<path d="M15 18l-6-6 6-6"/>')}${back.label||'Revenir'}</button>`:''}<h3 id="modal-title">✍️ Qui signe ?</h3>${why?`<p class="hint m-0">${why}</p>`:''}
@@ -7389,6 +7400,9 @@ function drawReg(){
         <p class="hint muted" id="r-pw-h">Librejo n’enregistre qu’une empreinte du mot de passe : personne ne peut le relire, ni ici ni dans le dossier. En cas d’oubli, un admin qui a encore l’accès en choisit un nouveau.</p>
       <p class="hint muted">Il évite les erreurs de manipulation. La vraie protection, ce sont les droits d'écriture sur le dossier.</p></div>
     <div class="card top" data-rsec="securite" id="sec-admins"><h3>Autres admins</h3>${adminsBody()}</div>
+    <div class="card top" data-rsec="securite"><h3>✍️ Signatures enregistrées</h3>
+      <p class="hint m-0">Les profils de signature de l’équipe. Quand quelqu’un quitte la structure, supprimez son profil : sa signature ne pourra plus être utilisée. Les documents déjà signés ne changent pas.</p>
+      <div id="sec-sg" class="sec-sg"><p class="hint">Lecture…</p></div></div>
     <div class="card top" data-rsec="sauvegarde"><h3>💾 Sauvegarde</h3>
       <p>Un fichier .zip à garder <b>ailleurs que dans le dossier Librejo</b> (clé USB, autre disque, espace sécurisé de la structure).</p>
       ${DATA.sauvegarde===today()?`<p class="bk-seal${BK_JUST?' just':''}"><span class="bk-stamp" aria-hidden="true">✓</span><b>Sauvegardé aujourd’hui</b><small>Le fichier .zip est dans vos téléchargements.</small></p>`:`<p class="hint m-0">${DATA.sauvegarde?`Dernière sauvegarde : le ${frDate(DATA.sauvegarde)}, il y a ${Math.round((Date.parse(today())-Date.parse(DATA.sauvegarde))/864e5)} jours.`:'Aucune sauvegarde faite depuis Librejo pour l’instant.'}</p>`}${(()=>{ BK_JUST=false; return ''; })()}
@@ -7411,6 +7425,7 @@ function drawReg(){
     <div class="rsave rsave-reg" role="region" aria-label="Enregistrement des réglages"><span class="rs-state" aria-live="polite"></span><button class="secondary" id="r-reset">Annuler les modifications</button><button class="primary" id="r-save">Enregistrer les réglages</button></div>
   </div>`;
   if(asub==='secu'){ adminsBind();
+    sgAdminFill();
     const jr=document.getElementById('sec-jr'); if(jr) jrRead().then(J=>{ const L=J.slice(-5).reverse(); jr.innerHTML=L.length?`<ul class="sec-jrl">${L.map(e=>`<li><span>${esc(e.action)}${e.objet?' · '+esc(e.objet):''}</span><small>${frDate(String(e.quand).slice(0,10))} · ${esc(e.qui||'Admin')}</small></li>`).join('')}</ul>`:'<p class="hint">Rien pour l’instant.</p>'; }).catch(()=>{ jr.innerHTML=''; }); }
   const box=$('#asub'); ppSchedule(0);
   box.querySelectorAll('details.mc-acc[data-mc]').forEach(d=>d.addEventListener('toggle',()=>{ if(d.open) MC_OPEN.add(d.dataset.mc); else MC_OPEN.delete(d.dataset.mc); }));
