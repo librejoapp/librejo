@@ -4153,6 +4153,62 @@ body.sm-on .toast{bottom:96px}
 #p-docs .dm.pane-on table.docs td.t .desc,#p-docs .dm.pane-on table.docs td.t>div,#p-docs .dm.pane-on table.docs td.t small{display:none}
 #p-docs .dm.pane-on table.docs tr[data-row]{cursor:pointer}
 #p-docs table.docs td.col-actions{padding-right:12px}
+
+/* ===== Outils d'appoint de l'accueil (23/12/2026) : convertir en PDF, ouvrir un fichier Word ===== */
+.ht{margin-top:var(--sp-6)}
+.ht-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--sp-4)}
+.ht-drop{display:flex;align-items:center;gap:16px;min-height:96px;padding:16px 20px;border:2px dashed var(--line-strong);border-radius:var(--r-md);background:var(--surface);font:inherit;text-align:left;color:var(--text);cursor:pointer;transition:background .15s,border-color .15s}
+.ht-drop:hover{background:var(--surface-2);border-color:var(--navy)}
+.ht-drop:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.ht-drop.over{border-style:solid;border-color:var(--accent);background:var(--accent-soft)}
+.ht-ic{display:inline-grid;place-items:center;width:52px;height:52px;flex:none;border-radius:var(--r-sm);background:var(--navy);color:var(--on-color)}
+.ht-ic svg{width:28px;height:28px}
+.ht-t{display:flex;flex-direction:column;gap:3px}
+.ht-t b{font-size:var(--fs-4);color:var(--navy)}
+.ht-t span{font-size:var(--fs-2);color:var(--text-2)}
+.ap-list{list-style:none;margin:6px 0 12px;padding:0;display:flex;flex-direction:column;gap:6px}
+.ap-list li{display:flex;align-items:center;gap:12px;padding:9px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface)}
+.ap-n{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-s{flex:none;font-size:var(--fs-2);color:var(--text-3);font-weight:600}
+.ap-s.ok{color:var(--ok-text,var(--ok))}
+.ap-s.err{color:var(--danger)}
+/* éditeur Word */
+#modal-box.we-dlg{width:min(1180px,96vw);max-width:none;height:94vh;max-height:none;padding:0;display:flex;flex-direction:column;overflow:hidden}
+.we{display:flex;flex-direction:column;height:100%;min-height:0}
+.we-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+.we-title{display:flex;align-items:center;gap:6px;flex:1;min-width:240px;margin:0;font-size:var(--fs-4)}
+.we-ic{font-size:var(--ico-1)}
+.we-name{flex:0 1 auto;field-sizing:content;min-width:6ch;max-width:520px;padding:6px 8px;border:1px solid transparent;border-radius:var(--r-xs);background:none;font:inherit;font-weight:800;color:var(--navy)}
+.we-name:hover,.we-name:focus{border-color:var(--line-strong);background:#fff;outline:none}
+.we-title small{color:var(--text-3);font-weight:700;margin-right:auto}
+.we-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.we-acts .secondary,.we-acts .primary{min-height:40px}
+.we-bar{display:flex;align-items:center;gap:2px;flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.we-b{display:inline-grid;place-items:center;min-width:36px;height:36px;padding:0 6px;border:1px solid transparent;border-radius:var(--r-xs);background:none;font:inherit;font-size:16px;color:var(--text);cursor:pointer}
+.we-b svg{width:18px;height:18px}
+.we-b:hover{background:#fff;border-color:var(--line)}
+.we-b[aria-pressed=true]{background:#fff;border-color:var(--navy);color:var(--navy)}
+.we-b:focus-visible{outline:3px solid var(--focus)}
+.we-b mark{background:var(--highlight);padding:0 2px}
+.we-sel{height:36px;padding:0 28px 0 10px;border:1px solid var(--line-strong);border-radius:var(--r-xs);background:#fff;font:inherit;font-size:var(--fs-2);font-weight:700}
+.we-sep{width:1px;height:22px;margin:0 6px;background:var(--line-strong)}
+.we-stat{margin-left:auto;font-size:var(--fs-2);color:var(--text-3);font-weight:600}
+.we-note{margin:0;padding:8px 16px;font-size:var(--fs-2);background:color-mix(in srgb,var(--accent) 14%,#fff);border-bottom:1px solid var(--line)}
+.we-scroll{flex:1;min-height:0;overflow:auto;padding:28px 16px 60px;background:color-mix(in srgb,var(--text) 8%,var(--surface-2))}
+.we-page{box-sizing:border-box;width:min(794px,100%);min-height:1123px;margin:0 auto;padding:76px 76px 90px;background:#fff;color:var(--text);box-shadow:0 2px 10px rgba(23,48,47,.18);font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif;font-size:var(--fs-3);line-height:1.4;outline:none;overflow-wrap:break-word}
+.we-page:focus,.we-page:focus-visible{outline:none!important;border:0!important;box-shadow:0 2px 10px rgba(23,48,47,.18)!important}
+.we-page p{margin:0 0 8px}
+.we-page h1{font-size:var(--fs-6);margin:18px 0 8px;color:var(--navy)}
+.we-page h2{font-size:var(--fs-5);margin:14px 0 6px;color:var(--navy)}
+.we-page h3{font-size:var(--fs-4);margin:12px 0 6px;color:var(--navy)}
+.we-page ul,.we-page ol{margin:0 0 8px;padding-left:28px}
+.we-page li{margin:0 0 3px}
+.we-page li>p{margin:0}
+.we-page table{width:100%;border-collapse:collapse;margin:6px 0 10px}
+.we-page td,.we-page th{border:1px solid #8a8a8a;padding:4px 7px;vertical-align:top;min-width:30px}
+.we-page td p{margin:0}
+.we-page img{max-width:100%;height:auto}
+.we-page mark{background:var(--highlight)}
 </style>
 </head>
 <body>

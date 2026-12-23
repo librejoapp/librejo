@@ -1234,7 +1234,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-23 v222';
+const DOCUBUS_VERSION='2026-12-23 v223';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1307,7 +1307,7 @@ function srSynLine(ts){ const parts=ts.map(t=>{ const G=(DATA.synonymes||[]).fil
 function dmTree(){
   const cur=filter, [fc,fs]=splitDest(cur), nOf=c=>docs().filter(d=>d.categorie===c.id).length;
   const it=(f,ic,lab,n,extra='')=>`<button type="button" class="dm-it${cur===f?' on':''}" data-filter="${esc(f)}" aria-current="${cur===f?'page':'false'}"${extra}><span class="dm-ic" aria-hidden="true">${ic}</span><span class="dm-l">${lab}</span>${n!=null&&n!==''?`<span class="dm-n">${n}</span>`:''}</button>`;
-  const nFav=favItems('d').length, sh=[it('all','📚','Tous les documents',docs().length),it('recent','🕘','Récents',''),it('fav','🧡','Mes favoris',nFav||'')].concat(DATA.kits.length||isAdmin?[it('kits','📦','Kits',DATA.kits.length||'')]:[]).join('');
+  const nFav=favItems('d').length, sh=[it('all','📚','Tous les documents',docs().length),it('last','🕘','Récents',''),it('fav','🧡','Mes favoris',nFav||'')].concat(DATA.kits.length||isAdmin?[it('kits','📦','Kits',DATA.kits.length||'')]:[]).join('');
   const cs=cats().filter(c=>isAdmin||docs().some(d=>d.categorie===c.id)||formItems().some(f=>f.categorie===c.id)).map(c=>{
     const open=fc===c.id, subs=sousOf(c);
     return `<div class="dm-f${open?' open':''}" style="${catColVars(c.id)};--c:${(CAT_COL[DATA.categories.findIndex(x=>x.id===c.id)%CAT_COL.length]||CAT_COL[0])[0]}">${it(c.id,catIcon(c),esc(c.nom),nOf(c),` data-dest="${esc(c.id)}"${subs.length?` aria-expanded="${open}"`:''}`)}
@@ -1315,7 +1315,7 @@ function dmTree(){
   return `<nav class="dm-tree" aria-label="Dossiers de documents"><div class="dm-grp">${sh}</div><div class="dm-lab">Dossiers</div><div class="dm-grp">${cs}</div>${isAdmin?`<button type="button" class="dm-add" data-a="addcat">${ICON.plus}Nouveau dossier</button><p class="dm-tip">Glissez un document sur un dossier pour l’y ranger.</p>`:''}</nav>`; }
 /* Fil d'Ariane : Documents › Dossier › Sous-dossier, et le nombre de documents affichés */
 function dmCrumb(list){ const [fc,fs]=splitDest(filter), c=DATA.categories.find(x=>x.id===fc), n=list.filter(x=>!x.kind).length;
-  const lab={all:'Tous les documents',recent:'Récents',fav:'Mes favoris',kits:'Kits'}[filter];
+  const lab={all:'Tous les documents',last:'Récents',fav:'Mes favoris',kits:'Kits'}[filter];
   const parts=[`<button type="button" class="dm-cb" data-filter="all">Documents</button>`];
   if(c){ parts.push(fs?`<button type="button" class="dm-cb" data-filter="${esc(fc)}">${esc(c.nom)}</button>`:`<b aria-current="page">${esc(c.nom)}</b>`); if(fs) parts.push(`<b aria-current="page">${esc(fs)}</b>`); }
   else if(lab&&filter!=='all') parts.push(`<b aria-current="page">${lab}</b>`);
@@ -1337,6 +1337,7 @@ function renderDocs(){
        on montre ceux qui en contiennent au moins la moitié, mots vides retirés et synonymes compris. */
     if(!list.length){ const L=looseSearch(ts); if(L.length){ list=L; title=`Aucun résultat exact · ${L.length} approchant${L.length>1?'s':''}`; } }
   }else if(filter==='recent'){ list=sortDocs(docs().slice()).slice(0,20); title='Derniers documents'; }
+  else if(filter==='last'){ list=docs().slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,20); title='Récents'; }
   else if(filter==='fav'){ list=favItems('d').map(x=>x[1]); title='Mes favoris'; }
   else if(filter==='all'){ list=sortDocs(docs().slice()); title='Tous les documents'; }
   else if(filter==='kits'){ list=[]; title='Kits de documents'; }
@@ -1377,7 +1378,7 @@ function renderDocs(){
   /* Documents en dossiers (01/12/2026) : comme l'accueil, une rangée de dossiers (un par catégorie) ; un clic ouvre le dossier
      et montre tous ses documents dessous, rangés par sous-dossier. On peut toujours y glisser un document pour le ranger (admin). */
   /* 23/12/2026 : Documents en gestionnaire de dossiers (arbre à gauche, fil d'Ariane, barre d'outils) dès que l'écran est assez large */
-  let hm=false; try{ hm=home; }catch(e){}   // « home » est déclaré plus bas : au tout premier dessin il n'existe pas encore
+  const hm=!ts.length&&filter==='recent';   // l'accueil, c'est le filtre « recent » sans recherche (voir « home » plus bas)
   const tree=!hm&&!ts.length&&innerWidth>=980;
   const fold=grp&&groups.length>1&&!tree, gi=fold?groups.findIndex(([c])=>(c.id||'_')===DOC_FOLD):0, shownG=fold?(gi<0?[]:[groups[gi]]):groups; DOC_CUR=fold&&gi>=0?groups[gi][0].id:'';  // 16/12/2026 : aucun dossier ouvert d'office, la page reste calme
   const folders=fold?`<section class="hf df" aria-label="Dossiers de documents">${isAdmin?'<p class="hint df-tip">Glissez un document sur un dossier pour le ranger.</p>':''}<div class="hf-row df-row" role="tablist">${groups.map(([c,L],i)=>{ const col=c.id?(CAT_COL[DATA.categories.findIndex(x=>x.id===c.id)%CAT_COL.length]||CAT_COL[0])[0]:'#7d8a87', subs=[...new Set(L.map(d=>d.sous).filter(Boolean))].length;
@@ -1407,11 +1408,11 @@ function renderDocs(){
   p.innerHTML=`${home?homeHead()+qBox:`<div class="stickhead docshead"><div class="listhead"><h2 class="sec">${ts.length?'Recherche':'Documents'}</h2></div>${qBox}</div>`}
     ${tree?'':AB}
     ${isAdmin&&CF_COPIES.length?cfNoticeHTML():''}
-    ${home?startHTML()+relHomeHTML()+(ts.length?'':guichetHTML(true,true))+renderNews()+renderHomeTiles()+homeAddHTML():''}
+    ${home?startHTML()+relHomeHTML()+(ts.length?'':guichetHTML(true,true))+renderNews()+renderHomeTiles()+homeTools()+homeAddHTML():''}
     ${!ts.length&&filter==='all'&&!tree?tilesSec('df','🧡 Mes documents favoris',favItems('d'),'',3)+tilesSec('du','Les plus utilisés sur ce poste',usedItems('d'),'',3):''}
     ${tree?`<div class="dm">${dmTree()}<div class="dm-main">${AB}`:''}
     <div class="panel"${home?' hidden':''}>
-      <div class="listhead">${tree?dmCrumb(list):`<h2 class="sec">${title}</h2>`}${!ts.length&&!isAdmin&&prCan()&&filter!=='kits'?`<button type="button" class="secondary pr-btn" data-propose="doc">${ICON.plus}Proposer un document</button>`:''}${ts.length&&!TXT_ON?`<span class="hint srch-txt">📄 Le texte des documents n’est pas encore lu : la recherche regarde les titres, descriptions et mots-clés.</span>`:''}${tree&&filter!=='kits'&&list.some(x=>!x.kind&&!isLink(x))?`<button type="button" class="ghost dm-selall" data-selall>Tout sélectionner</button>`:''}${tree&&filter!=='kits'&&filter!=='recent'?`<label class="dm-sort"><span>Trier par</span><select class="in" data-sortsel aria-label="Trier les documents"><option value="date"${sortKey==='date'?' selected':''}>Date, récents d’abord</option><option value="titre"${sortKey==='titre'?' selected':''}>Nom, de A à Z</option><option value="version"${sortKey==='version'?' selected':''}>Version</option></select></label>`:''}${filter!=='kits'&&!ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
+      <div class="listhead">${tree?dmCrumb(list):`<h2 class="sec">${title}</h2>`}${!ts.length&&!isAdmin&&prCan()&&filter!=='kits'?`<button type="button" class="secondary pr-btn" data-propose="doc">${ICON.plus}Proposer un document</button>`:''}${ts.length&&!TXT_ON?`<span class="hint srch-txt">📄 Le texte des documents n’est pas encore lu : la recherche regarde les titres, descriptions et mots-clés.</span>`:''}${tree&&filter!=='kits'&&list.some(x=>!x.kind&&!isLink(x))?`<button type="button" class="ghost dm-selall" data-selall>Tout sélectionner</button>`:''}${tree&&filter!=='kits'&&filter!=='last'?`<label class="dm-sort"><span>Trier par</span><select class="in" data-sortsel aria-label="Trier les documents"><option value="date"${sortKey==='date'?' selected':''}>Date, récents d’abord</option><option value="titre"${sortKey==='titre'?' selected':''}>Nom, de A à Z</option><option value="version"${sortKey==='version'?' selected':''}>Version</option></select></label>`:''}${filter!=='kits'&&!ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
       ${bigCat?`<p class="bigcat">📂 <span><b>${docs().filter(d=>d.categorie===filter&&!d.sous).length} documents en vrac dans ce dossier.</b> Au-delà d’une vingtaine, l’équipe doit beaucoup faire défiler : des sous-dossiers (2 à 4 suffisent) la rendent plus facile à parcourir. Bouton « Nouveau sous-dossier » ci-dessous, puis « Gérer » sur chaque document pour le ranger.</span></p>`:''}
       ${!ts.length&&filter!=='recent'&&filter!=='kits'&&isAdmin&&catTarget()?(filter.includes('/')?`<div class="row"><button class="ghost danger" data-a="delsous">Supprimer le sous-dossier</button></div>`:`<div class="row cat-acts">${filter==='all'?`<span class="cat-acts-l">Dossier « ${esc(catTarget().nom)} » :</span>`:''}<button class="ghost" data-a="addsous">${ICON.plus}Nouveau sous-dossier</button><button class="ghost" data-a="renamecat">Renommer</button><button class="ghost" data-a="emojicat">Changer l’emoji</button><button class="ghost danger" data-a="delcat">Supprimer</button></div>`):''}
       ${!ts.length&&filter==='kits'?renderKits():!ts.length&&view==='vignettes'&&list.some(x=>!x.kind)?(fold?folders+trayV:grp?chips+groups.map(([c,L],i)=>`<h3 class="catsec" id="catsec-${i}"${c.id?` data-dest="${esc(c.id)}"`:''} style="${c.id?catColVars(c.id):''}">${catHead(c)}<small>${L.length}</small></h3><div class="grid">${L.map(d=>gridCard(d,ts,false)).join('')}</div>`).join(''):`<div class="grid">${list.filter(x=>!x.kind).map(d=>gridCard(d,ts,showCat)).join('')}</div>`)+`${list.some(x=>x.kind)?`<div class="tablebox mt-m"><table class="docs"><tbody>${list.filter(x=>x.kind).map(rowOf).join('')}</tbody></table></div>`:''}`:`${chips}${ts.length&&list.length?srSynLine(ts):''}${SR_FIX&&ts.length?`<p class="srfix">Aucun résultat pour « ${esc(SR_FIX.from)} ». Voici les résultats pour <b>« ${esc(SR_FIX.to)} »</b>. <button type="button" class="linkbtn" data-qset="${esc(SR_FIX.to)}">Corriger la recherche</button></p>`:''}<div class="tablebox">${list.length?`<table class="docs${ts.length?' srch':''}">${ts.length?'':`<thead><tr><th scope="col"><span class="sr">Type</span></th>${th('titre','Document')}${th('version','Version')}${th('date','Date')}<th class="right" scope="col">Actions</th></tr></thead>`}<tbody>${rows}</tbody></table>${ts.length&&!isAdmin?`<p class="srmore">Pas ce que vous cherchiez ? <button type="button" class="linkbtn" data-askfor>Demander ce document à l’admin</button>${prCan()?` · <button type="button" class="linkbtn" data-propose="doc">Proposer un document</button>`:''}</p>`:''}`
@@ -4934,6 +4935,266 @@ async function toPdf(d){
     const st=$('#dx-st'); if(st){ $('#dx-bar').firstElementChild.style.width='100%'; st.innerHTML=`✅ <b>${esc(name)}</b> est dans vos Téléchargements (${r.pages} page${r.pages>1?'s':''}).`; } }
   catch(e){ console.error(e); const st=$('#dx-st'); if(st) st.textContent='Conversion impossible : '+(e.message||e)+'. Vous pouvez passer par Imprimer › « Enregistrer au format PDF ».'; } }
 
+
+/* ======================================================================
+   OUTILS D'APPOINT (23/12/2026), sur la page d'accueil, pour toute l'équipe.
+   1. Convertir en PDF : on glisse un Word (.docx, .odt, .doc), des photos ou un texte ; le PDF part dans les Téléchargements.
+   2. Ouvrir un fichier Word : lire, corriger et réenregistrer un .docx (ou un .odt, un vieux .doc) quand le poste n'a pas
+      Microsoft Office. Éditeur simple : titres, gras, italique, souligné, listes, alignement, tableaux et images conservés.
+   Ni l'un ni l'autre ne range quoi que ce soit dans les dossiers de Librejo, et rien ne quitte l'ordinateur.
+   ====================================================================== */
+const AP_IMG=['jpg','jpeg','png','webp','gif','bmp'], AP_WORD=['docx','odt','doc','rtf','txt','md'];
+const apExt=f=>String(f.name||'').split('.').pop().toLowerCase();
+function homeTools(){ if(SECOURS) return '';
+  return `<section class="ht" aria-labelledby="ht-h"><div class="hf-head"><h2 id="ht-h">Outils d’appoint</h2><p class="hint">Rien n’est rangé dans les dossiers, rien ne quitte l’ordinateur.</p></div>
+    <div class="ht-grid">
+      <button type="button" class="ht-drop" data-htool="pdf"><span class="ht-ic" aria-hidden="true">${svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h1.5a1.5 1.5 0 0 1 0 3H9v-5M14 16v-5h2M14 13.5h1.6"/>')}</span>
+        <span class="ht-t"><b>Convertir en PDF</b><span>Glissez ici un Word, des photos ou un texte, ou cliquez pour choisir.</span></span></button>
+      <button type="button" class="ht-drop" data-htool="word"><span class="ht-ic" aria-hidden="true">${svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m8 12 1.2 5 1.8-4 1.8 4 1.2-5"/>')}</span>
+        <span class="ht-t"><b>Ouvrir un fichier Word</b><span>Lire, corriger et réenregistrer un .docx ou un .doc, sans Microsoft Office.</span></span></button>
+    </div></section>`; }
+function apPick(kind){ const i=document.createElement('input'); i.type='file'; i.multiple=kind==='pdf';
+  i.accept=kind==='pdf'?'.docx,.odt,.doc,.rtf,.txt,.md,.pdf,image/*':'.docx,.odt,.doc,.rtf,.txt,.md';
+  i.onchange=()=>{ const F=[...i.files]; if(F.length) kind==='pdf'?apToPdf(F):apWord(F[0]); }; i.click(); }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-htool]'); if(b) apPick(b.dataset.htool); });
+['dragenter','dragover','dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{ const z=e.target.closest&&e.target.closest('[data-htool]'); if(!z||!hasFiles(e)) return;
+  e.preventDefault(); e.stopImmediatePropagation(); document.body.classList.remove('dragging'); try{ dragDepth=0; }catch(_){ } markTarget(null);
+  if(ev==='dragover'){ e.dataTransfer.dropEffect='copy'; z.classList.add('over'); }
+  if(ev==='dragleave'&&!z.contains(e.relatedTarget)) z.classList.remove('over');
+  if(ev==='drop'){ z.classList.remove('over'); const F=[...e.dataTransfer.files]; if(!F.length) return; z.dataset.htool==='pdf'?apToPdf(F):apWord(F[0]); } },true));
+
+/* ---------- 1. Convertir en PDF ---------- */
+async function apImgBytes(f){ const ext=apExt(f);
+  if(ext==='png'||ext==='jpg'||ext==='jpeg') return {bytes:await f.arrayBuffer(),png:ext==='png'};
+  const url=URL.createObjectURL(f); try{ const im=new Image(); im.src=url; await im.decode(); const c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight;
+    const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(im,0,0); const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92)); return {bytes:await b.arrayBuffer(),png:false}; }
+  finally{ URL.revokeObjectURL(url); } }
+async function apImagesPdf(F){ await needLib('pdflib'); const out=await PDFLib.PDFDocument.create();
+  for(const f of F){ const {bytes,png}=await apImgBytes(f); const img=png?await out.embedPng(bytes):await out.embedJpg(bytes);
+    const land=img.width>img.height, W=land?841.89:595.28, H=land?595.28:841.89, m=28, sc=Math.min((W-2*m)/img.width,(H-2*m)/img.height,1.6);
+    const pg=out.addPage([W,H]); pg.drawImage(img,{x:(W-img.width*sc)/2,y:(H-img.height*sc)/2,width:img.width*sc,height:img.height*sc}); }
+  return new Blob([await out.save()],{type:'application/pdf'}); }
+async function apOneToPdf(f,prog){ const ext=apExt(f), base=f.name.replace(/\.[^.]+$/,'');
+  if(ext==='pdf') return {blob:f,name:f.name,note:'déjà en PDF'};
+  if(ext==='docx'){ const r=await docxToPdf(f,base,prog); return {blob:r.blob,name:base+'.pdf',pages:r.pages}; }
+  if(['odt','doc','rtf','txt','md'].includes(ext)){ const r=await apReadWord(f); const dx=await apHtmlToDocx(r.html,base); const p=await docxToPdf(dx,base,prog); return {blob:p.blob,name:base+'.pdf',pages:p.pages,note:ext==='doc'?`${p.pages} page${p.pages>1?'s':''}, texte seul (ancien .doc)`:ext==='rtf'?`${p.pages} page${p.pages>1?'s':''}, texte seul`:''}; }
+  throw new Error(`le format .${ext} n’est pas pris en charge`); }
+async function apToPdf(F){
+  const imgs=F.filter(f=>AP_IMG.includes(apExt(f))), others=F.filter(f=>!AP_IMG.includes(apExt(f)));
+  openModal(`<h3 id="modal-title">📄 Convertir en PDF</h3>
+    <ul class="ap-list" id="ap-list">${imgs.length?`<li data-k="img"><span class="ap-n">${imgs.length>1?`${imgs.length} photos ou images, une par page`:esc(imgs[0].name)}</span><span class="ap-s">En attente…</span></li>`:''}${others.map((f,i)=>`<li data-k="${i}"><span class="ap-n">${esc(f.name)}</span><span class="ap-s">En attente…</span></li>`).join('')}</ul>
+    <div class="ocr-bar" id="ap-bar"><i></i></div>
+    <p class="hint m-0">La mise en page peut différer un peu de celle de Word (polices, coupures de pages) : jetez un œil au résultat. Les fichiers d’origine ne changent pas.</p>
+    <div class="btns" id="ap-btns"><button type="button" class="secondary" data-close>Fermer</button></div>`);
+  const st=(k,t,cls='')=>{ const li=document.querySelector(`#ap-list [data-k="${k}"] .ap-s`); if(li){ li.textContent=t; li.className='ap-s '+cls; } };
+  const bar=p=>{ const b=$('#ap-bar'); if(b) b.firstElementChild.style.width=Math.round(p*100)+'%'; };
+  const out=[]; const N=(imgs.length?1:0)+others.length; let k=0;
+  if(imgs.length){ try{ st('img','Assemblage…'); const b=await apImagesPdf(imgs); out.push({blob:b,name:(imgs.length>1?'Photos':imgs[0].name.replace(/\.[^.]+$/,''))+'.pdf'}); st('img',`✓ ${imgs.length} page${imgs.length>1?'s':''}`,'ok'); }catch(e){ console.error(e); st('img','Impossible : image illisible','err'); } bar(++k/N); }
+  for(const [i,f] of others.entries()){ try{ st(i,'Mise en page…'); const r=await apOneToPdf(f,(n,M)=>{ st(i,`Page ${n} sur ${M}…`); bar((k+n/M)/N); }); r.src=f.name; out.push(r); st(i,`✓ ${r.note||(r.pages?r.pages+' page'+(r.pages>1?'s':''):'prêt')}`,'ok'); }
+    catch(e){ console.error(e); st(i,'Impossible : '+(e.message||e),'err'); } bar(++k/N); }
+  bar(1); const B=$('#ap-btns'); if(!B||!out.length) return;
+  { const cnt={}; out.forEach(o=>cnt[o.name]=(cnt[o.name]||0)+1); out.forEach(o=>{ if(cnt[o.name]>1&&o.src) o.name=o.src+'.pdf'; }); }
+  const save=()=>{ if(out.length===1) downloadBlob(out[0].blob,out[0].name); else apZip(out.map(o=>new File([o.blob],o.name)),'PDF_'+today()+'.zip'); toast(out.length===1?`${out[0].name} est dans vos Téléchargements`:`${out.length} PDF dans un .zip, dans vos Téléchargements`,'ok'); };
+  B.innerHTML=`<button type="button" class="secondary" data-close>Fermer</button>${out.length===1?`<button type="button" class="secondary" id="ap-view">Voir le PDF</button>`:''}<button type="button" class="primary" id="ap-dl">Télécharger ${out.length===1?'le PDF':`les ${out.length} PDF (.zip)`}</button>`;
+  $('#ap-dl').onclick=save; const v=$('#ap-view'); if(v) v.onclick=()=>{ const u=URL.createObjectURL(out[0].blob); window.open(u,'_blank','noopener'); setTimeout(()=>URL.revokeObjectURL(u),60000); };
+  $('#ap-dl').focus(); }
+async function apZip(files,name){ await needLib('jszip'); const z=new JSZip(), used=new Set(); files.forEach(f=>z.file(uniqName(used,f.name),f)); downloadBlob(await z.generateAsync({type:'blob'}),name); }
+
+/* ---------- 2. Lecture d'un fichier Word en HTML simple ---------- */
+const apEsc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const W_NS='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+async function apReadWord(f){ const ext=apExt(f);
+  if(ext==='docx') return apDocxHtml(f);
+  if(ext==='odt') return apOdtHtml(f);
+  if(ext==='doc') return apDocText(f);
+  if(ext==='rtf') return {html:apParas(apRtfText(await f.text())),note:'texte repris, sans la mise en forme'};
+  return {html:apParas(await f.text())}; }
+const apParas=t=>String(t).replace(/\r\n?/g,'\n').split(/\n/).map(l=>`<p>${apEsc(l)||'<br>'}</p>`).join('');
+async function apDocxHtml(f){ await needLib('jszip'); const z=await JSZip.loadAsync(f), P=new DOMParser();
+  const xml=async n=>{ const e=z.file(n); return e?P.parseFromString(await e.async('string'),'application/xml'):null; };
+  const doc=await xml('word/document.xml'); if(!doc) throw new Error('ce fichier Word est illisible');
+  const rels={}, relx=await xml('word/_rels/document.xml.rels'); if(relx) [...relx.getElementsByTagName('Relationship')].forEach(r=>rels[r.getAttribute('Id')]=r.getAttribute('Target'));
+  /* listes : à puces ou numérotées, d'après numbering.xml */
+  const numFmt={}, nx=await xml('word/numbering.xml');
+  if(nx){ const abs={}; [...nx.getElementsByTagNameNS(W_NS,'abstractNum')].forEach(a=>{ const L={}; [...a.getElementsByTagNameNS(W_NS,'lvl')].forEach(l=>{ const f=l.getElementsByTagNameNS(W_NS,'numFmt')[0]; L[l.getAttributeNS(W_NS,'ilvl')]=f?f.getAttributeNS(W_NS,'val'):'bullet'; }); abs[a.getAttributeNS(W_NS,'abstractNumId')]=L; });
+    [...nx.getElementsByTagNameNS(W_NS,'num')].forEach(n=>{ const a=n.getElementsByTagNameNS(W_NS,'abstractNumId')[0]; if(a) numFmt[n.getAttributeNS(W_NS,'numId')]=abs[a.getAttributeNS(W_NS,'val')]||{}; }); }
+  /* titres : d'après le nom du style (Heading 1, Titre 1, Title…) */
+  const sty={}, styNum={}, sx=await xml('word/styles.xml'); if(sx) [...sx.getElementsByTagNameNS(W_NS,'style')].forEach(s=>{ const n=s.getElementsByTagNameNS(W_NS,'name')[0], id=s.getAttributeNS(W_NS,'styleId'); sty[id]=(n?n.getAttributeNS(W_NS,'val'):'').toLowerCase();
+    const np=s.getElementsByTagNameNS(W_NS,'numPr')[0]; if(np){ const ni=np.getElementsByTagNameNS(W_NS,'numId')[0], il=np.getElementsByTagNameNS(W_NS,'ilvl')[0]; styNum[id]={id:ni&&ni.getAttributeNS(W_NS,'val'),lv:il?il.getAttributeNS(W_NS,'val'):'0'}; } });
+  const hOf=id=>{ const n=(sty[id]||id||'').toLowerCase(); if(/^(title|titre)$/.test(n)) return 1; const m=n.match(/(heading|titre)\s*(\d)/); return m?Math.min(3,+m[2]):0; };
+  const kid=(el,n)=>[...el.childNodes].find(c=>c.localName===n);
+  const val=(el,n)=>{ const c=el&&kid(el,n); return c?(c.getAttributeNS(W_NS,'val')??'true'):null; };
+  const on=v=>v!=null&&v!=='false'&&v!=='0'&&v!=='none';
+  let imgs=0, lost=false;
+  const media=async t=>{ const e=z.file('word/'+t.replace(/^\/?word\//,'')); if(!e) return ''; const ext=t.split('.').pop().toLowerCase(); const mime=ext==='png'?'image/png':ext==='gif'?'image/gif':'image/jpeg';
+    if(!['png','jpg','jpeg','gif'].includes(ext)){ lost=true; return ''; } return `data:${mime};base64,`+await e.async('base64'); };
+  const runs=async el=>{ let h=''; for(const c of el.childNodes){ if(c.nodeType!==1) continue;
+      if(c.localName==='r'){ const pr=kid(c,'rPr'); let t=''; for(const x of c.childNodes){ if(x.localName==='t') t+=apEsc(x.textContent); else if(x.localName==='tab') t+='&emsp;'; else if(x.localName==='br') t+='<br>';
+          else if(x.localName==='drawing'||x.localName==='pict'){ const bl=x.getElementsByTagNameNS('http://schemas.openxmlformats.org/drawingml/2006/main','blip')[0]||x.getElementsByTagName('v:imagedata')[0]; const id=bl&&(bl.getAttribute('r:embed')||bl.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','embed')||bl.getAttribute('r:id'));
+            const ext=x.getElementsByTagNameNS('http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing','extent')[0]; const w=ext?Math.round(+ext.getAttribute('cx')/9525):0;
+            if(id&&rels[id]){ const src=await media(rels[id]); if(src){ imgs++; t+=`<img src="${src}" alt=""${w?` style="width:${Math.min(w,640)}px"`:''}>`; } } } }
+        if(!t) continue; if(pr){ if(on(val(pr,'b'))) t=`<b>${t}</b>`; if(on(val(pr,'i'))) t=`<i>${t}</i>`; if(on(val(pr,'u'))) t=`<u>${t}</u>`; if(on(val(pr,'strike'))) t=`<s>${t}</s>`;
+          const col=val(pr,'color'); if(col&&/^[0-9a-f]{6}$/i.test(col)&&col.toLowerCase()!=='000000') t=`<span style="color:#${col}">${t}</span>`;
+          const hl=val(pr,'highlight'); if(hl&&hl!=='none') t=`<mark>${t}</mark>`; }
+        h+=t; }
+      else if(c.localName==='hyperlink'||c.localName==='smartTag'||c.localName==='ins'||c.localName==='sdt'||c.localName==='sdtContent'||c.localName==='fldSimple') h+=await runs(c); }
+    return h; };
+  const para=async p=>{ const pr=kid(p,'pPr'), sid=pr&&val(pr,'pStyle'), jc=pr&&val(pr,'jc'), np=pr&&kid(pr,'numPr');
+    const al=jc==='center'?'center':jc==='right'||jc==='end'?'right':jc==='both'||jc==='distribute'?'justify':'';
+    const inner=(await runs(p))||'<br>', h=hOf(sid), tag=h?'h'+h:'p';
+    const html=`<${tag}${al?` style="text-align:${al}"`:''}>${inner}</${tag}>`;
+    const sn=!np&&sid&&styNum[sid], snm=(sty[sid]||'').toLowerCase();
+    if(np||sn||/^list (bullet|number)/.test(snm)){ const id=np?val(np,'numId'):sn?sn.id:'x', lv=(np&&val(np,'ilvl'))||(sn&&sn.lv)||'0'; if(id&&id!=='0'){ if(id==='x'){ return {li:true,ol:/number/.test(snm),lv:+lv,html:`<li>${inner}</li>`}; } const f=(numFmt[id]||{})[lv]||'bullet'; return {li:true,ol:f!=='bullet'&&f!=='none',lv:+lv,html:`<li${al?` style="text-align:${al}"`:''}>${inner}</li>`}; } }
+    return {html}; };
+  const block=async el=>{ let out='', list=null;
+    const flush=()=>{ if(list){ out+=`<${list.t}>${list.h}</${list.t}>`; list=null; } };
+    for(const c of el.childNodes){ if(c.nodeType!==1) continue;
+      if(c.localName==='p'){ const r=await para(c); if(r.li){ const t=r.ol?'ol':'ul'; if(!list||list.t!==t){ flush(); list={t,h:''}; } list.h+=r.html; } else { flush(); out+=r.html; } }
+      else if(c.localName==='tbl'){ flush(); let t='<table><tbody>'; for(const tr of [...c.childNodes].filter(x=>x.localName==='tr')){ t+='<tr>'; for(const tc of [...tr.childNodes].filter(x=>x.localName==='tc')){ const sp=val(kid(tc,'tcPr')||tc,'gridSpan'); t+=`<td${sp&&+sp>1?` colspan="${+sp}"`:''}>${await block(tc)||'<p><br></p>'}</td>`; } t+='</tr>'; } out+=t+'</tbody></table>'; }
+      else if(c.localName==='sdt'){ flush(); const sc=kid(c,'sdtContent'); if(sc) out+=await block(sc); } }
+    flush(); return out; };
+  const body=doc.getElementsByTagNameNS(W_NS,'body')[0]; const html=await block(body);
+  const hf=Object.keys(z.files).some(n=>/^word\/(header|footer)\d*\.xml$/.test(n));
+  const notes=[hf?'en-têtes et pieds de page non affichés (gardés seulement à l’impression du fichier d’origine)':'',lost?'certaines images (formats spéciaux) ne sont pas reprises':''].filter(Boolean);
+  return {html:html||'<p><br></p>',note:notes.join(' ; '),hf}; }
+async function apOdtHtml(f){ await needLib('jszip'); const z=await JSZip.loadAsync(f), e=z.file('content.xml'); if(!e) throw new Error('ce fichier .odt est illisible');
+  const d=new DOMParser().parseFromString(await e.async('string'),'application/xml'), T='urn:oasis:names:tc:opendocument:xmlns:text:1.0', S='urn:oasis:names:tc:opendocument:xmlns:style:1.0', FO='urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0';
+  const st={}; [...d.getElementsByTagNameNS(S,'style')].forEach(s=>{ const tp=s.getElementsByTagNameNS(S,'text-properties')[0], pp=s.getElementsByTagNameNS(S,'paragraph-properties')[0];
+    st[s.getAttributeNS(S,'name')]={b:tp&&/bold|[6-9]00/.test(tp.getAttributeNS(FO,'font-weight')||''),i:tp&&tp.getAttributeNS(FO,'font-style')==='italic',u:tp&&(tp.getAttributeNS(S,'text-underline-style')||'none')!=='none',al:pp&&pp.getAttributeNS(FO,'text-align')}; });
+  const inl=n=>[...n.childNodes].map(c=>{ if(c.nodeType===3) return apEsc(c.textContent); if(c.nodeType!==1) return ''; if(c.localName==='s') return ' '.repeat(+(c.getAttributeNS(T,'c')||1)); if(c.localName==='tab') return '&emsp;'; if(c.localName==='line-break') return '<br>';
+    let h=inl(c); if(c.localName==='span'){ const s=st[c.getAttributeNS(T,'style-name')]||{}; if(s.b) h=`<b>${h}</b>`; if(s.i) h=`<i>${h}</i>`; if(s.u) h=`<u>${h}</u>`; } return h; }).join('');
+  const al=n=>{ const a=(st[n.getAttributeNS(T,'style-name')]||{}).al; return a==='center'?' style="text-align:center"':a==='end'||a==='right'?' style="text-align:right"':a==='justify'?' style="text-align:justify"':''; };
+  const blk=n=>[...n.childNodes].map(c=>{ if(c.nodeType!==1) return ''; if(c.localName==='p') return `<p${al(c)}>${inl(c)||'<br>'}</p>`; if(c.localName==='h'){ const l=Math.min(3,+(c.getAttributeNS(T,'outline-level')||1)); return `<h${l}>${inl(c)}</h${l}>`; }
+    if(c.localName==='list') return `<ul>${[...c.childNodes].filter(x=>x.localName==='list-item').map(li=>`<li>${[...li.childNodes].map(x=>x.localName==='p'||x.localName==='h'?inl(x):x.localName==='list'?blk({childNodes:[x]}):'').join('')}</li>`).join('')}</ul>`;
+    if(c.localName==='table') return `<table><tbody>${[...c.getElementsByTagNameNS('urn:oasis:names:tc:opendocument:xmlns:table:1.0','table-row')].map(r=>`<tr>${[...r.childNodes].filter(x=>x.localName==='table-cell').map(x=>`<td>${blk(x)||'<p><br></p>'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    if(c.localName==='section') return blk(c); return ''; }).join('');
+  const body=d.getElementsByTagNameNS('urn:oasis:names:tc:opendocument:xmlns:office:1.0','text')[0]; return {html:blk(body)||'<p><br></p>',note:''}; }
+/* vieux format .doc (Word 97-2003) : on lit le texte du document, la mise en forme est perdue */
+async function apDocText(f){ const b=new Uint8Array(await f.arrayBuffer());
+  if(!(b[0]===0xD0&&b[1]===0xCF&&b[2]===0x11&&b[3]===0xE0)){ const t=new TextDecoder('utf-8').decode(b); if(/^\s*\{\\rtf/.test(t)) return {html:apParas(apRtfText(t)),note:'texte repris, sans la mise en forme'}; if(/<html|<body/i.test(t)) return {html:new DOMParser().parseFromString(t,'text/html').body.innerHTML,note:''}; throw new Error('ce fichier .doc n’est pas un document Word lisible'); }
+  const txt=apCfbWordText(b); if(!txt||txt.replace(/\s/g,'').length<2) throw new Error('le texte de ce vieux .doc n’a pas pu être lu');
+  return {html:apParas(txt),note:'vieux format .doc : le texte est repris, sans la mise en forme ni les images. Enregistrez-le en .docx pour le garder.'}; }
+/* lecture du conteneur OLE (CFB) d'un .doc, puis de la table des morceaux de texte (piece table) */
+function apCfbWordText(b){ const dv=new DataView(b.buffer,b.byteOffset,b.byteLength), u16=o=>dv.getUint16(o,true), u32=o=>dv.getUint32(o,true);
+  const ss=1<<u16(30), mss=1<<u16(32), nFat=u32(44), dir0=u32(48), cutoff=u32(56), mfat0=u32(60), nMfat=u32(64), difat0=u32(68), nDifat=u32(72);
+  const sec=i=>512+i*ss; let fatSecs=[]; for(let i=0;i<109&&fatSecs.length<nFat;i++){ const v=u32(76+i*4); if(v<0xFFFFFFFA) fatSecs.push(v); }
+  let d=difat0; for(let k=0;k<nDifat&&d<0xFFFFFFFA;k++){ for(let i=0;i<ss/4-1&&fatSecs.length<nFat;i++){ const v=u32(sec(d)+i*4); if(v<0xFFFFFFFA) fatSecs.push(v); } d=u32(sec(d)+ss-4); }
+  const fat=[]; fatSecs.forEach(s=>{ for(let i=0;i<ss/4;i++) fat.push(u32(sec(s)+i*4)); });
+  const chain=(s,map)=>{ const out=[]; let g=0; while(s<0xFFFFFFFA&&g++<1e6){ out.push(s); s=map[s]; } return out; };
+  const read=(s,size)=>{ const L=chain(s,fat), out=new Uint8Array(L.length*ss); L.forEach((x,i)=>out.set(b.subarray(sec(x),sec(x)+ss),i*ss)); return size!=null?out.subarray(0,size):out; };
+  const dir=read(dir0), dd=new DataView(dir.buffer), ents=[];
+  for(let o=0;o+128<=dir.length;o+=128){ const nl=dd.getUint16(o+64,true); if(!nl) continue; let name=''; for(let i=0;i<nl/2-1;i++) name+=String.fromCharCode(dd.getUint16(o+i*2,true)); ents.push({name,type:dir[o+66],start:dd.getUint32(o+116,true),size:dd.getUint32(o+120,true)}); }
+  const root=ents.find(e=>e.type===5), mfat=[]; if(mfat0<0xFFFFFFFA) chain(mfat0,fat).forEach(s=>{ for(let i=0;i<ss/4;i++) mfat.push(u32(sec(s)+i*4)); });
+  const ministream=root?read(root.start):new Uint8Array(0);
+  const get=n=>{ const e=ents.find(x=>x.name===n); if(!e) return null; if(e.size<cutoff&&e.type===2){ const L=chain(e.start,mfat), out=new Uint8Array(L.length*mss); L.forEach((x,i)=>out.set(ministream.subarray(x*mss,x*mss+mss),i*mss)); return out.subarray(0,e.size); } return read(e.start,e.size); };
+  const wd=get('WordDocument'); if(!wd) return ''; const w=new DataView(wd.buffer,wd.byteOffset,wd.byteLength);
+  const flags=w.getUint16(0x0A,true), tbl=get(flags&0x0200?'1Table':'0Table'); if(!tbl) return '';
+  const fcClx=w.getUint32(0x01A2,true), lcbClx=w.getUint32(0x01A6,true); const t=new DataView(tbl.buffer,tbl.byteOffset,tbl.byteLength);
+  let o=fcClx, end=fcClx+lcbClx, txt='';
+  while(o<end){ const k=tbl[o]; if(k===1){ o+=3+t.getUint16(o+1,true); continue; } if(k!==2) break; const lcb=t.getUint32(o+1,true), p=o+5, n=(lcb-4)/12;
+    for(let i=0;i<n;i++){ const cp0=t.getUint32(p+i*4,true), cp1=t.getUint32(p+(i+1)*4,true), pcd=p+(n+1)*4+i*8, fc=t.getUint32(pcd+2,true), comp=!!(fc&0x40000000), fcr=fc&0x3FFFFFFF, len=cp1-cp0;
+      if(comp){ const s=wd.subarray(fcr/2,fcr/2+len); txt+=new TextDecoder('windows-1252').decode(s); } else { const s=wd.subarray(fcr,fcr+len*2); txt+=new TextDecoder('utf-16le').decode(s); } }
+    break; }
+  /* caractères de contrôle de Word : fin de paragraphe, cellules, champs */
+  txt=txt.replace(/\u0013[^\u0014\u0015]*\u0014?([^\u0015]*)\u0015/g,'$1').replace(/[\u0007]/g,'\t').replace(/[\u000b\u000c]/g,'\n').replace(/\r/g,'\n').replace(/[\u0000-\u0008\u000e-\u001f]/g,'');
+  return txt.replace(/\n{3,}/g,'\n\n').trim(); }
+function apRtfText(r){ let s=r.replace(/\\par[d]?\b ?/g,'\n').replace(/\\line\b ?/g,'\n').replace(/\\tab\b ?/g,'\t').replace(/\\'([0-9a-f]{2})/gi,(m,h)=>new TextDecoder('windows-1252').decode(new Uint8Array([parseInt(h,16)])))
+    .replace(/\\u(-?\d+)\??/g,(m,n)=>String.fromCharCode((+n+65536)%65536)); s=s.replace(/\{\\\*[^{}]*\}/g,'').replace(/\{\\(fonttbl|colortbl|stylesheet|info)[^]*?\}\s*\}/g,''); return s.replace(/\\[a-z]+-?\d* ?/gi,'').replace(/[{}]/g,'').replace(/\n{3,}/g,'\n\n').trim(); }
+
+/* ---------- 3. Écriture d'un .docx à partir du HTML de l'éditeur ---------- */
+async function apHtmlToDocx(html,title){ await needLib('jszip');
+  const root=document.createElement('div'); root.innerHTML=html; const X=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const media=[]; let nums=[], drawId=1;
+  const runsOf=(node,fmt={})=>{ let out=''; for(const c of node.childNodes){
+      if(c.nodeType===3){ const t=c.textContent.replace(/\u2003/g,'\t'); if(!t) continue; const pr=(fmt.b?'<w:b/>':'')+(fmt.i?'<w:i/>':'')+(fmt.u?'<w:u w:val="single"/>':'')+(fmt.s?'<w:strike/>':'')+(fmt.c?`<w:color w:val="${fmt.c}"/>`:'')+(fmt.h?'<w:highlight w:val="yellow"/>':'')+(fmt.sz?`<w:sz w:val="${fmt.sz}"/>`:'');
+        t.split('\t').forEach((part,k)=>{ out+=`<w:r>${pr?`<w:rPr>${pr}</w:rPr>`:''}${k?'<w:tab/>':''}${part?`<w:t xml:space="preserve">${X(part)}</w:t>`:''}</w:r>`; }); continue; }
+      if(c.nodeType!==1) continue; const tg=c.tagName, cs=c.style||{};
+      if(tg==='BR'){ out+='<w:r><w:br/></w:r>'; continue; }
+      if(tg==='IMG'){ const m=/^data:image\/(png|jpe?g|gif);base64,(.+)$/i.exec(c.getAttribute('src')||''); if(!m) continue; const ext=m[1].toLowerCase()==='jpeg'?'jpg':m[1].toLowerCase(), id='rIdImg'+(media.length+1), nm=`image${media.length+1}.${ext}`;
+        media.push({nm,b64:m[2],id}); const wpx=c.width||c.naturalWidth||300, hpx=c.height||c.naturalHeight||200, sc=Math.min(1,600/wpx), cx=Math.round(wpx*sc*9525), cy=Math.round(hpx*sc*9525), n=drawId++;
+        out+=`<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="Image ${n}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${n}" name="${nm}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`; continue; }
+      const f={...fmt}; if(tg==='B'||tg==='STRONG'||/bold|[6-9]00/.test(cs.fontWeight||'')) f.b=1; if(tg==='I'||tg==='EM'||cs.fontStyle==='italic') f.i=1; if(tg==='U'||/underline/.test(cs.textDecoration||cs.textDecorationLine||'')) f.u=1; if(tg==='S'||tg==='STRIKE'||tg==='DEL') f.s=1; if(tg==='MARK') f.h=1;
+      const col=(cs.color||c.getAttribute('color')||''), mm=/rgb\((\d+),\s*(\d+),\s*(\d+)/.exec(col)||/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(col);
+      if(mm){ const hx=mm[0].startsWith('rgb')?[mm[1],mm[2],mm[3]].map(v=>(+v).toString(16).padStart(2,'0')).join(''):mm[1]+mm[2]+mm[3]; if(hx!=='000000') f.c=hx.toUpperCase(); }
+      out+=runsOf(c,f); } return out; };
+  const pPr=(el,extra='')=>{ const a=(el.style&&el.style.textAlign)||el.getAttribute('align')||''; const jc=a==='center'?'center':a==='right'?'right':a==='justify'?'both':''; return extra||jc?`<w:pPr>${extra}${jc?`<w:jc w:val="${jc}"/>`:''}</w:pPr>`:''; };
+  const blocks=(node)=>{ let out='', inl=null;
+    const flushInl=()=>{ if(inl&&inl.childNodes.length&&(inl.textContent.trim()||inl.querySelector('img'))) out+=`<w:p>${runsOf(inl)}</w:p>`; inl=null; };
+    for(const c of node.childNodes){ const tg=c.nodeType===1?c.tagName:'#';
+      if(tg==='#'||!/^(P|DIV|H1|H2|H3|H4|H5|H6|UL|OL|TABLE|BLOCKQUOTE|PRE|HR)$/.test(tg)){ if(!inl) inl=document.createElement('span'); inl.appendChild(c.cloneNode(true)); continue; }
+      flushInl();
+      if(/^H[1-6]$/.test(tg)){ const l=Math.min(3,+tg[1]); out+=`<w:p>${pPr(c,`<w:pStyle w:val="Titre${l}"/>`)}${runsOf(c)}</w:p>`; }
+      else if(tg==='P'||tg==='BLOCKQUOTE'||tg==='PRE'){ out+=`<w:p>${pPr(c)}${runsOf(c)}</w:p>`; }
+      else if(tg==='DIV'){ const hasBlock=[...c.children].some(x=>/^(P|DIV|H[1-6]|UL|OL|TABLE)$/.test(x.tagName)); out+=hasBlock?blocks(c):`<w:p>${pPr(c)}${runsOf(c)}</w:p>`; }
+      else if(tg==='HR'){ out+='<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="999999"/></w:pBdr></w:pPr></w:p>'; }
+      else if(tg==='UL'||tg==='OL'){ const lst=(l,lv)=>{ const id=nums.length+1; nums.push(l.tagName==='OL'?2:1); let o='';
+          for(const li of [...l.children].filter(x=>x.tagName==='LI')){ const sub=[...li.children].filter(x=>x.tagName==='UL'||x.tagName==='OL'); const cl=li.cloneNode(true); [...cl.children].filter(x=>x.tagName==='UL'||x.tagName==='OL').forEach(x=>x.remove());
+            o+=`<w:p>${pPr(li,`<w:pStyle w:val="Paragraphedeliste"/><w:numPr><w:ilvl w:val="${Math.min(lv,8)}"/><w:numId w:val="${id}"/></w:numPr>`)}${runsOf(cl)}</w:p>`; sub.forEach(s=>o+=lst(s,lv+1)); } return o; }; out+=lst(c,0); }
+      else if(tg==='TABLE'){ const rows=[...c.querySelectorAll(':scope > tbody > tr, :scope > thead > tr, :scope > tr')]; const nc=Math.max(1,...rows.map(r=>[...r.children].reduce((a,td)=>a+(+td.colSpan||1),0))); const W=9638, cw=Math.floor(W/nc);
+        out+=`<w:tbl><w:tblPr><w:tblW w:w="${W}" w:type="dxa"/><w:tblBorders>${['top','left','bottom','right','insideH','insideV'].map(s=>`<w:${s} w:val="single" w:sz="4" w:space="0" w:color="808080"/>`).join('')}</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${'<w:gridCol w:w="'+cw+'"/>'.repeat(nc)}</w:tblGrid>`;
+        rows.forEach(r=>{ out+='<w:tr>'; [...r.children].forEach(td=>{ const sp=+td.colSpan||1, inner=blocks(td); out+=`<w:tc><w:tcPr><w:tcW w:w="${cw*sp}" w:type="dxa"/>${sp>1?`<w:gridSpan w:val="${sp}"/>`:''}</w:tcPr>${inner||'<w:p/>'}</w:tc>`; }); out+='</w:tr>'; }); out+='</w:tbl><w:p/>'; } }
+    flushInl(); return out; };
+  const body=blocks(root)||'<w:p/>';
+  const NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+  const docXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const hS=(l,sz,sp)=>`<w:style w:type="paragraph" w:styleId="Titre${l}"><w:name w:val="heading ${l}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="${sp}" w:after="120"/><w:outlineLvl w:val="${l-1}"/></w:pPr><w:rPr><w:b/><w:color w:val="1F3A3A"/><w:sz w:val="${sz}"/></w:rPr></w:style>`;
+  const stylesXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="fr-FR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${hS(1,32,360)}${hS(2,28,240)}${hS(3,24,200)}<w:style w:type="paragraph" w:styleId="Paragraphedeliste"><w:name w:val="List Paragraph"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="60"/><w:ind w:left="720"/></w:pPr></w:style><w:style w:type="table" w:default="1" w:styleId="TableauNormal"><w:name w:val="Normal Table"/></w:style></w:styles>`;
+  const lvls=fmt=>Array.from({length:9},(_,i)=>fmt===1?`<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="${['•','◦','▪'][i%3]}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720+i*360}" w:hanging="360"/></w:pPr></w:lvl>`:`<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="${['decimal','lowerLetter','lowerRoman'][i%3]}"/><w:lvlText w:val="%${i+1}."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720+i*360}" w:hanging="360"/></w:pPr></w:lvl>`).join('');
+  const numXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="1"><w:multiLevelType w:val="hybridMultilevel"/>${lvls(1)}</w:abstractNum><w:abstractNum w:abstractNumId="2"><w:multiLevelType w:val="hybridMultilevel"/>${lvls(2)}</w:abstractNum>${nums.map((a,i)=>`<w:num w:numId="${i+1}"><w:abstractNumId w:val="${a}"/>${a===2?'<w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride>':''}</w:num>`).join('')}</w:numbering>`;
+  const z=new JSZip();
+  z.file('[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`);
+  z.file('_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`);
+  z.file('docProps/core.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${X(title||'')}</dc:title><dc:creator>Librejo</dc:creator><dcterms:modified xsi:type="dcterms:W3CDTF">${new Date().toISOString().replace(/\.\d+Z$/,'Z')}</dcterms:modified></cp:coreProperties>`);
+  z.file('word/document.xml',docXml); z.file('word/styles.xml',stylesXml); z.file('word/numbering.xml',numXml);
+  z.file('word/_rels/document.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdSty" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdNum" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>${media.map(m=>`<Relationship Id="${m.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${m.nm}"/>`).join('')}</Relationships>`);
+  media.forEach(m=>z.file('word/media/'+m.nm,m.b64,{base64:true}));
+  const blob=await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  return new File([blob],fileSafe(title||'document')+'.docx',{type:blob.type}); }
+
+/* ---------- 4. L'éditeur ---------- */
+async function apWord(f){ const ext=apExt(f), base=f.name.replace(/\.[^.]+$/,'');
+  if(!AP_WORD.includes(ext)){ toast(`Les fichiers .${ext} ne s’ouvrent pas ici : Word (.docx, .doc), LibreOffice (.odt) ou texte.`); return; }
+  let r; try{ r=await apReadWord(f); }catch(e){ console.error(e); toast('Ouverture impossible : '+(e.message||e)); return; }
+  let dirty=false, name=base;
+  const T=(cmd,ic,lab,arg='')=>`<button type="button" class="we-b" data-we="${cmd}"${arg?` data-arg="${arg}"`:''} title="${lab}" aria-label="${lab}">${ic}</button>`;
+  openModal(`<div class="we"><div class="we-head"><h3 id="modal-title" class="we-title"><span class="we-ic" aria-hidden="true">✏️</span><input class="we-name" id="we-name" value="${esc(base)}" aria-label="Nom du fichier"><small>.docx</small></h3>
+      <div class="we-acts"><button type="button" class="secondary" id="we-pdf">${svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>')}Enregistrer en PDF</button><button type="button" class="secondary" id="we-print">${ICON.print}Imprimer</button><button type="button" class="primary" id="we-save">${svg('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>')}Enregistrer en Word</button><button type="button" class="iconbtn" data-close aria-label="Fermer">✕</button></div></div>
+    <div class="we-bar" role="toolbar" aria-label="Mise en forme">
+      <select class="we-sel" id="we-blk" aria-label="Style du paragraphe"><option value="P">Texte</option><option value="H1">Titre 1</option><option value="H2">Titre 2</option><option value="H3">Titre 3</option></select>
+      <span class="we-sep"></span>${T('bold','<b>G</b>','Gras (Ctrl+B)')}${T('italic','<i>I</i>','Italique (Ctrl+I)')}${T('underline','<u>S</u>','Souligné (Ctrl+U)')}${T('strikeThrough','<s>ab</s>','Barré')}${T('hiliteColor','<mark>ab</mark>','Surligner','#FFF59A')}
+      <span class="we-sep"></span>${T('insertUnorderedList',svg('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>'),'Liste à puces')}${T('insertOrderedList',svg('<path d="M10 6h10M10 12h10M10 18h10M4 5h1.5v3M4 8h3M4 15.5c0-.8.7-1.5 1.5-1.5S7 14.7 7 15.5 4 18 4 18h3"/>'),'Liste numérotée')}
+      <span class="we-sep"></span>${T('justifyLeft',svg('<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>'),'Aligner à gauche')}${T('justifyCenter',svg('<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>'),'Centrer')}${T('justifyRight',svg('<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>'),'Aligner à droite')}${T('justifyFull',svg('<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/>'),'Justifier')}
+      <span class="we-sep"></span>${T('table',svg('<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/>'),'Insérer un tableau')}${T('removeFormat',svg('<path d="M6 4h12M12 4l-4 16M4 20l16-16"/>'),'Effacer la mise en forme')}
+      <span class="we-sep"></span>${T('undo',svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'),'Annuler (Ctrl+Z)')}${T('redo',svg('<path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>'),'Rétablir (Ctrl+Y)')}
+      <span class="we-stat" id="we-stat" aria-live="polite"></span></div>
+    ${r.note?`<p class="we-note">ℹ️ ${esc(r.note.charAt(0).toUpperCase()+r.note.slice(1))}.</p>`:''}
+    <div class="we-scroll"><article class="we-page" id="we-page" contenteditable="true" spellcheck="true" lang="fr" aria-label="Texte du document">${r.html}</article></div></div>`,'we-dlg');
+  const pg=$('#we-page'); try{ document.execCommand('styleWithCSS',false,false); document.execCommand('defaultParagraphSeparator',false,'p'); }catch(_){ }
+  modalGuard=()=>dirty?'Fermer sans enregistrer ? Les corrections de ce document seront perdues (le fichier d’origine, lui, ne change pas).':'';
+  const words=()=>{ const n=(pg.innerText.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)||[]).length; $('#we-stat').textContent=`${n} mot${n>1?'s':''}${dirty?' · modifié':''}`; };
+  const blkSync=()=>{ const s=getSelection(); if(!s.rangeCount||!pg.contains(s.anchorNode)) return; let n=s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement; while(n&&n!==pg&&!/^(P|H1|H2|H3|LI|DIV|TD)$/.test(n.tagName)) n=n.parentElement;
+    $('#we-blk').value=n&&/^H[123]$/.test(n.tagName)?n.tagName:'P';
+    document.querySelectorAll('.we-bar [data-we]').forEach(b=>{ const c=b.dataset.we; if(['bold','italic','underline','strikeThrough','insertUnorderedList','insertOrderedList','justifyLeft','justifyCenter','justifyRight','justifyFull'].includes(c)){ let v=false; try{ v=document.queryCommandState(c); }catch(_){ } b.setAttribute('aria-pressed',v); } }); };
+  pg.addEventListener('input',()=>{ dirty=true; words(); }); document.addEventListener('selectionchange',blkSync);
+  $('#we-name').addEventListener('input',e=>{ name=e.target.value.trim()||base; });
+  $('#we-blk').onchange=e=>{ pg.focus(); document.execCommand('formatBlock',false,e.target.value); dirty=true; words(); };
+  document.querySelector('.we-bar').addEventListener('mousedown',e=>{ if(e.target.closest('[data-we]')) e.preventDefault(); });
+  document.querySelector('.we-bar').addEventListener('click',e=>{ const b=e.target.closest('[data-we]'); if(!b) return; const c=b.dataset.we; pg.focus();
+    if(c==='table'){ document.execCommand('insertHTML',false,'<table><tbody>'+'<tr><td><p><br></p></td><td><p><br></p></td><td><p><br></p></td></tr>'.repeat(3)+'</tbody></table><p><br></p>'); }
+    else if(c==='hiliteColor'){ document.execCommand('styleWithCSS',false,true); document.execCommand('hiliteColor',false,b.dataset.arg); document.execCommand('styleWithCSS',false,false); }
+    else document.execCommand(c,false,b.dataset.arg||null);
+    if(c!=='undo'&&c!=='redo') dirty=true; words(); blkSync(); });
+  pg.addEventListener('keydown',e=>{ if(e.key==='Tab'&&!e.shiftKey&&!e.ctrlKey){ const li=getSelection().anchorNode&&(getSelection().anchorNode.parentElement||{}).closest&&getSelection().anchorNode.parentElement.closest('li'); if(li){ e.preventDefault(); document.execCommand('indent'); } }
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){ e.preventDefault(); $('#we-save').click(); } });
+  pg.addEventListener('paste',e=>{ const h=e.clipboardData&&e.clipboardData.getData('text/html'); if(!h) return; e.preventDefault();
+    const t=document.createElement('div'); t.innerHTML=h; t.querySelectorAll('script,style,meta,link,o\\:p').forEach(x=>x.remove()); t.querySelectorAll('*').forEach(x=>{ [...x.attributes].forEach(a=>{ if(!['href','src','colspan','rowspan'].includes(a.name)&&!(a.name==='style'&&/text-align/.test(a.value))) x.removeAttribute(a.name); if(a.name==='style') x.setAttribute('style',(a.value.match(/text-align:\s*\w+/)||[''])[0]); }); });
+    document.execCommand('insertHTML',false,t.innerHTML); });
+  const docx=()=>apHtmlToDocx(pg.innerHTML,name);
+  $('#we-save').onclick=async()=>{ try{ const f2=await docx(); downloadBlob(f2,f2.name); dirty=false; words(); toast(`${f2.name} est dans vos Téléchargements`,'ok'); }catch(e){ console.error(e); toast('Enregistrement impossible : '+(e.message||e)); } };
+  $('#we-pdf').onclick=async()=>{ const b=$('#we-pdf'); b.disabled=true; const t0=b.innerHTML; b.textContent='Mise en page…'; try{ const f2=await docx(); const p=await docxToPdf(f2,name); downloadBlob(p.blob,fileSafe(name)+'.pdf'); toast(`${fileSafe(name)}.pdf est dans vos Téléchargements (${p.pages} page${p.pages>1?'s':''})`,'ok'); }
+    catch(e){ console.error(e); toast('PDF impossible : '+(e.message||e)); } finally{ b.disabled=false; b.innerHTML=t0; } };
+  $('#we-print').onclick=async()=>{ try{ const f2=await docx(); const p=await docxToPdf(f2,name); await printBlob(p.blob,true,fileSafe(name)+".pdf"); }catch(e){ console.error(e); toast('Impression impossible : '+(e.message||e)); } };
+  words(); pg.focus(); const s=getSelection(); s.selectAllChildren(pg); s.collapseToStart(); }
 
 /* ======================================================================
    Remplir à l'écran le PDF habituel de la structure.

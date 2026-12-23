@@ -75,6 +75,10 @@ typography:
     fontSize: "0.75rem"
     fontWeight: 700
     letterSpacing: "0.09em"
+  page-word:
+    fontFamily: "Calibri, Carlito, Segoe UI, Arial, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
 rounded:
   xs: "4px"
   sm: "8px"
@@ -209,7 +213,7 @@ Les tailles sont des jetons en rem (`--fs-1` à `--fs-7`) : à 16px, la taille p
 Les emoji, croix et signes dessinés ont leurs propres tailles (`--ico-1` 20px, `--ico-2` 24px, `--ico-3` 28px, `--ico-4` 34px, `--ico-5` 96px pour la grande icône des dossiers) : ce sont des dessins, pas du texte, et ils ne se mesurent pas à l'échelle `--fs-*`.
 
 ### Polices des documents
-Le PDF produit peut prendre une autre police que l'interface : l'admin la choisit dans Réglages › Mes courriers (Helvetica, Times New Roman, Georgia, Baskerville, Nunito, Atkinson Hyperlegible ou une police de la structure). L'éditeur des zones d'un PDF montre les cases en Arial, comme le PDF qu'il recouvre. Ces polices ne servent jamais à l'interface.
+Le PDF produit peut prendre une autre police que l'interface : l'admin la choisit dans Réglages › Mes courriers (Helvetica, Times New Roman, Georgia, Baskerville, Nunito, Atkinson Hyperlegible ou une police de la structure). L'éditeur des zones d'un PDF montre les cases en Arial, comme le PDF qu'il recouvre. L'éditeur de fichiers Word (outil d'appoint de l'accueil) montre la page en Calibri (ou Carlito, sa jumelle libre), comme Word. Ces polices ne servent jamais à l'interface.
 
 ### Miniatures de pages
 Les dessins de pages (vignettes des documents, papier de l'accueil, aperçu d'un formulaire) peuvent écrire plus petit que le plancher de 12px : c'est l'image d'un papier, pas du texte à lire ; le titre et les informations utiles sont toujours écrits à côté, en taille normale.
