@@ -1098,6 +1098,7 @@ window.addEventListener('popstate',()=>{
   TAB_POP=true; try{ setTab(t); } finally{ TAB_POP=false; }
 });
 function setTab(t){
+  queueMicrotask(()=>{ try{ smSync(); }catch(e){} });
   if(SANS&&['docs','semaine','annu','admin'].includes(t)) t='forms'; // formulaires seulement
   if(SECOURS&&['semaine','admin'].includes(t)) t='forms'; // mode secours : rien qui lit ou écrit dans le dossier
   if(t==='admin'&&!isAdmin) t='docs';
@@ -1233,7 +1234,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-23 v221';
+const DOCUBUS_VERSION='2026-12-23 v222';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1355,7 +1356,7 @@ function renderDocs(){
       <td class="num"></td><td class="num"></td>
       <td><div class="act"><button class="lbtn ico" data-kprint="${esc(d.id)}" title="Imprimer tous les documents du kit" aria-label="Imprimer le kit ${esc(d.titre)}">${ICON.print}</button><button class="lbtn ico" data-ksend="${esc(d.id)}" title="Envoyer tous les documents du kit" aria-label="Envoyer le kit ${esc(d.titre)}">${ICON.mail}</button></div></td></tr>`;
     const [k,lab]=kind(d.ext), href=docHref(d);
-    return `<tr data-row="${esc(d.chemin)}"${isAdmin?' draggable="true"':''}><td class="col-actions">${thumbHtml(d,'thumb')}</td>
+    return `<tr data-row="${esc(d.chemin)}"${isAdmin?' draggable="true"':''}${SEL.has(d.chemin)?' class="sel"':''}><td class="col-actions">${smCk(d)}${thumbHtml(d,'thumb')}</td>
       <td class="t"><a href="${href}" target="_blank" rel="noopener">${hl(d.titre,ts)}</a>${d.modele?'<span class="badge accent">Modèle à remplir</span>':''}${stBadge(d)}${isAdmin?relBadge(d):''}${favBtn('d:'+d.id)}${isAdmin&&d.epingle?' <span title="Épinglé en accueil">★</span>':''}
         <small>${showCat?esc(destName(destOf(d)))+' · ':(d.sous&&!filter.includes('/')?esc(d.sous)+' · ':'')}${ts.length?`${d.version?'v'+esc(d.version)+' · ':''}${docDate(d.date)}`:esc(d.fichier)}</small>
         ${d.description?`<span class="desc">${hl(excerpt(d.description,ts),ts)}</span>`:''}
@@ -1410,7 +1411,7 @@ function renderDocs(){
     ${!ts.length&&filter==='all'&&!tree?tilesSec('df','🧡 Mes documents favoris',favItems('d'),'',3)+tilesSec('du','Les plus utilisés sur ce poste',usedItems('d'),'',3):''}
     ${tree?`<div class="dm">${dmTree()}<div class="dm-main">${AB}`:''}
     <div class="panel"${home?' hidden':''}>
-      <div class="listhead">${tree?dmCrumb(list):`<h2 class="sec">${title}</h2>`}${!ts.length&&!isAdmin&&prCan()&&filter!=='kits'?`<button type="button" class="secondary pr-btn" data-propose="doc">${ICON.plus}Proposer un document</button>`:''}${ts.length&&!TXT_ON?`<span class="hint srch-txt">📄 Le texte des documents n’est pas encore lu : la recherche regarde les titres, descriptions et mots-clés.</span>`:''}${tree&&filter!=='kits'&&filter!=='recent'?`<label class="dm-sort"><span>Trier par</span><select class="in" data-sortsel aria-label="Trier les documents"><option value="date"${sortKey==='date'?' selected':''}>Date, récents d’abord</option><option value="titre"${sortKey==='titre'?' selected':''}>Nom, de A à Z</option><option value="version"${sortKey==='version'?' selected':''}>Version</option></select></label>`:''}${filter!=='kits'&&!ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
+      <div class="listhead">${tree?dmCrumb(list):`<h2 class="sec">${title}</h2>`}${!ts.length&&!isAdmin&&prCan()&&filter!=='kits'?`<button type="button" class="secondary pr-btn" data-propose="doc">${ICON.plus}Proposer un document</button>`:''}${ts.length&&!TXT_ON?`<span class="hint srch-txt">📄 Le texte des documents n’est pas encore lu : la recherche regarde les titres, descriptions et mots-clés.</span>`:''}${tree&&filter!=='kits'&&list.some(x=>!x.kind&&!isLink(x))?`<button type="button" class="ghost dm-selall" data-selall>Tout sélectionner</button>`:''}${tree&&filter!=='kits'&&filter!=='recent'?`<label class="dm-sort"><span>Trier par</span><select class="in" data-sortsel aria-label="Trier les documents"><option value="date"${sortKey==='date'?' selected':''}>Date, récents d’abord</option><option value="titre"${sortKey==='titre'?' selected':''}>Nom, de A à Z</option><option value="version"${sortKey==='version'?' selected':''}>Version</option></select></label>`:''}${filter!=='kits'&&!ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
       ${bigCat?`<p class="bigcat">📂 <span><b>${docs().filter(d=>d.categorie===filter&&!d.sous).length} documents en vrac dans ce dossier.</b> Au-delà d’une vingtaine, l’équipe doit beaucoup faire défiler : des sous-dossiers (2 à 4 suffisent) la rendent plus facile à parcourir. Bouton « Nouveau sous-dossier » ci-dessous, puis « Gérer » sur chaque document pour le ranger.</span></p>`:''}
       ${!ts.length&&filter!=='recent'&&filter!=='kits'&&isAdmin&&catTarget()?(filter.includes('/')?`<div class="row"><button class="ghost danger" data-a="delsous">Supprimer le sous-dossier</button></div>`:`<div class="row cat-acts">${filter==='all'?`<span class="cat-acts-l">Dossier « ${esc(catTarget().nom)} » :</span>`:''}<button class="ghost" data-a="addsous">${ICON.plus}Nouveau sous-dossier</button><button class="ghost" data-a="renamecat">Renommer</button><button class="ghost" data-a="emojicat">Changer l’emoji</button><button class="ghost danger" data-a="delcat">Supprimer</button></div>`):''}
       ${!ts.length&&filter==='kits'?renderKits():!ts.length&&view==='vignettes'&&list.some(x=>!x.kind)?(fold?folders+trayV:grp?chips+groups.map(([c,L],i)=>`<h3 class="catsec" id="catsec-${i}"${c.id?` data-dest="${esc(c.id)}"`:''} style="${c.id?catColVars(c.id):''}">${catHead(c)}<small>${L.length}</small></h3><div class="grid">${L.map(d=>gridCard(d,ts,false)).join('')}</div>`).join(''):`<div class="grid">${list.filter(x=>!x.kind).map(d=>gridCard(d,ts,showCat)).join('')}</div>`)+`${list.some(x=>x.kind)?`<div class="tablebox mt-m"><table class="docs"><tbody>${list.filter(x=>x.kind).map(rowOf).join('')}</tbody></table></div>`:''}`:`${chips}${ts.length&&list.length?srSynLine(ts):''}${SR_FIX&&ts.length?`<p class="srfix">Aucun résultat pour « ${esc(SR_FIX.from)} ». Voici les résultats pour <b>« ${esc(SR_FIX.to)} »</b>. <button type="button" class="linkbtn" data-qset="${esc(SR_FIX.to)}">Corriger la recherche</button></p>`:''}<div class="tablebox">${list.length?`<table class="docs${ts.length?' srch':''}">${ts.length?'':`<thead><tr><th scope="col"><span class="sr">Type</span></th>${th('titre','Document')}${th('version','Version')}${th('date','Date')}<th class="right" scope="col">Actions</th></tr></thead>`}<tbody>${rows}</tbody></table>${ts.length&&!isAdmin?`<p class="srmore">Pas ce que vous cherchiez ? <button type="button" class="linkbtn" data-askfor>Demander ce document à l’admin</button>${prCan()?` · <button type="button" class="linkbtn" data-propose="doc">Proposer un document</button>`:''}</p>`:''}`
@@ -1418,9 +1419,11 @@ function renderDocs(){
           (isAdmin?'':`<button type="button" class="secondary" data-askfor>${ICON.mail}Demander ce document à l’admin</button>`)+`<button type="button" class="linkbtn" data-qclear>Effacer la recherche</button>`)
           :filter==='fav'?illu('shelf','Aucun favori sur ce poste','Cliquez sur le cœur ♡ d’un document : il se range ici, pour le retrouver en un clic.'):DATA.documents.length?illu('shelf','Rien ici pour l’instant',isAdmin?'Ajoutez un document avec le bouton « Ajouter un document », ou glissez un fichier sur la page.':'Les documents de ce dossier apparaîtront ici.')
           :illu('shelf','Votre bibliothèque est encore vide',isAdmin?'Commencez par « Ajouter un document ».':'Un admin peut ajouter les premiers documents (bouton « Admin », en bas du menu).'))}</div>`}
-    </div>${tree?'</div></div>':''}`;
+    </div>${tree?'</div><aside class="dm-pane" hidden aria-label="Fiche du document"></aside></div>':''}`;
   renderSide();
   srchReveal(p,ts.length);
+  smSync();
+  if(DSH_PANE){ const d=paneOK()&&DATA.documents.find(x=>x.chemin===DSH_PANE); if(d) docSheet(d); else DSH_PANE=null; }
 }
 /* Résultats d'une recherche : cascade rapide et mots trouvés surlignés d'un trait qui se dessine.
    Seulement si la liste n'a pas été redessinée dans les 0,6 s : pendant la frappe, rien ne bouge. */
@@ -3575,11 +3578,12 @@ async function printBlob(blob,isPdf,name){
 }
 
 /* ---------- Kits ---------- */
-async function kitPrint(k){
-  const ds=kitDocs(k), pr=ds.filter(d=>['pdf','png','jpg','jpeg'].includes(d.ext)), other=ds.filter(d=>!pr.includes(d));
+async function kitPrint(k){ return printMany(kitDocs(k),'kit'); }
+async function printMany(ds,what='sel'){
+  const pr=ds.filter(d=>['pdf','png','jpg','jpeg'].includes(d.ext)), other=ds.filter(d=>!pr.includes(d));
   if(!pr.length){ kitOthers(other,true); return; }
   try{
-    toast('Préparation du kit…');
+    toast(what==='kit'?'Préparation du kit…':'Préparation de l’impression…');
     await needLib('pdflib'); const out=await PDFLib.PDFDocument.create();
     for(const d of pr){
       const buf=await (await readRel(d.chemin)).arrayBuffer();
@@ -5619,7 +5623,9 @@ window.addEventListener('click',e=>{ if(e.button||e.ctrlKey||e.metaKey||e.shiftK
   const d=DATA.documents.find(x=>x.chemin===r.dataset.row); if(!d||isLink(d)) return;
   e.preventDefault(); e.stopImmediatePropagation(); docSheet(d); },true);
 function docSheet(d){
-  if(vtOK()){ const t=VT_CLICK&&VT_CLICK.closest&&(VT_CLICK.closest('.gcard,.dcard,.hf-it,.qp-i,tr[data-row]')||VT_CLICK.closest('button,a,li')); const src=t&&vtVisible(t.querySelector('img'));
+  /* VA (23/12/2026) : sur un grand écran, la fiche s'ouvre dans un volet à droite de la liste, sans fenêtre par-dessus */
+  const paneEl=paneOK()?document.querySelector('#p-docs .dm-pane'):null;
+  if(!paneEl&&vtOK()){ const t=VT_CLICK&&VT_CLICK.closest&&(VT_CLICK.closest('.gcard,.dcard,.hf-it,.qp-i,tr[data-row]')||VT_CLICK.closest('button,a,li')); const src=t&&vtVisible(t.querySelector('img'));
     if(src){ DSH_SRC=src; return vtGo(()=>docSheet(d),src,()=>vtVisible(document.querySelector('#modal .dsh-pv img'))||vtVisible(document.querySelector('#modal .dsh-pv')),'sheet'); } }
   else DSH_SRC=null;
   const href=hrefOf(d.chemin), rs=relState(d), sig=SG_PENDING.has('d:'+d.id), when=d.modifie||d.ajoute;
@@ -5644,7 +5650,7 @@ function docSheet(d){
       ${hist.length?`<details class="dsh-hist"><summary>Versions précédentes (${hist.length})</summary><ul>${hist.slice().reverse().map(h=>`<li><a href="${hrefOf(h.chemin)}" target="_blank" rel="noopener">v${esc(h.version||'?')} · ${docDate(h.date)}</a></li>`).join('')}</ul></details>`:''}
     </div>`;
   const hasZones=d.ext==='pdf'&&d.zones&&d.zones.length;
-  openModal(`<div class="dsh">
+  const SH=`<div class="dsh">
     <div class="dsh-pv" tabindex="0" aria-label="Aperçu de ${esc(d.titre)}">${thumbSrc(d)?`<img src="${thumbSrc(d)}" alt="">`:`<span class="dsh-ext">${esc(String(d.ext||'').toUpperCase())}</span>`}</div>
     <div class="dsh-i">
       <button type="button" class="dsh-x" data-close aria-label="Fermer la fiche">×</button>
@@ -5664,18 +5670,23 @@ function docSheet(d){
       <div class="dsh-more">
         ${printable(d)?`<button type="button" class="dsh-q" data-dsh="pile">${svg('<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>')}Pile à imprimer</button>`:''}
         <span class="dsh-fav dsh-q">${favBtn('d:'+d.id)}<span aria-hidden="true">Favori</span></span>
+        ${d.ext==='pdf'?`<button type="button" class="dsh-q" data-dsh="split">${svg('<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>')}Découper</button>`:''}
         <button type="button" class="dsh-q" data-dsh="sig">${svg('<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>')}Signaler</button>
         ${isAdmin?`<button type="button" class="dsh-q" data-dsh="edit">${ICON.pen}Modifier les infos</button>`:''}
       </div>
       ${meta}
-    </div></div>`,'dsh-dlg');
+    </div></div>`;
+  let RT;
+  if(paneEl){ paneEl.innerHTML=SH; paneEl.hidden=false; paneEl.closest('.dm').classList.add('pane-on'); DSH_PANE=d.chemin; paneMark(); RT=paneEl; paneEl.scrollTop=0;
+    const h=paneEl.querySelector('#modal-title'); if(h){ h.removeAttribute('id'); h.tabIndex=-1; } }
+  else { openModal(SH,'dsh-dlg'); RT=$('#modal-box'); }
   /* aperçu net : la première page redessinée en grand (la miniature reste affichée en attendant) */
   /* le document entier, lisible : toutes les pages d'un PDF (jusqu'à 30) les unes sous les autres */
   /* 22/12/2026 : les pages sont dessinées APRÈS l'ouverture animée, et seulement quand on les fait défiler jusqu'à elles
      (le moteur PDF tourne dans la page : 30 pages d'un coup figeaient l'écran sur un ordinateur modeste) */
-  if(d.ext==='pdf') afterVT().then(()=>readRel(d.chemin)).then(async f=>{ const pv0=document.querySelector('.dsh-pv'); if(!pv0) return;
+  if(d.ext==='pdf') afterVT().then(()=>readRel(d.chemin)).then(async f=>{ const pv0=RT.querySelector('.dsh-pv'); if(!pv0) return;
       const lib=await getPdfjs(), pdf=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise;
-      const pv=document.querySelector('.dsh-pv'); if(!pv){ pdf.destroy(); return; } const W=Math.min(1100,Math.round((pv.clientWidth||520)*Math.min(2,window.devicePixelRatio||1)));
+      const pv=RT.querySelector('.dsh-pv'); if(!pv||pv!==pv0){ pdf.destroy(); return; } const W=Math.min(1100,Math.round((pv.clientWidth||520)*Math.min(2,window.devicePixelRatio||1)));
       const N=Math.min(pdf.numPages,30), slots=[]; let q=Promise.resolve();
       const draw=i=>{ q=q.then(async()=>{ const sl=slots[i-1]; if(!sl||sl.dataset.ok||!sl.parentNode) return; sl.dataset.ok='1';
         const pg=await pdf.getPage(i), v1=pg.getViewport({scale:1}), vp=pg.getViewport({scale:W/v1.width});
@@ -5690,14 +5701,15 @@ function docSheet(d){
       slots.slice(1).forEach(sl=>sl.tagName==='DIV'&&io.observe(sl));
       if(pdf.numPages>30) pv.insertAdjacentHTML('beforeend',`<p class="hint">… ${pdf.numPages-30} autres pages : « Ouvrir en grand » pour tout voir.</p>`);
       if(!hasZones){ let nf=0; try{ const fo=await pdf.getFieldObjects(); nf=fo?Object.keys(fo).length:0; }catch(e){}
-        const mo=document.querySelector('#modal .dsh-more'); if(nf&&mo&&!document.querySelector('#modal .dsh-zf')) mo.insertAdjacentHTML('beforebegin',`<button type="button" class="linkbtn dsh-zf" data-dsh="zfill">${ICON.pen}Remplir à l’écran</button>`); }
+        const mo=RT.querySelector('.dsh-more'); if(nf&&mo&&!RT.querySelector('.dsh-zf')) mo.insertAdjacentHTML('beforebegin',`<button type="button" class="linkbtn dsh-zf" data-dsh="zfill">${ICON.pen}Remplir à l’écran</button>`); }
       const gone=setInterval(()=>{ if(!pv.isConnected){ clearInterval(gone); io.disconnect(); q.then(()=>pdf.destroy()); } },2000); }).catch(e=>console.warn('Aperçu de la fiche :',e));
-  else if(['png','jpg','jpeg','webp','docx'].includes(d.ext)) afterVT().then(()=>readRel(d.chemin)).then(f=>makeThumb(f,d.ext)).then(c=>{ const pv=document.querySelector('.dsh-pv'); if(c&&pv){ pv.innerHTML=''; c.className='dsh-cv'; pv.appendChild(c); } }).catch(()=>{});
-  $('#modal-box').querySelector('.dsh').onclick=async e=>{ const b=e.target.closest('[data-dsh]'); if(!b) return; const k=b.dataset.dsh;
+  else if(['png','jpg','jpeg','webp','docx'].includes(d.ext)) afterVT().then(()=>readRel(d.chemin)).then(f=>makeThumb(f,d.ext)).then(c=>{ const pv=RT.querySelector('.dsh-pv'); if(c&&pv){ pv.innerHTML=''; c.className='dsh-cv'; pv.appendChild(c); } }).catch(()=>{});
+  RT.querySelector('.dsh').onclick=async e=>{ if(paneEl&&e.target.closest('[data-close]')){ paneClose(); return; } const b=e.target.closest('[data-dsh]'); if(!b) return; const k=b.dataset.dsh;
     if(k==='pile'){ qpQte[d.id]=(qpQte[d.id]||0)+1; toast(`« ${d.titre} » ajouté à la pile à imprimer (${qpQte[d.id]})`,'ok'); return; }
     if(k==='dl'){ try{ const f=await readRel(d.chemin); downloadBlob(new Blob([f],{type:MIME[d.ext]||f.type}),d.fichier||d.chemin.split('/').pop()); toast('Document téléchargé','ok'); }
       catch(err){ if(err instanceof Cancel) return; const a=document.createElement('a'); a.href=href; a.download=d.fichier||''; document.body.appendChild(a); a.click(); a.remove(); } return; }
-    closeModal();
+    if(k==='split') return pdfSplit(d);
+    if(!paneEl) closeModal();
     if(k==='fill') return fillWord(d);
     if(k==='zfill') return d.zones&&d.zones.length?openForm('pdf:'+d.id):znAdhocDoc(d);
     if(k==='print'){ stBump('d:'+d.id,'p'); return printDocAny(d); }
@@ -5705,6 +5717,107 @@ function docSheet(d){
     if(k==='sig') return signaler('d:'+d.id);
     if(k==='edit') return editDoc(d); };
 }
+/* ---------- Volet de la fiche, sélection multiple, assembler / découper des PDF, lot en .zip (23/12/2026) ----------
+   VA : sur un écran d'au moins 1280 px, la fiche d'un document s'ouvre dans un volet à droite de la liste ; ↑ ↓ passent au
+   document voisin, Échap ferme. SM : une case sur chaque document ; dès qu'un document est coché, une barre d'actions
+   apparaît en bas (imprimer, mail, pile, .zip, assembler en un PDF ; pour l'admin : déplacer, archiver).
+   Tout se fait dans le navigateur : les fichiers ne quittent pas le poste. */
+let DSH_PANE=null;
+const paneOK=()=>tab==='docs'&&innerWidth>=1280&&!!document.querySelector('#p-docs .dm-pane');
+function paneMark(){ document.querySelectorAll('#p-docs .dm-main [data-row]').forEach(r=>r.classList.toggle('pane-cur',r.dataset.row===DSH_PANE)); }
+function paneClose(){ DSH_PANE=null; const p=document.querySelector('#p-docs .dm-pane'); if(p){ p.hidden=true; p.innerHTML=''; p.closest('.dm').classList.remove('pane-on'); } paneMark(); }
+function paneStep(k){ const L=[...document.querySelectorAll('#p-docs .dm-main [data-row]')].filter(r=>r.getClientRects().length), i=L.findIndex(r=>r.dataset.row===DSH_PANE);
+  const n=L[i+k]; if(!n) return; const d=DATA.documents.find(x=>x.chemin===n.dataset.row); if(!d||isLink(d)) return; docSheet(d); n.scrollIntoView({block:'nearest'}); }
+document.addEventListener('keydown',e=>{ if(tab!=='docs'||layerTop()) return; const t=e.target, typing=t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&t.type!=='checkbox');
+  if(e.key==='Escape'&&!typing){ if(DSH_PANE){ paneClose(); return; } if(SEL.size){ SEL.clear(); smSync(); return; } }
+  if(DSH_PANE&&!typing&&(e.key==='ArrowDown'||e.key==='ArrowUp')&&!e.altKey&&!e.ctrlKey){ e.preventDefault(); paneStep(e.key==='ArrowDown'?1:-1); } });
+
+const SEL=new Set(); let SM_LAST=null;
+const smCk=d=>`<label class="sm-ck" title="Sélectionner"><input type="checkbox" data-sel="${esc(d.chemin)}"${SEL.has(d.chemin)?' checked':''} aria-label="Sélectionner « ${esc(d.titre)} »"></label>`;
+const selDocs=()=>[...SEL].map(c=>DATA.documents.find(x=>x.chemin===c)).filter(Boolean);
+function smSync(){ for(const c of [...SEL]) if(!DATA.documents.some(x=>x.chemin===c)) SEL.delete(c);
+  document.querySelectorAll('#p-docs input[data-sel]').forEach(i=>{ i.checked=SEL.has(i.dataset.sel); const r=i.closest('[data-row]'); r&&r.classList.toggle('sel',i.checked); });
+  document.body.classList.toggle('sm-on',SEL.size>0);
+  const sa=document.querySelector('#p-docs [data-selall]'); if(sa){ const all=[...document.querySelectorAll('#p-docs input[data-sel]')]; sa.textContent=all.length&&all.every(i=>i.checked)?'Tout désélectionner':'Tout sélectionner'; }
+  let b=$('#sm-bar'); if(!SEL.size||tab!=='docs'){ if(b) b.hidden=true; return; }
+  if(!b){ b=document.createElement('div'); b.id='sm-bar'; b.setAttribute('role','toolbar'); b.setAttribute('aria-label','Actions sur la sélection'); document.body.appendChild(b); b.addEventListener('click',smAct); }
+  const L=selDocs(), n=L.length, pdfish=L.filter(d=>['pdf','png','jpg','jpeg'].includes(d.ext)).length;
+  const B=(k,ic,t,x='')=>`<button type="button" class="smb${x}" data-sm="${k}">${ic}<span>${t}</span></button>`;
+  b.hidden=false;
+  b.innerHTML=`<span class="sm-n"><b>${n}</b> sélectionné${n>1?'s':''}</span>
+    ${B('print',ICON.print,'Imprimer')}${B('mail',ICON.mail,'Envoyer')}${B('pile',svg('<path d="M4 7h16M4 12h16M4 17h10"/>'),'Pile à imprimer')}
+    ${B('zip',svg('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>'),'Télécharger (.zip)')}
+    ${pdfish>1?B('merge',svg('<path d="M8 3v6a4 4 0 0 0 4 4 4 4 0 0 1 4 4v4"/><path d="M16 3v6a4 4 0 0 1-4 4"/>'),'Assembler en un PDF'):''}
+    ${isAdmin?`<span class="sm-sep" aria-hidden="true"></span>${B('move',svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M10 13h6M13 10l3 3-3 3"/>'),'Déplacer')}${B('arch',ICON.trash,'Archiver',' danger')}`:''}
+    <button type="button" class="sm-x" data-sm="clear" aria-label="Vider la sélection" title="Vider la sélection (Échap)">×</button>`; }
+document.addEventListener('click',e=>{ const i=e.target.closest&&e.target.closest('#p-docs input[data-sel]'); if(!i) return;
+  const all=[...document.querySelectorAll('#p-docs input[data-sel]')];
+  if(e.shiftKey&&SM_LAST){ const a=all.findIndex(x=>x.dataset.sel===SM_LAST), b=all.indexOf(i); if(a>=0&&b>=0){ const [x,y]=a<b?[a,b]:[b,a]; all.slice(x,y+1).forEach(c=>{ i.checked?SEL.add(c.dataset.sel):SEL.delete(c.dataset.sel); }); } }
+  else i.checked?SEL.add(i.dataset.sel):SEL.delete(i.dataset.sel);
+  SM_LAST=i.dataset.sel; smSync(); });
+document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('#p-docs [data-selall]'); if(!a) return;
+  const all=[...document.querySelectorAll('#p-docs input[data-sel]')], on=!all.every(i=>i.checked); all.forEach(i=>on?SEL.add(i.dataset.sel):SEL.delete(i.dataset.sel)); smSync(); });
+async function smAct(e){ const b=e.target.closest('[data-sm]'); if(!b) return; const k=b.dataset.sm, L=selDocs(); if(k==='clear'){ SEL.clear(); smSync(); return; } if(!L.length) return;
+  if(k==='print'){ L.forEach(d=>stBump('d:'+d.id,'p')); return printMany(L); }
+  if(k==='mail'){ L.forEach(d=>stBump('d:'+d.id,'e')); return sendMany(L.length+' documents',L); }
+  if(k==='pile'){ L.filter(printable).forEach(d=>{ qpQte[d.id]=(qpQte[d.id]||0)+1; }); const n=L.filter(printable).length; toast(n?`${n} document${n>1?'s':''} ajouté${n>1?'s':''} à la pile à imprimer`:'Ces documents ne s’impriment pas depuis Librejo (Word, Excel…)', n?'ok':''); return; }
+  if(k==='zip') return zipDocs(L);
+  if(k==='merge') return mergeDialog(L);
+  if(k==='move') return moveDialog(L);
+  if(k==='arch') return askConfirm(`Archiver ${L.length} document${L.length>1?'s':''} ?`,`${L.map(d=>'« '+esc(d.titre)+' »').join(', ')} ${L.length>1?'seront retirés':'sera retiré'} de Librejo et rangé${L.length>1?'s':''} dans le dossier ${ARCH} de leur catégorie. Rien n'est supprimé.`,'Archiver',async()=>{
+    let n=0; for(const d of L){ if(await archiveQuiet(d)!==false) n++; } SEL.clear(); renderDocs(); toast(`${n} document${n>1?'s':''} archivé${n>1?'s':''}`,'ok'); }); }
+const uniqName=(used,n)=>{ let b=n, i=2; while(used.has(b.toLowerCase())){ b=n.replace(/(\.[^.]+)?$/,m=>` (${i})`+m); i++; } used.add(b.toLowerCase()); return b; };
+async function zipDocs(L,name){ try{ toast('Préparation du fichier .zip…'); await needLib('jszip'); const z=new JSZip(), used=new Set();
+    for(const d of L){ const f=await readRel(d.chemin); z.file(uniqName(used,d.fichier||d.chemin.split('/').pop()),f); }
+    const blob=await z.generateAsync({type:'blob',compression:'DEFLATE'}); downloadBlob(blob,(name||'Documents-'+fileSafe(PAR.nom||'Librejo'))+'_'+today()+'.zip');
+    toast(`${L.length} document${L.length>1?'s':''} dans un seul fichier .zip : à joindre à un mail ou à copier sur une clé`,'ok',{ms:6000}); }
+  catch(e){ if(e instanceof Cancel) return; console.error(e); const m=fsErr(e); m&&toast(m); } }
+/* Assembler : PDF et images à la suite, dans l'ordre choisi, en un seul PDF */
+async function mergeBytes(L){ await needLib('pdflib'); const out=await PDFLib.PDFDocument.create();
+  for(const d of L){ const buf=await (await readRel(d.chemin)).arrayBuffer();
+    if(d.ext==='pdf'){ const src=await PDFLib.PDFDocument.load(buf,{ignoreEncryption:true}); (await out.copyPages(src,src.getPageIndices())).forEach(p=>out.addPage(p)); }
+    else{ const img=d.ext==='png'?await out.embedPng(buf):await out.embedJpg(buf); const pg=out.addPage([595.28,841.89]); const sc=Math.min(555/img.width,800/img.height,1); pg.drawImage(img,{x:(595.28-img.width*sc)/2,y:(841.89-img.height*sc)/2,width:img.width*sc,height:img.height*sc}); } }
+  return out.save(); }
+function mergeDialog(L0){ let L=L0.filter(d=>['pdf','png','jpg','jpeg'].includes(d.ext)); const skip=L0.length-L.length;
+  const draw=()=>{ const ol=$('#mg-list'); if(!ol) return; ol.innerHTML=L.map((d,i)=>`<li><span class="mg-i">${i+1}</span><span class="mg-t">${esc(d.titre)} <small>${esc(String(d.ext).toUpperCase())}</small></span><button type="button" class="iconbtn" data-mgup="${i}" aria-label="Monter « ${esc(d.titre)} »" ${i?'':'disabled'}>↑</button><button type="button" class="iconbtn" data-mgdn="${i}" aria-label="Descendre « ${esc(d.titre)} »" ${i<L.length-1?'':'disabled'}>↓</button></li>`).join(''); };
+  openModal(`<h3 id="modal-title">Assembler en un seul PDF</h3><p class="hint">Les pages se suivent dans cet ordre. Rien n'est modifié dans les documents d’origine.${skip?` ${skip} document${skip>1?'s':''} Word ou Excel ne peu${skip>1?'vent':'t'} pas être assemblé${skip>1?'s':''}.`:''}</p>
+    <ol class="mg-list" id="mg-list"></ol>
+    <label class="field"><span>Nom du PDF</span><input class="in" id="mg-name" value="Documents assemblés"></label>
+    <div class="btns">${isAdmin?`<button type="button" class="secondary" id="mg-add">${ICON.plus}Ajouter aux documents</button>`:''}<button type="button" class="primary" id="mg-dl">Télécharger le PDF</button></div>`);
+  draw();
+  $('#mg-list').onclick=e=>{ const u=e.target.closest('[data-mgup]'), dn=e.target.closest('[data-mgdn]'); const i=u?+u.dataset.mgup:dn?+dn.dataset.mgdn:-1; if(i<0) return; const j=u?i-1:i+1; [L[i],L[j]]=[L[j],L[i]]; draw(); const nb=$(`#mg-list [data-${u?'mgup':'mgdn'}="${j}"]`); nb&&!nb.disabled&&nb.focus(); };
+  const go=async add=>{ const nm=($('#mg-name').value||'Documents assemblés').trim(); try{ toast('Assemblage…'); const bytes=await mergeBytes(L); const f=new File([bytes],fileSafe(nm)+'.pdf',{type:'application/pdf'});
+      closeModal(); if(add) addDocs([f],destOf(L[0]),{pre:{titre:nm}}); else { downloadBlob(f,f.name); toast(`PDF de ${L.length} documents téléchargé`,'ok'); } }
+    catch(e){ if(e instanceof Cancel) return; console.error(e); toast('Assemblage impossible : un des PDF est peut-être protégé.'); } };
+  $('#mg-dl').onclick=()=>go(false); const a=$('#mg-add'); if(a) a.onclick=()=>go(true); }
+function moveDialog(L){ const opts=cats().flatMap(c=>[[c.id,catName(c.id)],...sousOf(c).map(sb=>[c.id+'/'+sb,catName(c.id)+' › '+sb])]);
+  openModal(`<h3 id="modal-title">Déplacer ${L.length} document${L.length>1?'s':''}</h3>
+    <label class="field"><span>Ranger dans</span><select class="in" id="mv-dest">${opts.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select></label>
+    <div class="btns"><button type="button" class="secondary" data-close>Annuler</button><button type="button" class="primary" id="mv-ok">Déplacer</button></div>`);
+  $('#mv-ok').onclick=async()=>{ const dest=$('#mv-dest').value; closeModal(); let n=0; for(const d of L){ if(destOf(d)!==dest&&await moveDocTo(d,dest,{silent:true})) n++; } SEL.clear(); renderDocs(); toast(`${n} document${n>1?'s':''} rangé${n>1?'s':''} dans ${destName(dest)}`,'ok'); }; }
+/* Découper un PDF (un scan de plusieurs pièces, par exemple) : on clique entre deux pages pour couper */
+async function pdfSplit(d){ let pdf; try{ const f=await readRel(d.chemin); const lib=await getPdfjs(); pdf=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise; }catch(e){ if(e instanceof Cancel) return; toast('Ce PDF ne s’ouvre pas.'); return; }
+  const N=pdf.numPages; if(N<2){ pdf.destroy(); toast('Ce PDF n’a qu’une page : rien à découper.'); return; }
+  const cuts=new Set();
+  const parts=()=>{ const P=[]; let a=1; for(let i=1;i<=N;i++){ if(cuts.has(i)||i===N){ P.push([a,i]); a=i+1; } } return P; };
+  if(!DSH_PANE) closeModal();
+  openModal(`<h3 id="modal-title">Découper « ${esc(d.titre)} »</h3><p class="hint">Cliquez sur les ciseaux entre deux pages pour couper à cet endroit. Le document d’origine ne change pas.</p>
+    <div class="sp-row"><button type="button" class="secondary sm" id="sp-each">Une page par document</button><button type="button" class="ghost" id="sp-none">Tout recoller</button><span class="sp-sum" id="sp-sum" aria-live="polite"></span></div>
+    <div class="sp-pages" id="sp-pages">${Array.from({length:N},(_,k)=>`<figure class="sp-pg" data-p="${k+1}"><div class="sp-c"></div><figcaption>Page ${k+1}</figcaption></figure>${k+1<N?`<button type="button" class="sp-cut" data-cut="${k+1}" aria-pressed="false" aria-label="Couper après la page ${k+1}" title="Couper après la page ${k+1}">${svg('<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>')}</button>`:''}`).join('')}</div>
+    <div class="btns">${isAdmin?`<button type="button" class="secondary" id="sp-add" disabled>${ICON.plus}Ajouter comme documents</button>`:''}<button type="button" class="primary" id="sp-dl" disabled>Télécharger les parties (.zip)</button></div>`,'wide');
+  const sync=()=>{ const P=parts(); $('#sp-sum').textContent=P.length>1?`${P.length} parties : `+P.map(([a,b])=>a===b?`p. ${a}`:`p. ${a} à ${b}`).join(' · '):'Aucune coupure pour l’instant';
+    document.querySelectorAll('#sp-pages .sp-cut').forEach(b=>{ const on=cuts.has(+b.dataset.cut); b.setAttribute('aria-pressed',on); b.classList.toggle('on',on); });
+    ['sp-dl','sp-add'].forEach(id=>{ const b=$('#'+id); if(b) b.disabled=P.length<2; }); };
+  $('#sp-pages').onclick=e=>{ const b=e.target.closest('[data-cut]'); if(!b) return; const i=+b.dataset.cut; cuts.has(i)?cuts.delete(i):cuts.add(i); sync(); };
+  $('#sp-each').onclick=()=>{ for(let i=1;i<N;i++) cuts.add(i); sync(); }; $('#sp-none').onclick=()=>{ cuts.clear(); sync(); };
+  sync();
+  (async()=>{ for(let i=1;i<=N&&i<=60;i++){ const box=document.querySelector(`#sp-pages [data-p="${i}"] .sp-c`); if(!box) break; const pg=await pdf.getPage(i), v1=pg.getViewport({scale:1}), vp=pg.getViewport({scale:180/v1.width});
+      const c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height); await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise; box.appendChild(c); } })().catch(()=>{});
+  const build=async()=>{ await needLib('pdflib'); const src=await PDFLib.PDFDocument.load(await (await readRel(d.chemin)).arrayBuffer(),{ignoreEncryption:true}); const P=parts(), out=[];
+    for(const [k,[a,b]] of P.entries()){ const doc=await PDFLib.PDFDocument.create(); (await doc.copyPages(src,Array.from({length:b-a+1},(_,j)=>a-1+j))).forEach(p=>doc.addPage(p));
+      out.push(new File([await doc.save()],`${fileSafe(d.titre)}_${k+1}-sur-${P.length}.pdf`,{type:'application/pdf'})); } return out; };
+  $('#sp-dl').onclick=async()=>{ try{ const F=await build(); await needLib('jszip'); const z=new JSZip(); F.forEach(f=>z.file(f.name,f)); downloadBlob(await z.generateAsync({type:'blob'}),fileSafe(d.titre)+'_decoupe.zip'); closeModal(); pdf.destroy(); toast(`${F.length} parties téléchargées dans un .zip`,'ok'); }catch(e){ console.error(e); toast('Découpage impossible : ce PDF est peut-être protégé.'); } };
+  const ad=$('#sp-add'); if(ad) ad.onclick=async()=>{ try{ const F=await build(); closeModal(); pdf.destroy(); addDocs(F,destOf(d)); }catch(e){ console.error(e); toast('Découpage impossible : ce PDF est peut-être protégé.'); } }; }
 /* ---------- Vue en vignettes ---------- */
 let view='liste'; try{ view=localStorage.getItem('docubus-vue')||'liste'; }catch(e){}
 let viewChosen=false; try{ viewChosen=!!localStorage.getItem('docubus-vue'); }catch(e){}
@@ -5715,7 +5828,7 @@ function gridCard(d,ts,showCat){
   if(isLink(d)) return linkCard(d,ts,showCat);
   const href=docHref(d);
   return `<div class="gcard" style="${catColVars(d.categorie)}" data-row="${esc(d.chemin)}"${isAdmin?' draggable="true"':''}>
-    <div class="gpgw"><a class="gthumb" href="${href}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true" aria-label="Ouvrir ${esc(d.titre)}${d.ext?`, fichier ${esc(String(d.ext).toUpperCase())}`:''}">${thumbSrc(d)?`<img src="${thumbSrc(d)}" alt="" loading="lazy" data-land data-err="noimg">`:''}<span class="gext" aria-hidden="true">${esc((d.ext||'').toUpperCase())}</span></a>
+    <div class="gpgw">${smCk(d)}<a class="gthumb" href="${href}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true" aria-label="Ouvrir ${esc(d.titre)}${d.ext?`, fichier ${esc(String(d.ext).toUpperCase())}`:''}">${thumbSrc(d)?`<img src="${thumbSrc(d)}" alt="" loading="lazy" data-land data-err="noimg">`:''}<span class="gext" aria-hidden="true">${esc((d.ext||'').toUpperCase())}</span></a>
     <div class="gact">
       <a class="iconbtn" href="${href}" target="_blank" rel="noopener" title="Ouvrir" aria-label="Ouvrir ${esc(d.titre)}">${ICON.open}</a>
       ${d.modele?`<button class="lbtn ico" title="Remplir" data-fillword="${esc(d.id)}" aria-label="Remplir ${esc(d.titre)}">${ICON.pen}</button>`:''}

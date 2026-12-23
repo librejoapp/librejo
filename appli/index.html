@@ -4076,6 +4076,83 @@ table.docs tr.catrow th{text-transform:none;letter-spacing:0;font-size:var(--fs-
 .stickhead .pr-btn+.pr-btn{margin-left:0}
 #p-forms .fl-cols{max-width:none}
 #p-forms .bigsearch,#p-forms .fl-search{max-width:640px}
+
+/* ===== Sélection multiple, volet de la fiche, assembler et découper (23/12/2026) ===== */
+.sm-ck{display:inline-grid;place-items:center;width:28px;height:28px;margin-right:6px;vertical-align:middle;cursor:pointer;border-radius:var(--r-xs)}
+.sm-ck input{width:18px;height:18px;margin:0;accent-color:var(--navy);cursor:pointer}
+.sm-ck:hover{background:var(--surface-2)}
+table.docs td.col-actions{white-space:nowrap}
+.gpgw>.sm-ck{position:absolute;top:8px;left:8px;z-index:3;margin:0;background:#fff;border:1px solid var(--line-strong);box-shadow:var(--shadow-soft);opacity:0;transition:opacity .15s}
+.gcard:hover .gpgw>.sm-ck,.gcard:focus-within .gpgw>.sm-ck,body.sm-on .gpgw>.sm-ck,.gpgw>.sm-ck:has(input:checked){opacity:1}
+#p-docs tr.sel>td{background:color-mix(in srgb,var(--navy) 7%,#fff)}
+#p-docs .gcard.sel .gthumb{outline:3px solid var(--navy);outline-offset:2px}
+.dm-selall{min-height:38px}
+#sm-bar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:25;display:flex;align-items:center;gap:4px;max-width:calc(100vw - 32px);padding:6px 8px 6px 16px;border-radius:var(--r-md);background:var(--navy);color:var(--on-color);box-shadow:0 14px 34px rgba(23,48,47,.32);overflow-x:auto}
+#sm-bar[hidden]{display:none}
+#sm-bar .sm-n{margin-right:8px;white-space:nowrap;font-size:var(--fs-3)}
+#sm-bar .sm-n b{font-size:var(--fs-4)}
+#sm-bar .smb{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 11px;border:0;border-radius:var(--r-sm);background:none;color:inherit;font:inherit;font-size:var(--fs-2);font-weight:700;white-space:nowrap;cursor:pointer}
+#sm-bar .smb:hover{background:rgba(255,255,255,.14)}
+#sm-bar .smb:focus-visible,#sm-bar .sm-x:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+#sm-bar .smb svg{width:17px;height:17px}
+#sm-bar .smb.danger{color:color-mix(in srgb,var(--danger) 35%,#fff)}
+#sm-bar .sm-sep{width:1px;align-self:stretch;margin:6px 4px;background:rgba(255,255,255,.25)}
+#sm-bar .sm-x{width:38px;height:38px;margin-left:4px;border:0;border-radius:var(--r-sm);background:rgba(255,255,255,.1);color:inherit;font-size:22px;line-height:1;cursor:pointer}
+#sm-bar .sm-x:hover{background:rgba(255,255,255,.22)}
+body.sm-on .toast{bottom:96px}
+@media (prefers-reduced-motion:no-preference){ #sm-bar:not([hidden]){animation:smIn .22s cubic-bezier(.2,.9,.3,1)} }
+@keyframes smIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+/* volet de la fiche, à droite de la liste */
+.dm.pane-on{grid-template-columns:232px minmax(0,1fr) minmax(340px,420px)}
+.dm-pane{position:sticky;top:calc(var(--topbar,64px) + 96px);max-height:calc(100vh - var(--topbar,64px) - 120px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:16px;box-shadow:var(--shadow-card)}
+.dm-pane[hidden]{display:none}
+.dm-pane .dsh{grid-template-columns:1fr;gap:14px}
+.dm-pane .dsh-pv{max-height:44vh;aspect-ratio:auto}
+.dm-pane .dsh-pv.all{max-height:44vh}
+.dm-pane .dsh-pv img{max-height:44vh}
+.dm-pane .dsh-i{position:static}
+.dm-pane .dsh-x{top:-4px;right:-4px}
+.dm-pane .dsh h3{font-size:var(--fs-5)}
+.dm-pane .dsh-acts{grid-template-columns:1fr 1fr}
+#p-docs .dm.pane-on .grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+#p-docs .dm.pane-on .gcard:hover .gpgw,#p-docs .dm.pane-on .gcard:focus-within .gpgw{transform:none}
+#p-docs tr.pane-cur>td{background:color-mix(in srgb,var(--accent) 16%,#fff)}
+#p-docs .gcard.pane-cur .gthumb{outline:3px solid var(--accent);outline-offset:2px}
+/* assembler */
+.mg-list{list-style:none;margin:8px 0 14px;padding:0;display:flex;flex-direction:column;gap:6px}
+.mg-list li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface)}
+.mg-i{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--surface-2);font-weight:800;font-size:var(--fs-2);flex:none}
+.mg-t{flex:1;min-width:0;font-weight:600}
+.mg-t small{color:var(--text-3);font-weight:700;margin-left:4px}
+/* découper */
+.sp-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 12px}
+.sp-sum{font-size:var(--fs-2);font-weight:700;color:var(--navy)}
+.sp-pages{display:flex;flex-wrap:wrap;align-items:center;gap:6px 0;max-height:56vh;overflow:auto;padding:6px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface-2)}
+.sp-pg{margin:0;padding:6px;background:#fff;border:1px solid var(--line);border-radius:var(--r-xs);text-align:center}
+.sp-c{width:110px;aspect-ratio:1/1.414;display:grid;place-items:center;background:#fff;overflow:hidden}
+.sp-c canvas{width:100%;height:auto;display:block}
+.sp-pg figcaption{font-size:var(--fs-1);color:var(--text-3);margin-top:4px}
+.sp-cut{display:inline-grid;place-items:center;width:30px;height:120px;margin:0 2px;border:0;border-radius:var(--r-sm);background:none;color:var(--text-3);cursor:pointer}
+.sp-cut svg{width:18px;height:18px}
+.sp-cut:hover{background:#fff;color:var(--navy)}
+.sp-cut.on{background:var(--danger);color:#fff;box-shadow:inset 0 0 0 2px var(--danger)}
+.sp-cut:focus-visible{outline:3px solid var(--focus)}
+/* en-tête de la liste : titre seul sur sa ligne, puis la barre d'outils (proposer, tout sélectionner | trier, affichage) */
+.dm-main .panel>.listhead>.dm-h{flex-basis:100%;margin-bottom:6px}
+.dm-main .panel>.listhead{gap:8px}
+.dm-main .panel>.listhead>.dm-selall{margin-right:auto}
+.dm-main .panel>.listhead>.pr-btn{margin-left:0}
+.dm-main .panel>.listhead>.viewtoggle{margin-left:0}
+#p-docs table.docs td.col-actions{white-space:nowrap}
+#p-docs table.docs td.col-actions>.sm-ck{vertical-align:middle}
+#p-docs table.docs td.col-actions>.thumb,#p-docs table.docs td.col-actions>.ico{display:inline-block;vertical-align:middle}
+/* volet ouvert : la liste se fait compacte (la fiche à droite porte déjà les actions et les détails) */
+#p-docs .dm.pane-on table.docs th:nth-child(3),#p-docs .dm.pane-on table.docs td:nth-child(3),
+#p-docs .dm.pane-on table.docs th:nth-child(4),#p-docs .dm.pane-on table.docs td:nth-child(4){display:none}
+#p-docs .dm.pane-on table.docs .act .lbtn.ico,#p-docs .dm.pane-on table.docs .act .iconbtn{display:none}
+#p-docs .dm.pane-on table.docs td.t .desc,#p-docs .dm.pane-on table.docs td.t>div,#p-docs .dm.pane-on table.docs td.t small{display:none}
+#p-docs .dm.pane-on table.docs tr[data-row]{cursor:pointer}
+#p-docs table.docs td.col-actions{padding-right:12px}
 </style>
 </head>
 <body>
