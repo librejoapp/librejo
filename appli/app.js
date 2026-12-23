@@ -1234,7 +1234,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-23 v227';
+const DOCUBUS_VERSION='2026-12-23 v228';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -5129,6 +5129,8 @@ function apRtfText(r){ let s=r.replace(/\\par[d]?\b ?/g,'\n').replace(/\\line\b 
 async function apHtmlToDocx(html,title,opt={}){ await needLib('jszip');
   const root=document.createElement('div'); root.innerHTML=html; const X=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const media=[]; let nums=[], drawId=1, partMedia=[];
+  /* taille réelle de chaque image, lue avant : l'image garde ses proportions dans le fichier (tampon, logo, signature) */
+  const NAT=new Map(); await Promise.all([...new Set(String(html+(opt.hdr||'')+(opt.ftr||'')).match(/data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+/gi)||[])].map(u=>new Promise(res=>{ const im=new Image(); im.onload=()=>{ NAT.set(u,[im.naturalWidth,im.naturalHeight]); res(); }; im.onerror=res; im.src=u; })));
   const runsOf=(node,fmt={})=>{ let out=''; for(const c of node.childNodes){
       if(c.nodeType===3){ const t=c.textContent.replace(/\u2003/g,'\t'); if(!t) continue; const pr=(fmt.b?'<w:b/>':'')+(fmt.i?'<w:i/>':'')+(fmt.u?'<w:u w:val="single"/>':'')+(fmt.s?'<w:strike/>':'')+(fmt.c?`<w:color w:val="${fmt.c}"/>`:'')+(fmt.h?'<w:highlight w:val="yellow"/>':'')+(fmt.sz?`<w:sz w:val="${fmt.sz}"/>`:'');
         t.split('\t').forEach((part,k)=>{ out+=`<w:r>${pr?`<w:rPr>${pr}</w:rPr>`:''}${k?'<w:tab/>':''}${part?`<w:t xml:space="preserve">${X(part)}</w:t>`:''}</w:r>`; }); continue; }
@@ -5136,7 +5138,7 @@ async function apHtmlToDocx(html,title,opt={}){ await needLib('jszip');
       if(c.classList&&c.classList.contains('we-fld')){ const k=c.dataset.fld==='NUMPAGES'?'NUMPAGES':'PAGE'; if(opt.pdf){ out+=`<w:r><w:t>${k==='PAGE'?'\uE000':'\uE001'}</w:t></w:r>`; continue; } out+=`<w:fldSimple w:instr=" ${k} \\* MERGEFORMAT "><w:r><w:t>1</w:t></w:r></w:fldSimple>`; continue; }
       if(tg==='BR'){ out+='<w:r><w:br/></w:r>'; continue; }
       if(tg==='IMG'){ const m=/^data:image\/(png|jpe?g|gif);base64,(.+)$/i.exec(c.getAttribute('src')||''); if(!m) continue; const ext=m[1].toLowerCase()==='jpeg'?'jpg':m[1].toLowerCase(), id='rIdImg'+(media.length+1), nm=`image${media.length+1}.${ext}`;
-        media.push({nm,b64:m[2],id}); partMedia.push({nm,id}); const wpx=c.width||c.naturalWidth||300, hpx=c.height||c.naturalHeight||200, sc=Math.min(1,600/wpx), cx=Math.round(wpx*sc*9525), cy=Math.round(hpx*sc*9525), n=drawId++;
+        media.push({nm,b64:m[2],id}); partMedia.push({nm,id}); const nat=NAT.get(c.getAttribute('src'))||[c.naturalWidth||300,c.naturalHeight||200], wpx=parseFloat(cs.width)||+c.getAttribute('width')||nat[0], hpx=wpx*nat[1]/(nat[0]||1), sc=Math.min(1,600/wpx), cx=Math.round(wpx*sc*9525), cy=Math.round(hpx*sc*9525), n=drawId++;
         out+=`<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="Image ${n}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${n}" name="${nm}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`; continue; }
       const f={...fmt}; if(tg==='B'||tg==='STRONG'||/bold|[6-9]00/.test(cs.fontWeight||'')) f.b=1; if(tg==='I'||tg==='EM'||cs.fontStyle==='italic') f.i=1; if(tg==='U'||/underline/.test(cs.textDecoration||cs.textDecorationLine||'')) f.u=1; if(tg==='S'||tg==='STRIKE'||tg==='DEL') f.s=1; if(tg==='MARK') f.h=1;
       const col=(cs.color||c.getAttribute('color')||''), mm=/rgb\((\d+),\s*(\d+),\s*(\d+)/.exec(col)||/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(col);
@@ -5487,7 +5489,8 @@ const sgImg=src=>new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(
 /* le bloc posé sur le document : tampon à gauche, signature qui le chevauche un peu, nom et fonction dessous */
 async function sgBlock(prof,pl,o){ const S=await sgImg(pl.sig), T=o.tampon?await sgImg(o.tampon).catch(()=>null):null;
   const H0=360, c=document.createElement('canvas'), x=c.getContext('2d'); let w=0;
-  const tH=T?H0*.92:0, tW=T?Math.min(H0*1.3,T.width*tH/T.height):0;
+  /* le tampon garde ses proportions (avant : sa largeur était plafonnée sans réduire sa hauteur, il paraissait écrasé) */
+  let tH=T?H0*.92:0, tW=T?T.width*tH/T.height:0; if(T&&tW>H0*2.6){ tW=H0*2.6; tH=T.height*tW/T.width; }
   const sH=Math.min(H0*.7,S.height*(Math.min(560,S.width)/S.width)), sW=S.width*sH/S.height, H=T?H0:sH+24;
   const sx=T?tW*.62:0; w=Math.max(tW,sx+sW)+8; const cap=o.legende?[sgName(prof),prof.fonction||'',o.date?'Le '+new Date().toLocaleDateString('fr-FR'):''].filter(Boolean):[];
   const capH=cap.length?cap.length*40+10:0; c.width=Math.ceil(Math.max(w,cap.length?Math.max(...cap.map(t=>t.length))*17:0)); c.height=H+capH;
@@ -6639,7 +6642,7 @@ function modelesHTML(){
         <td><div class="act">${modeleAdded(m)?`<span class="badge">Déjà ajouté</span><button class="ghost" data-madd="${m.id}">Ajouter une copie</button>`:`<button class="secondary sm" data-madd="${m.id}">${ICON.plus}Ajouter</button>`}</div></td></tr>`).join('')); }).join('')}</div></div>`;
 }
 function builtinRow(f){
-  return `<tr><td class="col-icon"><span class="ico emoji" aria-hidden="true">${FORM_EMOJI[f.id]}</span></td><td class="t"><b>${esc(f.titre)}</b><small>${f.sets.map(k=>esc(SETTINGS[k].l)).join(' · ')}${formsOff().includes(f.id)?` · <b>${esc(formsOffBase().includes(f.id)?'masqué':formsAuto(f.id)||'masqué')}</b>`:(PAR.formsOn||[]).includes(f.id)&&formsAuto(f.id)?' · <b>activé par vous</b>':''}</small></td>
+  return `<tr><td class="col-icon"><span class="ico emoji" aria-hidden="true">${formEmoji(f)}</span></td><td class="t"><b>${esc(f.titre)}</b><small>${f.sets.map(k=>esc(SETTINGS[k].l)).join(' · ')}${formsOff().includes(f.id)?` · <b>${esc(formsOffBase().includes(f.id)?'masqué':formsAuto(f.id)||'masqué')}</b>`:(PAR.formsOn||[]).includes(f.id)&&formsAuto(f.id)?' · <b>activé par vous</b>':''}</small></td>
       <td><div class="act"><button class="secondary sm" data-foff="${f.id}">${formsOff().includes(f.id)?'Proposer':'Masquer'}</button>${f.tab==='deliv'?`<button class="secondary" data-goset="dest">Destinataires</button>`:''}${f.sets.includes('annu')?`<button class="secondary" data-goset="annu">Annuaire</button>`:''}${f.sets.includes('med')?`<button class="secondary" data-goset="med">Médecins</button>`:''}</div></td></tr>`;
 }
 function ownRow(f){
@@ -6687,7 +6690,7 @@ async function formsImport(file){
    La bibliothèque s'ouvre dans sa propre fenêtre : on peut lire un modèle et le modifier avant de l'ajouter. */
 const EYE=svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'), EYE_OFF=svg('<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'), GEAR=svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>');
 function flSheet(f,builtin){
-  const off=builtin&&formsOff().includes(f.id), emo=builtin?FORM_EMOJI[f.id]:formEmoji(f);
+  const off=builtin&&formsOff().includes(f.id), emo=formEmoji(f);
   const ic=(attr,ico,lab,cls='')=>`<button type="button" class="${cls}" ${attr} title="${lab}" aria-label="${lab} : ${esc(f.titre)}">${ico}</button>`;
   const set=builtin?(f.tab==='deliv'?'dest':f.sets.includes('med')?'med':f.sets.includes('annu')?'annu':''):'';
   const acts=builtin?(set?ic(`data-goset="${set}"`,GEAR,'Régler'):'')+ic(`data-foff="${f.id}"`,off?EYE:EYE_OFF,off?'Proposer à l’équipe':'Masquer pour l’équipe')

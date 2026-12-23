@@ -3451,6 +3451,9 @@ html:has(.stickyfoot){scroll-padding-bottom:110px}
 .gch-home .gch-q{font-size:var(--fs-4);margin-right:4px}
 .gch-home .gch-t{background:var(--bg)}
 .gch-home .gch-t[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-line)}
+/* 23/12/2026 : sur l’accueil la tuile choisie est claire, son texte reste foncé (il passait en blanc sur blanc) */
+.gch-home .gch-t[aria-pressed="true"] .gch-l{color:var(--navy)}
+.gch-home .gch-t[aria-pressed="true"] small{color:var(--accent-text)}
 .relhome{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;margin:0 0 var(--sp-4);padding:12px 16px;border:1px solid var(--line-strong);border-left:5px solid var(--accent-line);border-radius:var(--r-md);background:var(--accent-soft);max-width:var(--w-content)}
 .relhome.late{border-left-color:var(--danger);background:var(--warn-bg)}
 .relhome .rh-ic{font-size:var(--fs-6);line-height:1}
