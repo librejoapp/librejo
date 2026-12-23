@@ -1234,7 +1234,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-23 v224';
+const DOCUBUS_VERSION='2026-12-23 v225';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -5000,8 +5000,11 @@ async function apToPdf(F){
   bar(1); const B=$('#ap-btns'); if(!B||!out.length) return;
   { const cnt={}; out.forEach(o=>cnt[o.name]=(cnt[o.name]||0)+1); out.forEach(o=>{ if(cnt[o.name]>1&&o.src) o.name=o.src+'.pdf'; }); }
   const save=()=>{ if(out.length===1) downloadBlob(out[0].blob,out[0].name); else apZip(out.map(o=>new File([o.blob],o.name)),'PDF_'+today()+'.zip'); toast(out.length===1?`${out[0].name} est dans vos Téléchargements`:`${out.length} PDF dans un .zip, dans vos Téléchargements`,'ok'); };
-  B.innerHTML=`<button type="button" class="secondary" data-close>Fermer</button>${out.length===1?`<button type="button" class="secondary" id="ap-view">Voir le PDF</button>`:''}<button type="button" class="primary" id="ap-dl">Télécharger ${out.length===1?'le PDF':`les ${out.length} PDF (.zip)`}</button>`;
-  $('#ap-dl').onclick=save; const v=$('#ap-view'); if(v) v.onclick=()=>{ const u=URL.createObjectURL(out[0].blob); window.open(u,'_blank','noopener'); setTimeout(()=>URL.revokeObjectURL(u),60000); };
+  B.innerHTML=`<button type="button" class="secondary" data-close>Fermer</button>${out.length===1?`<button type="button" class="secondary" id="ap-view">Voir le PDF</button><button type="button" class="secondary" id="ap-mail">${ICON.mail}Envoyer par mail</button>${isAdmin||prCan()?`<button type="button" class="secondary" id="ap-prop">${isAdmin?'Ajouter aux documents':'Proposer à l’admin'}</button>`:''}`:''}<button type="button" class="primary" id="ap-dl">Télécharger ${out.length===1?'le PDF':`les ${out.length} PDF (.zip)`}</button>`;
+  $('#ap-dl').onclick=save;
+  if(out.length===1){ const one=()=>new File([out[0].blob],out[0].name,{type:'application/pdf'}), t=out[0].name.replace(/\.pdf$/i,'');
+    $('#ap-mail').onclick=()=>apMail(one(),t); const pp=$('#ap-prop'); if(pp) pp.onclick=()=>{ isAdmin?addDocs([one()],'',{pre:{titre:t}}):prDocOpen(one()); }; }
+  const v=$('#ap-view'); if(v) v.onclick=()=>{ const u=URL.createObjectURL(out[0].blob); window.open(u,'_blank','noopener'); setTimeout(()=>URL.revokeObjectURL(u),60000); };
   $('#ap-dl').focus(); }
 async function apZip(files,name){ await needLib('jszip'); const z=new JSZip(), used=new Set(); files.forEach(f=>z.file(uniqName(used,f.name),f)); downloadBlob(await z.generateAsync({type:'blob'}),name); }
 
@@ -5180,10 +5183,13 @@ async function apHtmlToDocx(html,title,opt={}){ await needLib('jszip');
 async function apWord(f){ const ext=apExt(f), base=f.name.replace(/\.[^.]+$/,'');
   if(!AP_WORD.includes(ext)){ toast(`Les fichiers .${ext} ne s’ouvrent pas ici : Word (.docx, .doc), LibreOffice (.odt) ou texte.`); return; }
   let r; try{ r=await apReadWord(f); }catch(e){ console.error(e); toast('Ouverture impossible : '+(e.message||e)); return; }
-  let dirty=false, name=base;
+  apWordUI(r,base,false); }
+/* l'éditeur lui-même ; il se rouvre tel quel (texte, en-tête, nom, « modifié ») après un envoi ou une proposition */
+function apWordUI(r,base,dirty0){
+  let dirty=!!dirty0, name=base;
   const T=(cmd,ic,lab,arg='')=>`<button type="button" class="we-b" data-we="${cmd}"${arg?` data-arg="${arg}"`:''} title="${lab}" aria-label="${lab}">${ic}</button>`;
   openModal(`<div class="we"><div class="we-head"><h3 id="modal-title" class="we-title"><span class="we-ic" aria-hidden="true">✏️</span><input class="we-name" id="we-name" value="${esc(base)}" aria-label="Nom du fichier"><small>.docx</small></h3>
-      <div class="we-acts"><button type="button" class="secondary" id="we-pdf">${svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>')}Enregistrer en PDF</button><button type="button" class="secondary" id="we-print">${ICON.print}Imprimer</button><button type="button" class="primary" id="we-save">${svg('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>')}Enregistrer en Word</button><button type="button" class="iconbtn" data-close aria-label="Fermer">✕</button></div></div>
+      <div class="we-acts"><button type="button" class="secondary" id="we-pdf">${svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>')}Enregistrer en PDF</button><button type="button" class="secondary" id="we-print">${ICON.print}Imprimer</button><button type="button" class="secondary" id="we-mail">${ICON.mail}Envoyer</button>${isAdmin||prCan()?`<button type="button" class="secondary" id="we-prop">${isAdmin?ICON.plus+'Ajouter aux documents':svg('<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>')+'Proposer à l’admin'}</button>`:''}<button type="button" class="primary" id="we-save">${svg('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>')}Enregistrer en Word</button><button type="button" class="iconbtn" data-close aria-label="Fermer">✕</button></div></div>
     <div class="we-bar" role="toolbar" aria-label="Mise en forme">
       <select class="we-sel" id="we-blk" aria-label="Style du paragraphe"><option value="P">Texte</option><option value="H1">Titre 1</option><option value="H2">Titre 2</option><option value="H3">Titre 3</option></select>
       <span class="we-sep"></span>${T('bold','<b>G</b>','Gras (Ctrl+B)')}${T('italic','<i>I</i>','Italique (Ctrl+I)')}${T('underline','<u>S</u>','Souligné (Ctrl+U)')}${T('strikeThrough','<s>ab</s>','Barré')}${T('hiliteColor','<mark>ab</mark>','Surligner','#FFF59A')}
@@ -5227,7 +5233,26 @@ async function apWord(f){ const ext=apExt(f), base=f.name.replace(/\.[^.]+$/,'')
   $('#we-pdf').onclick=async()=>{ const b=$('#we-pdf'); b.disabled=true; const t0=b.innerHTML; b.textContent='Mise en page…'; try{ const f2=await docxPdf(); const p=await docxToPdf(f2,name); downloadBlob(p.blob,fileSafe(name)+'.pdf'); toast(`${fileSafe(name)}.pdf est dans vos Téléchargements (${p.pages} page${p.pages>1?'s':''})`,'ok'); }
     catch(e){ console.error(e); toast('PDF impossible : '+(e.message||e)); } finally{ b.disabled=false; b.innerHTML=t0; } };
   $('#we-print').onclick=async()=>{ try{ const f2=await docxPdf(); const p=await docxToPdf(f2,name); await printBlob(p.blob,true,fileSafe(name)+".pdf"); }catch(e){ console.error(e); toast('Impression impossible : '+(e.message||e)); } };
+  /* envoyer par mail, proposer à l'admin ou ajouter aux documents : l'éditeur se ferme le temps de cette étape,
+     un bouton « Revenir au document » le rouvre exactement comme on l'a laissé */
+  const snap=()=>({...r,html:pg.innerHTML,hdr:HF[0].innerHTML,ftr:HF[1].innerHTML});
+  const back=(st,nm,d)=>{ const b=document.createElement('button'); b.type='button'; b.className='ghost we-back'; b.innerHTML=`${svg('<path d="M15 18l-6-6 6-6"/>')}Revenir au document`;
+    b.onclick=()=>{ modalGuard=null; apWordUI(st,nm,d); }; const box=$('#modal-box'); box.insertBefore(b,box.firstChild); };
+  const pickFmt=(title,go)=>{ const st=snap(), nm=name, d=dirty; openModal(`<h3 id="modal-title">${title}</h3><p class="hint">Sous quelle forme ?</p>
+      <div class="we-fmt"><button type="button" class="we-fo" data-fmt="pdf"><b>PDF</b><span>Se lit partout, ne se modifie pas. Le bon choix pour l’envoyer.</span></button><button type="button" class="we-fo" data-fmt="docx"><b>Word (.docx)</b><span>Reste modifiable par la personne qui le reçoit.</span></button></div>`);
+    back(st,nm,d);
+    $('#modal-box').querySelector('.we-fmt').onclick=async e=>{ const b=e.target.closest('[data-fmt]'); if(!b) return; b.disabled=true; b.querySelector('span').textContent='Préparation…';
+      try{ let f2=await apHtmlToDocx(st.html,nm,{hdr:st.hdr,ftr:st.ftr,page:st.page,pdf:b.dataset.fmt==='pdf'});
+        if(b.dataset.fmt==='pdf'){ const p=await docxToPdf(f2,nm); f2=new File([p.blob],fileSafe(nm)+'.pdf',{type:'application/pdf'}); }
+        go(f2,()=>back(st,nm,d)); }
+      catch(e){ console.error(e); toast('Préparation impossible : '+(e.message||e)); } }; };
+  $('#we-mail').onclick=()=>pickFmt('Envoyer par mail',(f2,bk)=>{ apMail(f2,name); bk(); });
+  const pb=$('#we-prop'); if(pb) pb.onclick=()=>pickFmt(isAdmin?'Ajouter aux documents de Librejo':'Proposer à l’admin',(f2,bk)=>{ if(isAdmin) addDocs([f2],'',{pre:{titre:name}}); else prDocOpen(f2); bk(); });
   words(); pg.focus(); const s=getSelection(); s.selectAllChildren(pg); s.collapseToStart(); }
+/* un fichier préparé ici (pas un document rangé), envoyé par mail comme les autres envois de Librejo */
+function apMail(f,titre){ sendDialog(`Envoyer « ${titre} »`,`<p>Pièce jointe : <b>${esc(f.name)}</b> (${sizeTxt(f.size)})</p>`,1,async to=>{
+    if((PAR.mail||'outlook')!=='outlook') downloadBlob(f,f.name); closeModal();
+    await mailCompose({to,subject:titre,body:`Bonjour,\n\nVeuillez trouver ci-joint : ${titre}.\n\nCordialement`,files:(PAR.mail||'outlook')==='outlook'?[f]:[]}); }); }
 
 /* ======================================================================
    Remplir à l'écran le PDF habituel de la structure.
