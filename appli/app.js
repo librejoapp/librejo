@@ -1234,7 +1234,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-23 v225';
+const DOCUBUS_VERSION='2026-12-23 v226';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -3430,7 +3430,7 @@ function dvFly(box){ try{ if(matchMedia('(prefers-reduced-motion: reduce)').matc
   const im=document.createElement('img'); im.src=url; im.className='dv-fly'; im.alt=''; im.style.cssText=`left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`; document.body.appendChild(im);
   requestAnimationFrame(()=>{ const b=dst.getBoundingClientRect(), sc=Math.min(48/a.width,1), dx=b.left+24-(a.left+a.width/2), dy=b.top+b.height/2-(a.top+a.height/2);
     im.animate([{transform:'none',opacity:1},{transform:`translate(${dx*.4}px,${dy*.4-40}px) scale(.55) rotate(-4deg)`,opacity:1,offset:.5},{transform:`translate(${dx}px,${dy}px) scale(${sc})`,opacity:.2}],{duration:720,easing:'cubic-bezier(.45,.05,.3,1)'}).finished.then(()=>{ im.remove(); dst.classList.add('dv-land'); },()=>im.remove()); }); }catch(e){} }
-function deliver({files,title,steps,mail,sensitive,onDone,sante}){
+function deliver(ARGS){ const {files,title,steps,mail,sensitive,onDone}=ARGS; let {sante}=ARGS;
   if(!LIVE_DRY&&!pdfCharsOk()) return;
   if(sante==null&&!LIVE_DRY) sante=docSante();
   if(stLastForm&&Date.now()-stLastForm.t<4*3600e3){ stBump(stLastForm.k,'g'); stLastForm=null; FL_USE=null; }
@@ -3449,6 +3449,7 @@ function deliver({files,title,steps,mail,sensitive,onDone,sante}){
       <button class="dv-act main" id="dv-print">${ICON.print}Imprimer</button>
       ${mail&&!PAR.sansMail?`<button class="dv-act" id="dv-mail" ${sante?'aria-describedby="dv-sante"':''}>${ICON.mail}Envoyer par mail<small>${sante?'Mail ordinaire, non sécurisé':toTxt}</small></button>`:''}
       <button class="dv-act" id="dv-dl">${ICON.dl}Télécharger</button>
+      <button class="dv-act" id="dv-sign">✍️ Signer<small>tampon et signature enregistrés</small></button>
     </div>
     ${sante&&mail&&!PAR.sansMail?`<div class="dv-warn" id="dv-sante" role="note"><b>${ICON.shield}Données de santé</b><span>Un mail ordinaire n’est pas une messagerie sécurisée de santé. Pour transmettre ce document, utilisez votre messagerie <b>MSSanté</b>, ou remettez-le en main propre.</span></div>`:''}
     <div class="dv-note" id="dv-note" hidden></div>
@@ -3456,6 +3457,7 @@ function deliver({files,title,steps,mail,sensitive,onDone,sante}){
     <div class="dv-foot"><button class="ghost" data-close>Revenir sans effacer</button><button class="primary alt" id="dv-done">Terminé : effacer</button></div>`,'deliver');
   const box=$('#modal-box'), note=box.querySelector('#dv-note'), perso=box.querySelector('#dv-perso');
   dvFly(box);
+  box.querySelector('#dv-sign').onclick=()=>signFiles(files,title,out=>deliver({...ARGS,files:out,title:/^Signé/.test(title)?title:'Signé : '+title}),()=>deliver(ARGS));
   const say=html=>{ note.innerHTML=html; note.hidden=false; };
   /* Rappel : un fichier créé sur le poste reste dans Téléchargements. Encadré visible dès sa création,
      avec le nom exact de chaque fichier, et rappel à « Terminé : effacer ». */
@@ -5000,10 +5002,10 @@ async function apToPdf(F){
   bar(1); const B=$('#ap-btns'); if(!B||!out.length) return;
   { const cnt={}; out.forEach(o=>cnt[o.name]=(cnt[o.name]||0)+1); out.forEach(o=>{ if(cnt[o.name]>1&&o.src) o.name=o.src+'.pdf'; }); }
   const save=()=>{ if(out.length===1) downloadBlob(out[0].blob,out[0].name); else apZip(out.map(o=>new File([o.blob],o.name)),'PDF_'+today()+'.zip'); toast(out.length===1?`${out[0].name} est dans vos Téléchargements`:`${out.length} PDF dans un .zip, dans vos Téléchargements`,'ok'); };
-  B.innerHTML=`<button type="button" class="secondary" data-close>Fermer</button>${out.length===1?`<button type="button" class="secondary" id="ap-view">Voir le PDF</button><button type="button" class="secondary" id="ap-mail">${ICON.mail}Envoyer par mail</button>${isAdmin||prCan()?`<button type="button" class="secondary" id="ap-prop">${isAdmin?'Ajouter aux documents':'Proposer à l’admin'}</button>`:''}`:''}<button type="button" class="primary" id="ap-dl">Télécharger ${out.length===1?'le PDF':`les ${out.length} PDF (.zip)`}</button>`;
+  B.innerHTML=`<button type="button" class="secondary" data-close>Fermer</button>${out.length===1?`<button type="button" class="secondary" id="ap-view">Voir le PDF</button><button type="button" class="secondary" id="ap-mail">${ICON.mail}Envoyer par mail</button><button type="button" class="secondary" id="ap-sign">✍️ Signer</button>${isAdmin||prCan()?`<button type="button" class="secondary" id="ap-prop">${isAdmin?'Ajouter aux documents':'Proposer à l’admin'}</button>`:''}`:''}<button type="button" class="primary" id="ap-dl">Télécharger ${out.length===1?'le PDF':`les ${out.length} PDF (.zip)`}</button>`;
   $('#ap-dl').onclick=save;
   if(out.length===1){ const one=()=>new File([out[0].blob],out[0].name,{type:'application/pdf'}), t=out[0].name.replace(/\.pdf$/i,'');
-    $('#ap-mail').onclick=()=>apMail(one(),t); const pp=$('#ap-prop'); if(pp) pp.onclick=()=>{ isAdmin?addDocs([one()],'',{pre:{titre:t}}):prDocOpen(one()); }; }
+    $('#ap-mail').onclick=()=>apMail(one(),t); $('#ap-sign').onclick=()=>signFiles([one()],t,o=>sgResult(o,t)); const pp=$('#ap-prop'); if(pp) pp.onclick=()=>{ isAdmin?addDocs([one()],'',{pre:{titre:t}}):prDocOpen(one()); }; }
   const v=$('#ap-view'); if(v) v.onclick=()=>{ const u=URL.createObjectURL(out[0].blob); window.open(u,'_blank','noopener'); setTimeout(()=>URL.revokeObjectURL(u),60000); };
   $('#ap-dl').focus(); }
 async function apZip(files,name){ await needLib('jszip'); const z=new JSZip(), used=new Set(); files.forEach(f=>z.file(uniqName(used,f.name),f)); downloadBlob(await z.generateAsync({type:'blob'}),name); }
@@ -5189,7 +5191,7 @@ function apWordUI(r,base,dirty0){
   let dirty=!!dirty0, name=base;
   const T=(cmd,ic,lab,arg='')=>`<button type="button" class="we-b" data-we="${cmd}"${arg?` data-arg="${arg}"`:''} title="${lab}" aria-label="${lab}">${ic}</button>`;
   openModal(`<div class="we"><div class="we-head"><h3 id="modal-title" class="we-title"><span class="we-ic" aria-hidden="true">✏️</span><input class="we-name" id="we-name" value="${esc(base)}" aria-label="Nom du fichier"><small>.docx</small></h3>
-      <div class="we-acts"><button type="button" class="secondary" id="we-pdf">${svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>')}Enregistrer en PDF</button><button type="button" class="secondary" id="we-print">${ICON.print}Imprimer</button><button type="button" class="secondary" id="we-mail">${ICON.mail}Envoyer</button>${isAdmin||prCan()?`<button type="button" class="secondary" id="we-prop">${isAdmin?ICON.plus+'Ajouter aux documents':svg('<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>')+'Proposer à l’admin'}</button>`:''}<button type="button" class="primary" id="we-save">${svg('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>')}Enregistrer en Word</button><button type="button" class="iconbtn" data-close aria-label="Fermer">✕</button></div></div>
+      <div class="we-acts"><button type="button" class="secondary" id="we-pdf">${svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>')}Enregistrer en PDF</button><button type="button" class="secondary" id="we-print">${ICON.print}Imprimer</button><button type="button" class="secondary" id="we-sign">✍️ Signer</button><button type="button" class="secondary" id="we-mail">${ICON.mail}Envoyer</button>${isAdmin||prCan()?`<button type="button" class="secondary" id="we-prop">${isAdmin?ICON.plus+'Ajouter aux documents':svg('<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>')+'Proposer à l’admin'}</button>`:''}<button type="button" class="primary" id="we-save">${svg('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>')}Enregistrer en Word</button><button type="button" class="iconbtn" data-close aria-label="Fermer">✕</button></div></div>
     <div class="we-bar" role="toolbar" aria-label="Mise en forme">
       <select class="we-sel" id="we-blk" aria-label="Style du paragraphe"><option value="P">Texte</option><option value="H1">Titre 1</option><option value="H2">Titre 2</option><option value="H3">Titre 3</option></select>
       <span class="we-sep"></span>${T('bold','<b>G</b>','Gras (Ctrl+B)')}${T('italic','<i>I</i>','Italique (Ctrl+I)')}${T('underline','<u>S</u>','Souligné (Ctrl+U)')}${T('strikeThrough','<s>ab</s>','Barré')}${T('hiliteColor','<mark>ab</mark>','Surligner','#FFF59A')}
@@ -5246,6 +5248,14 @@ function apWordUI(r,base,dirty0){
         if(b.dataset.fmt==='pdf'){ const p=await docxToPdf(f2,nm); f2=new File([p.blob],fileSafe(nm)+'.pdf',{type:'application/pdf'}); }
         go(f2,()=>back(st,nm,d)); }
       catch(e){ console.error(e); toast('Préparation impossible : '+(e.message||e)); } }; };
+  /* Signer : on marque la place du curseur, on choisit la personne et son code, puis l'éditeur revient avec le bloc signé à cet endroit */
+  $('#we-sign').onclick=()=>{ const sl=getSelection(); let inDoc=sl.rangeCount&&sheet.contains(sl.anchorNode);
+    if(inDoc){ let n=sl.anchorNode.nodeType===1?sl.anchorNode:sl.anchorNode.parentElement; while(n&&!HF.includes(n)&&n!==pg&&!/^(P|H1|H2|H3|LI|TD|DIV)$/.test(n.tagName)) n=n.parentElement;
+      const m=document.createElement('p'); m.innerHTML='<span id="we-sigmark"></span>'; if(n&&n!==pg&&!HF.includes(n)) n.after(m); else (n||pg).appendChild(m); } else pg.insertAdjacentHTML('beforeend','<p><span id="we-sigmark"></span></p>');
+    const st=snap(), nm=name, d=dirty; const ret=html=>apWordUI({...st,html:html??st.html.replace('<span id="we-sigmark"></span>','')},nm,html?true:d);
+    sgChoose(async(prof,pl)=>{ const tp=pl.tampon==='perso'?pl.tamponPerso:pl.tampon==='asso'?PAR.tampon:null; const b=await sgBlock(prof,pl,{tampon:tp,legende:true,date:true});
+      const img=`<img src="${b.toDataURL('image/png')}" alt="Signature de ${esc(sgName(prof))}" style="width:${Math.round(Math.min(300,b.width/2.2))}px">`;
+      await sgReg({qui:sgName(prof),action:'signature',document:nm}); ret(st.html.replace('<span id="we-sigmark"></span>',img)); toast(`Signé par ${sgName(prof)}`,'ok'); },`Pour « ${esc(nm)} » : le tampon et la signature se posent à l’endroit du curseur.`,{label:'Revenir au document',fn:()=>ret(null)}); };
   $('#we-mail').onclick=()=>pickFmt('Envoyer par mail',(f2,bk)=>{ apMail(f2,name); bk(); });
   const pb=$('#we-prop'); if(pb) pb.onclick=()=>pickFmt(isAdmin?'Ajouter aux documents de Librejo':'Proposer à l’admin',(f2,bk)=>{ if(isAdmin) addDocs([f2],'',{pre:{titre:name}}); else prDocOpen(f2); bk(); });
   words(); pg.focus(); const s=getSelection(); s.selectAllChildren(pg); s.collapseToStart(); }
@@ -5440,11 +5450,194 @@ function znAdhoc(file,titre,src){ ZTMP={id:'tmp'+rid(),titre:titre||(t=>t.charAt
 async function znAdhocDoc(d){ try{ const f=await readRel(d.chemin); znAdhoc(new File([f],d.fichier||'document.pdf',{type:'application/pdf'}),d.titre,d.id); }catch(e){ if(e instanceof Cancel) return; toast('Lecture du PDF impossible : '+(fsErr(e)||e.message||e)); } }
 function znPick(){ const i=document.createElement('input'); i.type='file'; i.accept='application/pdf,.pdf'; i.onchange=()=>{ const f=i.files[0]; if(!f) return; if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){ toast('Choisissez un fichier PDF.'); return; } znAdhoc(f); }; i.click(); }
 document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-pdfx]')){ e.preventDefault(); znPick(); } });
+/* ======================================================================
+   SIGNATURES ENREGISTRÉES (23/12/2026)
+   Chaque personne crée son profil : prénom, nom, fonction, un code personnel, sa signature (dessinée à l'écran ou
+   scannée) et son tampon (celui de la structure, le sien, ou aucun). Le profil est rangé dans le dossier partagé
+   (app/signatures/profils.json), signature et tampon CHIFFRÉS avec le code (AES-GCM, clé tirée du code par PBKDF2,
+   600 000 tours) : sans le code, le fichier est illisible, même copié. Le code est demandé à chaque signature.
+   « Signer » pose le tampon et la signature sur le document (PDF), à l'endroit choisi ; l'original ne change pas.
+   Un registre (app/signatures/registre.json) garde qui a signé quoi et quand.
+   Ce n'est pas une signature électronique au sens légal (eIDAS) : elle n'a pas de certificat vérifiable.
+   ====================================================================== */
+const SG_FILE='app/signatures/profils.json', SG_REG='app/signatures/registre.json';
+const SG_FAIL={};   // essais ratés par profil, le temps de la session
+async function sgLoad(){ try{ const j=JSON.parse(await (await readRel(SG_FILE)).text()); return Array.isArray(j.profils)?j.profils:[]; }catch(e){ return []; } }
+async function sgSave(P){ await writeRel(SG_FILE,new Blob([JSON.stringify({librejo:'signatures',v:1,profils:P})],{type:'application/json'})); }
+const sgCodeOk=c=>/^[A-Za-z0-9]{4,}$/.test(c);
+const sgNorm=c=>String(c||'').trim().toUpperCase();   // le code ne tient pas compte des majuscules
+async function sgEnc(obj,code,sel){ const key=await ckpKey(sgNorm(code),sel), iv=crypto.getRandomValues(new Uint8Array(12));
+  const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj))); return {iv:hexOf(iv),data:hexOf(c)}; }
+async function sgDec(p,code){ const key=await ckpKey(sgNorm(code),p.sel); const b=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytesOf(p.iv)},key,bytesOf(p.data)); return JSON.parse(new TextDecoder().decode(b)); }
+async function sgReg(e){ try{ let J=[]; try{ J=JSON.parse(await (await readRel(SG_REG)).text()); if(!Array.isArray(J)) J=[]; }catch(x){}
+  J.push({quand:new Date().toISOString(),poste:stPoste(),...e}); await writeRel(SG_REG,new Blob([JSON.stringify(J)],{type:'application/json'})); }catch(x){ console.warn('registre signatures',x); } }
+const sgName=p=>[p.prenom,p.nom].filter(Boolean).join(' ');
+/* une image scannée ou photographiée : le papier blanc devient transparent, l'encre est gardée, on rogne autour */
+async function sgClean(file){ const url=URL.createObjectURL(file); try{ const im=new Image(); im.src=url; await im.decode();
+    const sc=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas'); c.width=Math.round(im.naturalWidth*sc); c.height=Math.round(im.naturalHeight*sc);
+    const x=c.getContext('2d'); x.drawImage(im,0,0,c.width,c.height); const D=x.getImageData(0,0,c.width,c.height), d=D.data;
+    let x0=c.width,y0=c.height,x1=0,y1=0;
+    for(let i=0;i<d.length;i+=4){ const l=.3*d[i]+.59*d[i+1]+.11*d[i+2]; const a=l>215?0:l<150?255:Math.round((215-l)/65*255); d[i+3]=Math.min(d[i+3],a);
+      if(a>40){ const p=i/4, xx=p%c.width, yy=(p/c.width)|0; if(xx<x0)x0=xx; if(xx>x1)x1=xx; if(yy<y0)y0=yy; if(yy>y1)y1=yy; } }
+    x.putImageData(D,0,0); if(x1<=x0||y1<=y0) throw new Error('aucun trait trouvé sur l’image');
+    const m=6; x0=Math.max(0,x0-m); y0=Math.max(0,y0-m); x1=Math.min(c.width,x1+m); y1=Math.min(c.height,y1+m);
+    const o=document.createElement('canvas'); o.width=x1-x0; o.height=y1-y0; o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height); return o.toDataURL('image/png'); }
+  finally{ URL.revokeObjectURL(url); } }
+const sgImg=src=>new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=src; });
+/* le bloc posé sur le document : tampon à gauche, signature qui le chevauche un peu, nom et fonction dessous */
+async function sgBlock(prof,pl,o){ const S=await sgImg(pl.sig), T=o.tampon?await sgImg(o.tampon).catch(()=>null):null;
+  const H0=360, c=document.createElement('canvas'), x=c.getContext('2d'); let w=0;
+  const tH=T?H0*.92:0, tW=T?Math.min(H0*1.3,T.width*tH/T.height):0;
+  const sH=Math.min(H0*.7,S.height*(Math.min(560,S.width)/S.width)), sW=S.width*sH/S.height, H=T?H0:sH+24;
+  const sx=T?tW*.62:0; w=Math.max(tW,sx+sW)+8; const cap=o.legende?[sgName(prof),prof.fonction||'',o.date?'Le '+new Date().toLocaleDateString('fr-FR'):''].filter(Boolean):[];
+  const capH=cap.length?cap.length*40+10:0; c.width=Math.ceil(Math.max(w,cap.length?Math.max(...cap.map(t=>t.length))*17:0)); c.height=H+capH;
+  if(T) x.drawImage(T,0,(H-tH)/2,tW,tH);
+  x.drawImage(S,sx,T?(H-sH)/2+H*.06:12,sW,sH);
+  if(cap.length){ x.fillStyle='#17302F'; cap.forEach((t,i)=>{ x.font=`${i?'400':'700'} 32px Asap, Arial, sans-serif`; x.fillText(t,sx||0,H+36+i*40); }); }
+  return c; }
+
+/* ---------- choisir qui signe, puis le code ---------- */
+async function sgChoose(onReady,why,back){ const P=await sgLoad();
+  openModal(`${back?`<button type="button" class="ghost we-back" id="sg-rb">${svg('<path d="M15 18l-6-6 6-6"/>')}${back.label||'Revenir'}</button>`:''}<h3 id="modal-title">✍️ Qui signe ?</h3>${why?`<p class="hint m-0">${why}</p>`:''}
+    <div class="sg-list" id="sg-list">${P.length?P.map(p=>`<div class="sg-it"><button type="button" class="sg-who" data-sg="${esc(p.id)}"><span class="sg-av" aria-hidden="true">${esc((p.prenom||'?').charAt(0).toUpperCase()+(p.nom||'').charAt(0).toUpperCase())}</span><span><b>${esc(sgName(p))}</b><small>${esc(p.fonction||'')}</small></span></button><button type="button" class="iconbtn" data-sgm="${esc(p.id)}" aria-label="Gérer le profil de ${esc(sgName(p))}" title="Modifier ou supprimer">${ICON.pen}</button></div>`).join(''):`<p class="hint">Personne n’a encore enregistré sa signature.</p>`}</div>
+    <button type="button" class="secondary sg-new" id="sg-new">${ICON.plus}Créer mon profil de signature</button>
+    <p class="hint sg-legal">Le code est demandé à chaque signature. Ce n’est pas une signature électronique au sens légal : pour une ordonnance, gardez la signature à la main ou l’ordonnance numérique.</p>`,'sg-dlg');
+  if(back) $('#sg-rb').onclick=back.fn;
+  const again=()=>sgChoose(onReady,why,back);
+  $('#sg-new').onclick=()=>sgCreate(null,again);
+  $('#sg-list').onclick=e=>{ const b=e.target.closest('[data-sg]'), m=e.target.closest('[data-sgm]');
+    if(b){ const p=P.find(x=>x.id===b.dataset.sg); if(p) sgAsk(p,pl=>onReady(p,pl),again); }
+    if(m){ const p=P.find(x=>x.id===m.dataset.sgm); if(p) sgManage(p,again); } }; }
+function sgAsk(p,onOk,onBack,title){ openModal(`<button type="button" class="ghost we-back" id="sg-back">${svg('<path d="M15 18l-6-6 6-6"/>')}Changer de personne</button>
+    <h3 id="modal-title">${title||'Code de signature'}</h3><p class="sg-me"><b>${esc(sgName(p))}</b>${p.fonction?` · ${esc(p.fonction)}`:''}</p>
+    <form id="sg-f" autocomplete="off"><label class="field"><span>Votre code</span><input class="in sg-code" id="sg-c" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
+    <p class="err" id="sg-e" role="alert" hidden></p>
+    <div class="btns"><button type="submit" class="primary" id="sg-ok">Valider</button></div></form>`,'sg-dlg');
+  $('#sg-back').onclick=onBack; const inp=$('#sg-c'); inp.focus();
+  $('#sg-f').onsubmit=async e=>{ e.preventDefault(); const F=SG_FAIL[p.id]||{n:0,until:0}, err=$('#sg-e');
+    if(Date.now()<F.until){ err.textContent=`Trop d’essais : réessayez dans ${Math.ceil((F.until-Date.now())/1000)} s.`; err.hidden=false; return; }
+    const ok=$('#sg-ok'); ok.disabled=true; ok.textContent='Vérification…';
+    try{ const pl=await sgDec(p,inp.value); SG_FAIL[p.id]={n:0,until:0}; onOk(pl); }
+    catch(x){ F.n++; if(F.n>=5){ F.until=Date.now()+30000*Math.pow(2,F.n-5); } SG_FAIL[p.id]=F; err.textContent=F.until>Date.now()?`Code incorrect. Trop d’essais : attendez ${Math.ceil((F.until-Date.now())/1000)} s.`:'Code incorrect.'; err.hidden=false; inp.select(); ok.disabled=false; ok.textContent='Valider'; } }; }
+function sgManage(p,back){ openModal(`<button type="button" class="ghost we-back" id="sg-back">${svg('<path d="M15 18l-6-6 6-6"/>')}Retour</button><h3 id="modal-title">Profil de ${esc(sgName(p))}</h3>
+    <div class="btns"><button type="button" class="secondary" id="sg-ed">${ICON.pen}Modifier (avec le code)</button><button type="button" class="secondary danger" id="sg-del">${ICON.trash}Supprimer ce profil</button></div>
+    <p class="hint">${isAdmin?'En mode admin, vous pouvez supprimer un profil sans son code (par exemple quand quelqu’un quitte l’équipe).':'Pour supprimer ou modifier, il faut le code de la personne.'}</p>`,'sg-dlg');
+  $('#sg-back').onclick=back;
+  $('#sg-ed').onclick=()=>sgAsk(p,pl=>sgCreate({p,pl},back),back,'Modifier : code actuel');
+  const del=async()=>{ const P=(await sgLoad()).filter(x=>x.id!==p.id); try{ await sgSave(P); await sgReg({qui:sgName(p),action:'profil supprimé'}); toast(`Profil de ${sgName(p)} supprimé`,'ok'); back(); }catch(e){ toast(fsErr(e)||'Suppression impossible'); } };
+  $('#sg-del').onclick=()=>isAdmin?askConfirm('Supprimer ce profil ?',`La signature de ${esc(sgName(p))} ne pourra plus être utilisée. Les documents déjà signés ne changent pas.`,'Supprimer',del):sgAsk(p,()=>del(),back,'Supprimer : code de la personne'); }
+
+/* ---------- créer ou modifier un profil ---------- */
+function sgCreate(edit,back){ const P0=edit&&edit.p, pl0=edit&&edit.pl; let sig=pl0&&pl0.sig||null, tPerso=pl0&&pl0.tamponPerso||null, tMode=pl0&&pl0.tampon||(PAR.tampon?'asso':'aucun');
+  openModal(`<button type="button" class="ghost we-back" id="sg-back">${svg('<path d="M15 18l-6-6 6-6"/>')}Retour</button>
+    <h3 id="modal-title">${P0?'Modifier mon profil de signature':'Créer mon profil de signature'}</h3>
+    <div class="sg-grid"><label class="field"><span>Prénom</span><input class="in" id="sg-pr" value="${esc(P0&&P0.prenom||'')}" autocomplete="off"></label><label class="field"><span>Nom</span><input class="in" id="sg-no" value="${esc(P0&&P0.nom||'')}" autocomplete="off"></label></div>
+    <label class="field"><span>Fonction <small>(facultatif : « Médecin addictologue », « Éducatrice spécialisée »…)</small></span><input class="in" id="sg-fo" value="${esc(P0&&P0.fonction||'')}" autocomplete="off"></label>
+    <div class="field"><span>Signature</span><div class="sg-tabs" role="group"><button type="button" class="chip" data-sgt="pad" aria-pressed="true">Signer à l’écran</button><button type="button" class="chip" data-sgt="scan" aria-pressed="false">Importer une signature scannée</button></div>
+      <div id="sg-pad"><canvas class="sig-pad sg-pad" id="sg-c2" width="1200" height="380" aria-label="Zone de signature : signez à la souris, au doigt ou au stylet"></canvas><button type="button" class="ghost" id="sg-clr">Effacer</button></div>
+      <div id="sg-scan" hidden><label class="dropzone sg-drop"><input type="file" accept="image/*" id="sg-sf" hidden><span>Photo ou scan de votre signature sur papier blanc : le blanc devient transparent.</span></label></div>
+      <div class="sg-prev" id="sg-sp"${sig?'':' hidden'}><img alt="Aperçu de la signature" id="sg-spi"${sig?` src="${sig}"`:''}></div></div>
+    <div class="field"><span>Tampon posé avec la signature</span><div class="sg-tabs" role="radiogroup">
+      ${PAR.tampon?`<label class="chip"><input type="radio" name="sg-tm" value="asso"${tMode==='asso'?' checked':''}>Tampon de la structure</label>`:''}
+      <label class="chip"><input type="radio" name="sg-tm" value="perso"${tMode==='perso'?' checked':''}>Mon tampon (médecin…)</label>
+      <label class="chip"><input type="radio" name="sg-tm" value="aucun"${tMode==='aucun'?' checked':''}>Sans tampon</label></div>
+      <div id="sg-tp"${tMode==='perso'?'':' hidden'}><label class="dropzone sg-drop"><input type="file" accept="image/*" id="sg-tf" hidden><span>${tPerso?'Tampon enregistré : cliquez pour le changer.':'Photo ou scan de votre tampon sur papier blanc.'}</span></label><div class="sg-prev"${tPerso?'':' hidden'} id="sg-tpv"><img alt="Aperçu du tampon" id="sg-tpi"${tPerso?` src="${tPerso}"`:''}></div></div></div>
+    <div class="sg-grid"><label class="field"><span>${P0?'Nouveau code <small>(ou l’actuel)</small>':'Code personnel'} <small>(lettres et chiffres, 4 au moins, 6 conseillés)</small></span><input class="in sg-code" id="sg-k1" type="password" autocomplete="new-password" spellcheck="false"></label><label class="field"><span>Le même code, encore</span><input class="in sg-code" id="sg-k2" type="password" autocomplete="new-password" spellcheck="false"></label></div>
+    <p class="hint">🔒 La signature et le tampon sont chiffrés avec ce code : personne ne peut les utiliser sans lui. Code oublié : il faudra recréer le profil.</p>
+    <p class="err" id="sg-er" role="alert" hidden></p>
+    <div class="btns"><button type="button" class="primary" id="sg-save">Enregistrer mon profil</button></div>`,'sg-dlg wide');
+  modalGuard=()=>'Fermer sans enregistrer le profil de signature ?';
+  $('#sg-back').onclick=()=>{ modalGuard=null; back(); };
+  /* le cadre de signature */
+  const c=$('#sg-c2'), x=c.getContext('2d'); let on=false, any=false, last=null; x.lineWidth=5; x.lineCap='round'; x.lineJoin='round'; x.strokeStyle='#0a1a4d';
+  if(sig) sgImg(sig).then(im=>{ const s=Math.min(c.width/im.width,c.height/im.height,1.6); x.drawImage(im,(c.width-im.width*s)/2,(c.height-im.height*s)/2,im.width*s,im.height*s); any=true; });
+  const pt=e=>{ const r=c.getBoundingClientRect(); return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]; };
+  c.onpointerdown=e=>{ e.preventDefault(); c.setPointerCapture(e.pointerId); on=true; last=pt(e); x.beginPath(); x.arc(last[0],last[1],2.4,0,7); x.fillStyle=x.strokeStyle; x.fill(); any=true; sig=null; };
+  c.onpointermove=e=>{ if(!on) return; const p=pt(e); x.beginPath(); x.moveTo(last[0],last[1]); x.lineTo(p[0],p[1]); x.stroke(); last=p; };
+  c.onpointerup=c.onpointercancel=()=>{ on=false; };
+  $('#sg-clr').onclick=()=>{ x.clearRect(0,0,c.width,c.height); any=false; sig=null; };
+  const padImg=()=>{ const D=x.getImageData(0,0,c.width,c.height).data; let x0=c.width,y0=c.height,x1=0,y1=0;
+    for(let yy=0;yy<c.height;yy+=2) for(let xx=0;xx<c.width;xx+=2) if(D[(yy*c.width+xx)*4+3]>20){ if(xx<x0)x0=xx; if(xx>x1)x1=xx; if(yy<y0)y0=yy; if(yy>y1)y1=yy; }
+    if(x1<=x0) return null; const m=8; x0=Math.max(0,x0-m); y0=Math.max(0,y0-m); x1=Math.min(c.width,x1+m); y1=Math.min(c.height,y1+m);
+    const o=document.createElement('canvas'); o.width=x1-x0; o.height=y1-y0; o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height); return o.toDataURL('image/png'); };
+  let mode='pad';
+  document.querySelectorAll('[data-sgt]').forEach(b=>b.onclick=()=>{ mode=b.dataset.sgt; document.querySelectorAll('[data-sgt]').forEach(y=>y.setAttribute('aria-pressed',y===b)); $('#sg-pad').hidden=mode!=='pad'; $('#sg-scan').hidden=mode!=='scan'; });
+  $('#sg-sf').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ sig=await sgClean(f); $('#sg-spi').src=sig; $('#sg-sp').hidden=false; }catch(err){ toast('Image illisible : '+(err.message||err)); } };
+  document.querySelectorAll('input[name=sg-tm]').forEach(r=>r.onchange=()=>{ tMode=r.value; $('#sg-tp').hidden=tMode!=='perso'; });
+  $('#sg-tf').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ tPerso=await sgClean(f); $('#sg-tpi').src=tPerso; $('#sg-tpv').hidden=false; }catch(err){ toast('Image illisible : '+(err.message||err)); } };
+  $('#sg-save').onclick=async()=>{ const er=$('#sg-er'), fail=t=>{ er.textContent=t; er.hidden=false; er.scrollIntoView({block:'nearest'}); };
+    const pr=$('#sg-pr').value.trim(), no=$('#sg-no').value.trim(), fo=$('#sg-fo').value.trim(), k1=$('#sg-k1').value.trim(), k2=$('#sg-k2').value.trim();
+    if(!pr||!no) return fail('Indiquez votre prénom et votre nom.');
+    const s=mode==='pad'?(sig||(any?padImg():null)):sig; if(!s) return fail(mode==='pad'?'Signez dans le cadre.':'Importez l’image de votre signature.');
+    if(tMode==='perso'&&!tPerso) return fail('Importez votre tampon, ou choisissez une autre option.');
+    if(!sgCodeOk(k1)) return fail('Le code : lettres et chiffres seulement, 4 au moins.');
+    if(sgNorm(k1)!==sgNorm(k2)) return fail('Les deux codes ne sont pas identiques.');
+    const P=await sgLoad(); if(!P0&&P.some(p=>norm(sgName(p))===norm(pr+' '+no))) return fail('Un profil porte déjà ce nom : modifiez-le plutôt (crayon à côté du nom).');
+    const sel=hexOf(crypto.getRandomValues(new Uint8Array(16))), enc=await sgEnc({sig:s,tampon:tMode,tamponPerso:tMode==='perso'?tPerso:null},k1,sel);
+    const prof={id:P0?P0.id:'sg'+rid(),prenom:pr,nom:no,fonction:fo,sel,...enc,maj:new Date().toISOString()};
+    const i=P.findIndex(p=>p.id===prof.id); if(i>=0) P[i]=prof; else P.push(prof);
+    try{ await sgSave(P); await sgReg({qui:sgName(prof),action:P0?'profil modifié':'profil créé'}); modalGuard=null; toast(P0?'Profil de signature modifié':'Profil de signature créé : choisissez-le pour signer','ok'); back(); }
+    catch(e){ fail(fsErr(e)||'Enregistrement impossible : le dossier partagé est-il accessible ?'); } }; }
+
+/* ---------- poser la signature sur un PDF ---------- */
+async function sgPdfOf(f){ const ext=(String(f.name).split('.').pop()||'').toLowerCase(); if(ext==='pdf'||f.type==='application/pdf') return f;
+  if(ext==='docx'){ const r=await docxToPdf(f,f.name.replace(/\.[^.]+$/,'')); return new File([r.blob],f.name.replace(/\.[^.]+$/,'')+'.pdf',{type:'application/pdf'}); }
+  if(['png','jpg','jpeg','webp'].includes(ext)){ const b=await apImagesPdf([f]); return new File([b],f.name.replace(/\.[^.]+$/,'')+'.pdf',{type:'application/pdf'}); }
+  throw new Error('ce format ne se signe pas ici'); }
+/* files : un ou plusieurs fichiers ; done(fichiers signés) ; back : revenir où l'on était */
+function signFiles(files,titre,done,back){
+  sgChoose((prof,pl)=>sgPlace(files,titre,prof,pl,done,back),`Pour « ${esc(titre)} ».`,back?{label:'Revenir sans signer',fn:back}:null); }
+async function sgPlace(files,titre,prof,pl,done,back){
+  let pdfs; try{ pdfs=[]; for(const f of files) pdfs.push(await sgPdfOf(f)); }catch(e){ toast('Signature impossible : '+(e.message||e)); return; }
+  const lib=await getPdfjs(), doc0=await lib.getDocument({data:new Uint8Array(await pdfs[0].arrayBuffer()),isEvalSupported:false}).promise, N=doc0.numPages;
+  const tampon=pl.tampon==='perso'?pl.tamponPerso:pl.tampon==='asso'?PAR.tampon:null;
+  let page=N, pos={x:.58,y:.80}, size=.30, leg=true, dat=true, block=null;
+  openModal(`<h3 id="modal-title">Où poser la signature ?</h3><p class="hint m-0">Glissez le bloc à l’endroit voulu, ou cliquez sur la page. ${files.length>1?`Il sera posé au même endroit sur la dernière page de chacun des ${files.length} documents.`:''}</p>
+    <div class="sg-tools"><span class="sg-pg">${N>1?`<button type="button" class="iconbtn" id="sg-pp" aria-label="Page précédente">‹</button><span id="sg-pn" aria-live="polite"></span><button type="button" class="iconbtn" id="sg-pnx" aria-label="Page suivante">›</button>`:''}</span>
+      <label class="sg-sz">Taille <input type="range" id="sg-sz" min="0.16" max="0.5" step="0.02" value="${size}"></label>
+      <label class="chip"><input type="checkbox" id="sg-lg" checked>Nom et fonction</label><label class="chip"><input type="checkbox" id="sg-dt" checked>Date</label></div>
+    <div class="sg-stage" id="sg-stage"><canvas id="sg-cv"></canvas><img id="sg-bk" class="sg-bk" alt="Tampon et signature de ${esc(sgName(prof))}" tabindex="0" draggable="false"></div>
+    <div class="btns"><button type="button" class="secondary" id="sg-cancel">Annuler</button><button type="button" class="primary" id="sg-go">✍️ Signer le document</button></div>`,'sg-dlg wide');
+  $('#sg-cancel').onclick=()=>{ doc0.destroy(); back?back():closeModal(); };
+  const stage=$('#sg-stage'), cv=$('#sg-cv'), bk=$('#sg-bk');
+  const drawPage=async()=>{ const pg=await doc0.getPage(page), v1=pg.getViewport({scale:1}), W=Math.min(760,($('#modal-box').clientWidth||800)-60), vp=pg.getViewport({scale:W/v1.width*Math.min(2,devicePixelRatio||1)});
+    cv.width=vp.width; cv.height=vp.height; cv.style.width=W+'px'; await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise; const n=$('#sg-pn'); if(n) n.textContent=`Page ${page} sur ${N}`; place(); };
+  const makeBlock=async()=>{ block=await sgBlock(prof,pl,{tampon,legende:leg,date:dat}); bk.src=block.toDataURL('image/png'); place(); };
+  const place=()=>{ if(!block) return; const W=cv.clientWidth, H=cv.clientHeight, w=W*size, h=w*block.height/block.width;
+    pos.x=Math.min(Math.max(0,pos.x),1-w/W); pos.y=Math.min(Math.max(0,pos.y),1-h/H); Object.assign(bk.style,{left:pos.x*W+'px',top:pos.y*H+'px',width:w+'px'}); };
+  let drag=null;
+  bk.onpointerdown=e=>{ e.preventDefault(); bk.setPointerCapture(e.pointerId); const r=bk.getBoundingClientRect(); drag={dx:e.clientX-r.left,dy:e.clientY-r.top}; };
+  bk.onpointermove=e=>{ if(!drag) return; const r=cv.getBoundingClientRect(); pos={x:(e.clientX-drag.dx-r.left)/r.width,y:(e.clientY-drag.dy-r.top)/r.height}; place(); };
+  bk.onpointerup=bk.onpointercancel=()=>{ drag=null; };
+  bk.onkeydown=e=>{ const st=e.shiftKey?.05:.01; if(e.key==='ArrowLeft') pos.x-=st; else if(e.key==='ArrowRight') pos.x+=st; else if(e.key==='ArrowUp') pos.y-=st; else if(e.key==='ArrowDown') pos.y+=st; else return; e.preventDefault(); place(); };
+  cv.onclick=e=>{ const r=cv.getBoundingClientRect(), w=size, h=w*block.height/block.width*r.width/r.height; pos={x:(e.clientX-r.left)/r.width-w/2,y:(e.clientY-r.top)/r.height-h/2}; place(); };
+  $('#sg-sz').oninput=e=>{ size=+e.target.value; place(); };
+  $('#sg-lg').onchange=e=>{ leg=e.target.checked; makeBlock(); }; $('#sg-dt').onchange=e=>{ dat=e.target.checked; makeBlock(); };
+  const pp=$('#sg-pp'), pn=$('#sg-pnx'); if(pp){ pp.onclick=()=>{ if(page>1){ page--; drawPage(); } }; pn.onclick=()=>{ if(page<N){ page++; drawPage(); } }; }
+  await makeBlock(); await drawPage(); bk.focus();
+  $('#sg-go').onclick=async()=>{ const go=$('#sg-go'); go.disabled=true; go.textContent='Signature…';
+    try{ await needLib('pdflib'); const png=await new Promise(r=>block.toBlob(r,'image/png')), pbytes=await png.arrayBuffer(), out=[];
+      for(const [i,f] of pdfs.entries()){ const d=await PDFLib.PDFDocument.load(await f.arrayBuffer(),{ignoreEncryption:true}), img=await d.embedPng(pbytes), P=d.getPages();
+        const pg=P[i===0?page-1:P.length-1], {width:W,height:H}=pg.getSize(), w=W*size, h=w*block.height/block.width;
+        pg.drawImage(img,{x:pos.x*W,y:H-pos.y*H-h,width:w,height:h});
+        d.setModificationDate(new Date());
+        out.push(new File([await d.save()],f.name.replace(/(\.pdf)?$/i,'')+'_signe.pdf',{type:'application/pdf'})); }
+      doc0.destroy(); await sgReg({qui:sgName(prof),action:'signature',document:titre,n:out.length});
+      toast(`Signé par ${sgName(prof)}`,'ok'); done(out); }
+    catch(e){ console.error(e); toast('Signature impossible : '+(e.message||e)); go.disabled=false; go.textContent='✍️ Signer le document'; } }; }
+/* après la signature d'un document qui n'a pas de fenêtre « Document prêt » : télécharger, imprimer, envoyer */
+function sgResult(files,titre){ openModal(`<h3 id="modal-title">✅ Document signé</h3><p class="hint">${files.map(f=>`<b>${esc(f.name)}</b>`).join(', ')}. L’original ne change pas.</p>
+    <div class="btns"><button type="button" class="secondary" id="sr-view">Voir</button><button type="button" class="secondary" id="sr-print">${ICON.print}Imprimer</button><button type="button" class="secondary" id="sr-mail">${ICON.mail}Envoyer par mail</button><button type="button" class="primary" id="sr-dl">Télécharger</button></div>`);
+  $('#sr-view').onclick=()=>{ const u=URL.createObjectURL(files[0]); window.open(u,'_blank','noopener'); setTimeout(()=>URL.revokeObjectURL(u),60000); };
+  $('#sr-print').onclick=()=>printBlob(files[0],true,files[0].name);
+  $('#sr-mail').onclick=()=>apMail(files[0],titre);
+  $('#sr-dl').onclick=()=>{ files.forEach(f=>downloadBlob(f,f.name)); toast('Dans vos Téléchargements','ok'); }; }
 /* Signer à la main (16/12/2026) : à la souris, au doigt ou au stylet. L'image reste en mémoire avec le reste de la saisie, jamais enregistrée. */
 function sigPad(done){
   openModal(`<h3 id="modal-title">✍️ Signer à la main</h3><p class="hint m-0">Signez dans le cadre, à la souris, au doigt ou au stylet. La signature n’est enregistrée nulle part : elle va seulement dans ce document.</p>
     <canvas class="sig-pad" id="sig-c" width="1200" height="400" aria-label="Zone de signature"></canvas>
-    <div class="btns"><button class="primary" id="sig-ok">Valider la signature</button><button class="secondary" id="sig-clr">Effacer</button><button class="ghost" data-close>Annuler</button></div>`,'sig-dlg');
+    <div class="btns"><button class="primary" id="sig-ok">Valider la signature</button><button class="secondary" id="sig-clr">Effacer</button><button class="secondary" id="sig-saved">✍️ Ma signature enregistrée</button><button class="ghost" data-close>Annuler</button></div>`,'sig-dlg');
+  $('#sig-saved').onclick=()=>sgChoose((prof,pl)=>{ closeModal(); done(pl.sig); });
   const c=$('#sig-c'), x=c.getContext('2d'); let on=false, any=false, last=null;
   x.lineWidth=5; x.lineCap='round'; x.lineJoin='round'; x.strokeStyle='#0a1a4d';
   const pt=e=>{ const r=c.getBoundingClientRect(); return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]; };
@@ -5989,6 +6182,7 @@ function docSheet(d){
       <div class="dsh-more">
         ${printable(d)?`<button type="button" class="dsh-q" data-dsh="pile">${svg('<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>')}Pile à imprimer</button>`:''}
         <span class="dsh-fav dsh-q">${favBtn('d:'+d.id)}<span aria-hidden="true">Favori</span></span>
+        ${['pdf','docx','png','jpg','jpeg'].includes(d.ext)?`<button type="button" class="dsh-q" data-dsh="sign">✍️ Signer</button>`:''}
         ${d.ext==='pdf'?`<button type="button" class="dsh-q" data-dsh="split">${svg('<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>')}Découper</button>`:''}
         <button type="button" class="dsh-q" data-dsh="sig">${svg('<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>')}Signaler</button>
         ${isAdmin?`<button type="button" class="dsh-q" data-dsh="edit">${ICON.pen}Modifier les infos</button>`:''}
@@ -6028,6 +6222,8 @@ function docSheet(d){
     if(k==='dl'){ try{ const f=await readRel(d.chemin); downloadBlob(new Blob([f],{type:MIME[d.ext]||f.type}),d.fichier||d.chemin.split('/').pop()); toast('Document téléchargé','ok'); }
       catch(err){ if(err instanceof Cancel) return; const a=document.createElement('a'); a.href=href; a.download=d.fichier||''; document.body.appendChild(a); a.click(); a.remove(); } return; }
     if(k==='split') return pdfSplit(d);
+    if(k==='sign'){ let f; try{ f=await readRel(d.chemin); }catch(err){ if(err instanceof Cancel) return; toast(fsErr(err)||'Lecture impossible'); return; }
+      return signFiles([new File([f],d.fichier||'document.'+d.ext,{type:MIME[d.ext]||f.type})],d.titre,out=>sgResult(out,d.titre),()=>closeModal()); }
     if(!paneEl) closeModal();
     if(k==='fill') return fillWord(d);
     if(k==='zfill') return d.zones&&d.zones.length?openForm('pdf:'+d.id):znAdhocDoc(d);
