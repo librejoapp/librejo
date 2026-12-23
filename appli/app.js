@@ -100,7 +100,7 @@ function closeAsked(){ if($('#modal').hidden) return; const g=modalGuard&&modalG
    (conflit de réglages ou aperçu d'un PDF au-dessus d'une autre) : seule celle du dessus reste active,
    dans l'ordre de leur z-index. L'aide « ? » est rattachée à la fenêtre ouverte (aideHost) : elle reste utilisable.
    L'écran de démarrage (#lj-boot) compte comme une fenêtre tant qu'il est affiché. */
-const LAYERS=['#lj-boot:not([hidden])','#pdfprev','#cfdlg','#wiz:not([hidden])','#modal:not([hidden])'];
+const LAYERS=['#lj-boot:not([hidden])','#pdfprev','#cfdlg','#scfix','#wiz:not([hidden])','#modal:not([hidden])'];
 const layerTop=()=>{ for(const s of LAYERS){ const e=document.querySelector(s); if(e) return e; } return null; };
 const inertSet=new Set();
 function layersSync(){
@@ -1235,7 +1235,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-23 v231';
+const DOCUBUS_VERSION='2026-12-23 v232';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1719,6 +1719,101 @@ function docSimilar(titre,fichier){
     else if(tk.size>=2){ const dt=new Set(dk.split(' ').filter(w=>w&&!SIM_STOP.has(w))); if(dt.size>=2){ let c=0; tk.forEach(w=>{ if(dt.has(w)) c++; }); const j=c/(tk.size+dt.size-c); if(j>=.75) sc=j; } }
     if(sc&&(!best||sc>best.sc)) best={d,sc}; }
   return best&&best.d; }
+/* ======================================================================
+   TOURNER ET ROGNER UN SCAN (23/12/2026) avant de l'ajouter ou de le proposer.
+   PDF : chaque page garde son contenu d'origine (texte, netteté) ; on change seulement son sens et son cadre.
+   Image : redessinée tournée et recadrée, en pleine résolution. Tout se passe sur ce poste.
+   ====================================================================== */
+const SF_OK=e=>/^(pdf|jpe?g|png|webp)$/i.test(String(e||''));
+function scanFix(file){ return new Promise(async resolve=>{
+  const ext=(extOf(file.name)||'').toLowerCase(), isPdf=ext==='pdf', prev=document.activeElement;
+  const o=document.createElement('div'); o.className='overlay sf-ov'; o.id='scfix';
+  o.innerHTML=`<div class="dialog sf-dlg" role="dialog" aria-modal="true" aria-labelledby="sf-t"><h3 id="sf-t">Tourner et rogner <small>${esc(file.name)}</small></h3><p class="hint m-0" id="sf-load">Ouverture…</p></div>`;
+  document.body.appendChild(o); layersSync();
+  const end=v=>{ o.remove(); layersSync(); document.removeEventListener('keydown',key,true); if(prev&&prev.isConnected&&prev.focus) prev.focus(); resolve(v); };
+  const key=e=>{ if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); end(null); } };
+  document.addEventListener('keydown',key,true);
+  let pages=[], pdf=null, img=null, cur=0;
+  try{
+    if(isPdf){ const lib=await getPdfjs(); pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;
+      for(let i=1;i<=pdf.numPages;i++) pages.push({n:i,rot:0,crop:[0,0,1,1],del:false,base:null,r0:0}); }
+    else { img=await new Promise((ok,ko)=>{ const u=URL.createObjectURL(file), im=new Image(); im.onload=()=>ok(im); im.onerror=ko; im.src=u; });
+      const k=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight)), c=document.createElement('canvas'); c.width=Math.round(img.naturalWidth*k); c.height=Math.round(img.naturalHeight*k); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      pages.push({n:1,rot:0,crop:[0,0,1,1],del:false,base:c,r0:0}); }
+  }catch(e){ toast('Ce fichier ne s’ouvre pas ici : '+(e.message||e)); end(null); return; }
+  const base=async P=>{ if(P.base) return P.base; const pg=await pdf.getPage(P.n); P.r0=pg.rotate||0; const v0=pg.getViewport({scale:1}), k=Math.min(2.2,1400/Math.max(v0.width,v0.height)), v=pg.getViewport({scale:k});
+    const c=document.createElement('canvas'); c.width=Math.round(v.width); c.height=Math.round(v.height); const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); await pg.render({canvasContext:x,viewport:v}).promise; P.base=c; return c; };
+  const rotCanvas=(c,rot)=>{ if(!rot) return c; const o2=document.createElement('canvas'), q=rot%180!==0; o2.width=q?c.height:c.width; o2.height=q?c.width:c.height; const x=o2.getContext('2d');
+    x.translate(o2.width/2,o2.height/2); x.rotate(rot*Math.PI/180); x.drawImage(c,-c.width/2,-c.height/2); return o2; };
+  const rotRect=([a,b,c,d],cw)=>cw?[1-d,a,1-b,c]:[b,1-c,d,1-a];   /* le cadre suit la page quand on la tourne */
+  const multi=pages.length>1;
+  o.querySelector('.sf-dlg').innerHTML=`<h3 id="sf-t">Tourner et rogner <small>${esc(file.name)}</small></h3>
+    <div class="sf${multi?' multi':''}">${multi?`<div class="sf-side" id="sf-side" aria-label="Pages"></div>`:''}
+      <div class="sf-main"><div class="sf-stage" id="sf-stage"><canvas id="sf-cv" aria-label="Page"></canvas><div class="sf-crop" id="sf-crop">${['nw','n','ne','e','se','s','sw','w'].map(h=>`<i data-h="${h}"></i>`).join('')}</div></div></div></div>
+    <div class="sf-tools" role="toolbar" aria-label="Outils">
+      <button type="button" class="secondary sm" data-sf="l" title="Tourner d’un quart vers la gauche">↺ Tourner à gauche</button>
+      <button type="button" class="secondary sm" data-sf="r" title="Tourner d’un quart vers la droite">↻ Tourner à droite</button>
+      <span class="sf-sep"></span>
+      <button type="button" class="secondary sm" data-sf="auto" title="Cadre serré autour de ce qui est écrit, sans les marges blanches">✨ Cadre automatique</button>
+      <button type="button" class="ghost sm" data-sf="full" title="Remettre toute la page">Toute la page</button>
+      ${multi?`<span class="sf-sep"></span><button type="button" class="ghost sm" data-sf="all" title="Même sens et même cadre pour toutes les pages">Appliquer à toutes les pages</button><button type="button" class="ghost danger sm" data-sf="del">🗑 Retirer cette page</button>`:''}
+      <span class="sf-tip">Tirez les bords du cadre pour rogner ; glissez le cadre pour le déplacer.</span></div>
+    <div class="btns"><button type="button" class="primary" id="sf-ok">Utiliser cette version</button><button type="button" class="secondary" id="sf-no">Annuler</button></div>`;
+  const cv=o.querySelector('#sf-cv'), box=o.querySelector('#sf-crop'), stage=o.querySelector('#sf-stage');
+  const place=()=>{ const P=pages[cur], [a,b,c,d]=P.crop, W=cv.clientWidth, H=cv.clientHeight, ox=cv.offsetLeft, oy=cv.offsetTop;
+    Object.assign(box.style,{left:ox+a*W+'px',top:oy+b*H+'px',width:(c-a)*W+'px',height:(d-b)*H+'px'}); };
+  const show=async()=>{ const P=pages[cur]; const c=rotCanvas(await base(P),P.rot); cv.width=c.width; cv.height=c.height; cv.getContext('2d').drawImage(c,0,0); cv.classList.toggle('gone',P.del);
+    o.querySelector('[data-sf=del]')&&(o.querySelector('[data-sf=del]').textContent=P.del?'↩ Garder cette page':'🗑 Retirer cette page'); requestAnimationFrame(place); thumbs(); };
+  const thumbs=async()=>{ const sd=o.querySelector('#sf-side'); if(!sd) return;
+    if(!sd.children.length) sd.innerHTML=pages.map((P,i)=>`<button type="button" class="sf-th" data-pg="${i}" aria-label="Page ${i+1}"><canvas></canvas><span>${i+1}</span></button>`).join('');
+    sd.querySelectorAll('.sf-th').forEach((b,i)=>{ b.setAttribute('aria-current',i===cur?'true':'false'); b.classList.toggle('gone',pages[i].del); });
+    for(let i=0;i<pages.length;i++){ const b=sd.children[i], P=pages[i], key=P.rot+'|'+P.crop.join(','); if(b.dataset.k===key) continue; b.dataset.k=key;
+      const c=rotCanvas(await base(P),P.rot), [a,bb,cc,d]=P.crop, t=b.querySelector('canvas'), w=(cc-a)*c.width, h=(d-bb)*c.height, k=110/Math.max(w,h); t.width=Math.max(1,Math.round(w*k)); t.height=Math.max(1,Math.round(h*k)); t.getContext('2d').drawImage(c,a*c.width,bb*c.height,w,h,0,0,t.width,t.height); } };
+  /* cadre : bords et coins à tirer, intérieur à glisser */
+  box.addEventListener('pointerdown',e=>{ e.preventDefault(); const h=e.target.dataset.h||'move', P=pages[cur], c0=[...P.crop], W=cv.clientWidth, H=cv.clientHeight, x0=e.clientX, y0=e.clientY, M=.03;
+    box.setPointerCapture(e.pointerId);
+    const mv=ev=>{ const dx=(ev.clientX-x0)/W, dy=(ev.clientY-y0)/H; let [a,b,c,d]=c0;
+      if(h==='move'){ const w=c-a, hh=d-b; a=Math.min(1-w,Math.max(0,a+dx)); b=Math.min(1-hh,Math.max(0,b+dy)); c=a+w; d=b+hh; }
+      else { if(h.includes('w')) a=Math.min(c-M,Math.max(0,a+dx)); if(h.includes('e')) c=Math.max(a+M,Math.min(1,c+dx)); if(h.includes('n')) b=Math.min(d-M,Math.max(0,b+dy)); if(h.includes('s')) d=Math.max(b+M,Math.min(1,d+dy)); }
+      P.crop=[a,b,c,d]; place(); };
+    const up=()=>{ box.removeEventListener('pointermove',mv); box.removeEventListener('pointerup',up); thumbs(); };
+    box.addEventListener('pointermove',mv); box.addEventListener('pointerup',up); });
+  const autoCrop=c=>{ const k=Math.min(1,400/Math.max(c.width,c.height)), t=document.createElement('canvas'); t.width=Math.round(c.width*k); t.height=Math.round(c.height*k); const x=t.getContext('2d'); x.drawImage(c,0,0,t.width,t.height);
+    const D=x.getImageData(0,0,t.width,t.height).data, W=t.width, H=t.height, rows=new Array(H).fill(0), cols=new Array(W).fill(0);
+    for(let y=0;y<H;y++) for(let xx=0;xx<W;xx++){ const i=(y*W+xx)*4; if(D[i]*.3+D[i+1]*.59+D[i+2]*.11<190){ rows[y]++; cols[xx]++; } }
+    const first=(A,n)=>{ const lim=Math.max(1,n*.004); for(let i=0;i<A.length;i++) if(A[i]>lim&&A[i]<n*.9) return i; return 0; }, last=(A,n)=>{ const lim=Math.max(1,n*.004); for(let i=A.length-1;i>=0;i--) if(A[i]>lim&&A[i]<n*.9) return i; return A.length-1; };
+    let a=first(cols,H)/W, c2=(last(cols,H)+1)/W, b=first(rows,W)/H, d=(last(rows,W)+1)/H; const m=.02;
+    a=Math.max(0,a-m); b=Math.max(0,b-m); c2=Math.min(1,c2+m); d=Math.min(1,d+m); return c2-a<.1||d-b<.1?[0,0,1,1]:[a,b,c2,d]; };
+  o.querySelector('.sf-tools').onclick=async e=>{ const b=e.target.closest('[data-sf]'); if(!b) return; const P=pages[cur], k=b.dataset.sf;
+    if(k==='l'||k==='r'){ P.rot=(P.rot+(k==='r'?90:270))%360; P.crop=rotRect(P.crop,k==='r'); }
+    else if(k==='full') P.crop=[0,0,1,1];
+    else if(k==='auto'){ P.crop=autoCrop(rotCanvas(await base(P),P.rot)); }
+    else if(k==='all'){ pages.forEach(Q=>{ Q.rot=P.rot; Q.crop=[...P.crop]; }); toast(`Sens et cadre appliqués aux ${pages.length} pages`,'ok'); }
+    else if(k==='del'){ if(!P.del&&pages.filter(Q=>!Q.del).length<2){ toast('Il faut garder au moins une page.'); return; } P.del=!P.del; }
+    show(); };
+  const sd=o.querySelector('#sf-side'); if(sd) sd.onclick=e=>{ const b=e.target.closest('[data-pg]'); if(b){ cur=+b.dataset.pg; show(); } };
+  new ResizeObserver(place).observe(stage);
+  o.querySelector('#sf-no').onclick=()=>end(null);
+  o.querySelector('#sf-ok').onclick=async()=>{ const btn=o.querySelector('#sf-ok'); btn.disabled=true; btn.textContent='Préparation…';
+    const same=pages.every(P=>!P.rot&&!P.del&&P.crop.join()==='0,0,1,1'); if(same){ end(null); return; }
+    try{ let blob;
+      if(isPdf){ await needLib('pdflib'); const doc=await PDFLib.PDFDocument.load(await file.arrayBuffer(),{ignoreEncryption:true}), L=doc.getPages();
+        for(const P of pages){ const pg=L[P.n-1]; if(P.del) continue; if(!P.base) await base(P);
+          const R=(P.r0+P.rot)%360, [x0,y0,x1,y1]=P.crop, map=(x,y)=>R===90?[y,1-x]:R===180?[1-x,1-y]:R===270?[1-y,x]:[x,y];
+          const p1=map(x0,y0), p2=map(x1,y1), u0=Math.min(p1[0],p2[0]), u1=Math.max(p1[0],p2[0]), v0=Math.min(p1[1],p2[1]), v1=Math.max(p1[1],p2[1]);
+          const cb=pg.getCropBox(), X=cb.x+u0*cb.width, Y=cb.y+(1-v1)*cb.height, W=(u1-u0)*cb.width, H=(v1-v0)*cb.height;
+          if(P.crop.join()!=='0,0,1,1'){ pg.setCropBox(X,Y,W,H); pg.setMediaBox(X,Y,W,H); pg.setTrimBox(X,Y,W,H); pg.setBleedBox(X,Y,W,H); pg.setArtBox(X,Y,W,H); }
+          pg.setRotation(PDFLib.degrees(R)); }
+        pages.map(P=>P.n-1).filter(i=>pages[i].del).sort((a,b)=>b-a).forEach(i=>doc.removePage(i));
+        blob=new Blob([await doc.save()],{type:'application/pdf'}); }
+      else { const P=pages[0], full=document.createElement('canvas'); full.width=img.naturalWidth; full.height=img.naturalHeight; full.getContext('2d').drawImage(img,0,0);
+        const r=rotCanvas(full,P.rot), [a,b,c,d]=P.crop, w=Math.max(1,Math.round((c-a)*r.width)), h=Math.max(1,Math.round((d-b)*r.height)), out=document.createElement('canvas'); out.width=w; out.height=h;
+        const x=out.getContext('2d'); if(ext!=='png'){ x.fillStyle='#fff'; x.fillRect(0,0,w,h); } x.drawImage(r,Math.round(a*r.width),Math.round(b*r.height),w,h,0,0,w,h);
+        const type=ext==='png'?'image/png':ext==='webp'?'image/webp':'image/jpeg'; blob=await new Promise(ok=>out.toBlob(ok,type,.92)); }
+      const nf=new File([blob],file.name,{type:blob.type,lastModified:Date.now()}); if(window.LJ_TEST) window.LJ_TEST.sf=nf; end(nf); toast('Version tournée et rognée prête','ok');
+    }catch(e){ console.error(e); toast('Impossible de préparer cette version : '+(e.message||e)); btn.disabled=false; btn.textContent='Utiliser cette version'; } };
+  show(); o.querySelector('#sf-ok').focus();
+}); }
 function addDocs(initFiles,initDest,opt){
   if(!cats().length){ toast("Créez d'abord une catégorie."); return; }
   let explicit=!!(initDest&&isDest(initDest))||isDest(filter);
@@ -1737,7 +1832,7 @@ function addDocs(initFiles,initDest,opt){
     $('#ad-drop b').textContent=n?'Ajouter d’autres fichiers':'Glissez vos fichiers ici';
     $('#ad-all').hidden=n<2; if(n>1) $('#ad-allsel').innerHTML=`<option value="">— choisir —</option>`+destOptions('');
     $('#ad-list').innerHTML=picked.map((p,i)=>`<div class="card addcard" data-i="${i}">
-      <div class="ad-file"><span>📄 ${esc(p.file.name)} · ${sizeTxt(p.file.size)}${p.modifie?' · <b>✓ version modifiée</b>':''}</span><span class="row gap-s"><button type="button" class="ghost sm" data-modif>${ICON.pen}Modifier avant d’ajouter</button><button type="button" class="ghost sm" data-rm aria-label="Retirer ce fichier">Retirer</button></span></div>
+      <div class="ad-file"><span>📄 ${esc(p.file.name)} · ${sizeTxt(p.file.size)}${p.modifie?' · <b>✓ version modifiée</b>':''}</span><span class="row gap-s">${SF_OK(extFor(p))?'<button type="button" class="ghost sm" data-sfix>↻ Tourner, rogner</button>':''}<button type="button" class="ghost sm" data-modif>${ICON.pen}Modifier avant d’ajouter</button><button type="button" class="ghost sm" data-rm aria-label="Retirer ce fichier">Retirer</button></span></div>
       ${(p.sim=p.simNo?null:docSimilar(p.titre,p.file.name))?`<div class="ad-sim" role="alert"><span>⚠️ Ressemble à <b>${esc(p.sim.titre)}</b> (${esc(destName(p.sim.categorie+(p.sim.sous?'/'+p.sim.sous:'')))} · v${esc(p.sim.version||'1')}), déjà dans Librejo.</span>
         <span class="row gap-s"><button type="button" class="primary sm" data-simv>C’est sa nouvelle version</button><button type="button" class="ghost sm" data-simno>Non, c’est un autre document</button></span>
         <small>Nouvelle version : le fichier remplace l’actuel pour l’équipe, l’ancien est archivé (rien n’est perdu).</small></div>`:''}
@@ -1786,6 +1881,7 @@ function addDocs(initFiles,initDest,opt){
         if(!txt) toast('Aucun texte lisible trouvé'); else { if(!p.description.trim()) p.description=txt.slice(0,280).replace(/\s\S*$/,'')+(txt.length>280?'…':''); p.ocrDone=true; p.ocrTxt=txt.slice(0,60000); toast('Texte lu : description proposée, à relire'); } }
       catch(err){ toast('Lecture impossible : '+(err.message||err)); }
       p.ocring=false; draw(); return; }
+    if(e.target.closest('[data-sfix]')){ const f=await scanFix(picked[i].file); if(f) refile(i,f); return; }
     if(e.target.closest('[data-modif]')){ const p=picked[i]; downloadBlob(p.file,p.file.name.replace(/(\.[^.]+)?$/,'_a-modifier$1')); p.edit=true; draw(); return; }
     if(e.target.closest('[data-subok]')){ const p=picked[i]; const cat=DATA.categories.find(x=>x.id===splitDest(p.dest)[0])||cats()[0];
       const v=await createSous(cat,c.querySelector('[data-subname]').value); if(!v) return; p.dest=v; p.manual=true; renderSide(); draw(); } });
@@ -11828,6 +11924,7 @@ function prDocOpen(initFile){
   openModal(`<h3 id="modal-title">Proposer un document</h3>
     <p class="hint m-0">L’admin le relit, puis le publie. Rien n’apparaît pour l’équipe avant.</p>
     <label class="dropzone pr-drop" id="pr-drop"><span id="pr-dz">${svg('<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>')}<b>Glissez le fichier ici</b><span>ou cliquez pour le choisir (PDF, Word, image…)</span></span><input type="file" id="pr-file" hidden></label>
+    <button type="button" class="ghost sm self-start" id="pr-fix" hidden>↻ Tourner, rogner le scan</button>
     <label class="field"><span>Titre</span><input class="in" id="pr-t" maxlength="120" placeholder="Ex. : Orientation vers la PASS"></label>
     <div class="field"><span>Dossier</span><div class="choice" id="pr-cat">${C.map((c,i)=>`<button type="button" class="chip" data-prcat="${esc(c.id)}" aria-pressed="${i===0}">${esc(c.nom)}</button>`).join('')}</div><small class="hint" id="pr-cath" hidden></small></div>
     <div class="field"><span>Mots-clés <small>(pour qu’on le retrouve en tapant ces mots ; Entrée ou virgule pour valider)</small></span><div class="pr-kw in" id="pr-kwb"><span id="pr-kwl"></span><input id="pr-kw" placeholder="ajouter…" maxlength="40"></div></div>
@@ -11841,7 +11938,8 @@ function prDocOpen(initFile){
   const setFile=f=>{ if(!f) return; file=f; const ext=(extOf(f.name)||'').toLowerCase();
     $('#pr-dz').innerHTML=`<span class="pr-th" id="pr-th"></span><span><b>${esc(f.name)}</b><small>${sizeTxt(f.size)} · cliquez pour changer</small></span>`;
     if(!$('#pr-t').value.trim()){ const pn=parseName(f.name.replace(/\.[^.]+$/,'')); pn.titre=accentFr(pn.titre); $('#pr-t').value=pn.titre.charAt(0).toUpperCase()+pn.titre.slice(1); }
-    makeThumb(f,ext).then(c=>{ if(c&&$('#pr-th')){ c.className='pr-cv'; $('#pr-th').appendChild(c); } }).catch(()=>{}); suggest(); ok(); };
+    makeThumb(f,ext).then(c=>{ if(c&&$('#pr-th')){ c.className='pr-cv'; $('#pr-th').appendChild(c); } }).catch(()=>{}); $('#pr-fix').hidden=!SF_OK(ext); suggest(); ok(); };
+  $('#pr-fix').onclick=async()=>{ const f=await scanFix(file); if(f){ const t=$('#pr-t').value; setFile(f); $('#pr-t').value=t; } };
   $('#pr-file').onchange=e=>setFile(e.target.files[0]);
   const dz=$('#pr-drop');
   ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{ e.preventDefault(); dz.classList.add('over'); }));
