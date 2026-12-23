@@ -1235,7 +1235,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-23 v236';
+const DOCUBUS_VERSION='2026-12-23 v237';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -2879,7 +2879,7 @@ function guichetHTML(mini,home){
   if(!tiles.length) return '';
   /* 18/12/2026 : aussi sur l'accueil, juste sous la recherche : avec une personne en face, on part de sa situation */
   return `<section class="gch${anim?' gch-anim':''}${mini?' gch-mini':''}${home?' gch-home':''}" aria-label="Trouver par situation">${home?'<h2 class="gch-q">Une personne en face ? Partez de sa situation</h2>':'<h3 class="gch-q">Qu’est-ce qu’il vous faut ?</h3>'}
-    <div class="gch-tiles">${tiles.map((S,i)=>`<button type="button" class="gch-t" style="--i:${i}" data-gsit="${S[0]}" aria-pressed="${GSIT===S[0]}"><span class="gch-e" aria-hidden="true">${S[1]}</span><span class="gch-l">${esc(S[2])}</span><small>${n[S[0]]}</small></button>`).join('')}</div>
+    <div class="gch-tiles">${tiles.map((S,i)=>`<button type="button" class="gch-t" style="--i:${i}" data-gsit="${S[0]}" aria-pressed="${GSIT===S[0]}"><span class="gch-e" aria-hidden="true">${S[1]}</span><span class="gch-l">${esc(S[2])}</span>${home?'':`<small>${n[S[0]]}</small>`}</button>`).join('')}</div>
     <div class="gch-wallw">${gchWallHTML()}</div></section>`;
 }
 /* H2 (22/12/2026) : les documents de la situation choisie s'étalent en éventail depuis sa vignette */
@@ -2926,7 +2926,7 @@ function renderForms(){
   if(PT[formView]) return renderPT();
   if(formView&&formView!=='__deliv'){ return renderFill(); }
   p.innerHTML=`<div class="stickhead"><h2 class="sec">Formulaires</h2><button type="button" class="secondary pr-btn" data-pdfx>${ICON.file}Remplir un PDF reçu</button>${!isAdmin&&prCan()?`<button type="button" class="secondary pr-btn" data-propose="form">${ICON.plus}Proposer un formulaire</button>`:''}</div>
-    <p class="hint">Remplissez, Librejo crée le PDF à l'en-tête de la structure, puis prépare le mail.</p>
+    <p class="hint">Le PDF sort à l’en-tête de la structure, prêt à envoyer.</p>
     <div class="fq"><span class="fq-ic" aria-hidden="true">${ICON.search||'🔎'}</span><input type="search" class="in" id="fq" placeholder="Chercher un formulaire : attestation, certificat, CCAS, hébergement…" aria-label="Chercher un formulaire" value="${esc(FQ)}" autocomplete="off"></div>
     ${SANS?'':flChipsHTML()}
     <div id="fq-res" aria-live="polite"></div>
@@ -8102,7 +8102,7 @@ function renderAnnu(){
     </div>
     <div class="an-pills" role="group" aria-label="Type de partenaire"><button type="button" class="an-pill" data-atype="" aria-pressed="${!atype&&!aVer}" style="--c:var(--navy)"><i></i>Tous <small>${ANNU.partenaires.length}</small></button>${nVer||aVer?`<button type="button" class="an-pill an-pill-ver" data-anverf aria-pressed="${aVer}" style="--c:var(--warn)"><i></i>À vérifier <small>${nVer}</small></button>`:''}${annuTypes().map(t=>`<button type="button" class="an-pill" data-atype="${esc(t)}" aria-pressed="${t===atype}" style="--c:${anCol(t)}"><i></i>${esc(t)} <small>${ANNU.partenaires.filter(x=>x.type===t).length}</small></button>`).join('')}</div>
     </div>
-    <p class="hint annu-desc">Structures partenaires et leurs contacts, utilisés pour préparer les mails et remplir les courriers. ${ANNU.partenaires.length} fiches${ANNU.maj?' · mis à jour le '+esc(frDate(ANNU.maj))+(String(ANNU.maj).length>10?' à '+esc(String(ANNU.maj).slice(11,16).replace(':',' h ')):''):''}.${isAdmin?'':' Une erreur ou un contact manquant ? <button type="button" class="linkbtn" data-annask>Écrire à l’admin</button>'}</p>
+    <p class="hint annu-desc">${ANNU.partenaires.length} fiches${ANNU.maj?' · mis à jour le '+esc(frDate(ANNU.maj))+(String(ANNU.maj).length>10?' à '+esc(String(ANNU.maj).slice(11,16).replace(':',' h ')):''):''}.${isAdmin?'':' Une erreur ou un contact manquant ? <button type="button" class="linkbtn" data-annask>Écrire à l’admin</button>'}</p>
     ${(atype||words.length)&&mails.length?`<div class="annu-bar"><span><b>${list.length}</b> fiche${list.length>1?'s':''} · <b>${mails.length}</b> adresse${mails.length>1?'s':''} mail</span>
       <button class="primary" data-an="mailall">${ICON.mail}Écrire à tous</button><button class="secondary" data-an="copyall">${ICON_COPY}Copier les adresses</button>
       ${isAdmin&&atype?`<button class="ghost" data-an="renametype">Renommer ce type</button>`:''}</div>`:''}
@@ -8272,7 +8272,7 @@ function renderSemaine(){
   const p=$('#p-semaine'); if(!p) return;
   const l=quickList(), rows=semDocs(l), total=rows.reduce((s,{d})=>s+(qpQte[d.id]||0),0);
   p.innerHTML=`<div class="stickhead"><div class="listhead"><h2 class="sec">Pile à imprimer</h2>${isAdmin?`<button class="secondary" data-sw="edit">${ICON.pen}Choisir les documents</button><button class="secondary" data-kitnew>📦 Créer un kit</button>`:''}</div></div>
-    <p class="hint">Choisissez le nombre d’exemplaires : toute la pile part en une seule impression. Un autre document ? Dans <a href="#" data-gotodocs>Documents</a>, ouvrez-le puis « Ajouter à la pile à imprimer ».</p>
+    <p class="hint">Indiquez les exemplaires : tout part en une seule impression.</p>
     ${rows.length?(()=>{ const ids=new Set(rows.map(({d})=>d.id)), piles=pilesRead(), kits=(DATA.kits||[]).filter(k=>kitDocs(k).some(printable));
       return (piles.length||kits.length?`<div class="qp-presets">${piles.length?`<span class="qp-pl">Piles de ce poste</span>${piles.map((x,i)=>`<span class="qp-chip"><button type="button" data-pile="${i}">${esc(x.nom)}</button><button type="button" class="qp-x" data-pilex="${i}" aria-label="Oublier la pile ${esc(x.nom)}">×</button></span>`).join('')}`:''}${kits.length?`<span class="qp-pl">Ajouter un kit à la pile</span>${kits.map(k=>`<span class="qp-chip"><button type="button" data-qkit="${esc(k.id)}" title="Ajoute un exemplaire de chaque document du kit">📦 ${esc(k.titre)} <small>+${kitDocs(k).filter(printable).length}${kitDocs(k).some(d=>!printable(d))?` · ${kitDocs(k).filter(d=>!printable(d)).length} à part`:''}</small></button></span>`).join('')}`:''}</div>`:'')+(()=>{ const sel=rows.filter(({d})=>qpQte[d.id]);
       /* Pile à imprimer (30/11/2026) : des miniatures avec − / +, et à droite la pile à imprimer */
@@ -12251,7 +12251,6 @@ async function dashboard(into){
       ${bkLate?'':`<p class="ad-ok">✓ Rien d’autre à signaler${bk!=null?` <span>· sauvegarde il y a ${Math.round(bk)} j</span>`:''}</p>`}</section>
       <div class="ad-kpi">
         <button type="button" class="ad-k" data-dbgo="has"><b>${hImpOk}/${hImp.length}</b><span>critères HAS impératifs prouvés</span><i class="ad-bar"><i style="width:${hImp.length?Math.round(hImpOk/hImp.length*100):0}%"></i></i><small>Ouvrir l’évaluation HAS →</small></button>
-        <div class="ad-k${bkLate?' late':''}"><b>${days==null?'Jamais':days+' j'}</b><span>depuis la dernière sauvegarde${bkLate?' : à faire':''}</span><button type="button" class="${bkLate?'primary':'secondary'} sm" data-dbgo="backup">${UI_IC.save}Sauvegarder</button></div>
       </div>
       <p class="ad-inv">${D.length} document${D.length>1?'s':''} · ${F.length} formulaire${F.length>1?'s':''} · <button type="button" class="linkbtn" data-a="inventaire">${ICON.dl}Exporter l’inventaire</button></p><div id="db-list"></div>`;
     /* A2 (21/12/2026) : les boutons d'ajout passent sous « À faire » */
