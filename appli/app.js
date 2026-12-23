@@ -1235,7 +1235,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-23 v233';
+const DOCUBUS_VERSION='2026-12-23 v234';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1833,8 +1833,8 @@ function addDocs(initFiles,initDest,opt){
     $('#ad-all').hidden=n<2; if(n>1) $('#ad-allsel').innerHTML=`<option value="">— choisir —</option>`+destOptions('');
     $('#ad-list').innerHTML=picked.map((p,i)=>`<div class="card addcard" data-i="${i}">
       <div class="ad-file"><span>📄 ${esc(p.file.name)} · ${sizeTxt(p.file.size)}${p.modifie?' · <b>✓ version modifiée</b>':''}</span><span class="row gap-s">${SF_OK(extFor(p))?'<button type="button" class="ghost sm" data-sfix>↻ Tourner, rogner</button>':''}<button type="button" class="ghost sm" data-modif>${ICON.pen}Modifier avant d’ajouter</button><button type="button" class="ghost sm" data-rm aria-label="Retirer ce fichier">Retirer</button></span></div>
-      ${(p.sim=p.simNo?null:docSimilar(p.titre,p.file.name))?`<div class="ad-sim" role="alert"><span>⚠️ Ressemble à <b>${esc(p.sim.titre)}</b> (${esc(destName(p.sim.categorie+(p.sim.sous?'/'+p.sim.sous:'')))} · v${esc(p.sim.version||'1')}), déjà dans Librejo.</span>
-        <span class="row gap-s"><button type="button" class="primary sm" data-simv>C’est sa nouvelle version</button><button type="button" class="ghost sm" data-simno>Non, c’est un autre document</button></span>
+      ${(p.sim=p.simNo?null:(p.remplace&&DATA.documents.find(d=>d.id===p.remplace))||docSimilar(p.titre,p.file.name))?`<div class="ad-sim" role="alert"><span>${p.remplace&&p.sim.id===p.remplace?'♻️ Proposé pour remplacer':'⚠️ Ressemble à'} <b>${esc(p.sim.titre)}</b> (${esc(destName(p.sim.categorie+(p.sim.sous?'/'+p.sim.sous:'')))} · v${esc(p.sim.version||'1')}), déjà dans Librejo.</span>
+        <span class="row gap-s"><button type="button" class="primary sm" data-simv>${p.remplace&&p.sim.id===p.remplace?'Remplacer ce document':'C’est sa nouvelle version'}</button><button type="button" class="ghost sm" data-simno>Non, c’est un autre document</button></span>
         <small>Nouvelle version : le fichier remplace l’actuel pour l’équipe, l’ancien est archivé (rien n’est perdu).</small></div>`:''}
       ${p.edit?`<div class="ad-modif" data-redz><p>Une copie est dans vos <b>Téléchargements</b>. Ouvrez-la dans ${editorOf(extFor(p))}, modifiez, enregistrez, puis déposez-la ici.</p>
         <label class="secondary sm self-start">${ICON.up}Choisir le fichier modifié<input type="file" data-refile hidden></label></div>`:''}
@@ -1875,7 +1875,7 @@ function addDocs(initFiles,initDest,opt){
     if(e.target.closest('[data-simno]')){ picked[i].simNo=true; draw(); return; }
     if(e.target.closest('[data-simv]')){ const p=picked[i], d=p.sim; if(!d) return; e.target.closest('[data-simv]').disabled=true;
       newVersion(d,p.file).then(ok=>{ if(!ok){ draw(); return; } const k=picked.indexOf(p); if(k>=0) picked.splice(k,1); renderDocs();
-        if(picked.length){ if($('#ad-list')) draw(); toast(`Nouvelle version de « ${d.titre} » en place`); } else { modalGuard=null; closeModal(); toast(`Nouvelle version de « ${d.titre} » en place pour l’équipe`); } }); return; }
+        if(picked.length){ if($('#ad-list')) draw(); toast(`Nouvelle version de « ${d.titre} » en place`); } else { modalGuard=null; closeModal(); toast(`Nouvelle version de « ${d.titre} » en place pour l’équipe`); if(opt&&opt.onDone) opt.onDone(); } }); return; }
     if(e.target.closest('[data-ocr]')){ const p=picked[i]; p.ocring=true; draw();
       try{ const r=await ocrPdf(p.file); const txt=r.lines.map(l=>l.t).join(' ').replace(/\s+/g,' ').trim();
         if(!txt) toast('Aucun texte lisible trouvé'); else { if(!p.description.trim()) p.description=txt.slice(0,280).replace(/\s\S*$/,'')+(txt.length>280?'…':''); p.ocrDone=true; p.ocrTxt=txt.slice(0,60000); toast('Texte lu : description proposée, à relire'); } }
@@ -11913,7 +11913,7 @@ function prMotChips(id,doc){ const L=[...(doc?[['nv','🆕 Nouvelle version']]:[
   return `<div class="pr-mc" data-mcfor="${id}">${L.map(([k,l])=>`<button type="button" class="chip small" data-mc="${k}">${l}</button>`).join('')}</div>`; }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-mc]'); if(!b) return; const t=document.getElementById(b.closest('[data-mcfor]').dataset.mcfor); if(!t) return;
   const k=b.dataset.mc; let add={avis:'Qu’en penses-tu ?',rel:'À relire et à corriger si besoin.',urg:'Assez urgent, merci !',rem:'Il remplace un document qui n’est plus à jour.'}[k]||'';
-  if(k==='nv'||k==='rem'){ const ti=($('#pr-t')||{}).value||'', sim=ti.trim()?docSimilar(ti,ti):null; add=k==='nv'?(sim?`Nouvelle version de « ${sim.titre} ».`:'C’est une nouvelle version d’un document déjà dans Librejo : '):(sim?`Il remplace « ${sim.titre} », qui n’est plus à jour.`:add); }
+  if(k==='nv'||k==='rem'){ const ti=($('#pr-t')||{}).value||'', rs=$('#pr-rep'), sim=(rs&&rs.value&&DATA.documents.find(d=>d.id===rs.value))||(ti.trim()?docSimilar(ti,ti):null); if(rs&&sim&&!rs.value){ rs.value=sim.id; const h=$('#pr-reph'); if(h) h.hidden=true; } add=k==='nv'?(sim?`Nouvelle version de « ${sim.titre} ».`:'C’est une nouvelle version d’un document déjà dans Librejo : '):(sim?`Il remplace « ${sim.titre} », qui n’est plus à jour.`:add); }
   const v=t.value.trim(); if(v.includes(add.trim())) return; t.value=(v?v+(/[.!?:]$/.test(v)?' ':'. '):'')+add; t.focus(); t.setSelectionRange(t.value.length,t.value.length); b.setAttribute('aria-pressed','true'); });
 const prWho=()=>{ try{ return localStorage.getItem(SG_WHO)||jrWho()||''; }catch(e){ return ''; } };
 const prNoCan=()=>toast('Proposition impossible : le dossier de la structure n’est pas accessible sur ce poste. Passez par « Une question pour l’admin ».');
@@ -11933,6 +11933,9 @@ function prDocOpen(initFile){
     <label class="dropzone pr-drop" id="pr-drop"><span id="pr-dz">${svg('<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>')}<b>Glissez le fichier ici</b><span>ou cliquez pour le choisir (PDF, Word, image…)</span></span><input type="file" id="pr-file" hidden></label>
     <button type="button" class="ghost sm self-start" id="pr-fix" hidden>↻ Tourner, rogner le scan</button>
     <label class="field"><span>Titre</span><input class="in" id="pr-t" maxlength="120" placeholder="Ex. : Orientation vers la PASS"></label>
+    <div class="field"><span>C’est la nouvelle version d’un document déjà dans Librejo ?</span>
+      <select class="in" id="pr-rep"><option value="">Non, c’est un nouveau document</option>${cats().map(c=>{ const L=DATA.documents.filter(d=>d.categorie===c.id&&!isLink(d)&&!d.archive).sort((a,b)=>a.titre.localeCompare(b.titre,'fr')); return L.length?`<optgroup label="${esc(c.nom)}">${L.map(d=>`<option value="${esc(d.id)}">${esc(d.titre)} (v${esc(d.version||'1')})</option>`).join('')}</optgroup>`:''; }).join('')}</select>
+      <small class="hint" id="pr-reph" hidden></small></div>
     <div class="field"><span>Dossier</span><div class="choice" id="pr-cat">${C.map((c,i)=>`<button type="button" class="chip" data-prcat="${esc(c.id)}" aria-pressed="${i===0}">${esc(c.nom)}</button>`).join('')}</div><small class="hint" id="pr-cath" hidden></small></div>
     <div class="field"><span>Mots-clés <small>(pour qu’on le retrouve en tapant ces mots ; Entrée ou virgule pour valider)</small></span><div class="pr-kw in" id="pr-kwb"><span id="pr-kwl"></span><input id="pr-kw" placeholder="ajouter…" maxlength="40"></div></div>
     <label class="field"><span>En une phrase, à quoi il sert</span><textarea class="in" id="pr-d" rows="2" maxlength="300"></textarea></label>
@@ -11954,7 +11957,12 @@ function prDocOpen(initFile){
   ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{ e.preventDefault(); dz.classList.remove('over'); }));
   dz.addEventListener('drop',e=>setFile(e.dataTransfer.files[0]));
   if(initFile) setTimeout(()=>setFile(initFile),0);
-  let sgT=0; $('#pr-t').oninput=()=>{ ok(); clearTimeout(sgT); sgT=setTimeout(suggest,350); };
+  /* un document au titre proche existe : on propose de le désigner comme remplacé (sans le choisir à la place de la personne) */
+  const repHint=()=>{ const h=$('#pr-reph'), sel=$('#pr-rep'); if(sel.value){ h.hidden=true; return; } const t=$('#pr-t').value.trim(), d=t?docSimilar(t,file?file.name:t):null;
+    if(!d){ h.hidden=true; return; } h.hidden=false; h.innerHTML=`Ressemble à « ${esc(d.titre)} ». <button type="button" class="linkbtn" data-repset="${esc(d.id)}">C’est sa nouvelle version</button>`; };
+  $('#pr-reph').onclick=e=>{ const b=e.target.closest('[data-repset]'); if(!b) return; $('#pr-rep').value=b.dataset.repset; $('#pr-reph').hidden=true; };
+  $('#pr-rep').onchange=repHint;
+  let sgT=0; $('#pr-t').oninput=()=>{ ok(); clearTimeout(sgT); sgT=setTimeout(()=>{ suggest(); repHint(); },350); };
   $('#pr-cat').onclick=e=>{ const b=e.target.closest('[data-prcat]'); if(!b) return; cat=b.dataset.prcat; catMan=true; const h=$('#pr-cath'); if(h) h.hidden=true; $('#pr-cat').querySelectorAll('[data-prcat]').forEach(x=>x.setAttribute('aria-pressed',x===b)); };
   const drawKw=()=>{ $('#pr-kwl').innerHTML=kws.map((k,i)=>`<span class="pr-k">${esc(k)}<button type="button" data-kwx="${i}" aria-label="Retirer ${esc(k)}">×</button></span>`).join(''); };
   const addKw=()=>{ const i=$('#pr-kw'); kwParse(i.value).forEach(k=>{ if(!kws.includes(k)) kws.push(k); }); i.value=''; drawKw(); };
@@ -11963,7 +11971,7 @@ function prDocOpen(initFile){
   $('#pr-kwb').onclick=e=>{ const x=e.target.closest('[data-kwx]'); if(x){ kws.splice(+x.dataset.kwx,1); drawKw(); } else $('#pr-kw').focus(); };
   $('#pr-ok').onclick=async()=>{ addKw(); const b=$('#pr-ok'); b.disabled=true; b.textContent='Envoi…';
     const ext=(extOf(file.name)||'bin').toLowerCase(), w=$('#pr-w').value.trim(); try{ localStorage.setItem(SG_WHO,w); }catch(_){}
-    const meta={id:'p'+rid(),type:'doc',quand:new Date().toISOString(),qui:w,poste:stPoste(),titre:$('#pr-t').value.trim().slice(0,120),categorie:cat,motscles:kws,description:$('#pr-d').value.trim(),mot:$('#pr-m').value.trim().slice(0,400),nom:file.name,ext,taille:file.size};
+    const meta={id:'p'+rid(),type:'doc',quand:new Date().toISOString(),qui:w,poste:stPoste(),titre:$('#pr-t').value.trim().slice(0,120),categorie:cat,motscles:kws,description:$('#pr-d').value.trim(),mot:$('#pr-m').value.trim().slice(0,400),remplace:$('#pr-rep').value||'',nom:file.name,ext,taille:file.size};
     let th=null; try{ const c=await makeThumb(file,ext); if(c) th=await new Promise(r=>c.toBlob(r,'image/jpeg',.8)); }catch(e){}
     try{ await prSend(meta,file,th); prMineAdd(meta); paperPlane(b); modalGuard=null; closeModal(); toast('Merci ! L’admin la relira avant de la publier.','ok'); }
     catch(e){ b.disabled=false; b.textContent='Envoyer à l’admin'; toast('Envoi impossible : le dossier n’est pas accessible en écriture sur ce poste.'); } };
@@ -12102,6 +12110,7 @@ function prHtml(L){
       return `<div class="pr-it" data-prid="${esc(p.id)}">${f?`<span class="pr-fpg" aria-hidden="true">${esc(p.form.emoji||'📝')}</span>`:`<span class="pr-pg"><img alt="" data-prthumb="${esc(p.id)}" hidden></span>`}
       <div><b>${esc(p.titre)}</b><div class="pr-meta">${f?`Formulaire · ${esc(g?g[1]:'')} · ${p.form.champs.length} ligne${p.form.champs.length>1?'s':''} à remplir`:`Document · ${esc(catName(p.categorie)||'sans catégorie')} · ${esc((p.ext||'').toUpperCase())}`} · proposé ${p.qui?'par '+esc(p.qui)+', ':''}le ${frDate(String(p.quand).slice(0,10))}</div>
       ${!f&&(p.motscles||[]).length?`<div class="pr-kws">${p.motscles.map(k=>`<span class="pr-k">${esc(k)}</span>`).join('')}</div>`:''}
+      ${!f&&p.remplace?(()=>{ const d=DATA.documents.find(x=>x.id===p.remplace); return `<p class="pr-rep">♻️ Nouvelle version de <b>${d?esc(d.titre)+' (v'+esc(d.version||'1')+')':'un document qui n’existe plus'}</b>${d?' : « Relire » propose de le remplacer.':''}</p>`; })():''}
       ${p.description?`<p class="pr-q">« ${esc(p.description)} »</p>`:''}${p.mot?`<p class="pr-q">💬 ${esc(p.mot)}</p>`:''}
       <div class="pr-acts">${f?`<button type="button" class="primary sm" data-prsee>Relire</button>`
         :`<button type="button" class="primary sm" data-prok>Relire</button><button type="button" class="secondary sm" data-propen>Ouvrir le fichier</button>`}<button type="button" class="ghost danger sm" data-prno>Refuser…</button></div></div></div>`; }).join('')}
@@ -12134,7 +12143,7 @@ document.addEventListener('click',async e=>{ const it=e.target.closest&&e.target
   if(e.target.closest('[data-prno]')){ askConfirm(`Refuser « ${p.titre} » ?`,'La proposition est supprimée ; rien n’est publié.','Refuser',async()=>{ await prDone(p); jlog('Proposition refusée',p.titre,p.qui||''); toast('Proposition refusée'); }); return; }
   if(e.target.closest('[data-prok]')){
     try{ const file=await readRel(`${PR_DIR}/${p.id}.${p.ext}`);
-      addDocs([file],p.categorie,{pre:{titre:p.titre,description:p.description||'',motscles:(p.motscles||[]).join(', '),dest:p.categorie,manual:true},okLabel:'Publier',heading:'Relire : '+p.titre,onDone:()=>{ jlog('Proposition publiée',p.titre,'document'+(p.qui?' proposé par '+p.qui:'')); prDone(p); }}); }
+      addDocs([file],p.categorie,{pre:{titre:p.titre,description:p.description||'',motscles:(p.motscles||[]).join(', '),dest:p.categorie,manual:true,remplace:p.remplace||''},okLabel:'Publier',heading:'Relire : '+p.titre,onDone:()=>{ jlog('Proposition publiée',p.titre,'document'+(p.qui?' proposé par '+p.qui:'')); prDone(p); }}); }
     catch(err){ toast('Fichier de la proposition introuvable.'); } }
 });
 document.addEventListener('click',async e=>{ const b=e.target.closest&&e.target.closest('[data-prpub]'); if(!b||!isAdmin) return; const p=PR_LIST.find(x=>x.id===b.dataset.prpub); if(!p) return; const ed=!!b.dataset.edit; closeModal();
