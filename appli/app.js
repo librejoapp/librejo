@@ -1233,7 +1233,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-22 v219';
+const DOCUBUS_VERSION='2026-12-23 v220';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1301,6 +1301,24 @@ let SR_FIX=null, SR_TS=null, SR_TXONLY=new Set();
 function srSynLine(ts){ const parts=ts.map(t=>{ const G=(DATA.synonymes||[]).filter(g=>g.some(w=>{ const n=norm(w).replace(/’/g,"'"); return n===t||(t.length>=3&&n.split(/[\s'-]+/).some(x=>x.startsWith(t))); }));
     const W=[...new Set(G.flat())].filter(w=>norm(w)!==t).slice(0,4); const shown=G.flat().find(w=>norm(w).replace(/’/g,"'")===t)||(($('#q')||{}).value||'').split(/\s+/).find(w=>norm(w)===t)||t; return W.length?`<b>${esc(shown)}</b> → ${W.map(esc).join(', ')}`:''; }).filter(Boolean);
   return parts.length?`<p class="srsyn">🔁 Mots proches aussi cherchés : ${parts.join(' · ')}</p>`:''; }
+/* Arbre des dossiers (23/12/2026), à la manière d'un gestionnaire de documents : raccourcis, puis un dossier par catégorie,
+   ses sous-dossiers dépliés quand il est ouvert. Chaque dossier reste une cible pour y glisser un document (admin). */
+function dmTree(){
+  const cur=filter, [fc,fs]=splitDest(cur), nOf=c=>docs().filter(d=>d.categorie===c.id).length;
+  const it=(f,ic,lab,n,extra='')=>`<button type="button" class="dm-it${cur===f?' on':''}" data-filter="${esc(f)}" aria-current="${cur===f?'page':'false'}"${extra}><span class="dm-ic" aria-hidden="true">${ic}</span><span class="dm-l">${lab}</span>${n!=null&&n!==''?`<span class="dm-n">${n}</span>`:''}</button>`;
+  const nFav=favItems('d').length, sh=[it('all','📚','Tous les documents',docs().length),it('recent','🕘','Récents',''),it('fav','🧡','Mes favoris',nFav||'')].concat(DATA.kits.length||isAdmin?[it('kits','📦','Kits',DATA.kits.length||'')]:[]).join('');
+  const cs=cats().filter(c=>isAdmin||docs().some(d=>d.categorie===c.id)||formItems().some(f=>f.categorie===c.id)).map(c=>{
+    const open=fc===c.id, subs=sousOf(c);
+    return `<div class="dm-f${open?' open':''}" style="${catColVars(c.id)};--c:${(CAT_COL[DATA.categories.findIndex(x=>x.id===c.id)%CAT_COL.length]||CAT_COL[0])[0]}">${it(c.id,catIcon(c),esc(c.nom),nOf(c),` data-dest="${esc(c.id)}"${subs.length?` aria-expanded="${open}"`:''}`)}
+      ${open&&subs.length?`<div class="dm-subs">${subs.map(sb=>it(c.id+'/'+sb,'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',esc(sb),docs().filter(d=>d.categorie===c.id&&d.sous===sb).length,` data-dest="${esc(c.id+'/'+sb)}"`)).join('')}</div>`:''}</div>`; }).join('');
+  return `<nav class="dm-tree" aria-label="Dossiers de documents"><div class="dm-grp">${sh}</div><div class="dm-lab">Dossiers</div><div class="dm-grp">${cs}</div>${isAdmin?`<button type="button" class="dm-add" data-a="addcat">${ICON.plus}Nouveau dossier</button><p class="dm-tip">Glissez un document sur un dossier pour l’y ranger.</p>`:''}</nav>`; }
+/* Fil d'Ariane : Documents › Dossier › Sous-dossier, et le nombre de documents affichés */
+function dmCrumb(list){ const [fc,fs]=splitDest(filter), c=DATA.categories.find(x=>x.id===fc), n=list.filter(x=>!x.kind).length;
+  const lab={all:'Tous les documents',recent:'Récents',fav:'Mes favoris',kits:'Kits'}[filter];
+  const parts=[`<button type="button" class="dm-cb" data-filter="all">Documents</button>`];
+  if(c){ parts.push(fs?`<button type="button" class="dm-cb" data-filter="${esc(fc)}">${esc(c.nom)}</button>`:`<b aria-current="page">${esc(c.nom)}</b>`); if(fs) parts.push(`<b aria-current="page">${esc(fs)}</b>`); }
+  else if(lab&&filter!=='all') parts.push(`<b aria-current="page">${lab}</b>`);
+  return `<nav class="dm-crumb" aria-label="Emplacement">${parts.join('<span class="dm-sep" aria-hidden="true">›</span>')}</nav><h2 class="sec dm-h">${c?esc(fs||c.nom):lab||'Documents'}${filter!=='kits'?`<small class="dm-cnt">${n} document${n>1?'s':''}</small>`:''}</h2>`; }
 function renderDocs(){
   if(!viewChosen) view=isAdmin?'liste':'vignettes';
   const p=$('#p-docs');
@@ -1318,6 +1336,7 @@ function renderDocs(){
        on montre ceux qui en contiennent au moins la moitié, mots vides retirés et synonymes compris. */
     if(!list.length){ const L=looseSearch(ts); if(L.length){ list=L; title=`Aucun résultat exact · ${L.length} approchant${L.length>1?'s':''}`; } }
   }else if(filter==='recent'){ list=sortDocs(docs().slice()).slice(0,20); title='Derniers documents'; }
+  else if(filter==='fav'){ list=favItems('d').map(x=>x[1]); title='Mes favoris'; }
   else if(filter==='all'){ list=sortDocs(docs().slice()); title='Tous les documents'; }
   else if(filter==='kits'){ list=[]; title='Kits de documents'; }
   else{ const [fc,fs]=splitDest(filter); list=sortDocs(docs().filter(d=>d.categorie===fc&&(!fs||d.sous===fs))).concat(fs?[]:formItems().filter(f=>f.categorie===fc)); title=esc(catName(fc))+(fs?` <span class="o">› ${esc(fs)}</span>`:''); showCat=false; }
@@ -1356,7 +1375,10 @@ function renderDocs(){
   const catHead=c=>`<span class="cs-ic" aria-hidden="true">${c.id?catIcon(c):'📄'}</span><span>${esc(c.nom)}</span>`;
   /* Documents en dossiers (01/12/2026) : comme l'accueil, une rangée de dossiers (un par catégorie) ; un clic ouvre le dossier
      et montre tous ses documents dessous, rangés par sous-dossier. On peut toujours y glisser un document pour le ranger (admin). */
-  const fold=grp&&groups.length>1, gi=fold?groups.findIndex(([c])=>(c.id||'_')===DOC_FOLD):0, shownG=fold?(gi<0?[]:[groups[gi]]):groups; DOC_CUR=fold&&gi>=0?groups[gi][0].id:'';  // 16/12/2026 : aucun dossier ouvert d'office, la page reste calme
+  /* 23/12/2026 : Documents en gestionnaire de dossiers (arbre à gauche, fil d'Ariane, barre d'outils) dès que l'écran est assez large */
+  let hm=false; try{ hm=home; }catch(e){}   // « home » est déclaré plus bas : au tout premier dessin il n'existe pas encore
+  const tree=!hm&&!ts.length&&innerWidth>=980;
+  const fold=grp&&groups.length>1&&!tree, gi=fold?groups.findIndex(([c])=>(c.id||'_')===DOC_FOLD):0, shownG=fold?(gi<0?[]:[groups[gi]]):groups; DOC_CUR=fold&&gi>=0?groups[gi][0].id:'';  // 16/12/2026 : aucun dossier ouvert d'office, la page reste calme
   const folders=fold?`<section class="hf df" aria-label="Dossiers de documents">${isAdmin?'<p class="hint df-tip">Glissez un document sur un dossier pour le ranger.</p>':''}<div class="hf-row df-row" role="tablist">${groups.map(([c,L],i)=>{ const col=c.id?(CAT_COL[DATA.categories.findIndex(x=>x.id===c.id)%CAT_COL.length]||CAT_COL[0])[0]:'#7d8a87', subs=[...new Set(L.map(d=>d.sous).filter(Boolean))].length;
       return `<button type="button" role="tab" class="hf-f df-f${i===gi?' on':''}" data-dfold="${esc(c.id||'_')}"${c.id?` data-dest="${esc(c.id)}"`:''} aria-selected="${i===gi}" style="--c:${col}">${uvFolder('dc'+i,c.id&&catEmoji(c)!=='📁'?catEmoji(c):'📄')}<span class="hf-l"><b>${esc(c.nom)}</b><small>${L.length} document${L.length>1?'s':''}${subs?` · ${subs} sous-dossier${subs>1?'s':''}`:''}</small></span></button>`; }).join('')}</div></section>`:'';
   const trayV=fold&&gi<0?''   /* 20/12/2026 : plus d'encadré « Ouvrez un dossier… » : la barre de recherche le dit déjà */:fold?(()=>{ const [c,L]=groups[gi], subs=[...new Set([...L.map(d=>d.sous||''),...(isAdmin&&c.id?sousOf(c):[])])].sort((a,b)=>a?(b?a.localeCompare(b,'fr'):1):-1);
@@ -1373,28 +1395,30 @@ function renderDocs(){
         +(M.length?M.map(d=>(sb?rowOf(d).replace(/^(\s*)<tr\b([^>]*)>/,(m,a,b)=>a+'<tr'+(/\bstyle=/.test(b)?b.replace(/style="/,'style="--c:'+subCol+';'):b+' style="--c:'+subCol+'"')+' data-insub="1">'):rowOf(d))).join(''):(sb?'<tr class="subempty"><td colspan="5">Ce sous-dossier est vide.</td></tr>':'')); }).join(''); };
   const srRows=()=>{ let sep=false; return list.map(d=>{ let pre=''; if(!sep&&SR_TXONLY.has(d)){ sep=true; pre=`<tr class="subrow txsep"><th colspan="5" scope="rowgroup"><b>Trouvé seulement dans le texte des documents</b><small>${SR_TXONLY.size}</small></th></tr>`; } return pre+rowOf(d); }).join(''); };
   const rows=ts.length?srRows():grp?shownG.map(([c,L],i)=>`<tr class="catrow" id="catsec-${i}"${c.id?` data-dest="${esc(c.id)}"`:''} style="${c.id?catColVars(c.id):''}"><th colspan="5" scope="rowgroup">${catHead(c)}<small>${L.length}</small></th></tr>`+subRows(c,L)).join('')+list.filter(x=>x.kind).map(rowOf).join(''):list.map(rowOf).join(''), home=!ts.length&&filter==='recent';
-  const chips=fold?folders:grp&&groups.length>1?`<div class="catchips" role="navigation" aria-label="Aller à un dossier">${isAdmin?'<span class="catchip-tip">Glissez un document sur un dossier pour le ranger :</span>':''}${groups.map(([c,L],i)=>`<button type="button" class="catchip" data-catjump="${i}"${c.id?` data-dest="${esc(c.id)}"`:''} style="${c.id?catColVars(c.id):''}">${catHead(c)}<small>${L.length}</small></button>`).join('')}</div>`:'';
+  const chips=tree?'':fold?folders:grp&&groups.length>1?`<div class="catchips" role="navigation" aria-label="Aller à un dossier">${isAdmin?'<span class="catchip-tip">Glissez un document sur un dossier pour le ranger :</span>':''}${groups.map(([c,L],i)=>`<button type="button" class="catchip" data-catjump="${i}"${c.id?` data-dest="${esc(c.id)}"`:''} style="${c.id?catColVars(c.id):''}">${catHead(c)}<small>${L.length}</small></button>`).join('')}</div>`:'';
   const pt=$('#pagetitle'); if(pt&&tab==='docs'){ pt.hidden=home; pt.textContent='Documents'; }
   if(home) setTimeout(neige,600);
   const qBox=`<div class="bigsearch">${ICON.search}<input class="in" id="q" type="search" placeholder="Rechercher un document ou un formulaire…" value="${esc(query)}" autocomplete="off" aria-label="Rechercher un document"></div>`;
   /* 21/12/2026 : même en-tête que les autres onglets (titre de la page dans la bande), plus de guichet en double sous la recherche */
+  const AB=isAdmin?`<div class="adminbar">
+      <div class="ab-acts"><button class="primary" data-a="adddocs">${ICON.plus}Ajouter un document</button><button class="secondary" data-a="addlink">${ICON.plus}Ajouter un lien</button>${tree?'':`<button class="secondary" data-a="addcat">${ICON.plus}Nouveau dossier</button>`}<button class="secondary" data-a="tri">${svg('<path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5h5"/>')}Ranger et trier</button>
+      <button class="secondary ab-home" data-a="admhome">${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}Tableau de bord admin${SG_N+PR_N?`<span class="badge warn">${SG_N+PR_N}</span>`:''}</button></div></div>`:'';
   p.innerHTML=`${home?homeHead()+qBox:`<div class="stickhead docshead"><div class="listhead"><h2 class="sec">${ts.length?'Recherche':'Documents'}</h2></div>${qBox}</div>`}
-    ${isAdmin?`<div class="adminbar">
-      <div class="ab-acts"><button class="primary" data-a="adddocs">${ICON.plus}Ajouter un document</button><button class="secondary" data-a="addlink">${ICON.plus}Ajouter un lien</button><button class="secondary" data-a="addcat">${ICON.plus}Nouveau dossier</button><button class="secondary" data-a="tri">${svg('<path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5h5"/>')}Ranger et trier</button>
-      <button class="secondary ab-home" data-a="admhome">${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}Tableau de bord admin${SG_N+PR_N?`<span class="badge warn">${SG_N+PR_N}</span>`:''}</button></div></div>`:''}
+    ${tree?'':AB}
     ${isAdmin&&CF_COPIES.length?cfNoticeHTML():''}
     ${home?startHTML()+relHomeHTML()+(ts.length?'':guichetHTML(true,true))+renderNews()+renderHomeTiles()+homeAddHTML():''}
-    ${!ts.length&&filter==='all'?tilesSec('df','🧡 Mes documents favoris',favItems('d'),'',3)+tilesSec('du','Les plus utilisés sur ce poste',usedItems('d'),'',3):''}
+    ${!ts.length&&filter==='all'&&!tree?tilesSec('df','🧡 Mes documents favoris',favItems('d'),'',3)+tilesSec('du','Les plus utilisés sur ce poste',usedItems('d'),'',3):''}
+    ${tree?`<div class="dm">${dmTree()}<div class="dm-main">${AB}`:''}
     <div class="panel"${home?' hidden':''}>
-      <div class="listhead"><h2 class="sec">${title}</h2>${!ts.length&&!isAdmin&&prCan()&&filter!=='kits'?`<button type="button" class="secondary pr-btn" data-propose="doc">${ICON.plus}Proposer un document</button>`:''}${ts.length&&!TXT_ON?`<span class="hint srch-txt">📄 Le texte des documents n’est pas encore lu : la recherche regarde les titres, descriptions et mots-clés.</span>`:''}${filter!=='kits'&&!ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
+      <div class="listhead">${tree?dmCrumb(list):`<h2 class="sec">${title}</h2>`}${!ts.length&&!isAdmin&&prCan()&&filter!=='kits'?`<button type="button" class="secondary pr-btn" data-propose="doc">${ICON.plus}Proposer un document</button>`:''}${ts.length&&!TXT_ON?`<span class="hint srch-txt">📄 Le texte des documents n’est pas encore lu : la recherche regarde les titres, descriptions et mots-clés.</span>`:''}${tree&&filter!=='kits'&&filter!=='recent'?`<label class="dm-sort"><span>Trier par</span><select class="in" data-sortsel aria-label="Trier les documents"><option value="date"${sortKey==='date'?' selected':''}>Date, récents d’abord</option><option value="titre"${sortKey==='titre'?' selected':''}>Nom, de A à Z</option><option value="version"${sortKey==='version'?' selected':''}>Version</option></select></label>`:''}${filter!=='kits'&&!ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
       ${bigCat?`<p class="bigcat">📂 <span><b>${docs().filter(d=>d.categorie===filter&&!d.sous).length} documents en vrac dans ce dossier.</b> Au-delà d’une vingtaine, l’équipe doit beaucoup faire défiler : des sous-dossiers (2 à 4 suffisent) la rendent plus facile à parcourir. Bouton « Nouveau sous-dossier » ci-dessous, puis « Gérer » sur chaque document pour le ranger.</span></p>`:''}
       ${!ts.length&&filter!=='recent'&&filter!=='kits'&&isAdmin&&catTarget()?(filter.includes('/')?`<div class="row"><button class="ghost danger" data-a="delsous">Supprimer le sous-dossier</button></div>`:`<div class="row cat-acts">${filter==='all'?`<span class="cat-acts-l">Dossier « ${esc(catTarget().nom)} » :</span>`:''}<button class="ghost" data-a="addsous">${ICON.plus}Nouveau sous-dossier</button><button class="ghost" data-a="renamecat">Renommer</button><button class="ghost" data-a="emojicat">Changer l’emoji</button><button class="ghost danger" data-a="delcat">Supprimer</button></div>`):''}
       ${!ts.length&&filter==='kits'?renderKits():!ts.length&&view==='vignettes'&&list.some(x=>!x.kind)?(fold?folders+trayV:grp?chips+groups.map(([c,L],i)=>`<h3 class="catsec" id="catsec-${i}"${c.id?` data-dest="${esc(c.id)}"`:''} style="${c.id?catColVars(c.id):''}">${catHead(c)}<small>${L.length}</small></h3><div class="grid">${L.map(d=>gridCard(d,ts,false)).join('')}</div>`).join(''):`<div class="grid">${list.filter(x=>!x.kind).map(d=>gridCard(d,ts,showCat)).join('')}</div>`)+`${list.some(x=>x.kind)?`<div class="tablebox mt-m"><table class="docs"><tbody>${list.filter(x=>x.kind).map(rowOf).join('')}</tbody></table></div>`:''}`:`${chips}${ts.length&&list.length?srSynLine(ts):''}${SR_FIX&&ts.length?`<p class="srfix">Aucun résultat pour « ${esc(SR_FIX.from)} ». Voici les résultats pour <b>« ${esc(SR_FIX.to)} »</b>. <button type="button" class="linkbtn" data-qset="${esc(SR_FIX.to)}">Corriger la recherche</button></p>`:''}<div class="tablebox">${list.length?`<table class="docs${ts.length?' srch':''}">${ts.length?'':`<thead><tr><th scope="col"><span class="sr">Type</span></th>${th('titre','Document')}${th('version','Version')}${th('date','Date')}<th class="right" scope="col">Actions</th></tr></thead>`}<tbody>${rows}</tbody></table>${ts.length&&!isAdmin?`<p class="srmore">Pas ce que vous cherchiez ? <button type="button" class="linkbtn" data-askfor>Demander ce document à l’admin</button>${prCan()?` · <button type="button" class="linkbtn" data-propose="doc">Proposer un document</button>`:''}</p>`:''}`
         :(ts.length?illu('search','Rien trouvé pour cette recherche',`Essayez un autre mot, ou moins de mots. La recherche regarde les titres, les descriptions, les mots-clés${TXT_ON?' et le texte des documents':''}.`,
           (isAdmin?'':`<button type="button" class="secondary" data-askfor>${ICON.mail}Demander ce document à l’admin</button>`)+`<button type="button" class="linkbtn" data-qclear>Effacer la recherche</button>`)
-          :DATA.documents.length?illu('shelf','Rien ici pour l’instant',isAdmin?'Ajoutez un document avec le bouton « Ajouter un document », ou glissez un fichier sur la page.':'Les documents de ce dossier apparaîtront ici.')
+          :filter==='fav'?illu('shelf','Aucun favori sur ce poste','Cliquez sur le cœur ♡ d’un document : il se range ici, pour le retrouver en un clic.'):DATA.documents.length?illu('shelf','Rien ici pour l’instant',isAdmin?'Ajoutez un document avec le bouton « Ajouter un document », ou glissez un fichier sur la page.':'Les documents de ce dossier apparaîtront ici.')
           :illu('shelf','Votre bibliothèque est encore vide',isAdmin?'Commencez par « Ajouter un document ».':'Un admin peut ajouter les premiers documents (bouton « Admin », en bas du menu).'))}</div>`}
-    </div>`;
+    </div>${tree?'</div></div>':''}`;
   renderSide();
   srchReveal(p,ts.length);
 }
@@ -1439,6 +1463,7 @@ $('#p-docs').addEventListener('click',e=>{
   if(e.target.closest('[data-qclear]')){ const q=$('#q'); if(q){ q.value=''; q.dispatchEvent(new Event('input',{bubbles:true})); q.focus(); } return; }
   const qs=e.target.closest('[data-qset]'); if(qs){ const q=$('#q'); if(q){ q.value=qs.dataset.qset; q.dispatchEvent(new Event('input',{bubbles:true})); q.focus(); } return; }
 });
+$('#p-docs').addEventListener('change',e=>{ if(!e.target.matches('[data-sortsel]')) return; sortKey=e.target.value; sortDir=sortKey==='titre'?1:-1; renderDocs(); const n=$('[data-sortsel]'); n&&n.focus(); });
 $('#p-docs').addEventListener('change',async e=>{ if(e.target.id!=='qtxt') return; TXT_ON=e.target.checked;
   if(TXT_ON){ await txLoad(); if(!Object.keys(TXT).length){ toast(isAdmin?'La recherche dans le texte se prépare toute seule en arrière-plan : réessayez dans une minute':'La recherche dans le texte n’est pas encore prête : elle se prépare dès que l’admin se connecte'); } }
   renderDocs(); const qi=$('#q'); if(qi){ qi.focus(); const n=qi.value.length; try{ qi.setSelectionRange(n,n); }catch(_){} } });
@@ -5607,8 +5632,15 @@ function docSheet(d){
   const moisAn=v=>{ const m=/^(\d{4})-(\d{2})/.exec(String(v||'')); return m?MOIS[+m[2]-1]+' '+m[1]:''; };
   const vline=[d.version?'Version '+esc(d.version):'',when?'mise à jour le '+frDate(when):moisAn(d.date)].filter(Boolean).join(' · ');
   const hist=(d.historique||[]).filter(h=>h&&h.chemin);
-  const meta=`<div class="dsh-meta">
-      <p><span>Fichier</span>${esc(d.fichier||String(d.chemin||'').split('/').pop())}${d.taille?` <small>(${String(d.ext||'').toUpperCase()}, ${Math.max(1,Math.round(d.taille/1024))} Ko)</small>`:''}</p>
+  /* 23/12/2026 : un bloc « Détails » comme dans un logiciel de gestion : emplacement, version, dates, fichier, mots-clés */
+  const meta=`<div class="dsh-meta"><h4 class="dsh-mh">Détails</h4><dl class="dsh-dl">
+      <dt>Dossier</dt><dd>${esc(catName(d.categorie))}${d.sous?' › '+esc(d.sous):''}</dd>
+      ${d.version?`<dt>Version</dt><dd>${esc(d.version)}</dd>`:''}
+      ${when||d.date?`<dt>Mise à jour</dt><dd>${when?frDate(when):moisAn(d.date)}</dd>`:''}
+      ${d.relire?`<dt>Relecture</dt><dd>${frDate(d.relire)}</dd>`:''}
+      <dt>Fichier</dt><dd class="dsh-file">${esc(d.fichier||String(d.chemin||'').split('/').pop())}${d.taille?` <small>${String(d.ext||'').toUpperCase()} · ${Math.max(1,Math.round(d.taille/1024))} Ko</small>`:''}</dd>
+      ${(d.motscles||[]).length?`<dt>Mots-clés</dt><dd>${d.motscles.map(m=>`<span class="badge">${esc(m)}</span>`).join(' ')}</dd>`:''}
+    </dl>
       ${hist.length?`<details class="dsh-hist"><summary>Versions précédentes (${hist.length})</summary><ul>${hist.slice().reverse().map(h=>`<li><a href="${hrefOf(h.chemin)}" target="_blank" rel="noopener">v${esc(h.version||'?')} · ${docDate(h.date)}</a></li>`).join('')}</ul></details>`:''}
     </div>`;
   const hasZones=d.ext==='pdf'&&d.zones&&d.zones.length;
@@ -5630,10 +5662,10 @@ function docSheet(d){
       </div>
       ${hasZones?`<button type="button" class="linkbtn dsh-zf" data-dsh="zfill">${ICON.pen}Remplir à l’écran</button>`:''}
       <div class="dsh-more">
-        ${printable(d)?`<button type="button" class="linkbtn" data-dsh="pile">Ajouter à la pile à imprimer</button>`:''}
-        <span class="dsh-fav">${favBtn('d:'+d.id)}<span aria-hidden="true">Favori</span></span>
-        <button type="button" class="linkbtn" data-dsh="sig">Signaler un problème</button>
-        ${isAdmin?`<button type="button" class="linkbtn" data-dsh="edit">Modifier les infos</button>`:''}
+        ${printable(d)?`<button type="button" class="dsh-q" data-dsh="pile">${svg('<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>')}Pile à imprimer</button>`:''}
+        <span class="dsh-fav dsh-q">${favBtn('d:'+d.id)}<span aria-hidden="true">Favori</span></span>
+        <button type="button" class="dsh-q" data-dsh="sig">${svg('<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>')}Signaler</button>
+        ${isAdmin?`<button type="button" class="dsh-q" data-dsh="edit">${ICON.pen}Modifier les infos</button>`:''}
       </div>
       ${meta}
     </div></div>`,'dsh-dlg');
