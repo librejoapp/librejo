@@ -1235,7 +1235,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-23 v232';
+const DOCUBUS_VERSION='2026-12-23 v233';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -11906,8 +11906,15 @@ async function prSend(meta,file,thumb){
   if(file) await writeRel(`${PR_DIR}/${meta.id}.${meta.ext}`,file);
   if(thumb) await writeRel(`${PR_DIR}/${meta.id}.jpg`,thumb);
   await writeRel(`${PR_DIR}/${meta.id}.json`,prJson(meta));
-  if(($('#sg-mail')||{}).checked) mailAdmin(`Librejo : une proposition de ${meta.type==='form'?'formulaire':'document'}`,`Bonjour,\n\n${meta.qui||'Quelqu’un de l’équipe'} propose « ${meta.titre} ». Vous la trouverez dans l’Administration, rubrique « Propositions à relire ».\n`);
+  if(($('#sg-mail')||{}).checked) mailAdmin(`Librejo : une proposition de ${meta.type==='form'?'formulaire':'document'}`,`Bonjour,\n\n${meta.qui||'Quelqu’un de l’équipe'} propose « ${meta.titre} ».${meta.mot?`\n\nSon message : « ${meta.mot} »`:''}\n\nVous la trouverez dans l’Administration, rubrique « Propositions à relire ».\n`);
 }
+/* 23/12/2026 : petits mots tout prêts pour l'admin (un clic les ajoute au message, on peut compléter) */
+function prMotChips(id,doc){ const L=[...(doc?[['nv','🆕 Nouvelle version']]:[]),['avis','🤔 Qu’en penses-tu ?'],['rel','✏️ À relire, à corriger'],['urg','⏰ Assez urgent'],['rem','♻️ Remplace un ancien']];
+  return `<div class="pr-mc" data-mcfor="${id}">${L.map(([k,l])=>`<button type="button" class="chip small" data-mc="${k}">${l}</button>`).join('')}</div>`; }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-mc]'); if(!b) return; const t=document.getElementById(b.closest('[data-mcfor]').dataset.mcfor); if(!t) return;
+  const k=b.dataset.mc; let add={avis:'Qu’en penses-tu ?',rel:'À relire et à corriger si besoin.',urg:'Assez urgent, merci !',rem:'Il remplace un document qui n’est plus à jour.'}[k]||'';
+  if(k==='nv'||k==='rem'){ const ti=($('#pr-t')||{}).value||'', sim=ti.trim()?docSimilar(ti,ti):null; add=k==='nv'?(sim?`Nouvelle version de « ${sim.titre} ».`:'C’est une nouvelle version d’un document déjà dans Librejo : '):(sim?`Il remplace « ${sim.titre} », qui n’est plus à jour.`:add); }
+  const v=t.value.trim(); if(v.includes(add.trim())) return; t.value=(v?v+(/[.!?:]$/.test(v)?' ':'. '):'')+add; t.focus(); t.setSelectionRange(t.value.length,t.value.length); b.setAttribute('aria-pressed','true'); });
 const prWho=()=>{ try{ return localStorage.getItem(SG_WHO)||jrWho()||''; }catch(e){ return ''; } };
 const prNoCan=()=>toast('Proposition impossible : le dossier de la structure n’est pas accessible sur ce poste. Passez par « Une question pour l’admin ».');
 
@@ -11929,6 +11936,7 @@ function prDocOpen(initFile){
     <div class="field"><span>Dossier</span><div class="choice" id="pr-cat">${C.map((c,i)=>`<button type="button" class="chip" data-prcat="${esc(c.id)}" aria-pressed="${i===0}">${esc(c.nom)}</button>`).join('')}</div><small class="hint" id="pr-cath" hidden></small></div>
     <div class="field"><span>Mots-clés <small>(pour qu’on le retrouve en tapant ces mots ; Entrée ou virgule pour valider)</small></span><div class="pr-kw in" id="pr-kwb"><span id="pr-kwl"></span><input id="pr-kw" placeholder="ajouter…" maxlength="40"></div></div>
     <label class="field"><span>En une phrase, à quoi il sert</span><textarea class="in" id="pr-d" rows="2" maxlength="300"></textarea></label>
+    <div class="field"><span>Un mot pour l’admin <small>(facultatif)</small></span>${prMotChips('pr-m',true)}<textarea class="in" id="pr-m" rows="2" maxlength="400" placeholder="Ex. : nouvelle version du règlement, qu’en penses-tu ?"></textarea></div>
     <label class="field"><span>Votre prénom <small>(pour que l’admin puisse vous répondre)</small></span><input class="in" id="pr-w" value="${esc(prWho())}" maxlength="60"></label>
     <p class="hint m-0">🔒 Jamais de document concernant une personne accompagnée.</p>
     ${mailBox()}
@@ -11955,7 +11963,7 @@ function prDocOpen(initFile){
   $('#pr-kwb').onclick=e=>{ const x=e.target.closest('[data-kwx]'); if(x){ kws.splice(+x.dataset.kwx,1); drawKw(); } else $('#pr-kw').focus(); };
   $('#pr-ok').onclick=async()=>{ addKw(); const b=$('#pr-ok'); b.disabled=true; b.textContent='Envoi…';
     const ext=(extOf(file.name)||'bin').toLowerCase(), w=$('#pr-w').value.trim(); try{ localStorage.setItem(SG_WHO,w); }catch(_){}
-    const meta={id:'p'+rid(),type:'doc',quand:new Date().toISOString(),qui:w,poste:stPoste(),titre:$('#pr-t').value.trim().slice(0,120),categorie:cat,motscles:kws,description:$('#pr-d').value.trim(),nom:file.name,ext,taille:file.size};
+    const meta={id:'p'+rid(),type:'doc',quand:new Date().toISOString(),qui:w,poste:stPoste(),titre:$('#pr-t').value.trim().slice(0,120),categorie:cat,motscles:kws,description:$('#pr-d').value.trim(),mot:$('#pr-m').value.trim().slice(0,400),nom:file.name,ext,taille:file.size};
     let th=null; try{ const c=await makeThumb(file,ext); if(c) th=await new Promise(r=>c.toBlob(r,'image/jpeg',.8)); }catch(e){}
     try{ await prSend(meta,file,th); prMineAdd(meta); paperPlane(b); modalGuard=null; closeModal(); toast('Merci ! L’admin la relira avant de la publier.','ok'); }
     catch(e){ b.disabled=false; b.textContent='Envoyer à l’admin'; toast('Envoi impossible : le dossier n’est pas accessible en écriture sur ce poste.'); } };
@@ -12033,7 +12041,7 @@ function prFormOpen(){
     if(step===3) L.innerHTML=`<h3 id="modal-title">${esc(F.titre)}</h3>${steps()}
       <p>${esc(F.emoji)} <b>${esc(F.titre)}</b> · ${esc((FORM_GROUPS.find(g=>g[0]===F.groupe)||[,''])[1])} · ${(n=>`${n} ligne${n>1?'s':''} à remplir`)(F.champs.filter(c=>c.type!=='fixe').length)}</p>
       <label class="field"><span>Votre prénom <small>(pour que l’admin puisse vous répondre)</small></span><input class="in" id="prf-w" value="${esc(prWho())}" maxlength="60"></label>
-      <label class="field"><span>Un mot pour l’admin <small>(facultatif)</small></span><textarea class="in" id="prf-m" rows="2" maxlength="300" placeholder="Ex. : on en a besoin pour les orientations du mardi"></textarea></label>
+      <div class="field"><span>Un mot pour l’admin <small>(facultatif)</small></span>${prMotChips('prf-m',false)}<textarea class="in" id="prf-m" rows="2" maxlength="300" placeholder="Ex. : on en a besoin pour les orientations du mardi"></textarea></div>
       <p class="hint">🔒 Le formulaire ne contient que des cases vides : jamais de nom ni d’information sur une personne accompagnée.</p>
       ${mailBox()}
       <div class="btns"><button class="primary" id="prf-ok">Proposer à l’admin</button><button class="secondary" id="prf-b">← Retour</button></div>`;
