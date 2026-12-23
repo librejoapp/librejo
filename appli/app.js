@@ -1234,7 +1234,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-23 v229';
+const DOCUBUS_VERSION='2026-12-23 v230';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -4912,9 +4912,14 @@ async function docxToPdf(file,titre,prog){
       for(let q=0;q<nPages;q++){ if(!doc) doc=new jsPDF({unit:'pt',format:[pw,ph],orientation:pw>ph?'landscape':'portrait',compress:true}); else doc.addPage([pw,ph],pw>ph?'landscape':'portrait'); np++; }
       /* on dessine : fonds, puis images, puis bordures, puis texte */
       ops.bg.forEach(o=>place(o.el,o.r.top).forEach(([pg,y])=>{ doc.setPage(pg+1); doc.setFillColor(...o.c); doc.rect(X(o.r.left),y,o.r.width*k,Math.min(o.r.height*k,ph-y),'F'); }));
+      ops.img.sort((a,b)=>(getComputedStyle(a.el.parentElement).position==='absolute')-(getComputedStyle(b.el.parentElement).position==='absolute')||(getComputedStyle(a.el).position==='absolute')-(getComputedStyle(b.el).position==='absolute'));
       for(const o of ops.img){ try{ const im=o.el, c=document.createElement('canvas'), sx=Math.min(3,Math.max(1,(im.naturalWidth||o.r.width)/o.r.width)); c.width=Math.max(1,Math.round(o.r.width*Math.min(sx,2.5))); c.height=Math.max(1,Math.round(o.r.height*Math.min(sx,2.5)));
-          const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(im,0,0,c.width,c.height); const url=c.toDataURL('image/jpeg',.9);
-          place(im,o.r.top).forEach(([pg,y])=>{ doc.setPage(pg+1); doc.addImage(url,'JPEG',X(o.r.left),y,o.r.width*k,o.r.height*k,undefined,'FAST'); }); }catch(e){} }
+          const x=c.getContext('2d'); x.drawImage(im,0,0,c.width,c.height);
+          /* image avec de la transparence (signature, tampon) : gardée en PNG, pour laisser voir ce qu'il y a dessous */
+          let alpha=false; try{ const t=document.createElement('canvas'); t.width=t.height=48; const tx=t.getContext('2d'); tx.drawImage(c,0,0,48,48); const a=tx.getImageData(0,0,48,48).data; for(let i=3;i<a.length;i+=4) if(a[i]<250){ alpha=true; break; } }catch(_){ }
+          if(!alpha){ x.globalCompositeOperation='destination-over'; x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); }
+          const url=alpha?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.9), fmt=alpha?'PNG':'JPEG';
+          place(im,o.r.top).forEach(([pg,y])=>{ doc.setPage(pg+1); doc.addImage(url,fmt,X(o.r.left),y,o.r.width*k,o.r.height*k,undefined,'FAST'); }); }catch(e){} }
       ops.bd.forEach(o=>place(o.el,o.y1).forEach(([pg,y])=>{ doc.setPage(pg+1); doc.setDrawColor(...o.c); doc.setLineWidth(o.w); doc.setLineDashPattern(o.dash?[o.w*2,o.w*2]:[],0); doc.line(X(o.x1),y,X(o.x2),y+(o.y2-o.y1)*k); }));
       doc.setLineDashPattern([],0);
       ops.tx.forEach(o=>{ const [fam,sty]=font(o.cs), size=parseFloat(o.cs.fontSize)*k; if(!(size>1)) return; const str=dpTxt(o.cs.textTransform==='uppercase'?o.s.toUpperCase():o.s), col=dpRGB(o.cs.color)||[0,0,0], wT=(o.right-o.left)*k;
@@ -5048,7 +5053,9 @@ async function apDocxHtml(f){ await needLib('jszip'); const z=await JSZip.loadAs
         const pr=kid(c,'rPr'); let t=''; for(const x of c.childNodes){ if(x.localName==='t') t+=apEsc(x.textContent); else if(x.localName==='tab') t+='&emsp;'; else if(x.localName==='br') t+='<br>';
           else if(x.localName==='drawing'||x.localName==='pict'){ const bl=x.getElementsByTagNameNS('http://schemas.openxmlformats.org/drawingml/2006/main','blip')[0]||x.getElementsByTagName('v:imagedata')[0]; const id=bl&&(bl.getAttribute('r:embed')||bl.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','embed')||bl.getAttribute('r:id'));
             const ext=x.getElementsByTagNameNS('http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing','extent')[0]; const w=ext?Math.round(+ext.getAttribute('cx')/9525):0;
-            if(id&&rels[id]){ const src=await media(rels[id]); if(src){ imgs++; t+=`<img src="${src}" alt=""${w?` style="width:${Math.min(w,640)}px"`:''}>`; } } } }
+            const WPD='http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing', an=x.getElementsByTagNameNS(WPD,'anchor')[0], po=k=>{ const e=an&&an.getElementsByTagNameNS(WPD,k)[0], o=e&&e.getElementsByTagNameNS(WPD,'posOffset')[0]; return o?Math.round(+o.textContent/9525):null; };
+            const fl=an&&an.getElementsByTagNameNS(WPD,'wrapNone')[0]&&po('positionH')!=null&&po('positionV')!=null;
+            if(id&&rels[id]){ const src=await media(rels[id]); if(src){ imgs++; t+=fl?`<img class="we-float" src="${src}" alt="" style="left:${po('positionH')}px;top:${po('positionV')}px;width:${w}px">`:`<img src="${src}" alt=""${w?` style="width:${Math.min(w,640)}px"`:''}>`; } } } }
         if(!t) continue; if(pr){ if(on(val(pr,'b'))) t=`<b>${t}</b>`; if(on(val(pr,'i'))) t=`<i>${t}</i>`; if(on(val(pr,'u'))) t=`<u>${t}</u>`; if(on(val(pr,'strike'))) t=`<s>${t}</s>`;
           const col=val(pr,'color'); if(col&&/^[0-9a-f]{6}$/i.test(col)&&col.toLowerCase()!=='000000') t=`<span style="color:#${col}">${t}</span>`;
           const hl=val(pr,'highlight'); if(hl&&hl!=='none') t=`<mark>${t}</mark>`; }
@@ -5131,19 +5138,22 @@ async function apHtmlToDocx(html,title,opt={}){ await needLib('jszip');
   const media=[]; let nums=[], drawId=1, partMedia=[];
   /* taille réelle de chaque image, lue avant : l'image garde ses proportions dans le fichier (tampon, logo, signature) */
   const NAT=new Map(); await Promise.all([...new Set(String(html+(opt.hdr||'')+(opt.ftr||'')).match(/data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+/gi)||[])].map(u=>new Promise(res=>{ const im=new Image(); im.onload=()=>{ NAT.set(u,[im.naturalWidth,im.naturalHeight]); res(); }; im.onerror=res; im.src=u; })));
-  const runsOf=(node,fmt={})=>{ let out=''; for(const c of node.childNodes){
+  const runsOf=(node,fmt={})=>{ let out='', flo=''; for(const c of node.childNodes){
       if(c.nodeType===3){ const t=c.textContent.replace(/\u2003/g,'\t'); if(!t) continue; const pr=(fmt.b?'<w:b/>':'')+(fmt.i?'<w:i/>':'')+(fmt.u?'<w:u w:val="single"/>':'')+(fmt.s?'<w:strike/>':'')+(fmt.c?`<w:color w:val="${fmt.c}"/>`:'')+(fmt.h?'<w:highlight w:val="yellow"/>':'')+(fmt.sz?`<w:sz w:val="${fmt.sz}"/>`:'');
         t.split('\t').forEach((part,k)=>{ out+=`<w:r>${pr?`<w:rPr>${pr}</w:rPr>`:''}${k?'<w:tab/>':''}${part?`<w:t xml:space="preserve">${X(part)}</w:t>`:''}</w:r>`; }); continue; }
       if(c.nodeType!==1) continue; const tg=c.tagName, cs=c.style||{};
       if(c.classList&&c.classList.contains('we-fld')){ const k=c.dataset.fld==='NUMPAGES'?'NUMPAGES':'PAGE'; if(opt.pdf){ out+=`<w:r><w:t>${k==='PAGE'?'\uE000':'\uE001'}</w:t></w:r>`; continue; } out+=`<w:fldSimple w:instr=" ${k} \\* MERGEFORMAT "><w:r><w:t>1</w:t></w:r></w:fldSimple>`; continue; }
       if(tg==='BR'){ out+='<w:r><w:br/></w:r>'; continue; }
       if(tg==='IMG'){ const m=/^data:image\/(png|jpe?g|gif);base64,(.+)$/i.exec(c.getAttribute('src')||''); if(!m) continue; const ext=m[1].toLowerCase()==='jpeg'?'jpg':m[1].toLowerCase(), id='rIdImg'+(media.length+1), nm=`image${media.length+1}.${ext}`;
-        media.push({nm,b64:m[2],id}); partMedia.push({nm,id}); const nat=NAT.get(c.getAttribute('src'))||[c.naturalWidth||300,c.naturalHeight||200], wpx=parseFloat(cs.width)||+c.getAttribute('width')||nat[0], hpx=wpx*nat[1]/(nat[0]||1), sc=Math.min(1,600/wpx), cx=Math.round(wpx*sc*9525), cy=Math.round(hpx*sc*9525), n=drawId++;
+        media.push({nm,b64:m[2],id}); partMedia.push({nm,id}); const nat=NAT.get(c.getAttribute('src'))||[c.naturalWidth||300,c.naturalHeight||200], wpx=parseFloat(cs.width)||+c.getAttribute('width')||nat[0], hpx=wpx*nat[1]/(nat[0]||1), FL=c.classList.contains('we-float'), sc=FL?1:Math.min(1,600/wpx), cx=Math.round(wpx*sc*9525), cy=Math.round(hpx*sc*9525), n=drawId++;
+        /* image « par-dessus le texte » (signature, tampon…) : ancrée au paragraphe, sans habillage, à la place choisie */
+        const PIC=`<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${n}" name="${nm}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>`;
+        if(FL){ flo+=`<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${251660000+n}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:posOffset>${Math.round((parseFloat(cs.left)||0)*9525)}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>${Math.round((parseFloat(cs.top)||0)*9525)}</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${n}" name="Image ${n}"/><wp:cNvGraphicFramePr/>${PIC}</wp:anchor></w:drawing></w:r>`; continue; }
         out+=`<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="Image ${n}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${n}" name="${nm}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`; continue; }
       const f={...fmt}; if(tg==='B'||tg==='STRONG'||/bold|[6-9]00/.test(cs.fontWeight||'')) f.b=1; if(tg==='I'||tg==='EM'||cs.fontStyle==='italic') f.i=1; if(tg==='U'||/underline/.test(cs.textDecoration||cs.textDecorationLine||'')) f.u=1; if(tg==='S'||tg==='STRIKE'||tg==='DEL') f.s=1; if(tg==='MARK') f.h=1;
       const col=(cs.color||c.getAttribute('color')||''), mm=/rgb\((\d+),\s*(\d+),\s*(\d+)/.exec(col)||/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(col);
       if(mm){ const hx=mm[0].startsWith('rgb')?[mm[1],mm[2],mm[3]].map(v=>(+v).toString(16).padStart(2,'0')).join(''):mm[1]+mm[2]+mm[3]; if(hx!=='000000') f.c=hx.toUpperCase(); }
-      out+=runsOf(c,f); } return out; };
+      out+=runsOf(c,f); } return flo+out; }; /* les images flottantes en tête du paragraphe : leur place se compte depuis son début, partout pareil */
   const pPr=(el,extra='')=>{ const a=(el.style&&el.style.textAlign)||el.getAttribute('align')||''; const jc=a==='center'?'center':a==='right'?'right':a==='justify'?'both':''; return extra||jc?`<w:pPr>${extra}${jc?`<w:jc w:val="${jc}"/>`:''}</w:pPr>`:''; };
   const blocks=(node)=>{ let out='', inl=null;
     const flushInl=()=>{ if(inl&&inl.childNodes.length&&(inl.textContent.trim()||inl.querySelector('img'))) out+=`<w:p>${runsOf(inl)}</w:p>`; inl=null; };
@@ -5255,9 +5265,9 @@ function apWordUI(r,base,dirty0){
     if(inDoc){ let n=sl.anchorNode.nodeType===1?sl.anchorNode:sl.anchorNode.parentElement; while(n&&!HF.includes(n)&&n!==pg&&!/^(P|H1|H2|H3|LI|TD|DIV)$/.test(n.tagName)) n=n.parentElement;
       const m=document.createElement('p'); m.innerHTML='<span id="we-sigmark"></span>'; if(n&&n!==pg&&!HF.includes(n)) n.after(m); else (n||pg).appendChild(m); } else pg.insertAdjacentHTML('beforeend','<p><span id="we-sigmark"></span></p>');
     const st=snap(), nm=name, d=dirty; const ret=html=>apWordUI({...st,html:html??st.html.replace('<span id="we-sigmark"></span>','')},nm,html?true:d);
-    sgChoose(async(prof,pl)=>{ const tp=pl.tampon==='perso'?pl.tamponPerso:pl.tampon==='asso'?PAR.tampon:null; const b=await sgBlock(prof,pl,{tampon:tp,legende:true,date:true});
-      const img=`<img src="${b.toDataURL('image/png')}" alt="Signature de ${esc(sgName(prof))}" style="width:${Math.round(Math.min(300,b.width/2.2))}px">`;
-      await sgReg({qui:sgName(prof),action:'signature',document:nm}); ret(st.html.replace('<span id="we-sigmark"></span>',img)); toast(`Signé par ${sgName(prof)}`,'ok'); },`Pour « ${esc(nm)} » : le tampon et la signature se posent à l’endroit du curseur.`,{label:'Revenir au document',fn:()=>ret(null)}); };
+    sgChoose(async(prof,pl)=>{ const tp=pl.tampon==='perso'?pl.tamponPerso:pl.tampon==='asso'?PAR.tampon:null; const html=await sgEditorHTML(prof,pl,tp);
+      await sgReg({qui:sgName(prof),action:'signature',document:nm}); const MK='<p><span id="we-sigmark"></span></p>'; ret(st.html.includes(MK)?st.html.replace(MK,html):st.html.replace('<span id="we-sigmark"></span>',html)); toast(`Signé par ${sgName(prof)} : cliquez sur la signature ou le tampon pour les déplacer ou changer leur taille`,'ok',{ms:6000}); },`Pour « ${esc(nm)} » : le tampon et la signature se posent à l’endroit du curseur.`,{label:'Revenir au document',fn:()=>ret(null)}); };
+  weImgTools(sheet,pg,HF,()=>{ dirty=true; words(); });
   $('#we-mail').onclick=()=>pickFmt('Envoyer par mail',(f2,bk)=>{ apMail(f2,name); bk(); });
   const pb=$('#we-prop'); if(pb) pb.onclick=()=>pickFmt(isAdmin?'Ajouter aux documents de Librejo':'Proposer à l’admin',(f2,bk)=>{ if(isAdmin) addDocs([f2],'',{pre:{titre:name}}); else prDocOpen(f2); bk(); });
   words(); pg.focus(); const s=getSelection(); s.selectAllChildren(pg); s.collapseToStart(); }
@@ -5499,6 +5509,38 @@ async function sgBlock(prof,pl,o){ const S=await sgImg(pl.sig), T=o.tampon?await
   if(cap.length){ x.fillStyle='#17302F'; cap.forEach((t,i)=>{ x.font=`${i?'400':'700'} 32px Asap, Arial, sans-serif`; x.fillText(t,sx||0,H+36+i*40); }); }
   return c; }
 
+/* ---------- en image : PNG transparents (le blanc devient transparent), pour l'éditeur et pour télécharger ---------- */
+async function sgPng(src){ const im=await sgImg(src), c=document.createElement('canvas'); c.width=im.width; c.height=im.height; const x=c.getContext('2d'); x.drawImage(im,0,0);
+  const D=x.getImageData(0,0,c.width,c.height), a=D.data; for(let i=0;i<a.length;i+=4){ const m=Math.min(a[i],a[i+1],a[i+2]); if(m>235) a[i+3]=0; else if(m>200) a[i+3]=Math.min(a[i+3],Math.round((235-m)/35*255)); } x.putImageData(D,0,0); return c; }
+async function sgEditorHTML(prof,pl,tp){ const S=await sgPng(pl.sig), T=tp?await sgPng(tp).catch(()=>null):null, d=new Date().toLocaleDateString('fr-FR');
+  const sH=64, sW=Math.round(Math.min(240,S.width*sH/S.height)), cap=`<p><b>${esc(sgName(prof))}</b>${prof.fonction?'<br>'+esc(prof.fonction):''}<br>Le ${d}</p>`;
+  const sig=(cls,st)=>`<img${cls} src="${S.toDataURL('image/png')}" alt="Signature de ${esc(sgName(prof))}" style="${st}width:${sW}px">`;
+  if(!T) return `<p>${sig('','')}</p>${cap}`;
+  const tH=110, tW=Math.round(Math.min(300,T.width*tH/T.height)), th=Math.round(tW*T.height/T.width);
+  return `<p><img src="${T.toDataURL('image/png')}" alt="Tampon" style="width:${tW}px">${sig(' class="we-float"',`left:${Math.round(tW*.55)}px;top:${Math.max(0,Math.round(th/2-sH/2))}px;`)}</p>${cap}`; }
+/* Éditeur : cliquer sur une image l'encadre. Poignée = taille (proportions gardées) ; « Par-dessus le texte » = elle se déplace librement, au-dessus du texte */
+function weImgTools(sheet,pg,HF,changed){ let sel=null; const ib=document.createElement('div'); ib.className='we-ibox'; ib.hidden=true;
+  ib.innerHTML=`<div class="we-ibar"><button type="button" data-ib="float" aria-pressed="false">Par-dessus le texte</button><button type="button" data-ib="del">${ICON.trash}Retirer</button></div><span class="we-ih" title="Tirer pour changer la taille"></span>`;
+  sheet.appendChild(ib); const zones=[pg,...HF], inZone=n=>zones.some(z=>z.contains(n));
+  const pos=()=>{ if(!sel||!sel.isConnected){ sel=null; ib.hidden=true; return; } const s=sheet.getBoundingClientRect(), r=sel.getBoundingClientRect();
+    Object.assign(ib.style,{left:r.left-s.left+'px',top:r.top-s.top+'px',width:r.width+'px',height:r.height+'px'}); ib.hidden=false; ib.classList.toggle('fl',sel.classList.contains('we-float'));
+    ib.querySelector('[data-ib=float]').setAttribute('aria-pressed',sel.classList.contains('we-float')); };
+  const drag=(e,move)=>{ const x0=e.clientX, y0=e.clientY, done=()=>{ removeEventListener('pointermove',mv); removeEventListener('pointerup',done); changed(); };
+    const mv=ev=>{ move(ev.clientX-x0,ev.clientY-y0); pos(); }; addEventListener('pointermove',mv); addEventListener('pointerup',done); };
+  sheet.addEventListener('pointerdown',e=>{ const h=e.target.closest('.we-ih'); if(h&&sel){ e.preventDefault(); const w0=sel.getBoundingClientRect().width; drag(e,(dx)=>{ sel.style.width=Math.max(20,Math.round(w0+dx))+'px'; }); return; }
+    if(e.target.closest('.we-ibar')) return;
+    const im=e.target.closest('img'); if(im&&inZone(im)){ e.preventDefault(); sel=im; pos();
+      if(im.classList.contains('we-float')){ const l0=parseFloat(im.style.left)||0, t0=parseFloat(im.style.top)||0; drag(e,(dx,dy)=>{ im.style.left=Math.round(l0+dx)+'px'; im.style.top=Math.round(t0+dy)+'px'; }); } return; }
+    if(!e.target.closest('.we-ibox')){ sel=null; ib.hidden=true; } });
+  sheet.addEventListener('dragstart',e=>{ if(e.target.tagName==='IMG') e.preventDefault(); });
+  ib.addEventListener('click',e=>{ const b=e.target.closest('[data-ib]'); if(!b||!sel) return;
+    if(b.dataset.ib==='del'){ sel.remove(); sel=null; ib.hidden=true; changed(); return; }
+    if(sel.classList.contains('we-float')){ sel.classList.remove('we-float'); sel.style.left=sel.style.top=''; }
+    else { const op=sel.parentElement.closest('.we-page>*,.we-hf>*')||sel.parentElement, r=sel.getBoundingClientRect(), o=op.getBoundingClientRect();
+      sel.classList.add('we-float'); sel.style.width=Math.round(r.width)+'px'; sel.style.left=Math.round(r.left-o.left)+'px'; sel.style.top=Math.round(r.top-o.top)+'px'; }
+    pos(); changed(); });
+  sheet.addEventListener('keydown',e=>{ if(sel&&(e.key==='Delete'||e.key==='Backspace')&&!ib.hidden&&getSelection().isCollapsed&&document.activeElement&&!zones.includes(document.activeElement)){ sel.remove(); sel=null; ib.hidden=true; changed(); } });
+  zones.forEach(z=>z.addEventListener('input',pos)); new ResizeObserver(pos).observe(sheet); }
 /* ---------- Administration › Sécurité : la liste des profils, la dernière signature de chacun, supprimer ---------- */
 async function sgAdminFill(){ const box=document.getElementById('sec-sg'); if(!box) return; const P=await sgLoad();
   let J=[]; try{ J=JSON.parse(await (await readRel(SG_REG)).text()); if(!Array.isArray(J)) J=[]; }catch(e){}
@@ -5535,9 +5577,14 @@ function sgAsk(p,onOk,onBack,title){ openModal(`<button type="button" class="gho
     catch(x){ F.n++; if(F.n>=5){ F.until=Date.now()+30000*Math.pow(2,F.n-5); } SG_FAIL[p.id]=F; err.textContent=F.until>Date.now()?`Code incorrect. Trop d’essais : attendez ${Math.ceil((F.until-Date.now())/1000)} s.`:'Code incorrect.'; err.hidden=false; inp.select(); ok.disabled=false; ok.textContent='Valider'; } }; }
 function sgManage(p,back){ openModal(`<button type="button" class="ghost we-back" id="sg-back">${svg('<path d="M15 18l-6-6 6-6"/>')}Retour</button><h3 id="modal-title">Profil de ${esc(sgName(p))}</h3>
     <div class="btns"><button type="button" class="secondary" id="sg-ed">${ICON.pen}Modifier (avec le code)</button><button type="button" class="secondary danger" id="sg-del">${ICON.trash}Supprimer ce profil</button></div>
+    <button type="button" class="secondary" id="sg-png">🖼️ Ma signature et mon tampon en image (PNG transparent)</button>
     <p class="hint">${isAdmin?'En mode admin, vous pouvez supprimer un profil sans son code (par exemple quand quelqu’un quitte l’équipe).':'Pour supprimer ou modifier, il faut le code de la personne.'}</p>`,'sg-dlg');
   $('#sg-back').onclick=back;
   $('#sg-ed').onclick=()=>sgAsk(p,pl=>sgCreate({p,pl},back),back,'Modifier : code actuel');
+  $('#sg-png').onclick=()=>sgAsk(p,async pl=>{ try{ const b=c=>new Promise(r=>c.toBlob(r,'image/png')), n=fileSafe(sgName(p));
+      downloadBlob(await b(await sgPng(pl.sig)),`Signature ${n}.png`); const tp=pl.tampon==='perso'?pl.tamponPerso:pl.tampon==='asso'?PAR.tampon:null;
+      if(tp) setTimeout(async()=>downloadBlob(await b(await sgPng(tp)),`Tampon ${n}.png`),400);
+      await sgReg({qui:sgName(p),action:'image téléchargée'}); toast(`Image${tp?'s':''} dans vos Téléchargements : fond transparent, à poser où vous voulez. Gardez-l${tp?'es':'a'} pour vous.`,'ok',{ms:7000}); }catch(e){ toast('Image impossible : '+(e.message||e)); } back(); },back,'Image : votre code');
   const del=async()=>{ const P=(await sgLoad()).filter(x=>x.id!==p.id); try{ await sgSave(P); await sgReg({qui:sgName(p),action:'profil supprimé'}); toast(`Profil de ${sgName(p)} supprimé`,'ok'); back(); }catch(e){ toast(fsErr(e)||'Suppression impossible'); } };
   $('#sg-del').onclick=()=>isAdmin?askConfirm('Supprimer ce profil ?',`La signature de ${esc(sgName(p))} ne pourra plus être utilisée. Les documents déjà signés ne changent pas.`,'Supprimer',del):sgAsk(p,()=>del(),back,'Supprimer : code de la personne'); }
 

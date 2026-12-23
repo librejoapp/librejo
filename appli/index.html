@@ -4287,6 +4287,18 @@ body.sm-on .toast{bottom:96px}
 #p-docs .dm.pane-on.pane-wide .grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
 .dm-pane.pane-on .dsh-pv,.dm.pane-wide .dm-pane .dsh-pv.all{max-height:62vh}
 @media (min-width:1700px){ .dm.pane-on:not(.pane-wide){grid-template-columns:240px minmax(0,1fr) minmax(380px,520px)} }
+/* Éditeur : images déplaçables et redimensionnables (23/12/2026) */
+.we-sheet{position:relative}
+.we-page>*,.we-hf>*{position:relative}
+.we-page img,.we-hf img{cursor:pointer}
+.we-float{position:absolute;z-index:2;max-width:none!important;height:auto;cursor:move!important}
+.we-ibox{position:absolute;z-index:5;outline:2px solid var(--blue);outline-offset:1px;pointer-events:none}
+.we-ibox.fl{outline-style:dashed}
+.we-ibar{position:absolute;bottom:100%;left:0;margin-bottom:6px;display:flex;gap:4px;pointer-events:auto;white-space:nowrap}
+.we-ibar button{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border:1px solid var(--line-strong);border-radius:var(--r-full);background:var(--surface);color:var(--navy);font:inherit;font-size:var(--fs-2);font-weight:700;cursor:pointer;box-shadow:var(--shadow-soft)}
+.we-ibar button svg{width:14px;height:14px}
+.we-ibar button[aria-pressed=true]{background:var(--navy);color:var(--on-color);border-color:var(--navy)}
+.we-ih{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;border-radius:var(--r-full);background:var(--surface);border:2px solid var(--blue);cursor:nwse-resize;pointer-events:auto;touch-action:none}
 </style>
 </head>
 <body>
