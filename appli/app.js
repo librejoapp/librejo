@@ -1234,7 +1234,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-23 v228';
+const DOCUBUS_VERSION='2026-12-23 v229';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -6177,7 +6177,8 @@ function docSheet(d){
     </div>`;
   const hasZones=d.ext==='pdf'&&d.zones&&d.zones.length;
   const SH=`<div class="dsh">
-    <div class="dsh-pv" tabindex="0" aria-label="Aperçu de ${esc(d.titre)}">${thumbSrc(d)?`<img src="${thumbSrc(d)}" alt="">`:`<span class="dsh-ext">${esc(String(d.ext||'').toUpperCase())}</span>`}</div>
+    <div class="dsh-pvw"><div class="dsh-zb" role="toolbar" aria-label="Zoom de l’aperçu"><button type="button" data-zm="-1" aria-label="Dézoomer" title="Dézoomer (Ctrl + molette)">−</button><button type="button" data-zm="0" class="dsh-zv" title="Revenir à la largeur">100 %</button><button type="button" data-zm="1" aria-label="Zoomer" title="Zoomer (Ctrl + molette, ou double-clic sur la page)">+</button>${paneEl?`<button type="button" data-zm="w" class="dsh-zw" aria-pressed="${PANE_WIDE}" title="Élargir l’aperçu">${svg('<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/>')}</button>`:''}</div>
+    <div class="dsh-pv" tabindex="0" aria-label="Aperçu de ${esc(d.titre)}">${thumbSrc(d)?`<img src="${thumbSrc(d)}" alt="">`:`<span class="dsh-ext">${esc(String(d.ext||'').toUpperCase())}</span>`}</div></div>
     <div class="dsh-i">
       <button type="button" class="dsh-x" data-close aria-label="Fermer la fiche">×</button>
       <p class="dsh-cat">${esc(catName(d.categorie))}${d.sous?' › '+esc(d.sous):''}</p>
@@ -6207,13 +6208,14 @@ function docSheet(d){
   if(paneEl){ paneEl.innerHTML=SH; paneEl.hidden=false; paneEl.closest('.dm').classList.add('pane-on'); DSH_PANE=d.chemin; paneMark(); RT=paneEl; paneEl.scrollTop=0;
     const h=paneEl.querySelector('#modal-title'); if(h){ h.removeAttribute('id'); h.tabIndex=-1; } }
   else { openModal(SH,'dsh-dlg'); RT=$('#modal-box'); }
+  dshZoom(RT);
   /* aperçu net : la première page redessinée en grand (la miniature reste affichée en attendant) */
   /* le document entier, lisible : toutes les pages d'un PDF (jusqu'à 30) les unes sous les autres */
   /* 22/12/2026 : les pages sont dessinées APRÈS l'ouverture animée, et seulement quand on les fait défiler jusqu'à elles
      (le moteur PDF tourne dans la page : 30 pages d'un coup figeaient l'écran sur un ordinateur modeste) */
   if(d.ext==='pdf') afterVT().then(()=>readRel(d.chemin)).then(async f=>{ const pv0=RT.querySelector('.dsh-pv'); if(!pv0) return;
       const lib=await getPdfjs(), pdf=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise;
-      const pv=RT.querySelector('.dsh-pv'); if(!pv||pv!==pv0){ pdf.destroy(); return; } const W=Math.min(1100,Math.round((pv.clientWidth||520)*Math.min(2,window.devicePixelRatio||1)));
+      const pv=RT.querySelector('.dsh-pv'); if(!pv||pv!==pv0){ pdf.destroy(); return; } let W=Math.min(1100,Math.round((pv.clientWidth||520)*Math.min(2,window.devicePixelRatio||1)));
       const N=Math.min(pdf.numPages,30), slots=[]; let q=Promise.resolve();
       const draw=i=>{ q=q.then(async()=>{ const sl=slots[i-1]; if(!sl||sl.dataset.ok||!sl.parentNode) return; sl.dataset.ok='1';
         const pg=await pdf.getPage(i), v1=pg.getViewport({scale:1}), vp=pg.getViewport({scale:W/v1.width});
@@ -6226,6 +6228,10 @@ function docSheet(d){
       pv.innerHTML=''; pv.classList.add('all'); pv.appendChild(frag);
       const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ io.unobserve(e.target); draw(+e.target.dataset.p); } }),{root:pv.scrollHeight>pv.clientHeight+4?pv:null,rootMargin:'600px 0px'});
       slots.slice(1).forEach(sl=>sl.tagName==='DIV'&&io.observe(sl));
+      /* zoom : les pages se redessinent plus nettes quand on les agrandit (seulement celles qu'on regarde) */
+      const hi=new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return; const c=e.target; hi.unobserve(c); if(c.tagName!=='CANVAS'||c.width>=W*.87) return;
+        const i=+c.getAttribute('aria-label').replace(/\D/g,''); const sl=document.createElement('div'); sl.className='dsh-cv dsh-slot'; sl.style.aspectRatio=String(ar); sl.dataset.p=i; slots[i-1]=sl; c.replaceWith(sl); draw(i); }),{root:pv,rootMargin:'300px 0px'});
+      pv._hi=z=>{ const need=Math.min(2600,Math.round(pv.clientWidth*z*Math.min(2,window.devicePixelRatio||1))); if(need<=W*1.15) return; W=need; slots.forEach(c=>c.tagName==='CANVAS'&&hi.observe(c)); };
       if(pdf.numPages>30) pv.insertAdjacentHTML('beforeend',`<p class="hint">… ${pdf.numPages-30} autres pages : « Ouvrir en grand » pour tout voir.</p>`);
       if(!hasZones){ let nf=0; try{ const fo=await pdf.getFieldObjects(); nf=fo?Object.keys(fo).length:0; }catch(e){}
         const mo=RT.querySelector('.dsh-more'); if(nf&&mo&&!RT.querySelector('.dsh-zf')) mo.insertAdjacentHTML('beforebegin',`<button type="button" class="linkbtn dsh-zf" data-dsh="zfill">${ICON.pen}Remplir à l’écran</button>`); }
@@ -6254,7 +6260,21 @@ function docSheet(d){
 let DSH_PANE=null;
 const paneOK=()=>tab==='docs'&&innerWidth>=1280&&!!document.querySelector('#p-docs .dm-pane');
 function paneMark(){ document.querySelectorAll('#p-docs .dm-main [data-row]').forEach(r=>r.classList.toggle('pane-cur',r.dataset.row===DSH_PANE)); }
-function paneClose(){ DSH_PANE=null; const p=document.querySelector('#p-docs .dm-pane'); if(p){ p.hidden=true; p.innerHTML=''; p.closest('.dm').classList.remove('pane-on'); } paneMark(); }
+/* Zoom de l'aperçu (23/12/2026) : −/+, Ctrl + molette, double-clic ; dans le panneau, bouton pour l'élargir */
+let PANE_WIDE=false; try{ PANE_WIDE=localStorage.getItem('librejo-pane-large')==='1'; }catch(e){}
+function paneWideApply(){ const dm=document.querySelector('#p-docs .dm'); if(dm) dm.classList.toggle('pane-wide',PANE_WIDE); }
+function dshZoom(RT){ const zb=RT.querySelector('.dsh-zb'), pv=RT.querySelector('.dsh-pv'); if(!zb||!pv) return; let z=1; paneWideApply();
+  const set=(nz,cx,cy)=>{ nz=Math.max(1,Math.min(4,Math.round(nz*100)/100)); if(nz===z) return; const r=pv.getBoundingClientRect(), ox=(cx??r.left+r.width/2)-r.left, oy=(cy??r.top+r.height/2)-r.top,
+      fx=(pv.scrollLeft+ox)/(pv.scrollWidth||1), fy=(pv.scrollTop+oy)/(pv.scrollHeight||1); z=nz;
+    pv.classList.toggle('zm',z>1); pv.style.setProperty('--z',z); zb.querySelector('.dsh-zv').textContent=Math.round(z*100)+' %';
+    pv.scrollLeft=fx*pv.scrollWidth-ox; pv.scrollTop=fy*pv.scrollHeight-oy; clearTimeout(pv._zt); pv._zt=setTimeout(()=>pv._hi&&pv._hi(z),250); };
+  zb.onclick=e=>{ const b=e.target.closest('[data-zm]'); if(!b) return; const k=b.dataset.zm;
+    if(k==='w'){ PANE_WIDE=!PANE_WIDE; try{ localStorage.setItem('librejo-pane-large',PANE_WIDE?'1':'0'); }catch(_){ } b.setAttribute('aria-pressed',PANE_WIDE); paneWideApply(); setTimeout(()=>pv._hi&&pv._hi(z),300); return; }
+    set(k==='0'?1:z*(k==='1'?1.25:0.8)); };
+  pv.addEventListener('wheel',e=>{ if(!e.ctrlKey) return; e.preventDefault(); set(z*(e.deltaY<0?1.15:1/1.15),e.clientX,e.clientY); },{passive:false});
+  pv.addEventListener('dblclick',e=>{ if(!e.target.closest('.dsh-cv,img')) return; set(z>1?1:2,e.clientX,e.clientY); });
+  pv.addEventListener('keydown',e=>{ if(e.key==='+'||e.key==='='){ e.preventDefault(); set(z*1.25); } else if(e.key==='-'){ e.preventDefault(); set(z*.8); } else if(e.key==='0'){ set(1); } }); }
+function paneClose(){ DSH_PANE=null; const p=document.querySelector('#p-docs .dm-pane'); if(p){ p.hidden=true; p.innerHTML=''; p.closest('.dm').classList.remove('pane-on','pane-wide'); } paneMark(); }
 function paneStep(k){ const L=[...document.querySelectorAll('#p-docs .dm-main [data-row]')].filter(r=>r.getClientRects().length), i=L.findIndex(r=>r.dataset.row===DSH_PANE);
   const n=L[i+k]; if(!n) return; const d=DATA.documents.find(x=>x.chemin===n.dataset.row); if(!d||isLink(d)) return; docSheet(d); n.scrollIntoView({block:'nearest'}); }
 document.addEventListener('keydown',e=>{ if(tab!=='docs'||layerTop()) return; const t=e.target, typing=t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&t.type!=='checkbox');
