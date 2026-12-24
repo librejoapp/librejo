@@ -1236,7 +1236,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-24 v246';
+const DOCUBUS_VERSION='2026-12-24 v247';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -5901,6 +5901,7 @@ async function sgPdfOf(f){ const ext=(String(f.name).split('.').pop()||'').toLow
   throw new Error('ce format ne se signe pas ici'); }
 /* files : un ou plusieurs fichiers ; done(fichiers signés) ; back : revenir où l'on était */
 function signFiles(files,titre,done,back){
+  done=done||(out=>sgResult(out,titre));   /* 24/12/2026 : un fichier glissé puis signé n'avait pas de suite prévue */
   sgChoose((prof,pl)=>sgPlace(files,titre,prof,pl,done,back),`Pour « ${esc(titre)} ».`,back?{label:'Revenir sans signer',fn:back}:null); }
 async function sgPlace(files,titre,prof,pl,done,back){
   let pdfs; try{ pdfs=[]; for(const f of files) pdfs.push(await sgPdfOf(f)); }catch(e){ toast('Signature impossible : '+(e.message||e)); return; }
