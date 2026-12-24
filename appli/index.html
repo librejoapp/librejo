@@ -4364,6 +4364,13 @@ body.dragging.dragany::after{content:none}
 .ht-lite p{flex:1;min-width:280px;margin:0;font-size:var(--fs-3);color:var(--text-2)}
 .ht-lite p b{color:var(--navy)}
 .ht-mini{display:flex;gap:6px;flex-wrap:wrap}
+/* Signer : la signature s'écrit, puis le tampon se pose (24/12/2026) */
+.sg-anc{position:absolute;pointer-events:none}
+@keyframes sgW{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes sgT{0%{opacity:0;transform:scale(1.32) rotate(-4deg)}70%{opacity:1;transform:scale(.96)}100%{opacity:1;transform:scale(1)}}
+.sg-in-w{animation:sgW .95s cubic-bezier(.3,.6,.4,1) both}
+.sg-in-t{animation:sgT .34s .95s cubic-bezier(.5,0,.6,1) both}
+@media (prefers-reduced-motion:reduce){.sg-in-w,.sg-in-t{animation:none}}
 </style>
 </head>
 <body>

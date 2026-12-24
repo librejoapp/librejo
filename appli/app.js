@@ -1235,7 +1235,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-24 v241';
+const DOCUBUS_VERSION='2026-12-24 v242';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -5362,7 +5362,10 @@ function apWordUI(r,base,dirty0){
       const m=document.createElement('p'); m.innerHTML='<span id="we-sigmark"></span>'; if(n&&n!==pg&&!HF.includes(n)) n.after(m); else (n||pg).appendChild(m); } else pg.insertAdjacentHTML('beforeend','<p><span id="we-sigmark"></span></p>');
     const st=snap(), nm=name, d=dirty; const ret=html=>apWordUI({...st,html:html??st.html.replace('<span id="we-sigmark"></span>','')},nm,html?true:d);
     sgChoose(async(prof,pl)=>{ const tp=pl.tampon==='perso'?pl.tamponPerso:pl.tampon==='asso'?PAR.tampon:null; const html=await sgEditorHTML(prof,pl,tp);
-      await sgReg({qui:sgName(prof),action:'signature',document:nm}); const MK='<p><span id="we-sigmark"></span></p>'; ret(st.html.includes(MK)?st.html.replace(MK,html):st.html.replace('<span id="we-sigmark"></span>',html)); toast(`Signé par ${sgName(prof)} : cliquez sur la signature ou le tampon pour les déplacer ou changer leur taille`,'ok',{ms:6000}); },`Pour « ${esc(nm)} » : le tampon et la signature se posent à l’endroit du curseur.`,{label:'Revenir au document',fn:()=>ret(null)}); };
+      await sgReg({qui:sgName(prof),action:'signature',document:nm}); const MK='<p><span id="we-sigmark"></span></p>'; ret(st.html.includes(MK)?st.html.replace(MK,html):st.html.replace('<span id="we-sigmark"></span>',html));
+      /* le geste : la signature s'écrit, puis le tampon se pose ; les classes partent ensuite (rien n'est gardé dans le fichier) */
+      { const pg=document.getElementById('we-page'); if(pg){ const im=[...pg.querySelectorAll('img')].filter(i=>/^Signature de |^Tampon$/.test(i.alt)).slice(-2);
+        im.forEach(i=>i.classList.add(i.alt==='Tampon'?'sg-in-t':'sg-in-w')); setTimeout(()=>im.forEach(i=>i.classList.remove('sg-in-t','sg-in-w')),1700); } } toast(`Signé par ${sgName(prof)} : cliquez sur la signature ou le tampon pour les déplacer ou changer leur taille`,'ok',{ms:6000}); },`Pour « ${esc(nm)} » : le tampon et la signature se posent à l’endroit du curseur.`,{label:'Revenir au document',fn:()=>ret(null)}); };
   weImgTools(sheet,pg,HF,()=>{ dirty=true; words(); });
   $('#we-mail').onclick=()=>pickFmt('Envoyer par mail',(f2,bk)=>{ apMail(f2,name); bk(); });
   const pb=$('#we-prop'); if(pb) pb.onclick=()=>pickFmt(isAdmin?'Ajouter aux documents de Librejo':'Proposer à l’admin',(f2,bk)=>{ if(isAdmin) addDocs([f2],'',{pre:{titre:name}}); else prDocOpen(f2); bk(); });
@@ -5600,10 +5603,26 @@ async function sgBlock(prof,pl,o){ const S=await sgImg(pl.sig), T=o.tampon?await
   const sH=Math.min(H0*.7,S.height*(Math.min(560,S.width)/S.width)), sW=S.width*sH/S.height, H=T?H0:sH+24;
   const sx=T?tW*.62:0; w=Math.max(tW,sx+sW)+8; const cap=o.legende?[sgName(prof),prof.fonction||'',o.date?'Le '+new Date().toLocaleDateString('fr-FR'):''].filter(Boolean):[];
   const capH=cap.length?cap.length*40+10:0; c.width=Math.ceil(Math.max(w,cap.length?Math.max(...cap.map(t=>t.length))*17:0)); c.height=H+capH;
+  const capDraw=y=>{ if(!cap.length) return; y.fillStyle='#17302F'; cap.forEach((t,i)=>{ y.font=`${i?'400':'700'} 32px Asap, Arial, sans-serif`; y.fillText(t,sx||0,H+36+i*40); }); };
   if(T) x.drawImage(T,0,(H-tH)/2,tW,tH);
-  x.drawImage(S,sx,T?(H-sH)/2+H*.06:12,sW,sH);
-  if(cap.length){ x.fillStyle='#17302F'; cap.forEach((t,i)=>{ x.font=`${i?'400':'700'} 32px Asap, Arial, sans-serif`; x.fillText(t,sx||0,H+36+i*40); }); }
+  const sy=T?(H-sH)/2+H*.06:12; x.drawImage(S,sx,sy,sW,sH); capDraw(x);
+  c._g={S,T,sig:[sx,sy,sW,sH],st:[0,(H-tH)/2,tW,tH],capDraw,W:c.width,H:c.height};   /* de quoi rejouer le geste : écrire, puis tamponner */
   return c; }
+/* 24/12/2026 : petite animation au moment de signer : la signature s'écrit de gauche à droite, puis le tampon se pose (sans flash).
+   Coupée si l'ordinateur demande moins d'animations (ou en mode léger). */
+function sgAnim(over,g){ return new Promise(res=>{
+  if(!g||!over||!over.offsetParent||matchMedia('(prefers-reduced-motion: reduce)').matches){ res(); return; }
+  const c=document.createElement('canvas'); c.className='sg-anc'; c.width=g.W; c.height=g.H; c.setAttribute('aria-hidden','true');
+  Object.assign(c.style,{left:over.style.left,top:over.style.top,width:over.style.width||over.clientWidth+'px'}); over.offsetParent.appendChild(c); over.style.visibility='hidden';
+  const x=c.getContext('2d'), T0=performance.now(), DW=950, DT=340, DC=260, ease=t=>1-Math.pow(1-t,2.2);
+  const [sx,sy,sw,sh]=g.sig, [tx,ty,tw,th]=g.st;
+  const fr=now=>{ const t=now-T0; x.clearRect(0,0,c.width,c.height);
+    const pt=Math.max(0,Math.min(1,(t-DW)/DT));
+    if(g.T&&pt>0){ const k=pt<.7?1.32-.36*(pt/.7):.96+.04*((pt-.7)/.3); x.save(); x.globalAlpha=Math.min(1,pt*2.4); x.translate(tx+tw/2,ty+th/2); x.rotate((1-pt)*-.07); x.scale(k,k); x.drawImage(g.T,-tw/2,-th/2,tw,th); x.restore(); }
+    const ps=ease(Math.min(1,t/DW)); x.save(); x.beginPath(); x.rect(sx,0,sw*ps,c.height); x.clip(); x.drawImage(g.S,sx,sy,sw,sh); x.restore();
+    const pc=Math.max(0,Math.min(1,(t-DW-(g.T?DT:0))/DC)); if(pc>0){ x.globalAlpha=pc; g.capDraw(x); x.globalAlpha=1; }
+    if(t<DW+(g.T?DT:0)+DC+120) requestAnimationFrame(fr); else { c.remove(); over.style.visibility=''; res(); } };
+  requestAnimationFrame(fr); }); }
 
 /* ---------- en image : PNG transparents (le blanc devient transparent), pour l'éditeur et pour télécharger ---------- */
 async function sgPng(src){ const im=await sgImg(src), c=document.createElement('canvas'); c.width=im.width; c.height=im.height; const x=c.getContext('2d'); x.drawImage(im,0,0);
@@ -5779,7 +5798,7 @@ async function sgPlace(files,titre,prof,pl,done,back){
   $('#sg-lg').onchange=e=>{ leg=e.target.checked; makeBlock(); }; $('#sg-dt').onchange=e=>{ dat=e.target.checked; makeBlock(); };
   const pp=$('#sg-pp'), pn=$('#sg-pnx'); if(pp){ pp.onclick=()=>{ if(page>1){ page--; drawPage(); } }; pn.onclick=()=>{ if(page<N){ page++; drawPage(); } }; }
   await makeBlock(); await drawPage(); bk.focus();
-  $('#sg-go').onclick=async()=>{ const go=$('#sg-go'); go.disabled=true; go.textContent='Signature…';
+  $('#sg-go').onclick=async()=>{ const go=$('#sg-go'); go.disabled=true; go.textContent='Signature…'; await sgAnim(bk,block._g);
     try{ await needLib('pdflib'); const png=await new Promise(r=>block.toBlob(r,'image/png')), pbytes=await png.arrayBuffer(), out=[];
       for(const [i,f] of pdfs.entries()){ const d=await PDFLib.PDFDocument.load(await f.arrayBuffer(),{ignoreEncryption:true}), img=await d.embedPng(pbytes), P=d.getPages();
         const pg=P[i===0?page-1:P.length-1], {width:W,height:H}=pg.getSize(), w=W*size, h=w*block.height/block.width;
