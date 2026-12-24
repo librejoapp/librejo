@@ -4347,6 +4347,17 @@ body.sm-on .toast{bottom:96px}
 .dsh-zb{top:auto;bottom:10px;right:10px}
 /* Simplifier 23/12/2026 : « Tout sélectionner » n'apparaît qu'une fois un premier document coché */
 body:not(.sm-on) #p-docs .dm-selall{display:none}
+/* Fichier lâché n'importe où : le choix (24/12/2026) */
+.dpc-dlg{max-width:560px}
+.dpc{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.dpc-o{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);text-align:left;cursor:pointer;font:inherit;color:inherit}
+.dpc-o:hover,.dpc-o:focus-visible{border-color:var(--navy);background:var(--surface-2)}
+.dpc-i{font-size:1.5rem;width:36px;text-align:center}
+.dpc-t{display:flex;flex-direction:column;gap:2px}
+.dpc-t b{color:var(--navy)}
+.dpc-t small{color:var(--text-3);font-size:var(--fs-2)}
+body.dragany::after{content:"Déposez : vous choisirez quoi en faire";position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:60;padding:10px 18px;border-radius:var(--r-full);background:var(--navy);color:var(--on-color);font-weight:700;box-shadow:var(--shadow-soft);pointer-events:none}
+body.dragging.dragany::after{content:none}
 </style>
 </head>
 <body>

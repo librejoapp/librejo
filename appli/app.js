@@ -1235,7 +1235,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-23 v237';
+const DOCUBUS_VERSION='2026-12-24 v238';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -6065,7 +6065,8 @@ document.addEventListener('drop',e=>{
     if(d&&files.length===1){ askConfirm('Déposer une nouvelle version ?',`« ${esc(files[0].name)} » remplacera « ${esc(d.titre)} » (v${esc(d.version||'1')}) ; l’ancienne version est archivée, pas écrasée.`,'Nouvelle version',async()=>{ if(await newVersion(d,files[0])) renderDocs(); },false); return; }
   }
   const cat=t&&t.matches('.catbtn')&&isDest(t.dataset.filter)?t.dataset.filter:null;
-  addDocs(files,cat);
+  /* lâché sur un dossier : on ajoute directement ; ailleurs : le même choix que partout (ajouter, convertir, signer…) */
+  if(cat) addDocs(files,cat); else dropChoose(files);
 });
 
 
@@ -7365,11 +7366,35 @@ let haT=null;
 window.addEventListener('dragover',e=>{ if(e.defaultPrevented||!hasFiles(e)) return; e.preventDefault();
   const ok=dropOk(); e.dataTransfer.dropEffect=ok?'copy':'none';
   const ha=$('#home-add'); if(ha&&ok){ ha.classList.add('over'); clearTimeout(haT); haT=setTimeout(()=>ha.classList.remove('over'),250); } });
-window.addEventListener('drop',e=>{ if(e.defaultPrevented||!hasFiles(e)) return; e.preventDefault();
+window.addEventListener('drop',e=>{ if(e.defaultPrevented||!hasFiles(e)) return; e.preventDefault(); document.body.classList.remove('dragany');
   const files=[...e.dataTransfer.files]; if(!files.length) return;
-  if(isAdmin&&tab==='admin'&&$('#modal').hidden){ addDocs(files); return; }
-  if(!isAdmin&&prCan()&&!SANS&&$('#modal').hidden){ prDocOpen(files[0]); if(files.length>1) toast('Un seul fichier par proposition : le premier est repris'); return; }
-  toast(isAdmin?'Fichier non ajouté : déposez-le dans Documents ou dans l’Administration':'Fichier non ouvert. Pour le partager : Documents › Proposer un document'); });
+  if(!$('#modal').hidden){ toast('Fermez d’abord la fenêtre ouverte, puis déposez le fichier.'); return; }
+  dropChoose(files); });
+/* 24/12/2026 : un fichier lâché n'importe où : on choisit quoi en faire (ajouter ou proposer, convertir, ouvrir, signer, tourner) */
+let dragAnyT=null;
+window.addEventListener('dragover',e=>{ if(!hasFiles(e)||!$('#modal').hidden) return; document.body.classList.add('dragany'); clearTimeout(dragAnyT); dragAnyT=setTimeout(()=>document.body.classList.remove('dragany'),300); });
+function dropChoose(files){ const ex=f=>(extOf(f.name)||'').toLowerCase(), one=files.length===1, f0=files[0], E=files.map(ex);
+  const W=['docx','doc','odt','rtf','txt','md'], CONV=['docx','doc','odt','rtf','txt','md','png','jpg','jpeg','webp','gif','bmp'], SIG=['pdf','docx','png','jpg','jpeg'];
+  const canAdd=isAdmin, canProp=!isAdmin&&prCan()&&!SANS, nm=one?`« ${esc(f0.name)} »`:`${files.length} fichiers`;
+  const O=[];
+  if(canAdd) O.push(['add','📥','Ajouter à Librejo','Le ranger dans un dossier, pour toute l’équipe'+(one?'':' (tous les fichiers)')]);
+  if(canProp) O.push(['prop','📨','Proposer à l’admin','Il le relira avant de le mettre dans Librejo'+(files.length>1?' (le premier fichier)':'')]);
+  if(one&&SF_OK(E[0])) O.push(['fix','↻','Tourner, rogner','Redresser un scan, puis '+(canAdd?'l’ajouter':canProp?'le proposer':'le télécharger')]);
+  if(E.some(x=>CONV.includes(x))) O.push(['pdf','📄','Convertir en PDF','Sans le ranger : un PDF à télécharger, imprimer ou envoyer']);
+  if(one&&W.includes(E[0])) O.push(['word','📝','Ouvrir et modifier','Lire, corriger, réenregistrer, sans Microsoft Office']);
+  if(E.some(x=>SIG.includes(x))) O.push(['sign','✍️','Signer','Avec votre profil de signature et votre code']);
+  if(!O.length){ toast(`Librejo ne sait pas ouvrir ce type de fichier (.${esc(E[0]||'?')}).`); return; }
+  openModal(`<h3>Que faire de ${nm} ?</h3><p class="hint m-0">Rien ne quitte l’ordinateur.</p>
+    <div class="dpc" role="list">${O.map(([k,i,t,d])=>`<button type="button" class="dpc-o" data-dpc="${k}" role="listitem"><span class="dpc-i" aria-hidden="true">${i}</span><span class="dpc-t"><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>
+    <div class="btns"><button type="button" class="secondary" data-close>Annuler</button></div>`,'dpc-dlg');
+  $('#modal-box .dpc').onclick=async e=>{ const b=e.target.closest('[data-dpc]'); if(!b) return; const k=b.dataset.dpc; closeModal();
+    if(k==='add'){ const t=tab==='docs'&&isDest(filter)?filter:null; addDocs(files,t); }
+    else if(k==='prop'){ prDocOpen(f0); }
+    else if(k==='pdf') apToPdf(files.filter(f=>CONV.includes(ex(f))||ex(f)==='pdf'));
+    else if(k==='word') apWord(f0);
+    else if(k==='sign') signFiles(files.filter(f=>SIG.includes(ex(f))),one?f0.name.replace(/\.[^.]+$/,''):'Documents signés');
+    else if(k==='fix'){ const nf=await scanFix(f0); if(!nf) return; if(canAdd) addDocs([nf]); else if(canProp) prDocOpen(nf); else downloadBlob(nf,nf.name); } };
+  setTimeout(()=>{ const b=$('#modal-box [data-dpc]'); b&&b.focus(); },30); }
 /* Aperçu du papier à en-tête dans les réglages (avec les valeurs en cours de modification) */
 let ppTimer=null, ppUrl=null;
 /* 22/12/2026 : barre Gras / Italique / Titre / Trait pour les textes du papier à en-tête (au lieu de taper ** _ # ---) */
