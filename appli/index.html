@@ -4371,6 +4371,54 @@ body.dragging.dragany::after{content:none}
 .sg-in-w{animation:sgW .95s cubic-bezier(.3,.6,.4,1) both}
 .sg-in-t{animation:sgT .34s .95s cubic-bezier(.5,0,.6,1) both}
 @media (prefers-reduced-motion:reduce){.sg-in-w,.sg-in-t{animation:none}}
+/* 24/12/2026 : revue de tous les menus. Tête commune des écrans de « Contenu », recherche dans le bandeau partout, cibles de 24 px au moins, textes à 12 px au moins */
+.chip[aria-pressed="true"]{transform:none}
+.q-kbd{position:absolute;right:16px;top:50%;transform:translateY(-50%);min-width:24px;height:24px;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--surface-2);color:var(--text-2);font:700 var(--fs-2)/1 inherit;font-family:inherit;pointer-events:none}
+.bigsearch{position:relative}
+.bigsearch:focus-within .q-kbd,.bigsearch input:not(:placeholder-shown)~.q-kbd{display:none}
+#p-forms>.stickhead .fq2{flex:1 0 100%;max-width:none;margin:0}
+.qp-find{margin:var(--sp-3) 0 0}
+.qp-find .admq-res button{display:flex;justify-content:space-between;gap:var(--sp-3);align-items:baseline;color:var(--text)}
+.qp-find .admq-res small{color:var(--text-2);font-size:var(--fs-2)}
+.as-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px var(--sp-3);margin:0 0 var(--sp-4)}
+.as-h h3{margin:0;display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-6);color:var(--navy);flex:1}
+.as-h .hint{flex:1 0 100%;margin:0}
+.as-back{display:inline-flex;align-items:center;gap:4px;min-height:32px;flex:1 0 100%}
+.as-back svg{width:16px;height:16px}
+.tri{max-width:none}.tri .as-h{margin-bottom:var(--sp-3)}.tri-head{margin:0}
+.tri-bin{font-size:var(--fs-2)}
+.ab-grp h3{margin:4px 10px var(--sp-2);font-size:var(--fs-4);line-height:1.3;font-weight:700;color:var(--navy)}
+.ad-tools .abt small{display:block;white-space:normal}
+.eq-hd{text-transform:none;letter-spacing:0;font-size:var(--fs-2);color:var(--text-2)}
+.reglages .card>h3+.hint{margin:4px 0 var(--sp-3)!important}
+.reglages .card>.hint+.row,.reglages .card>.sec-jr+.row{margin-top:var(--sp-3)}
+.sec-jrl small{font-size:var(--fs-2)}
+.annu-desc .linkbtn,.an-l .linkbtn{min-height:24px;display:inline-flex;align-items:center}
+.ab-more.an-exp>summary{font-size:var(--fs-3)}
+.dm-cb{min-height:24px;min-width:26px}
+.tri-bin span,.tri-bin small{font-size:var(--fs-1)}
+.dest-chip button,.chip-x,.tok-x,.cl-x{min-width:24px;min-height:24px}
+.adm-db .linkbtn,#adm-db .linkbtn,.pv-txt>summary,.reglages input[type=range]{min-height:24px}
+.syn-w button{width:24px;height:24px;margin:-3px -5px -3px 0}
+.qp-chip small{font-size:var(--fs-1)}
+.qp-pile.vide p{text-align:left;justify-self:start}
+.ad-todo .sm,.ad-k .sm{min-height:40px;padding:0 16px}
+.ap-sw .cdock-i,.ap-sw .cdock-i[aria-pressed=true],.cdock-i{width:30px;height:32px;margin-right:4px}
+.cdock-i::after{width:30px;height:30px;transform:none}
+.ap-sw{padding-top:var(--sp-2);gap:var(--sp-2)}
+.ap-grid>div>.check{margin-top:var(--sp-2)}
+.as-h+.fl-bar{margin-bottom:var(--sp-5)}
+.cdock-i:active::after{transform:scale(.94)}
+@media (min-width:900px){.reglages{max-width:1240px}}
+.tri-bins .tri-bin small,.dsh-file small{font-size:var(--fs-1)}
+.pr-k button,.ml-tags .pr-k button{width:24px;height:24px;margin:-3px -5px -3px 0}
+.hs-page{max-width:none}
+/* fiche ouverte : les vignettes gardent leur taille au lieu de doubler, la page ne saute plus */
+@media (min-width:1200px) and (max-width:1699px){#p-docs .dm.pane-on .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1700px){.qp-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}
+/* pile : le message ne couvre pas le bouton Imprimer */
+@media (min-width:1050px){body:has(#p-semaine:not([hidden])) .toast{right:auto;left:calc(50% - 60px);translate:-50% 0}}
+.reglages .card>h3+.row,.reglages .card>h3+.grid2,.reglages .card>h3+div:not(.hint){margin-top:var(--sp-2)}
 </style>
 </head>
 <body>
