@@ -1235,7 +1235,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-24 v239';
+const DOCUBUS_VERSION='2026-12-24 v241';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1409,7 +1409,7 @@ function renderDocs(){
   p.innerHTML=`${home?homeHead()+qBox:`<div class="stickhead docshead"><div class="listhead"><h2 class="sec">${ts.length?'Recherche':'Documents'}</h2></div>${qBox}</div>`}
     ${tree?'':AB}
     ${isAdmin&&CF_COPIES.length?cfNoticeHTML():''}
-    ${home?startHTML()+relHomeHTML()+(ts.length?'':guichetHTML(true,true))+renderNews()+renderHomeTiles()+homeTools()+homeAddHTML():''}
+    ${home?startHTML()+relHomeHTML()+(ts.length?'':guichetHTML(true,true))+renderNews()+renderHomeTiles()+homeTools():''}
     ${!ts.length&&filter==='all'&&!tree?tilesSec('df','🧡 Mes documents favoris',favItems('d'),'',3)+tilesSec('du','Les plus utilisés sur ce poste',usedItems('d'),'',3):''}
     ${tree?`<div class="dm">${dmTree()}<div class="dm-main">${AB}`:''}
     <div class="panel"${home?' hidden':''}>
@@ -5055,13 +5055,12 @@ async function toPdf(d){
 const AP_IMG=['jpg','jpeg','png','webp','gif','bmp'], AP_WORD=['docx','odt','doc','rtf','txt','md'];
 const apExt=f=>String(f.name||'').split('.').pop().toLowerCase();
 function homeTools(){ if(SECOURS) return '';
-  return `<section class="ht" aria-labelledby="ht-h"><div class="hf-head"><h2 id="ht-h">Outils d’appoint</h2><p class="hint">Rien n’est rangé dans les dossiers, rien ne quitte l’ordinateur.</p></div>
-    <div class="ht-grid">
-      <button type="button" class="ht-drop" data-htool="pdf"><span class="ht-ic" aria-hidden="true">${svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h1.5a1.5 1.5 0 0 1 0 3H9v-5M14 16v-5h2M14 13.5h1.6"/>')}</span>
-        <span class="ht-t"><b>Convertir en PDF</b><span>Glissez ici un Word, des photos ou un texte, ou cliquez pour choisir.</span></span></button>
-      <button type="button" class="ht-drop" data-htool="word"><span class="ht-ic" aria-hidden="true">${svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m8 12 1.2 5 1.8-4 1.8 4 1.2-5"/>')}</span>
-        <span class="ht-t"><b>Ouvrir un fichier Word</b><span>Lire, corriger et réenregistrer un .docx ou un .doc, sans Microsoft Office.</span></span></button>
-    </div></section>`; }
+  /* 24/12/2026 : une ligne au lieu de deux grandes zones ; le dépôt marche partout et propose le choix */
+  return `<section class="ht ht-lite" aria-label="Outils d’appoint"><span class="ht-ic" aria-hidden="true">${svg('<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>')}</span>
+    <p><b>Un fichier à ${isAdmin?'ajouter':prCan()&&!SANS?'proposer':'ouvrir'}, convertir ou signer ?</b> Glissez-le n’importe où : Librejo vous demande quoi en faire. Rien ne quitte l’ordinateur.</p>
+    <div class="ht-mini"><button type="button" class="secondary sm" data-openfile>Choisir un fichier</button><button type="button" class="ghost sm" data-htool="pdf">Convertir en PDF</button><button type="button" class="ghost sm" data-htool="word">Ouvrir un Word</button></div></section>`; }
+function openFile(){ const i=document.createElement('input'); i.type='file'; i.multiple=true; i.onchange=()=>{ const F=[...i.files]; if(F.length) dropChoose(F); }; i.click(); }
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-openfile]')) openFile(); });
 function apPick(kind){ const i=document.createElement('input'); i.type='file'; i.multiple=kind==='pdf';
   i.accept=kind==='pdf'?'.docx,.odt,.doc,.rtf,.txt,.md,.pdf,image/*':'.docx,.odt,.doc,.rtf,.txt,.md';
   i.onchange=()=>{ const F=[...i.files]; if(F.length) kind==='pdf'?apToPdf(F):apWord(F[0]); }; i.click(); }
@@ -9417,6 +9416,10 @@ function guideInit(){
   if(b&&!document.getElementById('askbtn')&&!((SANS||SECOURS)&&!PAR.adminMail)){ const q=document.createElement('button'); q.type='button'; q.className='adminbtn'; q.id='askbtn';
     q.innerHTML=svg('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 9.5h.01M12 9.5h.01M15.5 9.5h.01" stroke-width="2.6"/>')+'<span>Écrire à l’admin</span>'; q.title='Une question, un document ou un formulaire à proposer'; q.setAttribute('aria-label','Question à l’admin');
     q.onclick=writeAdmin; b.parentNode.insertBefore(q,b.nextSibling); }
+  /* 24/12/2026 : « Ouvrir un fichier » : le même choix que quand on lâche un fichier (pour qui ne glisse pas) */
+  if(b&&!document.getElementById('openfbtn')){ const o=document.createElement('button'); o.type='button'; o.className='adminbtn'; o.id='openfbtn';
+    o.innerHTML=svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6"/><path d="m9 13 3-3 3 3"/>')+'<span>Ouvrir un fichier</span>'; o.title='Ajouter, convertir, ouvrir ou signer un fichier';
+    o.onclick=openFile; const ask=document.getElementById('askbtn'); b.parentNode.insertBefore(o,ask||b.nextSibling); }
   // jamais par-dessus l'assistant de première installation : il est montré après « C’est parti »
   if(!guideSeen()&&!SANS&&!SECOURS) setTimeout(()=>{ const wz=document.getElementById('wiz'); if($('#modal').hidden&&!wizNeeded()&&!(wz&&!wz.hidden)) openGuide(0); },700);
 }
