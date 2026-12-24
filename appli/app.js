@@ -1236,7 +1236,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-24 v245';
+const DOCUBUS_VERSION='2026-12-24 v246';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1321,7 +1321,7 @@ function dmCrumb(list){ const [fc,fs]=splitDest(filter), c=DATA.categories.find(
   const parts=[`<button type="button" class="dm-cb" data-filter="all">Documents</button>`];
   if(c){ parts.push(fs?`<button type="button" class="dm-cb" data-filter="${esc(fc)}">${esc(c.nom)}</button>`:`<b aria-current="page">${esc(c.nom)}</b>`); if(fs) parts.push(`<b aria-current="page">${esc(fs)}</b>`); }
   else if(lab&&filter!=='all') parts.push(`<b aria-current="page">${lab}</b>`);
-  return `<nav class="dm-crumb" aria-label="Emplacement">${parts.join('<span class="dm-sep" aria-hidden="true">›</span>')}</nav><h2 class="sec dm-h">${c?esc(fs||c.nom):lab||'Documents'}${filter!=='kits'?`<small class="dm-cnt">${n} document${n>1?'s':''}</small>`:''}</h2>`; }
+  return `${parts.length>1?`<nav class="dm-crumb" aria-label="Emplacement">${parts.join('<span class="dm-sep" aria-hidden="true">›</span>')}</nav>`:'<div class="dm-crumb" aria-hidden="true"></div>'}<h2 class="sec dm-h">${c?esc(fs||c.nom):lab||'Documents'}${filter!=='kits'?`<small class="dm-cnt">${n} document${n>1?'s':''}</small>`:''}</h2>`; }
 function renderDocs(){
   if(!viewChosen) view=isAdmin?'liste':'vignettes';
   const p=$('#p-docs');
@@ -7635,10 +7635,10 @@ function drawReg(){
     <div class="rsec-nav" role="tablist" aria-label="Sections des réglages">${[['structure','🏢 Structure','Adresse, SIRET, agrément, responsable'],['courriers','📝 Mes courriers','Papier à en-tête, signature, tampon'],['fichiers','📁 Mes fichiers','Noms des fichiers et des dossiers'],['apparence','🎨 Apparence','Couleurs et logo de l’application'],['mail','✉️ Mail','Envoi des mails, destinataires'],['equipe','👥 Équipe','Médecins et autres professionnels'],['securite','🔑 Admins et mots de passe','Qui est admin, passation'],['sauvegarde','💾 Sauvegarde','Télécharger ou restaurer'],['journal','📜 Journal','Qui a fait quoi, et quand'],['archives','🗄️ Archives','Anciennes versions'],['postes','🩺 Postes de travail','Installer et tester'],['maint','🧰 Maintenance','Actualiser, assistant de démarrage']].filter(x=>SECU.has(x[0])===(asub==='secu')).map(([k,t,d])=>`<button type="button" class="rsec-b" role="tab" id="rsec-tab-${k}" aria-controls="rsec-panel" data-rsecgo="${k}" aria-selected="${rsec===k}"><b>${t}</b><small>${d}</small></button>`).join('')}<p class="rs-top" id="rs-top" aria-hidden="true"></p>${asub==='secu'?secuCheck():''}</div>
     <div class="rsec-panel" id="rsec-panel" role="tabpanel" tabindex="-1" aria-labelledby="rsec-tab-${rsec}">
     <div class="card top w-wide" data-rsec="structure"><h3>🏢 Infos de la structure</h3>
-      <p class="hint muted m-0">Servent à pré-remplir les Cerfa (et à rien d’autre). ${(()=>{ const g=czGuess(); return Object.keys(g).length?' En gris : ce que Librejo a trouvé dans votre en-tête ou votre bas de page. C’est utilisé tel quel si vous laissez la case vide ; tapez autre chose pour le remplacer.':' Laissez vide ce que vous n’avez pas : la case restera vide sur le Cerfa.'; })()}</p>
+      <p class="hint muted m-0">Pré-remplit les Cerfa.${(()=>{ const g=czGuess(); return Object.keys(g).length?' En gris : repris de votre en-tête, tapez pour remplacer.':' Laissez vide ce que vous n’avez pas : la case restera vide sur le Cerfa.'; })()}</p>
       <div class="fieldgrid">${(()=>{ const g=czGuess(); return CZ_INFO.map(([k,l])=>`<label class="field${k==='adresse'||k==='responsable'?' wide':''}"><span>${esc(l)}</span><input class="in" data-fiche="${k}" value="${esc(rdraft.fiche[k]||'')}" placeholder="${esc(g[k]||'')}"${k==='mail'?' spellcheck="false"':''}></label>`).join(''); })()}</div></div>
     <div class="card top w-wide" data-rsec="apparence"><h3>🎨 Apparence</h3>
-      <p class="hint muted m-0">Aperçu immédiat sur ce poste. Les couleurs ne s’appliquent à tous les postes qu’une fois enregistrées ; si vous quittez la page sans enregistrer, Librejo vous le demande.</p>
+      <p class="hint muted m-0">Aperçu sur ce poste. Enregistrez pour l’appliquer à tous.</p>
       <div class="ap-grid">
         <div><b>Style du menu</b><div class="choice">${[['fonce','Foncé (recommandé)'],['clair','Clair']].map(([v,l])=>`<button type="button" class="chip" data-apstyle="${v}" aria-pressed="${(ap.menuStyle||'fonce')===v}">${l}</button>`).join('')}</div></div>
         <div><b>Couleur du menu et des titres</b><div class="ap-sw">${sw(THEME_MENUS,'menu')}</div>
@@ -7656,7 +7656,7 @@ function drawReg(){
           <label class="check"><input type="checkbox" class="sw" id="r-apnom"${ap.nom?' checked':''}> Afficher le nom de la structure</label></div>
         <div><b>Accueil</b>
           <label class="check"><input type="checkbox" class="sw" id="r-apmeteo"${ap.meteo!==false?' checked':''}> Météo du jour à côté de la date</label>
-          <p class="hint muted">Pour la ville de la structure${structure&&structure.ville?` (${esc(structure.ville)})`:' (à renseigner dans Structure)'}. Seul le nom de la ville est envoyé au service gratuit Open-Meteo : rien sur les personnes ni sur le poste. Sans internet, la météo n’apparaît simplement pas.</p></div>
+          <p class="hint muted">${structure&&structure.ville?'':'Ville à renseigner dans Structure. '}Seul le nom de la ville est envoyé (Open-Meteo), rien sur les personnes.</p></div>
       </div>
       <div class="row end"><button class="ghost" id="r-apdef">Revenir aux couleurs Librejo</button></div></div>
     <div class="card top w-wide" data-rsec="mail"><h3>✉️ Envoi des mails</h3>
@@ -7682,7 +7682,7 @@ function drawReg(){
         </div></details>`; }).join('')}
       <div><button class="secondary" id="add-dest">${ICON.plus}Ajouter un destinataire</button></div></div>`}
     <div class="card top w-wide" data-rsec="fichiers"><h3>🌐 Adresse réseau du dossier Librejo</h3>
-      <p class="hint">Si le dossier est sur un NAS, son adresse réseau permet à chaque poste de le retrouver même quand le lecteur Z: ne revient pas au démarrage. Librejo la copie au moment du choix du dossier : l’équipe n’a qu’à la coller (Ctrl+V).</p>
+      <p class="hint">Pour retrouver le dossier si le lecteur Z: disparaît. L’équipe la colle avec Ctrl+V.</p>
       <label class="field"><span>Adresse réseau <small>(dans l’Explorateur : clic droit sur le lecteur › Propriétés)</small></span><input class="in" id="r-nasunc" value="${esc(rdraft.nasUNC||'')}" spellcheck="false" placeholder="\\\\192.168.1.10\\Partage\\Librejo"></label></div>
     <div class="card top w-wide" data-rsec="fichiers"><h3>📛 Nom des fichiers et des dossiers</h3>
       <p class="hint">La règle que Librejo suit quand il crée un fichier (ajout, nouvelle version, import) ou un dossier de catégorie. Les fichiers déjà rangés gardent leur nom.</p>

@@ -4419,6 +4419,8 @@ body.dragging.dragany::after{content:none}
 /* pile : le message ne couvre pas le bouton Imprimer */
 @media (min-width:1050px){body:has(#p-semaine:not([hidden])) .toast{right:auto;left:calc(50% - 60px);translate:-50% 0}}
 .reglages .card>h3+.row,.reglages .card>h3+.grid2,.reglages .card>h3+div:not(.hint){margin-top:var(--sp-2)}
+/* sans chemin (Tous les documents), la hauteur reste : le titre ne bouge pas d'un dossier à l'autre */
+.dm-crumb{min-height:24px}
 </style>
 </head>
 <body>
