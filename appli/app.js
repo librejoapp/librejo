@@ -1235,7 +1235,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-24 v242';
+const DOCUBUS_VERSION='2026-12-24 v243';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -5588,7 +5588,7 @@ async function sgClean(file){ const url=URL.createObjectURL(file); try{ const im
     const sc=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas'); c.width=Math.round(im.naturalWidth*sc); c.height=Math.round(im.naturalHeight*sc);
     const x=c.getContext('2d'); x.drawImage(im,0,0,c.width,c.height); const D=x.getImageData(0,0,c.width,c.height), d=D.data;
     let x0=c.width,y0=c.height,x1=0,y1=0;
-    for(let i=0;i<d.length;i+=4){ const l=.3*d[i]+.59*d[i+1]+.11*d[i+2]; const a=l>215?0:l<150?255:Math.round((215-l)/65*255); d[i+3]=Math.min(d[i+3],a);
+    for(let i=0;i<d.length;i+=4){ const l=.3*d[i]+.59*d[i+1]+.11*d[i+2]; const a=Math.min(d[i+3],l>215?0:l<150?255:Math.round((215-l)/65*255)); d[i+3]=a;   /* une image déjà transparente garde ses vides (le cadrage serre bien la signature) */
       if(a>40){ const p=i/4, xx=p%c.width, yy=(p/c.width)|0; if(xx<x0)x0=xx; if(xx>x1)x1=xx; if(yy<y0)y0=yy; if(yy>y1)y1=yy; } }
     x.putImageData(D,0,0); if(x1<=x0||y1<=y0) throw new Error('aucun trait trouvé sur l’image');
     const m=6; x0=Math.max(0,x0-m); y0=Math.max(0,y0-m); x1=Math.min(c.width,x1+m); y1=Math.min(c.height,y1+m);
