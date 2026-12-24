@@ -1235,7 +1235,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-24 v243';
+const DOCUBUS_VERSION='2026-12-24 v244';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -4950,8 +4950,9 @@ const dpRGB=c=>{ const m=String(c||'').match(/rgba?\(([^)]+)\)/); if(!m) return 
 function dpNum(n,style){ const rom=v=>{ let r=''; [[1000,'m'],[900,'cm'],[500,'d'],[400,'cd'],[100,'c'],[90,'xc'],[50,'l'],[40,'xl'],[10,'x'],[9,'ix'],[5,'v'],[4,'iv'],[1,'i']].forEach(([a,b])=>{ while(v>=a){ r+=b; v-=a; } }); return r; };
   const al=v=>{ let r=''; while(v>0){ v--; r=String.fromCharCode(97+v%26)+r; v=Math.floor(v/26); } return r; };
   return /upper-roman/.test(style)?rom(n).toUpperCase():/lower-roman/.test(style)?rom(n):/upper-(alpha|latin)/.test(style)?al(n).toUpperCase():/lower-(alpha|latin)/.test(style)?al(n):String(n); }
-function dpMarkers(sc,win,d){ const out=[], C={}, rg=d.createRange();
+function dpMarkers(sc,win,d,C={}){ const out=[], rg=d.createRange();
   const list=v=>String(v||'').trim().split(/\s+(?=[a-zA-Z_-])/).map(x=>x.trim().split(/\s+/)).filter(x=>x[0]&&x[0]!=='none');
+  if(!Object.keys(C).length) list(win.getComputedStyle(d.documentElement).counterReset).forEach(([n,v])=>{ C[n]=+v||0; });   /* C : les listes continuent d'une page à l'autre */
   sc.querySelectorAll('*').forEach(el=>{ const cs=win.getComputedStyle(el);
     list(cs.counterReset).forEach(([n,v])=>{ C[n]=+v||0; }); list(cs.counterSet).forEach(([n,v])=>{ C[n]=+v||0; }); list(cs.counterIncrement).forEach(([n,v])=>{ C[n]=(C[n]||0)+(v===undefined?1:+v||0); });
     const b=win.getComputedStyle(el,'::before'), ct=b&&b.content; if(!ct||ct==='none'||ct==='normal') return;
@@ -4964,6 +4965,135 @@ function dpMarkers(sc,win,d){ const out=[], C={}, rg=d.createRange();
     const left=er.left+(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.textIndent)||0), fs=parseFloat(b.fontSize)||parseFloat(cs.fontSize)||14, w=fs*.55*txt.length;
     out.push({el,cs:{fontFamily:/symbol|wingding/i.test(b.fontFamily)?cs.fontFamily:b.fontFamily,fontWeight:b.fontWeight,fontStyle:b.fontStyle,fontSize:b.fontSize||cs.fontSize,color:b.color,textTransform:'none',textDecorationLine:''},s:txt,left:Math.min(left,tl-w-2),right:Math.min(left,tl-w-2)+w,top,bottom,mark:true}); });
   return out; }
+/* ======================================================================
+   MISE EN PAGE D'UN WORD, au plus près de Word (24/12/2026)
+   docx-preview pose les tableaux flottants les uns contre les autres à gauche (les cadres passaient devant leurs libellés),
+   perd le texte des zones de texte, et ne coupe pas les pages. On reprend donc ses pages après coup :
+   1. zones de texte : vrai cadre, avec son texte et sa bordure ;
+   2. tableaux flottants : à leur place, et le texte les contourne ;
+   3. pages : coupées entre deux lignes, avec marges, en-tête et pied de page, et la ligne de titre du tableau répétée.
+   En cas de souci, la page reste telle que docx-preview l'a faite.
+   ====================================================================== */
+const DX_W='http://schemas.openxmlformats.org/wordprocessingml/2006/main', DX_V='urn:schemas-microsoft-com:vml';
+async function dxLayout(file,secs,d){
+  dxPuces(d);
+  await Promise.all([...d.images].map(im=>im.complete?0:new Promise(r=>{ im.onload=im.onerror=r; }))); try{ await d.fonts.ready; }catch(e){}
+  const win=d.defaultView, INF=new Map(), HD=new Map(), FL=new Map();
+  try{ await needLib('jszip'); const z=await JSZip.loadAsync(file), x=new DOMParser().parseFromString(await z.file('word/document.xml').async('string'),'application/xml');
+    const inBox=e=>{ for(let p=e.parentNode;p;p=p.parentNode) if(p.localName==='txbxContent') return true; return false; }, kid=(e,n)=>e&&[...e.children].find(c=>c.localName===n&&c.namespaceURI===DX_W);
+    const XT=[...x.getElementsByTagNameNS(DX_W,'tbl')].filter(e=>!inBox(e)), RT=secs.flatMap(sc=>[...sc.querySelectorAll('article table')]).filter(t=>!t.closest('svg'));
+    if(XT.length===RT.length) XT.forEach((t,i)=>{ const pr=kid(t,'tblPr'), fp=kid(pr,'tblpPr'); if(fp) INF.set(RT[i],fp);
+      let h=0; for(const r of [...t.children].filter(c=>c.localName==='tr')){ const e=kid(kid(r,'trPr'),'tblHeader'), v=e&&e.getAttributeNS(DX_W,'val'); if(e&&!/^(0|false|off)$/.test(v||'')) h++; else break; } HD.set(RT[i],h); });
+    const XS=[...x.getElementsByTagNameNS(DX_V,'textbox')].map(e=>e.parentNode), RS=secs.flatMap(sc=>[...sc.querySelectorAll('article foreignObject')]);
+    RS.forEach((f,i)=>dxBox(f,XS.length===RS.length?XS[i]:null,d));
+  }catch(e){ console.warn('Word : infos de position illisibles',e); }
+  secs.forEach(sc=>sc.querySelectorAll('foreignObject').forEach(f=>dxBox(f,null,d)));
+  const out=[];
+  for(const sc of secs){ try{ dxFloats(sc,INF,HD,FL,win,d); }catch(e){ console.warn('Word : cadres',e); }
+    try{ out.push(...dxPages(sc,HD,FL,win,d)); }catch(e){ console.warn('Word : pages',e); out.push(...[...d.body.querySelectorAll('section.docx')].filter(x=>x===sc)); } }
+  return out;
+}
+/* zone de texte : le dessin SVG (qui n'affiche pas son texte) devient un cadre ordinaire */
+function dxBox(f,x,d){ const svg=f.closest('svg'); if(!svg) return; const sh=f.parentNode, b=d.createElement('div'), g=k=>x&&x.getAttribute(k)||'';
+  b.setAttribute('style',svg.getAttribute('style')||''); b.className='dx-box';
+  const no=v=>/^(f|false)$/i.test(v), col=v=>(v||'').split(' ')[0], fill=col(g('fillcolor')||sh.getAttribute('fill'));
+  Object.assign(b.style,{boxSizing:'border-box',padding:'3.6pt 7.2pt',overflow:'visible',textIndent:'0',textAlign:'left',zIndex:'2'});
+  if(!no(g('stroked'))) b.style.border=`${/pt$/.test(g('strokeweight'))?g('strokeweight'):'.75pt'} solid ${col(g('strokecolor'))||'#000'}`;
+  if(fill&&!no(g('filled'))) b.style.backgroundColor=fill;
+  while(f.firstChild) b.appendChild(f.firstChild); svg.replaceWith(b); }
+function dxFloats(sc,INF,HD,FL,win,d){ const art=sc.querySelector('article'); if(!art||![...art.children].some(c=>INF.has(c))) return;
+  const scr=sc.getBoundingClientRect(), cs=win.getComputedStyle(sc), PT=parseFloat(cs.paddingTop)||0, ph=dxPt(sc.style.minHeight||sc.style.height)||1122; art.style.position='relative';
+  const T=(e,k)=>(+e.getAttributeNS(DX_W,k)||0)/15, A=(e,k)=>e.getAttributeNS(DX_W,k)||'';
+  const kids=[...art.children], obs=[], wait=[], a0=()=>art.getBoundingClientRect();
+  /* tableau flottant large : c'est en fait le tableau de la page, il reste dans le fil du texte */
+  kids.forEach(k=>{ const fp=INF.get(k); if(!fp) return; const r=k.getBoundingClientRect(), ar=a0(); k.style.float='none';
+    if(r.width>=ar.width*.7||r.height>ph*.6){ const pg=A(fp,'horzAnchor')==='page'; if(!A(fp,'tblpXSpec')) k.style.marginLeft=(T(fp,'tblpX')-(pg?ar.left-scr.left:0))+'px'; else if(A(fp,'tblpXSpec')==='center') k.style.marginLeft=k.style.marginRight='auto'; k.style.marginRight='0'; INF.delete(k); }
+    else{ k.style.position='absolute'; k.style.margin='0'; k.style.width=r.width+'px'; } });
+  const down=(el,y)=>{ for(let i=0;i<3;i++){ const t=el.getBoundingClientRect().top; if(t>=y-.5) break; el.style.marginTop=((parseFloat(win.getComputedStyle(el).marginTop)||0)+y-t)+'px'; } };
+  for(const k of kids){ const fp=INF.get(k); if(fp){ wait.push([k,fp]); continue; }
+    if(k.tagName==='P'||k.tagName==='TABLE'||k.offsetHeight){
+      while(wait.length){ const [t,f]=wait.shift(), ar=a0(), r=t.getBoundingClientRect(), kr=k.getBoundingClientRect(), hp=A(f,'horzAnchor')==='page', va=A(f,'vertAnchor')||'margin';
+        const bl=hp?scr.left:ar.left, bw=hp?scr.width:ar.width, xs=A(f,'tblpXSpec'), x=xs==='center'?bl+(bw-r.width)/2:xs==='right'||xs==='outside'?bl+bw-r.width:bl+(xs?0:T(f,'tblpX'));
+        const y=va==='text'?kr.top+T(f,'tblpY'):(va==='page'?scr.top:scr.top+PT)+T(f,'tblpY');
+        t.style.left=(x-ar.left)+'px'; t.style.top=(y-ar.top)+'px'; FL.set(t,{a:k,dy:va==='text'?T(f,'tblpY'):null});
+        obs.push({l:x-T(f,'leftFromText'),r:x+r.width+T(f,'rightFromText'),t:y-T(f,'topFromText'),b:y+r.height+T(f,'bottomFromText'),y1:y+r.height}); }
+      if(!obs.length) continue;
+      if(k.tagName==='P') dxWrap(k,obs,win,d,down);
+      else for(const o of [...obs].sort((a,b)=>a.t-b.t)){ const r=k.getBoundingClientRect(); if(o.t<r.bottom&&o.b>r.top+1&&o.l<r.right&&o.r>r.left) down(k,o.b); } } }
+  dxCover(art); }
+/* « Page 1 sur 3 » de l'en-tête et du pied de page : le numéro gardé dans le fichier devient une marque, remplacée page par page */
+async function dxMark(file){ try{ await needLib('jszip'); const z=await JSZip.loadAsync(file); let ch=false;
+  for(const n of Object.keys(z.files).filter(n=>/^word\/(header|footer)\d*\.xml$/.test(n))){ const t=await z.file(n).async('string'); if(!/\b(PAGE|NUMPAGES)\b/.test(t)) continue;
+    const x=new DOMParser().parseFromString(t,'application/xml'), G=(e,k)=>[...e.getElementsByTagNameNS(DX_W,k)], put=(T,q)=>{ T.forEach((e,i)=>e.textContent=i?'':q); return T.length>0; };
+    const kind=v=>/^\s*PAGE\b/i.test(v)?'\uE000':/^\s*(NUMPAGES|SECTIONPAGES)\b/i.test(v)?'\uE001':'';
+    G(x,'fldSimple').forEach(f=>{ const q=kind(f.getAttributeNS(DX_W,'instr')||''); if(q&&put(G(f,'t'),q)) ch=true; });
+    G(x,'p').forEach(p=>{ let st=0, ins='', T=[]; G(p,'r').forEach(r=>[...r.children].forEach(e=>{ const k=e.localName;
+      if(k==='fldChar'){ const ty=e.getAttributeNS(DX_W,'fldCharType'); if(ty==='begin'){ st=1; ins=''; T=[]; } else if(ty==='separate') st=2; else { const q=kind(ins); if(st===2&&q&&put(T,q)) ch=true; st=0; } }
+      else if(k==='instrText'&&st===1) ins+=e.textContent; else if(k==='t'&&st===2) T.push(e); })); });
+    z.file(n,new XMLSerializer().serializeToString(x)); }
+  return ch?await z.generateAsync({type:'blob'}):file; }catch(e){ return file; } }
+/* puces des polices Symbol et Wingdings : de vrais caractères, lisibles partout */
+const DX_PUCE={'\uF0B7':'•','\uF0A7':'▪','\uF0D8':'➢','\uF0FC':'✓','\uF0A8':'□','\uF0E0':'→','\uF076':'❖'};
+function dxPuces(d){ d.querySelectorAll('style').forEach(st=>{ if(!/[\uF000-\uF0FF]/.test(st.textContent)) return; st.textContent=st.textContent.replace(/\{[^{}]*\}/g,b=>{ let ok=false; const r=b.replace(/[\uF000-\uF0FF]/g,c=>DX_PUCE[c]?(ok=true,DX_PUCE[c]):c); return ok?r.replace(/font-(?:family):[^;}]*;?/g,''):b; }); }); }
+const dxPt=v=>{ const n=parseFloat(v)||0; return /pt$/.test(v||'')?n*96/72:n; };
+/* l'article descend au moins jusqu'au bas de ses cadres */
+function dxCover(art){ art.style.minHeight=''; const t=art.getBoundingClientRect().top; let b=0; for(const k of art.children) if(k.style.position==='absolute') b=Math.max(b,k.getBoundingClientRect().bottom-t); if(b>art.offsetHeight) art.style.minHeight=b+'px'; }
+/* un paragraphe qui rencontre des cadres : ses mots se rangent dans les espaces libres, de gauche à droite, comme dans Word */
+function dxWrap(P,obs,win,d,down){ const pr=P.getBoundingClientRect(), cs=win.getComputedStyle(P), n=k=>parseFloat(cs[k])||0;
+  const L=pr.left+n('paddingLeft')+n('borderLeftWidth'), Rr=pr.right-n('paddingRight')-n('borderRightWidth'), y0=pr.top+n('paddingTop')+n('borderTopWidth');
+  const free=(y,h,ind=0)=>{ let S=[[L+ind,Rr]]; obs.forEach(o=>{ if(o.t<y+h-1&&o.b>y+1) S=S.flatMap(([a,b])=>o.r<=a||o.l>=b?[[a,b]]:[[a,o.l],[o.r,b]]); }); return S.filter(([a,b])=>b-a>8); };
+  if(!obs.some(o=>o.b>pr.top+1&&o.t<pr.bottom-1&&o.l<Rr&&o.r>L)) return;
+  if(!P.textContent.trim()&&!P.querySelector('img')){ if(!free(pr.top,pr.height).some(([a,b])=>b-a>40)) down(P,Math.max(...obs.filter(o=>o.b>pr.top&&o.t<pr.bottom).map(o=>o.b))); return; }
+  /* 1. découper en mots et en espaces */
+  const items=[], tw=d.createTreeWalker(P,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT,{acceptNode:x=>x.nodeType===3?1:/^(BR|IMG)$/.test(x.tagName)?1:x.classList&&x.classList.contains('dx-box')?2:3}), N=[]; let nd; while((nd=tw.nextNode())) N.push(nd);
+  let word=null; const add=(el,k)=>{ const r=el.getBoundingClientRect(), o={el,w:r.width,h:r.height}; if(k==='w'){ if(!word){ word={k,p:[],w:0,h:0}; items.push(word); } word.p.push(o); word.w+=o.w; word.h=Math.max(word.h,o.h); } else { word=null; items.push({k,p:[o],w:o.w,h:o.h}); } };
+  const todo=[]; for(const x of N){ if(x.nodeType===1){ todo.push([x,x.tagName==='BR'?'br':'w']); continue; }
+    const fr=d.createDocumentFragment(); (x.nodeValue.match(/[ \t\r\n]+|\u2003|[^ \t\r\n\u2003]+/g)||[]).forEach(m=>{ const e=d.createElement('span'); e.className='dxw'; e.style.cssText='display:inline-block;white-space:pre;text-indent:0;min-height:0'; e.textContent=m; fr.appendChild(e); todo.push([e,m==='\u2003'?'tab':/^[ \t\r\n]/.test(m)?'s':'w']); }); x.replaceWith(fr); }
+  todo.forEach(([e,k])=>add(e,k));
+  /* 2. les poser */
+  const lh0=Math.max(12,...items.map(i=>i.k==='w'?i.h:0)), pos=[], al=cs.textAlign; let y=y0, seg=null, S=[], q=0, x=0, row=[], used=false, first=true, end=y0;
+  const close=()=>{ if(seg&&row.length&&/center|right|end/.test(al)){ let last=row.length-1; while(last>=0&&row[last].s) last--; const e=last<0?x:row[last].x+row[last].o.w, sh=(seg[1]-e)*(al==='center'?.5:1); if(sh>0) row.forEach(p=>p.x+=sh); } row=[]; };
+  const open=()=>{ S=free(y,lh0,first?n('textIndent'):0); q=0; seg=S[0]||null; x=seg?seg[0]:0; used=false; };
+  const line=f=>{ close(); if(!used&&!f){ const B=obs.filter(o=>o.t<y+lh0-1&&o.b>y+1).map(o=>o.b); y=B.length?Math.max(y+1,Math.min(...B)):y+lh0; } else y+=lh0; first=false; open(); };
+  const nextSeg=()=>{ close(); if(q+1<S.length){ q++; seg=S[q]; x=seg[0]; return; } line(); };
+  open(); let g=0;
+  for(const it of items){
+    if(it.k==='br'){ it.p[0].el.style.display='none'; line(true); continue; }
+    if(it.k==='tab'){ if(seg){ const t=L+(Math.floor((x-L)/48+.02)+1)*48; if(t<seg[1]) x=t; else x=seg[1]; } it.p[0].el.style.display='none'; continue; }
+    if(it.k==='s'){ if(seg){ row.push({o:it.p[0],x,y,s:1}); pos.push(row[row.length-1]); x+=it.w; } else it.p[0].el.style.display='none'; continue; }
+    while(g++<4000&&(!seg||x+it.w>seg[1]+.6)){ if(!obs.some(o=>o.b>y)&&seg&&x<=seg[0]+.5) break; nextSeg(); }
+    it.p.forEach(o=>{ const p={o,x,y}; row.push(p); pos.push(p); x+=o.w; }); used=true; end=y+lh0; }
+  close();
+  const bx=pr.left+n('borderLeftWidth'), by=pr.top+n('borderTopWidth'); P.style.position='relative';
+  pos.forEach(p=>{ Object.assign(p.o.el.style,{position:'absolute',left:(p.x-bx)+'px',top:(p.y-by+lh0-p.o.h)+'px',width:p.o.w+'px'}); });
+  P.style.boxSizing='content-box'; P.style.height=(end-y0)+'px'; }
+/* couper en pages */
+function dxPages(sc,HD,FL,win,d){ const art0=sc.querySelector('article'), ph=dxPt(sc.style.minHeight||sc.style.height); if(!art0||!ph||(parseInt(win.getComputedStyle(art0).columnCount)||1)>1) return [sc];
+  sc.style.setProperty('min-height','0','important'); const room=ph-(sc.getBoundingClientRect().height-art0.getBoundingClientRect().height); sc.style.removeProperty('min-height'); sc.style.minHeight=(ph*.75)+'pt';
+  const H=a=>a.getBoundingClientRect().height; if(room<80||H(art0)<=room+1.5) return [sc];
+  if(H(art0)<=room*1.06){ let z=1; for(let i=0;i<8&&H(art0)>room+1;i++){ z=Math.max(.9,z*Math.min(.995,room/H(art0))); art0.style.zoom=z; } if(H(art0)<=room+1) return [sc]; art0.style.zoom=''; }
+  const out=[sc]; let cur=sc, guard=0;
+  while(guard++<150){ const art=cur.querySelector('article'); if(H(art)<=room+1.5) break; const top=art.getBoundingClientRect().top, lim=top+room, flow=[...art.children].filter(k=>k.style.position!=='absolute');
+    let k=flow.find(e=>e.getBoundingClientRect().bottom>lim+1), i=flow.indexOf(k); if(!k) break; let from=k;
+    if(k.tagName==='TABLE'){ const rows=[...k.rows], h=HD.get(k)||0; let c=rows.findIndex(r=>r.getBoundingClientRect().bottom>lim+1);
+      const cross=c=>rows.slice(0,c).some((r,j)=>[...r.cells].some(x=>j+x.rowSpan>c)); let c2=c; while(c2>h&&cross(c2)) c2--; if(c2>h) c=c2;
+      if(c<=h){ if(i>0) c=0; else c=Math.min(rows.length,h+1); }
+      if(c>=rows.length){ from=flow[i+1]; } else if(c>0){ const w=k.getBoundingClientRect().width, t2=k.cloneNode(false); k.style.width=t2.style.width=w+'px'; t2.style.marginTop='0'; [...k.children].filter(x=>x.tagName==='COLGROUP').forEach(x=>t2.appendChild(x.cloneNode(true)));
+        rows.slice(0,h).forEach(r=>t2.appendChild(r.cloneNode(true))); rows.slice(c).forEach(r=>t2.appendChild(r)); k.after(t2); HD.set(t2,h); from=t2; } }
+    else{ const p2=k.tagName==='P'&&!k.querySelector('.dxw,.dx-box')?dxCut(k,lim,win,d,i===0):null; if(p2){ k.after(p2); from=p2; } else if(i===0) from=flow[1]; }
+    if(!from) break;
+    if(from===k) for(let j=i-1;j>0&&/avoid/.test(win.getComputedStyle(flow[j]).breakAfter);j--) from=flow[j];   /* un titre ne reste pas seul en bas de page */
+    const nx=cur.cloneNode(false), hd=cur.querySelector(':scope>header'), ft=cur.querySelector(':scope>footer'), a2=art.cloneNode(false); a2.style.minHeight=art.style.minHeight='';
+    let mv=[...art.children]; mv=mv.slice(mv.indexOf(from)); for(const f of art.children){ const I=FL.get(f); if(I&&I.a===from&&!mv.includes(f)) mv.unshift(f); }
+    mv.forEach(e=>a2.appendChild(e)); if(hd) nx.appendChild(hd.cloneNode(true)); nx.appendChild(a2); if(ft) nx.appendChild(ft.cloneNode(true)); cur.after(nx);
+    const at=a2.getBoundingClientRect().top; mv.forEach(e=>{ const I=FL.get(e); if(I&&I.dy!=null&&I.a.isConnected) e.style.top=(I.a.getBoundingClientRect().top-at+I.dy)+'px'; });
+    if(art.style.position) dxCover(art); if(a2.style.position) dxCover(a2); out.push(nx); cur=nx; }
+  return out; }
+/* couper un paragraphe entre deux lignes (au moins deux lignes de chaque côté) */
+function dxCut(P,lim,win,d,force){ const rg=d.createRange(), tw=d.createTreeWalker(P,NodeFilter.SHOW_TEXT), tops=[]; let nd, at=null;
+  while((nd=tw.nextNode())){ const re=/\S+/g; let m; while((m=re.exec(nd.nodeValue))){ rg.setStart(nd,m.index); rg.setEnd(nd,m.index+m[0].length); const r=rg.getClientRects()[0]; if(!r) continue; if(!tops.length||r.top>tops[tops.length-1].t+3) tops.push({t:r.top,b:r.bottom,nd,o:m.index}); else tops[tops.length-1].b=Math.max(tops[tops.length-1].b,r.bottom); } }
+  let i=tops.findIndex(l=>l.b>lim+1); if(i<0) return null; if(tops.length-i<2) i=tops.length-2; if(i<(force?1:2)) return null; at=tops[i];
+  rg.setStart(at.nd,at.o); rg.setEnd(P,P.childNodes.length); const p2=P.cloneNode(false); p2.removeAttribute('id'); p2.appendChild(rg.extractContents()); p2.style.textIndent='0'; p2.style.marginTop='0'; p2.style.setProperty('list-style','none'); [...p2.classList].filter(c=>/num/.test(c)).forEach(c=>{ const pl=win.getComputedStyle(P).paddingLeft, ml=win.getComputedStyle(P).marginLeft; p2.style.paddingLeft=pl; p2.style.marginLeft=ml; p2.classList.remove(c); }); return p2; }
 async function docxToPdf(file,titre,prog){
   if(!LJ_PDF_OK) await pdfReady();
   const old=document.getElementById('dp-pack'); old&&old.remove();
@@ -4972,11 +5102,11 @@ async function docxToPdf(file,titre,prog){
   try{
     const d=fr.contentDocument, win=fr.contentWindow; d.open(); d.write('<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:#fff}section.docx{margin:0!important;box-shadow:none!important;display:block;box-sizing:border-box;overflow:visible}</style></head><body></body></html>'); d.close();
     const lib=await getDocxLib(), holder=d.createElement('div'), st=d.createElement('div');
-    await lib.renderAsync(file,holder,st,{className:'docx',inWrapper:false,breakPages:true,ignoreLastRenderedPageBreak:false,renderHeaders:true,renderFooters:true,useBase64URL:true});
-    [...st.childNodes].forEach(x=>d.head.appendChild(x)); const secs=[...holder.querySelectorAll('section.docx')]; secs.forEach(sc=>d.body.appendChild(sc));
-    await Promise.all([...d.images].map(im=>im.complete?0:new Promise(r=>{ im.onload=im.onerror=r; }))); try{ await d.fonts.ready; }catch(e){}
+    await lib.renderAsync(await dxMark(file),holder,st,{className:'docx',inWrapper:false,breakPages:true,ignoreLastRenderedPageBreak:false,renderHeaders:true,renderFooters:true,useBase64URL:true});
+    [...st.childNodes].forEach(x=>d.head.appendChild(x)); const secs0=[...holder.querySelectorAll('section.docx')]; secs0.forEach(sc=>d.body.appendChild(sc));
+    const secs=await dxLayout(file,secs0,d);
     if(!secs.length) throw new Error('document vide');
-    const {jsPDF}=window.jspdf; let doc=null, np=0; const LATE=[];
+    const {jsPDF}=window.jspdf; let doc=null, np=0; const LATE=[], NUMS={};
     const font=cs=>{ const f=(cs.fontFamily||'').toLowerCase(), b=(+cs.fontWeight>=600||cs.fontWeight==='bold'), i=/italic|oblique/.test(cs.fontStyle);
       return [/courier|mono|consol/.test(f)?'courier':(/times|cambria|georgia|garamond|palatino|book antiqua|constantia|caladea|liberation serif/.test(f)||(/serif/.test(f)&&!/sans/.test(f.split(',')[0])&&!/arial|calibri|helvet|verdana|tahoma|segoe|aptos|carlito/.test(f)))?'times':'helvetica',b&&i?'bolditalic':b?'bold':i?'italic':'normal']; };
     for(let si=0;si<secs.length;si++){ const sc=secs[si]; prog&&prog(si+1,secs.length);
@@ -5001,9 +5131,9 @@ async function docxToPdf(file,titre,prog){
       while((nd=tw.nextNode())){ const txt=nd.nodeValue; if(!txt||!txt.trim()) continue; const pe=nd.parentElement; if(!pe) continue; const cs=win.getComputedStyle(pe); if(cs.display==='none'||cs.visibility==='hidden') continue;
         const re=/\S+/g; let m, cur=null; const flush=()=>{ if(cur){ ops.tx.push(cur); cur=null; } };
         while((m=re.exec(txt))){ rg.setStart(nd,m.index); rg.setEnd(nd,m.index+m[0].length); const rc=rg.getClientRects(); if(!rc.length) continue; const r=rc[0], r2=rc[rc.length-1];
-          if(cur&&Math.abs(cur.top-r.top)<2&&r.left>=cur.right-1){ cur.s+=' '+m[0]; cur.right=r2.right; } else { flush(); cur={el:pe,cs,s:m[0],left:r.left,right:r2.right,top:r.top,bottom:r.bottom}; } }
+          if(cur&&Math.abs(cur.top-r.top)<2&&r.left>=cur.right-1&&r.left-cur.right<(parseFloat(cs.fontSize)||14)*.75){   /* grand blanc (suite d'espaces) : deux morceaux, chacun à sa place */ cur.s+=' '+m[0]; cur.right=r2.right; } else { flush(); cur={el:pe,cs,s:m[0],left:r.left,right:r2.right,top:r.top,bottom:r.bottom}; } }
         flush(); }
-      ops.tx.push(...dpMarkers(sc,win,d));
+      ops.tx.push(...dpMarkers(sc,win,d,NUMS));
       if(tall){ const A=[...ops.tx.filter(o=>!inHF(o.el)).map(o=>[(o.top-R.top)*k-padT,(o.bottom-R.top)*k-padT]),...ops.img.filter(o=>!inHF(o.el)).map(o=>[(o.r.top-R.top)*k-padT,(o.r.bottom-R.top)*k-padT])].filter(a=>a[1]-a[0]<usable).sort((a,b)=>a[0]-b[0]);
         A.forEach(([t,b])=>{ const c0=cuts[cuts.length-1]; if(b>c0+usable&&t>c0+1) cuts.push(t); }); nPages=cuts.length; }
       for(let q=0;q<nPages;q++){ if(!doc) doc=new jsPDF({unit:'pt',format:[pw,ph],orientation:pw>ph?'landscape':'portrait',compress:true}); else doc.addPage([pw,ph],pw>ph?'landscape':'portrait'); np++; }
@@ -5019,7 +5149,7 @@ async function docxToPdf(file,titre,prog){
           place(im,o.r.top).forEach(([pg,y])=>{ doc.setPage(pg+1); doc.addImage(url,fmt,X(o.r.left),y,o.r.width*k,o.r.height*k,undefined,'FAST'); }); }catch(e){} }
       ops.bd.forEach(o=>place(o.el,o.y1).forEach(([pg,y])=>{ doc.setPage(pg+1); doc.setDrawColor(...o.c); doc.setLineWidth(o.w); doc.setLineDashPattern(o.dash?[o.w*2,o.w*2]:[],0); doc.line(X(o.x1),y,X(o.x2),y+(o.y2-o.y1)*k); }));
       doc.setLineDashPattern([],0);
-      ops.tx.forEach(o=>{ const [fam,sty]=font(o.cs), size=parseFloat(o.cs.fontSize)*k; if(!(size>1)) return; const str=dpTxt(o.cs.textTransform==='uppercase'?o.s.toUpperCase():o.s), col=dpRGB(o.cs.color)||[0,0,0], wT=(o.right-o.left)*k;
+      ops.tx.forEach(o=>{ const [fam,sty]=font(o.cs), size=parseFloat(o.cs.fontSize)*k*(o.el.currentCSSZoom||1); if(!(size>1)) return; const str=dpTxt(o.cs.textTransform==='uppercase'?o.s.toUpperCase():o.s), col=dpRGB(o.cs.color)||[0,0,0], wT=(o.right-o.left)*k;
         place(o.el,o.top).forEach(([pg,y])=>{
           /* numéro de page et nombre de pages (champs de l'éditeur Word) : on les écrit page par page, le total à la fin */
           const fl=/[\uE000\uE001]/.test(str); if(fl&&/\uE001/.test(str)&&!o.late){ LATE.push(()=>{ o.late=1; o.pgN=pg; drawTx(pg,y,str.replace(/\uE000/g,String(pg+1)).replace(/\uE001/g,String(np)),true); }); return; }
@@ -13340,10 +13470,11 @@ html,body{margin:0;padding:0;background:#fff}
 .pg{width:210mm;height:296mm;display:flex;align-items:center;justify-content:center;overflow:hidden;break-after:page;page-break-after:always}
 .pg.land{page:land;width:297mm;height:209mm}
 .pg img{max-width:100%;max-height:100%;display:block}
-section.docx{margin:0!important;box-shadow:none!important;break-after:page;page-break-after:always;box-sizing:border-box!important;height:auto!important;min-height:0!important;max-width:100%}
+section.docx{margin:0!important;box-shadow:none!important;break-after:page;page-break-after:always;box-sizing:border-box!important;max-width:100%}
+section.docx,section.docx *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 section.docx.land{page:land}
 .docx-wrapper{background:#fff!important;padding:0!important;display:block!important}
-section.docx table{break-inside:avoid;page-break-inside:avoid}section.docx tr{break-inside:avoid;page-break-inside:avoid}
+section.docx tr{break-inside:avoid;page-break-inside:avoid}
 @media screen{body{background:#f0ece2}.pg,section.docx{background:#fff;margin:8px auto!important}}`;
 /* Pages d'un PDF ou d'une image, en images de bonne définition (environ 150 points par pouce) */
 async function pagesOf(file,ext){
@@ -13373,14 +13504,15 @@ async function buildPack(parts){
     if(!n) continue;
     if(ext==='docx'){
       const lib=await getDocxLib(), holder=d.createElement('div'), st=d.createElement('div');
-      try{ await lib.renderAsync(file,holder,st,{className:'docx',inWrapper:false,breakPages:true,ignoreLastRenderedPageBreak:false,renderHeaders:true,renderFooters:true,useBase64URL:true}); }
+      try{ await lib.renderAsync(await dxMark(file),holder,st,{className:'docx',inWrapper:false,breakPages:true,ignoreLastRenderedPageBreak:false,renderHeaders:true,renderFooters:true,useBase64URL:true}); }
       catch(e){ throw new Error(`« ${titre} » : mise en page Word impossible (${e.message||e})`); }
       [...st.childNodes].forEach(x=>d.head.appendChild(x));
-      const secs=[...holder.querySelectorAll('section.docx')];
+      let secs=[...holder.querySelectorAll('section.docx')];
       secs.forEach(sc=>{ const w=parseFloat(sc.style.width)||0, h=parseFloat(sc.style.minHeight||sc.style.height)||0; if(w>h&&h) sc.classList.add('land'); });
       // une feuille Word prévue pour une page peut déborder un peu une fois mise en page par le navigateur
       // (polices, hauteurs de ligne) : on la réduit légèrement pour qu'elle tienne sur sa page
-      secs.forEach(sc=>d.body.appendChild(sc));
+      secs.forEach(sc=>d.body.appendChild(sc)); secs=await dxLayout(file,secs,d);
+      secs.forEach((sc,i)=>sc.querySelectorAll('header,footer').forEach(h=>{ const tw=d.createTreeWalker(h,NodeFilter.SHOW_TEXT); let nd; while((nd=tw.nextNode())) if(/[\uE000\uE001]/.test(nd.nodeValue)) nd.nodeValue=nd.nodeValue.replace(/\uE000/g,i+1).replace(/\uE001/g,secs.length); }));
       const PX=96/25.4;
       secs.forEach(sc=>{ const land=sc.classList.contains('land'), pw=(land?297:210)*PX, ph=(land?209:296)*PX;
         const w=sc.scrollWidth, h=sc.scrollHeight, r=Math.min(pw/w,ph/h);
