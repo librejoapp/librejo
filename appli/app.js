@@ -1236,7 +1236,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-24 v247';
+const DOCUBUS_VERSION='2026-12-25 v248';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1436,7 +1436,7 @@ function srchReveal(p,on){ if(query===SR_Q) return; SR_Q=query; const now=Date.n
   p.querySelectorAll('[data-row],.gcard').forEach((r,i)=>{ if(i<14) r.style.setProperty('--i',i); }); void p.offsetWidth; p.classList.add('cascade');
   SR_T=setTimeout(()=>p.classList.remove('cascade'),1100); }
 /* Actions de l'administration (barre des documents, tableau de bord admin) */
-function admAct(k){ const m={admins:adminsOpen,cartes:()=>openForm('__cartes'),accueil:()=>{ formView=null; setTab('forms'); setTimeout(()=>{ const h=[...document.querySelectorAll('#p-forms .fs-h')].find(x=>/accueil et l/.test(x.textContent)); const dd=h&&h.closest('details'); if(dd) dd.open=true; h&&h.scrollIntoView({behavior:smooth(),block:'start'}); },80); },hasprep:()=>hasPrep(),dashboard:()=>dashboard(),backup:()=>backup(),journal:()=>journal(),archives:()=>archives(),txsetup:()=>txSetup(),dico:()=>dicoEdit(),compare:()=>comparer(),tri:()=>{ TRI={step:'dups',i:0,L:null,undo:null,skip:new Set(),use:{},auto:true}; asub='tri'; fdraft=null; setTab('admin'); renderAdmin(); window.scrollTo({top:0}); },inventaire:()=>inventaire(),wizard:()=>wizOpen(),checks:()=>posteWizard(),adddocs:()=>addDocs(),addlink:()=>editLink(null),addcat:addCat,emojicat:emojiCat,rescan:rescan,renamecat:renameCat,delcat:delCat,addsous:addSous,delsous:delSous,thumbs:makeAllThumbs,rethumbs:()=>askConfirm('Refaire toutes les miniatures ?','Librejo relit chaque document du dossier pour refaire sa miniature. Cela peut prendre une minute.','Refaire',()=>makeAllThumbs(false,true))}; if(k==='admhome'){ asub='tdb'; fdraft=null; setTab('admin'); window.scrollTo({top:0}); return; } m[k]&&m[k](); }
+function admAct(k){ const m={admins:adminsOpen,cartes:()=>openForm('__cartes'),accueil:()=>{ formView=null; setTab('forms'); setTimeout(()=>{ const h=[...document.querySelectorAll('#p-forms .fs-h')].find(x=>/accueil et l/.test(x.textContent)); const dd=h&&h.closest('details'); if(dd) dd.open=true; h&&h.scrollIntoView({behavior:smooth(),block:'start'}); },80); },hasprep:()=>hasPrep(),dashboard:()=>dashboard(),backup:()=>backup(),journal:()=>journal(),archives:()=>archives(),txsetup:()=>txSetup(),dico:()=>dicoEdit(),compare:()=>comparer(),partage:()=>libOpen('part'),tri:()=>{ TRI={step:'dups',i:0,L:null,undo:null,skip:new Set(),use:{},auto:true}; asub='tri'; fdraft=null; setTab('admin'); renderAdmin(); window.scrollTo({top:0}); },inventaire:()=>inventaire(),wizard:()=>wizOpen(),checks:()=>posteWizard(),adddocs:()=>addDocs(),addlink:()=>editLink(null),addcat:addCat,emojicat:emojiCat,rescan:rescan,renamecat:renameCat,delcat:delCat,addsous:addSous,delsous:delSous,thumbs:makeAllThumbs,rethumbs:()=>askConfirm('Refaire toutes les miniatures ?','Librejo relit chaque document du dossier pour refaire sa miniature. Cela peut prendre une minute.','Refaire',()=>makeAllThumbs(false,true))}; if(k==='admhome'){ asub='tdb'; fdraft=null; setTab('admin'); window.scrollTo({top:0}); return; } m[k]&&m[k](); }
 /* Menu « Outils » de l'administration : trois groupes, une icône par ligne, une description courte sur une ligne */
 function abMenu(home){
   const SKIP=home?['hasprep','backup','inventaire']:[];
@@ -1867,7 +1867,7 @@ function addDocs(initFiles,initDest,opt){
   ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{ e.preventDefault(); e.stopPropagation(); dz.classList.remove('over'); }));
   dz.addEventListener('drop',e=>{ addFiles(e.dataTransfer.files); draw(); });
   $('#ad-allsel').onchange=e=>{ const v=e.target.value; if(!v) return; picked.forEach(p=>{ p.dest=v; p.manual=true; }); def=v; explicit=true; draw(); };
-  if(initFiles&&initFiles.length){ addFiles(initFiles); if(opt&&opt.pre&&picked[0]) Object.assign(picked[0],opt.pre); }
+  if(initFiles&&initFiles.length){ addFiles(initFiles); if(opt&&opt.pre&&picked[0]) Object.assign(picked[0],opt.pre); if(opt&&opt.preBy) picked.forEach(p=>{ const x=opt.preBy(p.file); x&&Object.assign(p,x); }); }
   draw();
   const upd=(card,p)=>{ card.querySelector('[data-prev]').textContent=target(p); };
   const list=$('#ad-list');
@@ -1913,7 +1913,7 @@ function addDocs(initFiles,initDest,opt){
         await writeRel(rel,f);
         const nd={id:'d'+rid(),chemin:rel,fichier:rel.split('/').pop(),titre:p.titre.trim(),description:p.description.trim(),motscles:kwParse(p.motscles),categorie:cat,sous,ext,version:'1',date:month(),ajoute:today(),taille:f.size,historique:[]};
         if(tp&&(tp.nom||tp.num)) nd.tampon={nom:!!tp.nom,num:!!tp.num};
-        if(p.statut) nd.statut=p.statut;
+        if(p.statut) nd.statut=p.statut; if(p.lot_src) nd.lot_src=p.lot_src;
         if(+p.relireMois){ nd.relireMois=+p.relireMois; nd.relu=today(); nd.relire=addMonths(today(),nd.relireMois); }
         if(opt&&opt.zones&&N===1&&nd.ext==='pdf') nd.zones=JSON.parse(JSON.stringify(opt.zones));
         await detectModel(nd,f); await saveThumb(nd,f); DATA.documents.push(nd);
@@ -6217,7 +6217,7 @@ document.addEventListener('drop',e=>{
   }
   const cat=t&&t.matches('.catbtn')&&isDest(t.dataset.filter)?t.dataset.filter:null;
   /* lâché sur un dossier : on ajoute directement ; ailleurs : le même choix que partout (ajouter, convertir, signer…) */
-  if(cat) addDocs(files,cat); else dropChoose(files);
+  if(cat&&!files.some(f=>/\.librejo$/i.test(f.name))) addDocs(files,cat); else dropChoose(files);
 });
 
 
@@ -6705,7 +6705,7 @@ const AD_GRP=(h,items)=>`<div class="ab-grp"><h3>${h}</h3>${items}</div>`;
 const asubHead=(ic,t,d,x)=>`<div class="as-h"><button type="button" class="linkbtn as-back" data-admgo="cont">${svg('<path d="m15 18-6-6 6-6"/>')}Contenu</button><h3><span aria-hidden="true">${ic}</span>${t}</h3>${x||''}${d?`<p class="hint">${d}</p>`:''}</div>`;
 function contenuHTML(){ const th=DATA.documents.some(needThumb)?adBtn('thumbs','🖼️','Créer les miniatures','Pour les documents sans image'):adBtn('rethumbs','🖼️','Refaire les miniatures','Si les images ne correspondent plus');
   return `<div class="adm-home"><div class="ab-menu adm-tools ad-tools">`
-   +AD_GRP('Documents et formulaires',adBtn('forms','📝','Formulaires et modèles','Créer, modifier, ranger',1)+adBtn('tri','🗂️','Ranger et trier','Doublons, anciens, mal rangés')+adBtn('compare','🔀','Comparer deux documents','Deux versions, laquelle garder')+th)
+   +AD_GRP('Documents et formulaires',adBtn('forms','📝','Formulaires et modèles','Créer, modifier, ranger',1)+adBtn('tri','🗂️','Ranger et trier','Doublons, anciens, mal rangés')+adBtn('compare','🔀','Comparer deux documents','Deux versions, laquelle garder')+adBtn('partage','🤝','Bibliothèque partagée','Modèles d’autres structures, partager les vôtres')+th)
    +AD_GRP('Recherche',adBtn('syn','🏷️','Mots de la recherche','« CMU » trouve « C2S »',1)+adBtn('txsetup','🔎','Recherche dans le texte','Chercher dans le contenu')+adBtn('dico','📖','Dictionnaire du correcteur','Jargon, noms de dispositifs'))
    +AD_GRP('Créer et afficher',adBtn('cartes','💳','Générateur de cartes','Cartes d’équipe et de membre')+adBtn('accueil','📌','Pour l’accueil et l’affichage','Numéros utiles, tickets, affichettes, feuilles, CVS, menu')+adBtn('inventaire','📋','Exporter l’inventaire','Liste complète, tableur ou PDF')+adBtn('hasprep','🏅','Évaluation HAS','Relier documents et critères'))
    +`</div></div>`; }
@@ -6719,7 +6719,7 @@ function secuTools(){ return `<div class="adm-home"><div class="ab-menu adm-tool
    +`</div></details></div>`; }
 /* Recherche dans l'admin : on tape un mot, la section ou l'outil s'ouvre */
 const ADM_IDX=[['Ajouter un document','nouveau fichier importer pdf','a:adddocs'],['Ajouter un lien','site internet url','a:addlink'],['Nouveau dossier','dossier ranger','a:addcat'],
- ['Ranger et trier','doublons anciens périmés mots-clés rangement','a:tri'],['Statistiques d’utilisation','les plus utilisés mois','a:dashboard'],['Comparer deux documents','versions','a:compare'],
+ ['Ranger et trier','doublons anciens périmés mots-clés rangement','a:tri'],['Statistiques d’utilisation','les plus utilisés mois','a:dashboard'],['Comparer deux documents','versions','a:compare'],['Bibliothèque partagée','lot partager échanger modèles autres structures recevoir fichier librejo','a:partage'],
  ['Générateur de cartes','carte équipe membre','a:cartes'],['Accueil et affichage','affiche affichette numéros utiles tickets cvs menu feuille','a:accueil'],['Recherche dans le texte','contenu index','a:txsetup'],
  ['Miniatures','images aperçu','a:thumbs'],['Admins et passation','administrateur fiche de passation','a:admins'],['Journal des modifications','historique qui a fait quoi','a:journal'],
  ['Sauvegarde','restaurer télécharger copie','a:backup'],['Archives','anciennes versions restaurer','a:archives'],['Exporter l’inventaire','liste tableur excel','a:inventaire'],['Évaluation HAS','critères certification','a:hasprep'],
@@ -6998,7 +6998,9 @@ function formFromJson(o){
     champs,modele:str(o.modele,50000),motscles:Array.isArray(o.motscles)?o.motscles.filter(x=>typeof x==='string').slice(0,30):[]};
 }
 async function formsImport(file){
+  if(/\.librejo$/i.test(file.name)) return lotFromFile(file);
   let j; try{ if(file.size>2e6) throw 0; j=JSON.parse(await file.text()); }catch(e){ toast('Ce fichier n’est pas un formulaire Librejo.'); return; }
+  if(j&&j.format===LOT_FILE){ const lot=lotNorm(j); return lot?lotOpen(lot,'file'):toast('Ce lot est illisible.'); }
   const list=(Array.isArray(j)?j:Array.isArray(j&&j.formulaires)?j.formulaires:[j]).slice(0,50).map(formFromJson).filter(Boolean);
   if(!list.length){ toast('Aucun formulaire lisible dans ce fichier.'); return; }
   /* un formulaire du même titre est remplacé (mise à jour d'un fichier déjà importé), pas ajouté en double */
@@ -7029,7 +7031,7 @@ function drawFormList(){
   const secs=FORM_GROUPS.map(([g,nom,emo])=>{ const own=DATA.formulaires.filter(f=>formGroup(f)===g), integ=BUILTIN_FORMS.filter(f=>formGroup({id:f.id})===g), off=integ.filter(f=>formsOff().includes(f.id)).length;
     return `<section class="fsec"><h3 class="fs-h"><span class="fs-he" aria-hidden="true">${emo}</span>${esc(nom)}<small>${own.length+integ.length}${off?' · '+off+' masqué'+(off>1?'s':''):''}</small></h3>
       <div class="fs-grid"><div class="fsheet"><button type="button" class="fs-pg fl-new" data-fnew="${g}" aria-label="Nouveau formulaire dans ${esc(nom)}"><b aria-hidden="true">＋</b>Nouveau</button></div>${own.map(f=>flSheet(f,false)).join('')}${integ.map(f=>flSheet(f,true)).join('')}</div></section>`; }).join('');
-  $('#asub').innerHTML=`${asubHead('📝','Formulaires et modèles','Au survol d’une feuille : modifier, dupliquer, exporter ou supprimer vos formulaires. Ceux marqués « intégré » se règlent et se masquent.')}<div class="fl-bar"><button class="primary" data-libopen>${UI_IC.book}Ajouter depuis la bibliothèque</button><button class="secondary" data-fnew>${ICON.plus}Créer un formulaire</button><span class="grow"></span><button class="ghost sm" data-fimp title="Ajouter un formulaire reçu d’une autre structure (fichier .json)">${ICON.up}Importer</button><input type="file" id="f-imp" accept=".json,application/json" hidden></div>
+  $('#asub').innerHTML=`${asubHead('📝','Formulaires et modèles','Au survol d’une feuille : modifier, dupliquer, exporter ou supprimer vos formulaires. Ceux marqués « intégré » se règlent et se masquent.')}<div class="fl-bar"><button class="primary" data-libopen>${UI_IC.book}Ajouter depuis la bibliothèque</button><button class="secondary" data-fnew>${ICON.plus}Créer un formulaire</button><span class="grow"></span><button class="ghost sm" data-fimp title="Ajouter un fichier reçu d’une autre structure (.librejo ou .json)">${ICON.up}Importer</button><input type="file" id="f-imp" accept=".librejo,.json,application/json" hidden></div>
     ${secs}`;
   const box=$('#asub'); if(!box._flImp){ box._flImp=true; box.addEventListener('change',e=>{ if(e.target.id==='f-imp'&&e.target.files[0]){ formsImport(e.target.files[0]); e.target.value=''; } }); }
   box.onclick=async e=>{
@@ -7049,13 +7051,18 @@ function drawFormList(){
   };
 }
 /* Bibliothèque de modèles : recherche, thèmes, lire un modèle, le modifier avant de l'ajouter */
-let LIB_Q='', LIB_P='';
-function libOpen(){
-  openModal(`<h3 id="modal-title">📚 Bibliothèque de modèles</h3>
-    <p class="hint m-0">Des formulaires prêts à l’emploi. Lisez-les, modifiez-les si besoin avant de les ajouter : rien n’est proposé à l’équipe sans votre accord. Relisez toujours le texte.</p>
+let LIB_Q='', LIB_P='', LIB_TAB='lib';
+function libOpen(t){ if(t) LIB_TAB=t;
+  openModal(`<div id="lib-wrap"><h3 id="modal-title">📚 Bibliothèque</h3>
+    <div class="bp-tabs" role="tablist" aria-label="Bibliothèque"><button type="button" role="tab" data-ltab="lib" aria-selected="${LIB_TAB==='lib'}">📚 Modèles Librejo <small>(${MODELES.length})</small></button><button type="button" role="tab" data-ltab="part" aria-selected="${LIB_TAB==='part'}">🤝 Partagés par d’autres structures <small id="bp-n"></small></button></div>
+    <div id="lib-body" role="tabpanel"></div></div>`,'wide libdlg');
+  $('#lib-wrap .bp-tabs').onclick=e=>{ const b=e.target.closest('[data-ltab]'); if(!b||b.dataset.ltab===LIB_TAB) return; libOpen(b.dataset.ltab); setTimeout(()=>{ const x=$(`#lib-wrap [data-ltab="${LIB_TAB}"]`); x&&x.focus(); },0); };
+  lotCatalog().then(L=>{ const n=$('#bp-n'); if(n) n.textContent=`(${L.length})`; });
+  if(LIB_TAB==='part') return lotCatDraw();
+  $('#lib-body').innerHTML=`<p class="hint bp-intro">Des formulaires prêts à l’emploi. Lisez-les, modifiez-les si besoin avant de les ajouter : rien n’est proposé à l’équipe sans votre accord. Relisez toujours le texte.</p>
     <div class="bigsearch lib-q">${ICON.search}<input class="in" id="lib-q" type="search" placeholder="Rechercher : « personne de confiance », « MDPH », « TROD »…" value="${esc(LIB_Q)}" aria-label="Rechercher un modèle"></div>
     <div class="choice lib-p" id="lib-p"><button type="button" class="chip" data-lp="" aria-pressed="${!LIB_P}">Tous (${MODELES.length})</button>${MODELE_PACKS.map(([k,nom])=>`<button type="button" class="chip" data-lp="${k}" aria-pressed="${LIB_P===k}">${PACK_EMOJI[k]||'📝'} ${esc(nom)}</button>`).join('')}</div>
-    <div class="lib-cards" id="lib-c"></div>`,'wide libdlg');
+    <div class="lib-cards" id="lib-c"></div>`;
   const draw=()=>{ const ts=terms(LIB_Q), L=MODELES.filter(m=>(!LIB_P||m.pack===LIB_P)&&(!ts.length||ts.every(t=>norm(m.titre+' '+m.description+' '+(m.source||'')+' '+(m.motscles||[]).join(' ')).includes(t))));
     $('#lib-c').innerHTML=L.length?L.map(m=>`<div class="lib-card"><span class="lib-e" aria-hidden="true">${m.emoji||'📝'}</span><div><b>${esc(m.titre)}</b><small>${esc(m.description)}</small>${m.source?`<small class="lib-src">${esc(m.source)}</small>`:''}
       <div class="lib-a">${modeleAdded(m)?'<span class="lib-done">✓ Déjà ajouté</span>':''}${m.lien?`<a class="ghost sm" href="${esc(m.lien)}" target="_blank" rel="noopener">Ouvrir le lien</a>`:`<button type="button" class="ghost sm" data-mread="${m.id}">Lire</button><button type="button" class="secondary sm" data-medit="${m.id}">${ICON.pen}Modifier puis ajouter</button>`}<button type="button" class="${modeleAdded(m)?'ghost':'primary'} sm" data-madd="${m.id}">${ICON.plus}${modeleAdded(m)?'Ajouter une copie':'Ajouter'}</button></div></div></div>`).join('')
@@ -7067,6 +7074,222 @@ function libOpen(){
     const m=e.target.closest('[data-medit]'); if(m) return libEdit(MODELES.find(x=>x.id===m.dataset.medit)); };
   draw();
 }
+/* ===== Bibliothèque partagée entre structures (25/12/2026) =====
+   Un « lot » est un fichier .librejo (du JSON) : formulaires, documents modèles, mots de la recherche, fiches de l'annuaire.
+   Rien ne part tout seul : l'admin crée le fichier et l'envoie lui-même, par mail. La bibliothèque publique est livrée
+   avec Librejo (app/partages/) : chaque lot y est relu avant publication, et l'annuaire n'y entre jamais. */
+const LOT_FILE='librejo-lot', LOT_MAX=25e6, LOT_MAIL='librejo@proton.me', LOT_ID=/^[a-z0-9-]{3,60}$/;
+const LOT_SECT=[['tous','Toutes structures','🧩'],['addicto','Addictologie','💊'],['hebergement','Hébergement, insertion','🏠'],['handicap','Handicap','♿'],['ages','Personnes âgées','👵'],['enfance','Enfance','🧒'],['psy','Santé mentale','🧠']];
+const LOT_DOC=['pdf','docx','doc','odt','rtf','xlsx','xls','ods','pptx','ppt','odp','png','jpg','jpeg'];
+const LOT_KIND={pdf:'PDF',docx:'Word',doc:'Word',odt:'texte',rtf:'texte',xlsx:'Excel',xls:'Excel',ods:'tableur',pptx:'PowerPoint',ppt:'PowerPoint',odp:'diaporama',png:'image',jpg:'image',jpeg:'image'};
+const lotSect=k=>LOT_SECT.find(s=>s[0]===k)||LOT_SECT[0];
+const lotStr=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').slice(0,n).trim():'';
+const lotPl=(n,s,p)=>`${n} ${n>1?(p||s+'s'):s}`;
+const lotQuand=d=>{ if(!/^\d{4}-\d{2}$/.test(d||'')) return ''; const s=new Date(d+'-15T12:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}); return s; };
+function lotFiche(p){ if(!p||typeof p!=='object') return null; const nom=lotStr(p.nom,160); if(!nom) return null;
+  const f=anFiche({nom,type:lotStr(p.type,60),emails:(Array.isArray(p.emails)?p.emails:[]).map(x=>lotStr(x,120)).slice(0,10),tel:lotStr(p.tel,40),adresse:lotStr(p.adresse,200),cp:lotStr(p.cp,10),ville:lotStr(p.ville,80)});
+  f.personnes=(Array.isArray(p.personnes)?p.personnes:[]).slice(0,30).map(x=>x&&typeof x==='object'&&lotStr(x.nom,120)?{nom:lotStr(x.nom,120),fonction:lotStr(x.fonction,120),mail:MAIL.test(lotStr(x.mail,120))?lotStr(x.mail,120):'',tel:lotStr(x.tel,40)}:null).filter(Boolean);
+  return f; }
+/* Tout ce qui vient d'un fichier est relu ici : types, longueurs, extensions permises. Jamais de code, seulement des données. */
+function lotNorm(o){ if(!o||typeof o!=='object'||o.format!==LOT_FILE) return null;
+  const F=(Array.isArray(o.formulaires)?o.formulaires:[]).slice(0,60).filter(f=>f&&typeof f==='object'&&lotStr(f.titre,200)&&Array.isArray(f.champs)&&f.champs.length);
+  const D=(Array.isArray(o.documents)?o.documents:[]).slice(0,40).map(d=>{ if(!d||typeof d!=='object') return null; const ext=lotStr(d.ext,8).toLowerCase(), data=typeof d.data==='string'?d.data:'';
+    if(!LOT_DOC.includes(ext)||data.length<8||!/^[A-Za-z0-9+/=\s]+$/.test(data.slice(0,4000))) return null;
+    return {titre:lotStr(d.titre,160)||'Document',description:lotStr(d.description,600),motscles:(Array.isArray(d.motscles)?d.motscles:[]).map(x=>lotStr(x,40)).filter(Boolean).slice(0,20),ext,data,taille:Math.round(data.length*.75)}; }).filter(Boolean);
+  const S=(Array.isArray(o.synonymes)?o.synonymes:[]).slice(0,200).map(g=>(Array.isArray(g)?g:[]).map(w=>lotStr(w,60)).filter(Boolean).slice(0,30)).filter(g=>g.length>1);
+  const A=(Array.isArray(o.partenaires)?o.partenaires:[]).slice(0,2000).map(lotFiche).filter(Boolean);
+  if(!F.length&&!D.length&&!S.length&&!A.length) return null;
+  return {id:LOT_ID.test(o.id||'')?o.id:'',titre:lotStr(o.titre,120)||'Lot sans nom',description:lotStr(o.description,400),secteur:lotSect(lotStr(o.secteur,20))[0],emoji:lotStr(o.emoji,8),par:lotStr(o.par,120),
+    date:/^\d{4}-\d{2}$/.test(o.date||'')?o.date:'',formulaires:F,documents:D,synonymes:S,partenaires:A}; }
+function lotFileOf(d){ const bin=atob(d.data.replace(/\s+/g,'')), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+  return new File([u],(d.titre.replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,100)||'Document')+'.'+d.ext,{type:MIME[d.ext]||'application/octet-stream'}); }
+async function lotFromFile(file){
+  if(!isAdmin){ toast('Ce fichier est un lot de modèles Librejo : passez en mode admin pour l’ajouter.'); return; }
+  let lot=null; try{ if(file.size>LOT_MAX*1.5) throw 0; lot=lotNorm(JSON.parse(await file.text())); }catch(e){}
+  if(!lot){ toast('Ce fichier n’est pas un lot Librejo lisible.'); return; }
+  lotOpen(lot,'file'); }
+/* --- La bibliothèque publique : une liste (index.js) et un fichier par lot, chargés comme les autres modules de Librejo --- */
+let LOT_CAT=null, LOT_Q='', LOT_SEC='';
+async function lotCatalog(){ if(!LOT_CAT){ try{ if(!Array.isArray(window.LJ_PARTAGES)) await loadScript('app/partages/index.js'); }catch(e){ console.warn('partages',e); }
+    LOT_CAT=(Array.isArray(window.LJ_PARTAGES)?window.LJ_PARTAGES:[]).filter(x=>x&&LOT_ID.test(x.id||'')&&lotStr(x.titre,120)&&(DEMO||!x.demo)); }
+  return LOT_CAT; }
+async function lotGet(id){ window.LJ_LOTS=window.LJ_LOTS||{}; if(!window.LJ_LOTS[id]) await loadScript('app/partages/'+id+'.js'); const l=lotNorm(window.LJ_LOTS[id]); if(l) l.id=id; return l; }
+const lotAdded=id=>!!id&&(DATA.formulaires.some(f=>f.lot_src===id)||DATA.documents.some(d=>d.lot_src===id)||(DATA.lots||[]).includes(id));
+const lotBadges=n=>[n.f?lotPl(n.f,'formulaire'):'',n.d?lotPl(n.d,'document'):'',n.s?'mots de la recherche':'',n.a?lotPl(n.a,'fiche')+' d’annuaire':''].filter(Boolean);
+async function lotCatDraw(){ const box=$('#lib-body'); if(!box) return; const L=await lotCatalog(); if(!$('#lib-body')||LIB_TAB!=='part') return;
+  const secs=LOT_SECT.filter(s=>L.some(l=>lotSect(l.secteur)[0]===s[0]));
+  box.innerHTML=`<p class="hint bp-intro">Des lots de formulaires et de documents modèles créés par d’autres équipes, relus avant d’être publiés ici. Les formulaires sortent à votre en-tête. Rien n’est proposé à votre équipe sans votre accord.</p>
+    <div class="bp-top">${L.length>3?`<div class="bigsearch">${ICON.search}<input class="in" id="bp-q" type="search" placeholder="Rechercher un lot : « domiciliation », « entrée »…" value="${esc(LOT_Q)}" aria-label="Rechercher un lot partagé"></div>`:'<span class="grow"></span>'}<button type="button" class="secondary" id="bp-share">📤 Partager les miens</button></div>
+    ${secs.length>1?`<div class="choice lib-p" id="bp-sec"><button type="button" class="chip" data-ls="" aria-pressed="${!LOT_SEC}">Tous (${L.length})</button>${secs.map(([k,n,e])=>`<button type="button" class="chip" data-ls="${k}" aria-pressed="${LOT_SEC===k}">${e} ${esc(n)}</button>`).join('')}</div>`:''}
+    <div class="lib-cards" id="bp-c"></div>
+    <div class="bp-foot"><span class="hint m-0">Une autre structure vous a envoyé un fichier de partage ? Glissez-le ici, ou <button type="button" class="linkbtn" id="bp-pick">choisissez-le</button>.<input type="file" id="bp-file" accept=".librejo,.json" hidden></span><small class="hint m-0">Liste mise à jour avec Librejo</small></div>`;
+  const draw=()=>{ const ts=terms(LOT_Q), R=L.filter(l=>(!LOT_SEC||lotSect(l.secteur)[0]===LOT_SEC)&&(!ts.length||ts.every(t=>norm(l.titre+' '+(l.description||'')+' '+(l.par||'')).includes(t))));
+    $('#bp-c').innerHTML=R.length?R.map(l=>{ const done=lotAdded(l.id), q=lotQuand(l.date), n=l.n||{};
+      return `<div class="lib-card"><span class="lib-e" aria-hidden="true">${esc(lotStr(l.emoji,8))||lotSect(l.secteur)[2]}</span><div><b>${esc(l.titre)}${l.demo?' <span class="badge">exemple</span>':''}</b><small>${esc(l.description||'')}</small>
+        <span class="bp-n">${lotBadges(n).map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</span><small class="bp-by">Partagé par ${esc(l.par||'une structure')}${q?' · '+esc(q):''}</small>
+        <div class="lib-a">${done?'<span class="lib-done">✓ Déjà ajouté</span>':''}<button type="button" class="ghost sm" data-lsee="${l.id}">Voir le contenu</button><button type="button" class="${done?'ghost':'primary'} sm" data-ladd="${l.id}">${ICON.plus}${done?'Ajouter une copie':'Ajouter'}</button></div></div></div>`; }).join('')
+      :L.length?'<p class="hint">Aucun lot ne correspond. Essayez un autre mot, ou « Tous ».</p>'
+      :'<div class="bp-empty"><span aria-hidden="true">🤝</span><b>Aucun lot publié pour l’instant</b><span>Les premiers arriveront quand des structures partageront les leurs. La vôtre peut commencer : « Partager les miens ».</span></div>'; };
+  draw();
+  const q=$('#bp-q'); if(q) q.oninput=e=>{ LOT_Q=e.target.value; draw(); };
+  const sc=$('#bp-sec'); if(sc) sc.onclick=e=>{ const b=e.target.closest('[data-ls]'); if(!b) return; LOT_SEC=b.dataset.ls; sc.querySelectorAll('[data-ls]').forEach(x=>x.setAttribute('aria-pressed',x===b)); draw(); };
+  $('#bp-share').onclick=()=>lotShare();
+  $('#bp-pick').onclick=()=>$('#bp-file').click(); $('#bp-file').onchange=e=>{ const f=e.target.files[0]; f&&lotFromFile(f); };
+  $('#bp-c').onclick=async e=>{ const s=e.target.closest('[data-lsee]'), a=e.target.closest('[data-ladd]'); if(!s&&!a) return;
+    let lot=null; try{ lot=await lotGet((s||a).dataset[s?'lsee':'ladd']); }catch(err){ console.warn(err); }
+    if(!lot){ toast('Ce lot n’a pas pu être chargé : vérifiez la connexion, puis réessayez.'); return; }
+    if(s) lotOpen(lot,'cat'); else lotAdd(lot,lotItems(lot)); };
+  /* un fichier .librejo lâché sur la bibliothèque s'ouvre ici (ailleurs, une fenêtre ouverte refuse les fichiers) */
+  const w=$('#lib-wrap'); w.ondragover=e=>{ if(hasFiles(e)){ e.preventDefault(); e.dataTransfer.dropEffect='copy'; } };
+  w.ondrop=e=>{ if(!hasFiles(e)) return; e.preventDefault(); document.body.classList.remove('dragany'); const f=[...e.dataTransfer.files].find(x=>/\.(librejo|json)$/i.test(x.name)); f?lotFromFile(f):toast('Déposez ici un fichier de partage Librejo (.librejo).'); }; }
+/* --- Le contenu d'un lot : on coche, on lit, on ajoute --- */
+function lotItems(lot){ const I=[];
+  lot.formulaires.forEach((f,i)=>{ const t=lotStr(f.titre,200), dup=DATA.formulaires.some(x=>norm(x.titre)===norm(t));
+    I.push({k:'f',i,on:true,e:lotStr(f.emoji,8)||'📝',t,d:`Formulaire · ${lotPl(f.champs.length,'question')}${dup?' · un formulaire du même nom existe : celui-ci arrive en copie':''}`}); });
+  lot.documents.forEach((d,i)=>I.push({k:'d',i,on:true,e:'📄',t:d.titre,d:`Document ${LOT_KIND[d.ext]||d.ext.toUpperCase()} · ${sizeTxt(d.taille)} · vous choisirez son dossier`}));
+  if(lot.synonymes.length){ const mine=new Set((DATA.synonymes||[]).flat().map(w=>norm(w))), nw=lot.synonymes.filter(g=>!g.every(w=>mine.has(norm(w)))).length;
+    I.push({k:'s',on:nw>0,e:'🏷️',t:'Mots de la recherche',d:`${lotPl(lot.synonymes.length,'groupe')} de mots équivalents · ${nw?lotPl(nw,'groupe')+' à ajouter ou à compléter':'vous les avez déjà'}`}); }
+  if(lot.partenaires.length){ const nw=lot.partenaires.filter(p=>{ const d=anFindDup(p,ANNU.partenaires); return !(d&&d.r.fort); }).length;
+    I.push({k:'a',on:true,e:'📇',t:'Fiches de l’annuaire',d:`${lotPl(lot.partenaires.length,'structure')} · ${nw?lotPl(nw,'nouvelle fiche','nouvelles fiches')+', les autres sont complétées':'toutes déjà dans votre annuaire : elles sont seulement complétées'}`}); }
+  return I; }
+function lotOpen(lot,src,I){ I=I||lotItems(lot); const q=lotQuand(lot.date);
+  openModal(`<p class="bp-back"><button type="button" class="linkbtn" id="bp-back">‹ Bibliothèque</button></p><h3 id="modal-title">${esc(lot.emoji)||lotSect(lot.secteur)[2]} ${esc(lot.titre)}</h3>
+    <p class="hint m-0">Partagé par ${esc(lot.par||'une structure')}${q?' · '+esc(q):''}${src==='cat'?' · relu avant publication':' · fichier reçu : ne l’ajoutez que si vous savez d’où il vient'}</p>
+    ${lot.description?`<p class="bp-desc">${esc(lot.description)}</p>`:''}
+    <ul class="bp-list" id="bp-items">${I.map((x,n)=>`<li><input type="checkbox" id="bp-i${n}" data-li="${n}" ${x.on?'checked':''}><span class="bp-e" aria-hidden="true">${esc(x.e)}</span><label for="bp-i${n}"><b>${esc(x.t)}</b><small>${esc(x.d)}</small></label><button type="button" class="ghost sm" data-lread="${n}">${x.k==='d'?'Ouvrir':'Lire'}</button></li>`).join('')}</ul>
+    <div class="bp-note"><span aria-hidden="true">✍️</span><span><b>Les formulaires sortent à votre en-tête</b>, avec votre logo. Les documents arrivent tels quels. Relisez avant de proposer à l’équipe : tout se modifie après l’ajout.</span></div>
+    <div class="btns bp-go"><button type="button" class="primary" id="bp-add"></button><button type="button" class="secondary" id="bp-edit" hidden>${ICON.pen}Modifier avant d’ajouter</button></div>`,'bpdlg');
+  const upd=()=>{ const S=I.filter(x=>x.on), b=$('#bp-add'); b.disabled=!S.length; b.innerHTML=S.length?`${ICON.plus}${S.length===I.length&&I.length>1?`Tout ajouter (${S.length})`:S.length>1?`Ajouter les ${S.length} cochés`:'Ajouter'}`:'Cochez au moins une ligne'; $('#bp-edit').hidden=!(S.length===1&&S[0].k==='f'); };
+  upd();
+  $('#bp-back').onclick=()=>libOpen('part');
+  $('#bp-items').onchange=e=>{ const n=e.target.dataset.li; if(n==null) return; I[+n].on=e.target.checked; upd(); };
+  $('#bp-items').onclick=e=>{ const r=e.target.closest('[data-lread]'); if(r) lotRead(lot,src,I,I[+r.dataset.lread]); };
+  $('#bp-add').onclick=()=>lotAdd(lot,I);
+  $('#bp-edit').onclick=()=>{ const x=I.find(y=>y.on), f=formFromJson(lot.formulaires[x.i]); if(!f) return; closeModal(); f.signataire=''; f.destinataires=''; f.lot_src=lot.id||'fichier';
+    fdraft=f; fdraft._new=true; fdraft._lib=lot.titre; asub='forms'; if(tab!=='admin') setTab('admin'); else renderAdmin(); window.scrollTo({top:0}); }; }
+function lotRead(lot,src,I,x){ const back=`<div class="btns"><button type="button" class="ghost" id="bp-rb">← Retour au lot</button></div>`;
+  if(x.k==='d'){ const d=lot.documents[x.i]; let f; try{ f=lotFileOf(d); }catch(e){ toast('Ce document est illisible.'); return; }
+    if(['pdf','png','jpg','jpeg'].includes(d.ext)){ const u=URL.createObjectURL(f); window.open(u,'_blank','noopener'); setTimeout(()=>URL.revokeObjectURL(u),120000); }
+    else { downloadBlob(f,f.name); toast('Document téléchargé pour lecture : il n’est pas encore ajouté à Librejo.'); } return; }
+  let body='';
+  if(x.k==='f'){ const f=lot.formulaires[x.i]; body=`<h4 class="db-h">Ce qu’on remplit</h4><div class="lib-fields">${f.champs.slice(0,80).map(c=>`<span>${esc(lotStr(c&&c.label,200))}<small>${esc((TYPES.find(t=>t[0]===(c&&c.type))||[,'Texte court'])[1])}</small></span>`).join('')}</div>
+      <h4 class="db-h">Le texte du document</h4><div class="lib-txt">${esc(lotStr(f.modele,50000)||'(pas de texte : les réponses sortent en liste)').replace(/\{([^{}]+)\}/g,'<mark>{$1}</mark>').replace(/\n/g,'<br>')}</div>`; }
+  else if(x.k==='s') body=`<div class="bp-syn">${lot.synonymes.map(g=>`<p>${g.map(w=>`<span class="badge">${esc(w)}</span>`).join(' ')}</p>`).join('')}</div>`;
+  else body=`<ul class="bp-an">${lot.partenaires.map(p=>`<li><b>${esc(p.nom)}</b><small>${esc([p.type,p.ville].filter(Boolean).join(' · '))}${anPers(p).length?' · '+lotPl(anPers(p).length,'contact'):''}</small></li>`).join('')}</ul>`;
+  openModal(`<h3 id="modal-title">${esc(x.e)} ${esc(x.t)}</h3><p class="hint m-0">Dans le lot « ${esc(lot.titre)} »</p>${body}${back}`,'wide');
+  $('#bp-rb').onclick=()=>lotOpen(lot,src,I); }
+function synMergeIn(G){ let n=0; DATA.synonymes=JSON.parse(JSON.stringify(DATA.synonymes||[]));
+  G.forEach(g=>{ const K=g.map(w=>norm(w)), t=DATA.synonymes.find(x=>x.some(w=>K.includes(norm(w))));
+    if(!t){ DATA.synonymes.push([...g]); n++; return; } const have=new Set(t.map(w=>norm(w))), add=g.filter(w=>!have.has(norm(w))); if(add.length){ t.push(...add); n++; } });
+  if(n) SYN_D=null; return n; }
+async function lotAdd(lot,I){ const S=I.filter(x=>x.on); if(!S.length) return;
+  const src=lot.id||('fichier:'+norm(lot.titre).slice(0,60)), keepF=DATA.formulaires.slice(), keepS=DATA.synonymes, keepL=DATA.lots, snapA=JSON.stringify(ANNU.partenaires);
+  const NF=S.filter(x=>x.k==='f').map(x=>formFromJson(lot.formulaires[x.i])).filter(Boolean);
+  NF.forEach(f=>{ f.signataire=''; f.destinataires=''; f.lot_src=src; let t=f.titre, n=2; while(DATA.formulaires.some(x=>norm(x.titre)===norm(t))) t=`${f.titre} (${n++})`; f.titre=t; DATA.formulaires.push(f); });
+  const nS=S.some(x=>x.k==='s')?synMergeIn(lot.synonymes):0; let nA=0, uA=0;
+  if(S.some(x=>x.k==='a')) lot.partenaires.forEach(p=>{ const x=JSON.parse(JSON.stringify(p)); x.id='p'+rid(); const d=anFindDup(x,ANNU.partenaires);
+    if(d&&d.r.fort){ const av=JSON.stringify(d.p); anMerge(d.p,x); if(JSON.stringify(d.p)!==av) uA++; } else { x.source='lot « '+lot.titre+' » '+today(); ANNU.partenaires.push(x); nA++; } });
+  const docs=S.filter(x=>x.k==='d').map(x=>lot.documents[x.i]);
+  const parts=[NF.length?lotPl(NF.length,'formulaire'):'',nS?lotPl(nS,'groupe')+' de mots':'',nA?lotPl(nA,'fiche')+' d’annuaire':'',uA?lotPl(uA,'fiche complétée','fiches complétées'):''].filter(Boolean);
+  if(parts.length||!docs.length){ DATA.lots=[...new Set([...(DATA.lots||[]),src])];
+    const ok=await run(async()=>{ await saveData(); if(nA||uA) await saveAnnu(); },parts.length?`Ajouté : ${parts.join(', ')}`:'Rien de nouveau : vous aviez déjà tout');
+    if(!ok){ DATA.formulaires=keepF; DATA.synonymes=keepS; DATA.lots=keepL; ANNU.partenaires=JSON.parse(snapA); return; }
+    if(parts.length) jlog('Lot ajouté',lot.titre,parts.join(', ')+(lot.par?' · partagé par '+lot.par:'')); NF.forEach(f=>FL_OPEN.add('own:'+f.groupe)); }
+  if(!docs.length){ closeModal(); if(tab==='admin') renderAdmin(); if(nA||uA) renderAnnu(); return; }
+  let files=[]; try{ files=docs.map(lotFileOf); }catch(e){ toast('Un document du lot est illisible : il n’a pas été ajouté.'); closeModal(); if(tab==='admin') renderAdmin(); return; }
+  const meta=new Map(files.map((f,i)=>[f,docs[i]]));
+  addDocs(files,null,{heading:`Ranger ${docs.length>1?'les documents':'le document'} du lot « ${lot.titre} »`,preBy:f=>{ const d=meta.get(f); return d?{titre:d.titre,description:d.description,motscles:d.motscles.join(', '),lot_src:src}:null; },
+    onDone:()=>jlog('Lot ajouté',lot.titre,lotPl(docs.length,'document')+(lot.par?' · partagé par '+lot.par:''))}); }
+/* --- Partager les siens : on choisit, Librejo vérifie, on crée le fichier --- */
+let LOT_S=null; const LOT_TXT=new Map();
+/* Dans le texte d'un formulaire partagé, le nom de la structure devient {Association} : chaque structure y lira le sien */
+const lotAsso=t=>{ const n=String(structure.nom||'').trim(); return n.length>3?String(t||'').split(n).join('{Association}'):String(t||''); };
+const lotFormText=f=>[f.titre,f.description,f.objet,lotAsso(f.modele),...(f.champs||[]).flatMap(c=>[c.label,c.options])].filter(Boolean).join('\n');
+/* Ce qui ressemble à un nom, un mail, un téléphone ou au nom de la structure : signalé, jamais retiré d'office */
+function lotScan(txt){ const out=[], seen=new Set(), T=String(txt||''), N=norm(T), add=(q,why)=>{ q=String(q).replace(/\s+/g,' ').trim(); const k=norm(q); if(q&&!seen.has(k)&&out.length<4){ seen.add(k); out.push({q,why}); } };
+  [...(PAR.equipe||[]).map(p=>p&&p.nom),...(PAR.medecins||[]).map(m=>m&&m.nom)].forEach(n=>{ const k=norm(n||'').trim(); if(k.length>3&&N.includes(k)) add(n,'une personne de l’équipe'); });
+  (T.match(/(?:\bDr|\bDocteur|\bPr|\bMme|\bMadame|\bMlle|\bM\.|\bMonsieur)[ \u00a0\t]+[A-ZÀ-Ý][\p{L}’'-]+(?:[ \u00a0\t]+[A-ZÀ-Ý][\p{L}’'-]+)?/gu)||[]).forEach(m=>{ if(!/\s(?:Le|La|Les|Madame|Monsieur|Docteur|Directeur|Directrice|Maire|Président|Présidente|Juge|Préfet|Préfète|Nom|Prénom)(?![\p{L}])/u.test(m)) add(m,'un nom'); });
+  (T.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)||[]).forEach(m=>add(m,'une adresse mail'));
+  (T.match(/(?:\+33\s?|\b0)[1-9](?:[\s.]?\d{2}){4}\b/g)||[]).forEach(m=>add(m,'un téléphone'));
+  const sn=norm(structure.nom||'').trim(); if(sn.length>3&&N.includes(sn)) add(structure.nom,'le nom de la structure');
+  return out; }
+async function lotDocText(d){ if(LOT_TXT.has(d.id)) return LOT_TXT.get(d.id); let t='';
+  try{ const f=await readRel(d.chemin);
+    if(d.ext==='pdf'){ const lib=await getPdfjs(), pdf=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise;
+      try{ for(let n=1;n<=Math.min(pdf.numPages,8);n++) t+=' '+(await (await pdf.getPage(n)).getTextContent()).items.map(i=>i.str).join(' '); }finally{ pdf.destroy(); } }
+    else if(d.ext==='docx'){ await needLib('jszip'); const zip=await JSZip.loadAsync(f);
+      for(const n of Object.keys(zip.files)) if(/^word\/(document|header[^/]*|footer[^/]*)\.xml$/.test(n)) t+=' '+(await zip.file(n).async('string')).slice(0,200000).replace(/<\/w:p>/g,'\n').replace(/<[^>]+>/g,''); }
+  }catch(e){ console.warn('lotDocText',e); }
+  LOT_TXT.set(d.id,t); return t; }
+function lotShare(){ const ville=String(structure.ville||'').trim(), anonTxt=ville?`une structure de ${ville}`:'une structure';
+  if(!LOT_S) LOT_S={f:new Set(),d:[],syn:false,annu:false,titre:'',secteur:'tous',desc:'',anon:true,par:anonTxt};
+  const S=LOT_S; S.f=new Set([...S.f].filter(id=>DATA.formulaires.some(f=>f.id===id))); S.d=S.d.filter(id=>DATA.documents.some(d=>d.id===id));
+  const F=DATA.formulaires, nSyn=(DATA.synonymes||[]).filter(g=>g.length>1).length, nAn=ANNU.partenaires.length;
+  openModal(`<p class="bp-back"><button type="button" class="linkbtn" id="bp-back">‹ Bibliothèque</button></p><h3 id="modal-title">📤 Partager avec d’autres structures</h3>
+    <p class="hint m-0">Seuls des modèles partent : questions, textes et trames vierges. Jamais les réponses saisies. Rien n’est envoyé tout seul : vous créez un fichier, puis vous l’envoyez vous-même.</p>
+    <div class="bp-2"><div><h4>1. Ce que vous partagez</h4>
+      <div class="bp-sub">Vos formulaires</div>
+      ${F.length?`<ul class="bp-list bp-pick" id="bp-fl">${F.map(f=>`<li><input type="checkbox" id="bp-f-${esc(f.id)}" data-sf="${esc(f.id)}" ${S.f.has(f.id)?'checked':''}><span class="bp-e" aria-hidden="true">${esc(formEmoji(f))}</span><label for="bp-f-${esc(f.id)}"><b>${esc(f.titre)}</b><small>${lotPl((f.champs||[]).length,'question')}</small></label></li>`).join('')}</ul>`
+        :'<p class="hint m-0">Vous n’avez pas encore créé de formulaire. Les formulaires intégrés à Librejo sont déjà chez tout le monde.</p>'}
+      <div class="bp-sub">Vos documents modèles</div>
+      <div class="bigsearch bp-dq">${ICON.search}<input class="in" id="bp-dq" type="search" placeholder="Ajouter une trame : son titre…" autocomplete="off" aria-label="Ajouter un document modèle au lot" aria-controls="bp-dres"><div id="bp-dres" class="admq-res" hidden></div></div>
+      <ul class="bp-list bp-docs" id="bp-dl"></ul>
+      <div class="bp-sub">Et aussi</div>
+      <label class="check bp-opt"><input type="checkbox" id="bp-syn" ${S.syn?'checked':''} ${nSyn?'':'disabled'}><span>🏷️ Mes mots de la recherche <small>${lotPl(nSyn,'groupe')}</small></span></label>
+      <label class="check bp-opt"><input type="checkbox" id="bp-annu" ${S.annu?'checked':''} ${nAn?'':'disabled'}><span>📇 Mon annuaire de partenaires <small>${lotPl(nAn,'fiche')} · par fichier seulement</small></span></label>
+      <div class="bp-f"><label class="field"><span>Nom du lot</span><input class="in" id="bp-t" maxlength="120" value="${esc(S.titre)}" placeholder="ex. Première venue en accueil de jour"></label>
+        <label class="field"><span>Pour quel type de structure ?</span><select class="in" id="bp-s">${LOT_SECT.map(([k,n,e])=>`<option value="${k}" ${S.secteur===k?'selected':''}>${e} ${esc(n)}</option>`).join('')}</select></label>
+        <label class="field"><span>En une phrase, à quoi sert ce lot ? <small class="opt">(facultatif)</small></span><input class="in" id="bp-desc" maxlength="300" value="${esc(S.desc)}"></label>
+        <label class="check"><input type="checkbox" id="bp-anon" ${S.anon?'checked':''}><span>Ne pas afficher le nom de la structure</span></label>
+        <label class="field"><span>Partagé par</span><input class="in" id="bp-par" maxlength="120" value="${esc(S.par)}"></label></div></div>
+    <div><h4>2. Librejo vérifie avant l’envoi</h4><ul class="bp-ck" id="bp-ck" aria-live="polite"></ul>
+      <div class="bp-btns"><button type="button" class="primary" id="bp-mk">💾 Créer le fichier à envoyer</button><small>À envoyer par mail à une autre structure : elle le glisse dans son Librejo.</small>
+        <button type="button" class="secondary" id="bp-prop">📚 Proposer à la bibliothèque Librejo</button><small id="bp-prop-h"></small></div></div></div>`,'wide libdlg');
+  const docsOf=()=>S.d.map(id=>DATA.documents.find(d=>d.id===id)).filter(Boolean), formsOf=()=>F.filter(f=>S.f.has(f.id)); let seq=0;
+  const drawDocs=()=>{ $('#bp-dl').innerHTML=docsOf().map(d=>`<li><span class="bp-e" aria-hidden="true">📄</span><div><b>${esc(d.titre)}</b><small>Document ${LOT_KIND[d.ext]||esc(String(d.ext).toUpperCase())}${d.taille?' · '+sizeTxt(d.taille):''}</small></div><button type="button" class="iconbtn" data-sdx="${esc(d.id)}" aria-label="Retirer « ${esc(d.titre)} » du lot">×</button></li>`).join(''); };
+  const checks=async()=>{ const my=++seq, fs=formsOf(), ds=docsOf(), R=[], ok=h=>R.push(`<li><span aria-hidden="true">✅</span><span>${h}</span></li>`), warn=h=>R.push(`<li class="w"><span aria-hidden="true">⚠️</span><span>${h}</span></li>`);
+    const n=fs.length+ds.length+(S.syn?1:0)+(S.annu?1:0);
+    if(!n) R.push('<li class="bp-wait"><span aria-hidden="true">👈</span><span>Cochez ce que vous voulez partager : les vérifications s’affichent ici.</span></li>');
+    if(fs.length){ ok('Formulaires : seulement les questions et le texte. Aucune réponse saisie, ni en-tête, ni logo, ni signature.'); ok('Signataire et destinataires habituels retirés.'); if(fs.some(f=>lotAsso(f.modele)!==String(f.modele||''))) ok('Dans le texte, le nom de votre structure devient {Association} : chaque structure y lira le sien.');
+      fs.forEach(f=>lotScan(lotFormText(f)).forEach(h=>warn(`« ${esc(f.titre)} » contient <b>« ${esc(h.q)} »</b> : ${h.why}. À retirer ? <button type="button" class="linkbtn" data-sfix="${esc(f.id)}">Voir et corriger</button>`))); }
+    for(const d of ds){ const hits=['pdf','docx'].includes(d.ext)?lotScan(await lotDocText(d)):[]; if(my!==seq) return;
+      warn(`« ${esc(d.titre)} » est un fichier ${LOT_KIND[d.ext]||esc(d.ext)} : Librejo ne peut pas en retirer votre en-tête ni vos coordonnées.${hits.length?` Il contient ${hits.map(h=>`<b>« ${esc(h.q)} »</b>`).join(', ')}.`:''} <a class="linkbtn" href="${docHref(d)}" target="_blank" rel="noopener">Ouvrir pour vérifier</a>`); }
+    if(S.syn) ok(`Mots de la recherche : ${lotPl(nSyn,'groupe')} de mots équivalents.`);
+    if(S.annu){ ok('Annuaire : vos notes internes ne partent pas.'); warn(`Annuaire : ${lotPl(nAn,'fiche')} avec des noms et des coordonnées de professionnels. À envoyer seulement à une structure que vous connaissez.`); }
+    if(my!==seq||!$('#bp-ck')) return; $('#bp-ck').innerHTML=R.join('');
+    $('#bp-mk').disabled=!n; $('#bp-prop').disabled=!n||S.annu;
+    $('#bp-prop-h').textContent=S.annu?'L’annuaire n’entre jamais dans la bibliothèque publique : décochez-le pour proposer ce lot.':`Prépare un mail à ${LOT_MAIL}, fichier joint. Le lot est relu avant d’être publié, et les autres structures pourront l’adapter librement.`; };
+  drawDocs(); checks();
+  const box=$('#modal-box');
+  $('#bp-back').onclick=()=>libOpen('part');
+  const fl=$('#bp-fl'); if(fl) fl.onchange=e=>{ const id=e.target.dataset.sf; if(!id) return; e.target.checked?S.f.add(id):S.f.delete(id); checks(); };
+  $('#bp-syn').onchange=e=>{ S.syn=e.target.checked; checks(); }; $('#bp-annu').onchange=e=>{ S.annu=e.target.checked; checks(); };
+  $('#bp-t').oninput=e=>S.titre=e.target.value; $('#bp-s').onchange=e=>S.secteur=e.target.value; $('#bp-desc').oninput=e=>S.desc=e.target.value; $('#bp-par').oninput=e=>S.par=e.target.value;
+  $('#bp-anon').onchange=e=>{ S.anon=e.target.checked; S.par=S.anon?anonTxt:(structure.nom||anonTxt); $('#bp-par').value=S.par; };
+  const dq=$('#bp-dq'), dres=$('#bp-dres');
+  const find=()=>{ const W=norm(dq.value).replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean); if(!W.length){ dres.hidden=true; dres.innerHTML=''; return; }
+    const L=DATA.documents.filter(d=>LOT_DOC.includes(d.ext)&&!S.d.includes(d.id)&&W.every(w=>norm(d.titre+' '+(d.motscles||[]).join(' ')).includes(w))).slice(0,6);
+    dres.hidden=false; dres.innerHTML=L.length?L.map(d=>`<button type="button" data-sda="${esc(d.id)}"><b>${esc(d.titre)}</b><small>${esc(catName(splitDest(destOf(d))[0])||'')} · ${LOT_KIND[d.ext]||esc(d.ext)}</small></button>`).join(''):'<p class="hint">Aucun document avec ces mots.</p>'; };
+  dq.oninput=find; dq.onkeydown=e=>{ if(e.key==='Enter'){ const b=dres.querySelector('[data-sda]'); if(b){ e.preventDefault(); b.click(); } } else if(e.key==='Escape'&&dq.value){ e.stopPropagation(); dq.value=''; find(); } };
+  dres.onclick=e=>{ const b=e.target.closest('[data-sda]'); if(!b) return; S.d.push(b.dataset.sda); dq.value=''; find(); drawDocs(); checks(); dq.focus(); };
+  $('#bp-dl').onclick=e=>{ const b=e.target.closest('[data-sdx]'); if(!b) return; S.d=S.d.filter(id=>id!==b.dataset.sdx); drawDocs(); checks(); };
+  $('#bp-ck').onclick=e=>{ const b=e.target.closest('[data-sfix]'); if(!b) return; closeModal(); editForm(b.dataset.sfix); toast('Corrigez, enregistrez, puis revenez au partage : vos choix sont gardés.','',{ms:9000,action:{label:'Revenir au partage',fn:()=>lotShare()}}); };
+  const build=async()=>{ const titre=S.titre.trim(); if(!titre){ toast('Donnez un nom au lot.'); $('#bp-t').focus(); return null; }
+    const fs=formsOf(), ds=docsOf(), o={format:LOT_FILE,version:1,titre,secteur:S.secteur,description:S.desc.trim(),par:S.par.trim()||anonTxt,date:month(),
+      formulaires:fs.map(f=>({titre:f.titre,description:f.description||'',emoji:f.emoji||'',groupe:f.groupe||'mixte',confidentiel:!!f.confidentiel,destinataires:'',objet:f.objet||'',signataire:'',modele:lotAsso(f.modele),motscles:f.motscles||[],
+        champs:(f.champs||[]).map(c=>({label:c.label,type:c.type,options:c.options||'',requis:!!c.requis,...(c.multi?{multi:true}:{}),...(c.infos?{infos:c.infos}:{})}))})),documents:[],
+      synonymes:S.syn?(DATA.synonymes||[]).filter(g=>g.length>1):[],
+      partenaires:S.annu?ANNU.partenaires.map(p=>({nom:p.nom,type:p.type||'',emails:p.emails||[],tel:p.tel||'',adresse:p.adresse||'',cp:p.cp||'',ville:p.ville||'',personnes:anPers(p).map(x=>({nom:x.nom,fonction:x.fonction||'',mail:x.mail||'',tel:x.tel||''}))})):[]};
+    let size=0; for(const d of ds){ let f; try{ f=await readRel(d.chemin); }catch(e){ toast(`« ${d.titre} » est introuvable dans le dossier : retirez-le du lot.`); return null; }
+      size+=f.size; if(size>LOT_MAX*.7){ toast('Ce lot est trop lourd pour un mail : retirez un document (18 Mo au plus).'); return null; }
+      o.documents.push({titre:d.titre,description:d.description||'',motscles:d.motscles||[],ext:d.ext,data:await blobB64(f)}); }
+    /* nom sans accent : il traverse toutes les messageries, et l'extension .librejo reste reconnue à l'arrivée */
+    const file=new File([JSON.stringify(o)],'Lot-'+(fileSafe(titre.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7e]/g,' ')).slice(0,60)||'modeles')+'.librejo',{type:'application/json'});
+    return {o,file,sum:lotBadges({f:fs.length,d:ds.length,s:o.synonymes.length,a:o.partenaires.length}).join(', ')}; };
+  $('#bp-mk').onclick=async()=>{ const b=await build(); if(!b) return; downloadBlob(b.file,b.file.name); jlog('Lot créé pour une autre structure',b.o.titre,b.sum);
+    toast(`Fichier « ${b.file.name} » créé (dans vos Téléchargements). Envoyez-le par mail : l’autre structure le glisse dans son Librejo.`,'ok',{ms:9000}); };
+  $('#bp-prop').onclick=async()=>{ const b=await build(); if(!b) return; jlog('Lot proposé à la bibliothèque',b.o.titre,b.sum); closeModal();
+    mailCompose({to:[LOT_MAIL],subject:'Librejo – Lot à partager : '+b.o.titre,files:[b.file],body:`Bonjour,\n\nVoici un lot de modèles à relire pour la bibliothèque partagée de Librejo : « ${b.o.titre} » (${b.sum}).\nPartagé par : ${b.o.par}.\n\nCes modèles ne contiennent aucun nom de personne accompagnée. Les autres structures peuvent les réutiliser et les adapter librement.\n\nBien cordialement,`}); }; }
 function libRead(m){ if(!m||!m.formulaire) return; const f=m.formulaire;
   const txt=esc(f.modele||'').replace(/\{([^{}]+)\}/g,'<mark>{$1}</mark>').replace(/\n/g,'<br>');
   openModal(`<h3 id="modal-title">${m.emoji||'📝'} ${esc(m.titre)}</h3><p class="hint m-0">${esc(m.description)}${m.source?' · '+esc(m.source):''}</p>
@@ -7526,6 +7749,7 @@ window.addEventListener('drop',e=>{ if(e.defaultPrevented||!hasFiles(e)) return;
 let dragAnyT=null;
 window.addEventListener('dragover',e=>{ if(!hasFiles(e)||!$('#modal').hidden) return; document.body.classList.add('dragany'); clearTimeout(dragAnyT); dragAnyT=setTimeout(()=>document.body.classList.remove('dragany'),300); });
 function dropChoose(files){ const ex=f=>(extOf(f.name)||'').toLowerCase(), one=files.length===1, f0=files[0], E=files.map(ex);
+  { const lf=files.find(f=>ex(f)==='librejo'); if(lf) return lotFromFile(lf); }   /* un lot partagé par une autre structure (25/12/2026) */
   const W=['docx','doc','odt','rtf','txt','md'], CONV=['docx','doc','odt','rtf','txt','md','png','jpg','jpeg','webp','gif','bmp'], SIG=['pdf','docx','png','jpg','jpeg'];
   const canAdd=isAdmin, canProp=!isAdmin&&prCan()&&!SANS, nm=one?`« ${esc(f0.name)} »`:`${files.length} fichiers`;
   const O=[];
@@ -14555,7 +14779,7 @@ const AIDE={
       '<b>Créer un formulaire</b> : des questions et un texte où les réponses viennent se placer.',
       'Au survol d’une feuille : modifier, dupliquer, exporter, supprimer.',
       'Ceux marqués « intégré » ne se modifient pas : l’œil les masque ou les propose, la roue mène à leurs réglages.'],
-    admin:['Ce qui est enregistré ici vaut pour tous les postes.']},
+    admin:['<b>Bibliothèque › Partagés par d’autres structures</b> : ajouter un lot de modèles, ou partager les vôtres. Rien ne part tout seul : vous créez un fichier et vous l’envoyez.','Ce qui est enregistré ici vaut pour tous les postes.']},
   admJour:{titre:'Administration : aujourd’hui',
     but:'Ce qui attend un admin, le plus important en premier.',
     etapes:['Traitez la liste <b>À faire</b> ligne par ligne : chaque bouton mène au bon endroit. Une ligne disparaît quand c’est fait.',
@@ -14565,6 +14789,7 @@ const AIDE={
   admContenu:{titre:'Administration : contenu',
     but:'Les outils pour créer, ranger et retrouver les documents et les formulaires.',
     etapes:['<b>Documents et formulaires</b> : créer ou masquer un formulaire, trier le dossier, comparer deux versions.',
+      '<b>Bibliothèque partagée</b> : reprendre les modèles d’une autre structure, ou lui envoyer les vôtres.',
       '<b>Recherche</b> : les mots équivalents, la lecture du texte des PDF, le dictionnaire du correcteur.',
       '<b>Créer et afficher</b> : cartes, affiches, inventaire, évaluation HAS.'],
     admin:['Ce qui est enregistré ici vaut pour tous les postes.']},
