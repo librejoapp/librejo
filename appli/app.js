@@ -100,7 +100,7 @@ function closeAsked(){ if($('#modal').hidden) return; const g=modalGuard&&modalG
    (conflit de réglages ou aperçu d'un PDF au-dessus d'une autre) : seule celle du dessus reste active,
    dans l'ordre de leur z-index. L'aide « ? » est rattachée à la fenêtre ouverte (aideHost) : elle reste utilisable.
    L'écran de démarrage (#lj-boot) compte comme une fenêtre tant qu'il est affiché. */
-const LAYERS=['#lj-boot:not([hidden])','#pdfprev','#cfdlg','#scfix','#wiz:not([hidden])','#modal:not([hidden])'];
+const LAYERS=['#lj-boot:not([hidden])','#pdfprev','#cfdlg','#pdfed','#pdfcut','#scfix','#wiz:not([hidden])','#modal:not([hidden])'];
 const layerTop=()=>{ for(const s of LAYERS){ const e=document.querySelector(s); if(e) return e; } return null; };
 const inertSet=new Set();
 function layersSync(){
@@ -1236,7 +1236,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-25 v248';
+const DOCUBUS_VERSION='2026-12-25 v249';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1815,6 +1815,243 @@ function scanFix(file){ return new Promise(async resolve=>{
     }catch(e){ console.error(e); toast('Impossible de préparer cette version : '+(e.message||e)); btn.disabled=false; btn.textContent='Utiliser cette version'; } };
   show(); o.querySelector('#sf-ok').focus();
 }); }
+/* ======================================================================
+   MODIFIER UN PDF DANS LIBREJO (25/12/2026) : effacer, changer du texte, poser un logo.
+   Effacer enlève vraiment : la page touchée est redessinée en image SANS la zone, et le texte lisible par la
+   recherche est remis dessous, sauf celui de la zone. Les autres pages gardent leur contenu d'origine.
+   Rien d'ancien n'est recopié (titre caché, historique, pièces jointes). Tout se passe sur ce poste.
+   ====================================================================== */
+const PE_ASC=.9465, PE_CSS={sans:'Helvetica,Arial,sans-serif',serif:'"Times New Roman",Times,serif',mono:'"Courier New",Courier,monospace'};
+const PE_FONT=(f,b,i)=>{ const S=PDFLib.StandardFonts; return f==='serif'?(b?(i?S.TimesRomanBoldItalic:S.TimesRomanBold):(i?S.TimesRomanItalic:S.TimesRoman)):f==='mono'?(b?(i?S.CourierBoldOblique:S.CourierBold):(i?S.CourierOblique:S.Courier)):(b?(i?S.HelveticaBoldOblique:S.HelveticaBold):(i?S.HelveticaOblique:S.Helvetica)); };
+const peHex=c=>{ const n=parseInt(String(c).slice(1),16); return PDFLib.rgb((n>>16&255)/255,(n>>8&255)/255,(n&255)/255); };
+const peImg=src=>new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ko(new Error('image illisible')); i.src=src; });
+/* Textes d'une page, dans le repère de la page telle qu'on la voit (points, origine en haut à gauche) */
+async function peItems(pg){ const vp=pg.getViewport({scale:1}), T=vp.transform, tc=await pg.getTextContent(), L=[];
+  tc.items.forEach(it=>{ if(!it.str||!it.str.trim()) return; const m=it.transform, a=T[0]*m[0]+T[2]*m[1], b=T[1]*m[0]+T[3]*m[1], c=T[0]*m[2]+T[2]*m[3], d=T[1]*m[2]+T[3]*m[3], x=T[0]*m[4]+T[2]*m[5]+T[4], y=T[1]*m[4]+T[3]*m[5]+T[5], s=Math.hypot(c,d)||Math.hypot(a,b), ang=Math.atan2(b,a), w=it.width;
+    L.push({str:it.str,x,y,s,w,ang,font:it.fontName,fam:(tc.styles[it.fontName]||{}).fontFamily||''}); });
+  return {W:vp.width,H:vp.height,L}; }
+/* Un texte touche une zone dès que le corps des lettres la croise (les hampes seules ne comptent pas) */
+const peBox=i=>{ const c=Math.cos(i.ang), n=Math.sin(i.ang), P=[[0,0],[i.w,0],[0,-.6*i.s],[i.w,-.6*i.s]].map(([u,v])=>[i.x+u*c-v*n,i.y+u*n+v*c]); const X=P.map(p=>p[0]), Y=P.map(p=>p[1]); return [Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)]; };
+const peHit=(i,r,W,H)=>{ const [a,b,c,d]=peBox(i); return a<r[2]*W&&c>r[0]*W&&b<r[3]*H&&d>r[1]*H; };
+const peZone=o=>o.t==='gomme'?o.r:o.t==='texte'?o.r||null:null;
+const peSur=(ops,p)=>ops.filter(o=>o.p===p||o.all);
+async function peDraw(doc,page,ops,W,H,cache){
+  for(const o of ops){
+    if(o.t==='img'){ const k='i'+o.src.length+o.src.slice(-24); if(!cache[k]) cache[k]=await (/^data:image\/png/i.test(o.src)?doc.embedPng(o.src):doc.embedJpg(o.src)); page.drawImage(cache[k],{x:o.x*W,y:H-(o.y+o.h)*H,width:o.w*W,height:o.h*H}); }
+    if(o.t==='texte'&&o.txt.trim()){ const n=PE_FONT(o.f,o.b,o.i), f=cache[n]||(cache[n]=await doc.embedFont(n)); o.txt.replace(/\u00a0/g,' ').split('\n').forEach((t,k)=>{ if(t.trim()) page.drawText(t,{x:o.x*W,y:H-o.y*H-k*o.s*1.2,size:o.s,font:f,color:peHex(o.c)}); }); } } }
+async function peCarac(ops){ await needLib('pdflib'); const d=await PDFLib.PDFDocument.create(), ok=new Set((await d.embedFont(PDFLib.StandardFonts.Helvetica)).getCharacterSet());
+  const bad=new Set(); ops.forEach(o=>{ if(o.t==='texte') for(const c of o.txt.replace(/[\n\u00a0]/g,'')) if(!ok.has(c.codePointAt(0))) bad.add(c); }); return [...bad]; }
+/* Fabrique le nouveau fichier */
+async function peBuild(file,pdf,ops,prog){
+  await needLib('pdflib'); const {PDFDocument,PDFName,PDFRef,PDFDict,PDFArray,PDFStream,degrees}=PDFLib, N=pdf.numPages;
+  const touch=new Set(ops.filter(peZone).map(o=>o.p)); let src=null, form=false;
+  try{ src=await PDFDocument.load(await file.arrayBuffer(),{ignoreEncryption:true}); if(src.isEncrypted) src=null; else { const af=src.catalog.lookup(PDFName.of('AcroForm')); form=!!(af&&af.lookup&&af.lookup(PDFName.of('Fields'))&&af.lookup(PDFName.of('Fields')).size()); } }catch(e){ src=null; }
+  const visu=[]; for(let i=1;i<=N;i++){ const v=(await pdf.getPage(i)).getViewport({scale:1}); visu.push([v.width,v.height]); }
+  const poser=async(doc,pages)=>{ /* logo et texte sur une page d'origine, même tournée */
+    const L=pages.filter(([,i])=>peSur(ops,i+1).length); if(!L.length) return; const ov=await PDFDocument.create(), cache={};
+    for(const [,i] of L) await peDraw(ov,ov.addPage(visu[i]),peSur(ops,i+1),...visu[i],cache);
+    const emb=await doc.embedPdf(await ov.save(),L.map((_,k)=>k));
+    L.forEach(([pg],k)=>{ const b=pg.getCropBox(), r=((pg.getRotation().angle%360)+360)%360, e=emb[k];
+      if(r===90) pg.drawPage(e,{x:b.x+b.width,y:b.y,width:b.height,height:b.width,rotate:degrees(90)}); else if(r===180) pg.drawPage(e,{x:b.x+b.width,y:b.y+b.height,width:b.width,height:b.height,rotate:degrees(180)}); else if(r===270) pg.drawPage(e,{x:b.x,y:b.y+b.height,width:b.height,height:b.width,rotate:degrees(270)}); else pg.drawPage(e,{x:b.x,y:b.y,width:b.width,height:b.height}); }); };
+  if(src&&!touch.size){ await poser(src,src.getPages().map((p,i)=>[p,i])); return new File([await src.save()],file.name,{type:'application/pdf',lastModified:Date.now()}); }
+  /* Quelles pages redessiner ? Celles qu'on efface, et celles qui portent une même image qu'elles (l'image contient la zone) */
+  const img=new Set(touch); if(!src||form) for(let i=1;i<=N;i++) img.add(i);
+  const objs=node=>{ const S=new Set(), seen=new Set(), go=v=>{ if(v instanceof PDFRef){ if(seen.has(v)) return; seen.add(v); const o=src.context.lookup(v); if(o instanceof PDFStream&&o.dict.get(PDFName.of('Subtype'))&&/Image|Form/.test(String(o.dict.get(PDFName.of('Subtype'))))) S.add(v); go(o); return; }
+      const d=v instanceof PDFStream?v.dict:v; if(d instanceof PDFDict) d.entries().forEach(([k,x])=>{ if(String(k)!=='/Parent') go(x); }); else if(d instanceof PDFArray) for(let i=0;i<d.size();i++) go(d.get(i)); }; const R=node.Resources(); R&&go(R); return S; };
+  let copies=[];
+  if(src&&img.size<N){ const P=src.getPages(), sales=new Set(); touch.forEach(i=>objs(P[i-1].node).forEach(r=>sales.add(r)));
+    P.forEach((p,i)=>{ if(!img.has(i+1)&&[...objs(p.node)].some(r=>sales.has(r))) img.add(i+1); });
+    P.forEach((p,i)=>{ const n=p.node, del=(d,...K)=>K.forEach(k=>d.delete(PDFName.of(k)));
+      if(img.has(i+1)){ del(n,'Contents','Resources','Annots','Thumb','PieceInfo','Metadata','AA','B','Parent'); return; }
+      del(n,'B','PieceInfo','Metadata','Thumb','AA'); const A=n.Annots(); if(A) for(let k=0;k<A.size();k++){ const a=A.lookup(k); if(!(a instanceof PDFDict)) continue; del(a,'P','Dest'); const ac=a.lookup(PDFName.of('A')); if(ac instanceof PDFDict&&String(ac.get(PDFName.of('S')))!=='/URI') del(a,'A'); } }); }
+  const doc=await PDFDocument.create(), garde=[]; for(let i=0;i<N;i++) if(!img.has(i+1)) garde.push(i);
+  if(garde.length) copies=await doc.copyPages(src,garde);
+  const cache={}, helv=await doc.embedFont(PDFLib.StandardFonts.Helvetica), CS=new Set(helv.getCharacterSet()), aPoser=[];
+  for(let i=0;i<N;i++){ prog&&prog(i+1,N); const g=garde.indexOf(i); if(g>=0){ doc.addPage(copies[g]); aPoser.push([copies[g],i]); continue; }
+    const pg=await pdf.getPage(i+1), [W,H]=visu[i], k=Math.min(200/72,4200/Math.max(W,H)), vp=pg.getViewport({scale:k}), c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
+    const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); await pg.render({canvasContext:x,viewport:vp}).promise;
+    const mine=ops.filter(o=>o.p===i+1), Z=mine.filter(peZone); Z.forEach(o=>{ const r=peZone(o), x0=Math.floor(r[0]*c.width), y0=Math.floor(r[1]*c.height); x.fillStyle=o.noir?'#000':o.fond||'#fff'; x.fillRect(x0,y0,Math.ceil(r[2]*c.width)-x0,Math.ceil(r[3]*c.height)-y0); });
+    const jpg=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.88)); c.width=c.height=0;
+    const np=doc.addPage([W,H]); np.drawImage(await doc.embedJpg(await jpg.arrayBuffer()),{x:0,y:0,width:W,height:H});
+    np.pushOperators(PDFLib.setTextRenderingMode(PDFLib.TextRenderingMode.Invisible));
+    (await peItems(pg)).L.forEach(t=>{ if(Z.some(o=>peHit(t,peZone(o),W,H))) return; const s=[...t.str].map(ch=>CS.has(ch.codePointAt(0))?ch:' ').join(''); if(!s.trim()) return; const w=helv.widthOfTextAtSize(s,t.s)||1;
+      np.pushOperators(PDFLib.setCharacterSqueeze(Math.max(20,Math.min(300,100*t.w/w)))); np.drawText(s,{x:t.x,y:H-t.y,size:t.s,font:helv,rotate:PDFLib.radians(-t.ang)}); });
+    np.pushOperators(PDFLib.setCharacterSqueeze(100),PDFLib.setTextRenderingMode(PDFLib.TextRenderingMode.Fill));
+    await peDraw(doc,np,peSur(ops,i+1),W,H,cache); }
+  await poser(doc,aPoser);
+  const out=await doc.save();
+  /* Relecture du résultat : plus aucun texte d'origine dans les zones, sinon on refuse le fichier */
+  const chk=await (await getPdfjs()).getDocument({data:out.slice(0),isEvalSupported:false}).promise;
+  try{ for(const p of touch){ const r=await peItems(await chk.getPage(p)), neuf=new Set(ops.filter(o=>o.t==='texte'&&o.p===p).flatMap(o=>o.txt.replace(/\u00a0/g,' ').split('\n').map(s=>s.trim())));
+    if(r.L.some(t=>!neuf.has(t.str.trim())&&ops.some(o=>o.p===p&&peZone(o)&&peHit(t,peZone(o),r.W,r.H)))) throw new Error('un texte effacé est encore présent'); } }finally{ chk.destroy(); }
+  return new File([out],file.name,{type:'application/pdf',lastModified:Date.now()}); }
+/* L'écran. Rend le fichier modifié, null si on annule, ou 'autre' pour passer par un autre logiciel */
+function pdfEdit(file){ return new Promise(async resolve=>{
+  const prev=document.activeElement, o=document.createElement('div'); o.className='overlay sf-ov'; o.id='pdfed';
+  o.innerHTML=`<div class="dialog sf-dlg pe-dlg" role="dialog" aria-modal="true" aria-labelledby="pe-t"><h3 id="pe-t">Modifier le PDF <small>${esc(file.name)}</small></h3><p class="hint m-0">Ouverture…</p></div>`;
+  document.body.appendChild(o); layersSync(); let pdf=null, fini=false;
+  const end=v=>{ if(fini) return; fini=true; o.remove(); layersSync(); document.removeEventListener('keydown',key,true); removeEventListener('resize',fit); if(pdf) pdf.destroy(); if(prev&&prev.isConnected&&prev.focus) prev.focus(); resolve(v); };
+  const quit=async()=>{ if(ops.length&&!confirm('Fermer sans garder vos modifications ?')) return; end(null); };
+  let ops=[], hist=[], cur=1, mode='gomme', noir=false, sel=null, zoom=1, base=null, info=null, lignes=[];
+  const key=e=>{ const ed=e.target.isContentEditable;
+    if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); if(ed||sel){ sel=null; e.target.blur&&e.target.blur(); draw(); } else quit(); }
+    else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!ed){ e.preventDefault(); undo(); }
+    else if((e.key==='Delete'||e.key==='Backspace')&&sel&&!ed&&!/INPUT|SELECT/.test(e.target.tagName)){ e.preventDefault(); suppr(); }
+    else if(/^Arrow/.test(e.key)&&sel&&!ed&&!/INPUT/.test(e.target.tagName)){ e.preventDefault(); snap('fl'); const d=e.shiftKey?.01:.002; bouge(sel,e.key==='ArrowLeft'?-d:e.key==='ArrowRight'?d:0,e.key==='ArrowUp'?-d:e.key==='ArrowDown'?d:0); draw(); } };
+  document.addEventListener('keydown',key,true);
+  let lastTag=''; const snap=tag=>{ if(tag&&tag===lastTag) return; lastTag=tag||''; hist.push(JSON.stringify(ops)); if(hist.length>60) hist.shift(); };
+  const undo=()=>{ if(!hist.length) return; ops=JSON.parse(hist.pop()); lastTag=''; sel=null; draw(); marks(); };
+  const suppr=()=>{ snap(); ops=ops.filter(x=>x!==sel); sel=null; draw(); marks(); };
+  const bouge=(q,dx,dy)=>{ if(q.t==='gomme'){ dx=Math.max(-q.r[0],Math.min(1-q.r[2],dx)); dy=Math.max(-q.r[1],Math.min(1-q.r[3],dy)); q.r=[q.r[0]+dx,q.r[1]+dy,q.r[2]+dx,q.r[3]+dy]; q.fond=fondDe(q.r); } else { q.x=Math.max(0,Math.min(.98,q.x+dx)); q.y=Math.max(0,Math.min(.99,q.y+dy)); } };
+  try{ const lib=await getPdfjs(); pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise; }catch(e){ toast(e&&e.name==='PasswordException'?'Ce PDF est protégé par un mot de passe : il ne peut pas être modifié ici.':'Ce PDF ne s’ouvre pas ici.'); end(null); return; }
+  if(fini){ pdf.destroy(); return; }
+  const N=pdf.numPages, logo=window.DOCUBUS_LOGO_ASSO||null;
+  o.querySelector('.pe-dlg').innerHTML=`<h3 id="pe-t">Modifier le PDF <small>${esc(file.name)}</small></h3>
+    <div class="sf-tools pe-tools" role="toolbar" aria-label="Outils">
+      <button type="button" class="secondary sm" data-pe="gomme">🧽 Effacer</button><button type="button" class="secondary sm" data-pe="texte">✏️ Texte</button>
+      <button type="button" class="secondary sm" data-pe="logo">🏷️ Logo</button><button type="button" class="ghost sm" data-pe="image">🖼️ Autre image</button><input type="file" id="pe-file" accept="image/png,image/jpeg,image/webp" hidden>
+      <span class="sf-sep"></span><button type="button" class="ghost sm" data-pe="undo">↩ Annuler le dernier geste</button>
+      <span class="pe-zoom"><button type="button" class="ghost sm" data-pe="zm" aria-label="Réduire">−</button><button type="button" class="ghost sm" data-pe="zp" aria-label="Agrandir">+</button></span></div>
+    <div class="pe-opt" id="pe-opt" aria-live="polite"></div>
+    <div class="sf${N>1?' multi':''}">${N>1?`<div class="sf-side" id="pe-side" aria-label="Pages">${Array.from({length:N},(_,i)=>`<button type="button" class="sf-th" data-pg="${i+1}" aria-label="Page ${i+1}"><canvas></canvas><span>${i+1}</span></button>`).join('')}</div>`:''}
+      <div class="pe-stage" id="pe-stage"><div class="pe-page" id="pe-page"><canvas id="pe-cv"></canvas><div class="pe-l" id="pe-l"></div></div></div></div>
+    <div class="btns"><button type="button" class="ghost" id="pe-autre">Avec un autre logiciel…</button><button type="button" class="secondary" id="pe-no">Annuler</button><button type="button" class="primary" id="pe-ok" disabled>Utiliser cette version</button></div>`;
+  const $o=s=>o.querySelector(s), L=$o('#pe-l'), pageEl=$o('#pe-page'), stage=$o('#pe-stage');
+  const fit=()=>{ if(!info) return; const w=Math.max(280,Math.min(stage.clientWidth-28,900)*zoom); pageEl.style.width=w+'px'; pageEl.style.height=w*info.H/info.W+'px'; pageEl.style.setProperty('--pt',w/info.W+'px'); };
+  addEventListener('resize',fit);
+  /* couleur du papier autour de la zone : le bouche-trou se fond dans la page, même grise ou colorée */
+  const fondDe=r=>{ const W=base.width, H=base.height, x=base.getContext('2d'), a=Math.max(0,Math.round(r[0]*W)-3), b=Math.max(0,Math.round(r[1]*H)-3), w=Math.min(W-a,Math.round((r[2]-r[0])*W)+6), h=Math.min(H-b,Math.round((r[3]-r[1])*H)+6); if(w<2||h<2) return '#ffffff';
+    const D=x.getImageData(a,b,w,h).data, C=[[],[],[]], P=(u,v)=>{ const k=(v*w+u)*4; for(let j=0;j<3;j++) C[j].push(D[k+j]); }; for(let u=0;u<w;u++){ P(u,0); P(u,h-1); } for(let v=0;v<h;v++){ P(0,v); P(w-1,v); }
+    return '#'+C.map(c=>c.sort((p,q)=>p-q)[c.length*.6|0].toString(16).padStart(2,'0')).join(''); };
+  const encreDe=(r,fond)=>{ const W=base.width, H=base.height, a=Math.round(r[0]*W), b=Math.round(r[1]*H), w=Math.max(1,Math.round((r[2]-r[0])*W)), h=Math.max(1,Math.round((r[3]-r[1])*H)), D=base.getContext('2d').getImageData(a,b,w,h).data, n=parseInt(fond.slice(1),16), F=[n>>16&255,n>>8&255,n&255], T=[];
+    for(let k=0;k<D.length;k+=4) T.push([Math.abs(D[k]-F[0])+Math.abs(D[k+1]-F[1])+Math.abs(D[k+2]-F[2]),k]); T.sort((p,q)=>q[0]-p[0]); const m=T.slice(0,Math.max(1,T.length*.03|0)); if(m[0][0]<90) return '#000000';
+    return '#'+[0,1,2].map(j=>Math.round(m.reduce((s,t)=>s+D[t[1]+j],0)/m.length).toString(16).padStart(2,'0')).join(''); };
+  const police=it=>{ let n=''; try{ const c=info.pg.commonObjs.get(it.font); n=c&&c.name||''; }catch(e){} const s=n+' '+it.fam; return {f:/mono|courier|consol/i.test(s)?'mono':/sans|arial|helvet|calibri|carlito|verdana|roboto|lato/i.test(s)?'sans':/serif|times|georgia|garamond|cambria|roman|book/i.test(s)?'serif':'sans',b:/bold|black|heavy|semibold|demi/i.test(n),i:/ital|obliq/i.test(n)}; };
+  const ouvrir=async n=>{ cur=n; sel=null; const pg=await pdf.getPage(n), v0=pg.getViewport({scale:1}), vp=pg.getViewport({scale:Math.min(3,1800/v0.width)}), c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
+    const x=c.getContext('2d',{willReadFrequently:true}); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); await pg.render({canvasContext:x,viewport:vp}).promise; if(cur!==n||fini) return;
+    const T=await peItems(pg); info={W:T.W,H:T.H,pg}; base=c; const cv=$o('#pe-cv'); cv.width=c.width; cv.height=c.height; cv.getContext('2d').drawImage(c,0,0);
+    /* morceaux de texte d'une même ligne réunis */
+    lignes=[]; T.L.filter(i=>Math.abs(i.ang)<.03).sort((a,b)=>Math.abs(a.y-b.y)>2?a.y-b.y:a.x-b.x).forEach(i=>{ const l=lignes[lignes.length-1]; if(l&&Math.abs(l.y-i.y)<2&&i.x-l.x1<i.s*1.1&&i.x>=l.x1-3&&Math.abs(l.s-i.s)<1){ l.str+=(i.x-l.x1>i.s*.12&&!/\s$/.test(l.str)&&!/^\s/.test(i.str)?' ':'')+i.str; l.x1=i.x+i.w; } else lignes.push({str:i.str,x:i.x,x1:i.x+i.w,y:i.y,s:i.s,it:i}); });
+    fit(); draw(); marks(); stage.scrollTop=0; };
+  const pc=v=>(v*100).toFixed(3)+'%';
+  const draw=()=>{ const P=peSur(ops,cur); L.className='pe-l m-'+mode; L.innerHTML=(mode==='texte'?lignes.map((l,k)=>P.some(q=>peZone(q)&&peHit({...l.it,x:l.x,w:l.x1-l.x},peZone(q),info.W,info.H))?'':`<button type="button" class="pe-li" data-li="${k}" aria-label="Changer : ${esc(l.str.slice(0,80))}" style="left:${pc((l.x-1)/info.W)};top:${pc((l.y-l.s*.95)/info.H)};width:${pc((l.x1-l.x+2)/info.W)};height:${pc(l.s*1.22/info.H)}"></button>`).join(''):'')
+      +P.map(q=>{ const k=ops.indexOf(q), s=q===sel?' on':'', x=`<button type="button" class="pe-x" data-x="${k}" aria-label="Enlever">✕</button>`;
+        if(q.t==='gomme') return `<div class="pe-o pe-g${s}" data-o="${k}" style="left:${pc(q.r[0])};top:${pc(q.r[1])};width:${pc(q.r[2]-q.r[0])};height:${pc(q.r[3]-q.r[1])};background:${q.noir?'#000':q.fond}">${x}</div>`;
+        if(q.t==='img') return `<div class="pe-o pe-i${s}" data-o="${k}" style="left:${pc(q.x)};top:${pc(q.y)};width:${pc(q.w)};height:${pc(q.h)}"><img src="${q.src}" alt="${q.logo?'Logo':'Image ajoutée'}" draggable="false"><i data-rs title="Tirer pour changer la taille"></i>${x}</div>`;
+        return (q.r?`<div class="pe-fond" style="left:${pc(q.r[0])};top:${pc(q.r[1])};width:${pc(q.r[2]-q.r[0])};height:${pc(q.r[3]-q.r[1])};background:${q.fond}"></div>`:'')+`<div class="pe-o pe-t${s}" data-o="${k}" style="left:${pc(q.x)};top:calc(${pc(q.y)} - ${(PE_ASC*q.s).toFixed(2)} * var(--pt))"><span class="pe-mv" data-mv aria-hidden="true" title="Déplacer">✥</span><div class="pe-in" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Texte" spellcheck="true" style="font:${q.i?'italic ':''}${q.b?700:400} calc(${q.s.toFixed(2)} * var(--pt))/1.2 ${esc(PE_CSS[q.f]).replace(/"/g,'&quot;')};color:${q.c}">${esc(q.txt)}</div>${x}</div>`; }).join('');
+    ['gomme','texte'].forEach(m=>$o(`[data-pe=${m}]`).setAttribute('aria-pressed',mode===m)); $o('[data-pe=undo]').disabled=!hist.length; $o('#pe-ok').disabled=!ops.length; opts(); };
+  const opts=()=>{ const q=sel, el=$o('#pe-opt'); el.innerHTML=q&&q.t==='texte'?`<span class="row gap-s"><button type="button" class="ghost sm" data-op="s-" aria-label="Texte plus petit">A−</button><b class="pe-pt">${Math.round(q.s*10)/10} pt</b><button type="button" class="ghost sm" data-op="s+" aria-label="Texte plus grand">A+</button>
+        <button type="button" class="ghost sm" data-op="b" aria-pressed="${!!q.b}"><b>Gras</b></button><button type="button" class="ghost sm" data-op="i" aria-pressed="${!!q.i}"><i>Italique</i></button><select class="in pe-sel" data-op="f" aria-label="Police"><option value="sans"${q.f==='sans'?' selected':''}>Droite (Arial)</option><option value="serif"${q.f==='serif'?' selected':''}>Classique (Times)</option><option value="mono"${q.f==='mono'?' selected':''}>Machine (Courier)</option></select><label class="pe-col">Couleur <input type="color" data-op="c" value="${q.c}"></label></span><span class="sf-tip">Écrivez directement sur la page. Ce qui était dessous est enlevé.</span>`
+      :q&&q.t==='img'?`<label class="check"><input type="checkbox" data-op="all" ${q.all?'checked':''}> Sur toutes les pages</label><span class="sf-tip">Glissez pour placer, tirez le coin pour la taille.</span>`
+      :mode==='gomme'?`<span class="row gap-s" role="group" aria-label="Couleur de l’effacement"><button type="button" class="ghost sm" data-op="blanc" aria-pressed="${!noir}">Couleur du papier</button><button type="button" class="ghost sm" data-op="noir" aria-pressed="${noir}">Barre noire</button></span><span class="sf-tip">Tracez un cadre sur ce qui doit disparaître. Le texte dessous est vraiment enlevé, pas seulement caché.</span>`
+      :`<span class="sf-tip">${lignes.length?'Cliquez une ligne pour la changer, ou un endroit vide pour écrire.':'Page scannée : tracez un cadre sur ce qui est à remplacer, ou cliquez un endroit vide pour écrire.'}</span>`; };
+  const marks=()=>{ o.querySelectorAll('#pe-side .sf-th').forEach(b=>{ const n=+b.dataset.pg; b.setAttribute('aria-current',n===cur); b.classList.toggle('mod',peSur(ops,n).length>0); }); };
+  const focusT=()=>{ const e=L.querySelector('.pe-t.on .pe-in'); if(e){ e.focus({preventScroll:true}); getSelection().selectAllChildren(e); } };
+  const texteLigne=l=>{ const r=[(l.x-1.5)/info.W,(l.y-l.s*.98)/info.H,(l.x1+1.5)/info.W,(l.y+l.s*.27)/info.H].map(v=>Math.max(0,Math.min(1,v))), fond=fondDe(r); snap(); sel={t:'texte',p:cur,x:l.x/info.W,y:l.y/info.H,s:Math.round(l.s*10)/10,txt:l.str.trim(),...police(l.it),r,fond,c:encreDe(r,fond)}; ops.push(sel); draw(); marks(); focusT(); };
+  const texteLibre=(x,y,r)=>{ const m=lignes.map(l=>l.s).sort((a,b)=>a-b)[lignes.length>>1]||11, ref=lignes[0], s=r?Math.max(6,Math.min(48,Math.round((r[3]-r[1])*info.H/1.25*2)/2)):Math.round(m*2)/2, fond=r?fondDe(r):null;
+    snap(); sel={t:'texte',p:cur,x,y:r?(r[1]*info.H+s*.98)/info.H:y+s*.3/info.H,s,txt:'',...(ref?{...police(ref.it),b:false,i:false}:{f:'sans',b:false,i:false}),r:r||null,fond,c:r?encreDe(r,fond):'#000000'}; ops.push(sel); draw(); marks(); focusT(); };
+  const poseImg=async(src,isLogo)=>{ const im=await peImg(src), w=isLogo?.17:.3, h=w*info.W*im.naturalHeight/im.naturalWidth/info.H, k=Math.min(1,.4/h); snap(); sel={t:'img',p:cur,x:.045,y:.03,w:w*k,h:h*k,src,logo:!!isLogo,all:false}; ops.push(sel); draw(); marks(); };
+  const enlever=()=>{ if(sel&&sel.t==='texte'&&!sel.txt.trim()&&!sel.r){ ops=ops.filter(x=>x!==sel); } sel=null; };
+  L.addEventListener('pointerdown',e=>{ if(e.button) return; const xb=e.target.closest('[data-x]'); if(xb){ e.preventDefault(); sel=ops[+xb.dataset.x]; suppr(); return; } if(e.target.closest('.pe-in')){ const q=ops[+e.target.closest('[data-o]').dataset.o]; if(q!==sel){ enlever(); sel=q; draw(); focusT(); e.preventDefault(); } return; }
+    const R=L.getBoundingClientRect(), at=ev=>[Math.max(0,Math.min(1,(ev.clientX-R.left)/R.width)),Math.max(0,Math.min(1,(ev.clientY-R.top)/R.height))], p0=at(e), el=e.target.closest('[data-o]'), li=e.target.closest('[data-li]'); e.preventDefault();
+    const suivre=(mv,up)=>{ L.setPointerCapture(e.pointerId); const m=ev=>mv(at(ev)), u=ev=>{ L.removeEventListener('pointermove',m); L.removeEventListener('pointerup',u); L.removeEventListener('pointercancel',u); up&&up(at(ev)); }; L.addEventListener('pointermove',m); L.addEventListener('pointerup',u); L.addEventListener('pointercancel',u); };
+    if(document.activeElement&&document.activeElement.isContentEditable) document.activeElement.blur();
+    if(el){ const q=ops[+el.dataset.o], rs=e.target.closest('[data-rs]'); let last=p0, go=false; if(q!==sel){ enlever(); sel=q; draw(); } const s0=q.t==='img'?{w:q.w,h:q.h}:null;
+      suivre(p=>{ if(!go){ if(Math.hypot((p[0]-p0[0])*R.width,(p[1]-p0[1])*R.height)<3) return; go=true; snap(); } if(rs){ const k=Math.max(.15,Math.min((s0.w+p[0]-p0[0])/s0.w,(1-q.x)/s0.w,(1-q.y)/s0.h)); q.w=s0.w*k; q.h=s0.h*k; } else bouge(q,p[0]-last[0],p[1]-last[1]); last=p; draw(); }); return; }
+    enlever(); draw(); const f=document.createElement('div'); f.className='pe-new'; L.appendChild(f); const rect=p=>[Math.min(p0[0],p[0]),Math.min(p0[1],p[1]),Math.max(p0[0],p[0]),Math.max(p0[1],p[1])];
+    suivre(p=>{ const r=rect(p); Object.assign(f.style,{left:pc(r[0]),top:pc(r[1]),width:pc(r[2]-r[0]),height:pc(r[3]-r[1])}); },p=>{ f.remove(); const r=rect(p), grand=(r[2]-r[0])*R.width>6&&(r[3]-r[1])*R.height>6;
+      if(mode==='gomme'){ if(!grand) return; snap(); sel={t:'gomme',p:cur,r,noir,fond:fondDe(r)}; ops.push(sel); draw(); marks(); }
+      else if(grand) texteLibre(r[0]+2/info.W,0,r); else if(li) texteLigne(lignes[+li.dataset.li]); else texteLibre(p0[0],p0[1],null); }); });
+  L.addEventListener('click',e=>{ const li=e.target.closest('[data-li]'); if(li&&e.detail===0) texteLigne(lignes[+li.dataset.li]); });   /* au clavier */
+  L.addEventListener('input',e=>{ const d=e.target.closest('[data-o]'); if(!d) return; const q=ops[+d.dataset.o]; snap('t'+d.dataset.o); q.txt=e.target.innerText.replace(/\r/g,'').replace(/\n$/,''); $o('[data-pe=undo]').disabled=false; });
+  $o('#pe-opt').addEventListener('click',e=>{ const b=e.target.closest('button[data-op]'); if(!b) return; const k=b.dataset.op; if(k==='blanc'||k==='noir'){ noir=k==='noir'; if(sel&&sel.t==='gomme'){ snap(); sel.noir=noir; } draw(); return; } if(!sel) return; snap(); if(k==='s-') sel.s=Math.max(5,sel.s-.5); if(k==='s+') sel.s=Math.min(90,sel.s+.5); if(k==='b') sel.b=!sel.b; if(k==='i') sel.i=!sel.i; draw(); const n=$o(`#pe-opt [data-op="${k}"]`); n&&n.focus(); });
+  $o('#pe-opt').addEventListener('change',e=>{ const k=e.target.dataset.op; if(!sel||!k) return; snap(); if(k==='f') sel.f=e.target.value; if(k==='c') sel.c=e.target.value; if(k==='all'){ sel.all=e.target.checked; sel.p=cur; marks(); } draw(); });
+  $o('.pe-tools').onclick=async e=>{ const b=e.target.closest('[data-pe]'); if(!b) return; const k=b.dataset.pe;
+    if(k==='gomme'||k==='texte'){ mode=k; enlever(); draw(); } else if(k==='undo') undo(); else if(k==='zp'||k==='zm'){ zoom=Math.max(.5,Math.min(3,zoom*(k==='zp'?1.25:.8))); fit(); }
+    else if(k==='logo'){ if(logo) poseImg(logo,true).catch(()=>toast('Le logo ne se lit pas.')); else { toast('Aucun logo enregistré dans Réglages : choisissez une image'); $o('#pe-file').click(); } } else if(k==='image') $o('#pe-file').click(); };
+  $o('#pe-file').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; const u=URL.createObjectURL(f); try{ const im=await peImg(u), k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas'); c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); await poseImg(c.toDataURL('image/png')); }catch(x){ toast('Cette image ne s’ouvre pas.'); } URL.revokeObjectURL(u); };
+  const sd=$o('#pe-side'); if(sd) sd.onclick=e=>{ const b=e.target.closest('[data-pg]'); if(b&&+b.dataset.pg!==cur){ enlever(); ouvrir(+b.dataset.pg); } };
+  $o('#pe-no').onclick=quit; $o('#pe-autre').onclick=()=>{ if(ops.length&&!confirm('Vos modifications faites ici ne seront pas gardées. Continuer ?')) return; end('autre'); };
+  $o('#pe-ok').onclick=async()=>{ enlever(); draw(); if(!ops.length) return; const b=$o('#pe-ok'), bad=await peCarac(ops); if(bad.length){ toast('Ces signes ne peuvent pas être écrits dans un PDF : '+bad.join(' ')+'. Retirez-les.'); return; }
+    b.disabled=true; b.textContent='Préparation…'; try{ const z=ops.some(peZone), nf=await peBuild(file,pdf,ops,(i,n)=>{ if(n>1) b.textContent=`Page ${i} sur ${n}…`; }); nf.efface=z; if(window.LJ_TEST) window.LJ_TEST.pe=nf; end(nf); toast(z?'PDF modifié : ce qui est effacé n’est plus dans le fichier':'PDF modifié','ok'); }
+    catch(x){ console.error(x); toast('Impossible de préparer cette version : '+(x.message||x)); b.disabled=false; b.textContent='Utiliser cette version'; } };
+  await ouvrir(1); $o('[data-pe=gomme]').focus();
+  if(sd) for(let i=1;i<=N&&!fini;i++){ try{ const pg=await pdf.getPage(i), v=pg.getViewport({scale:1}), vp=pg.getViewport({scale:110/Math.max(v.width,v.height)*1.5}), c=sd.children[i-1].querySelector('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height); await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise; }catch(e){ break; } }
+}); }
+/* ======================================================================
+   SÉPARER UN SCAN EN PLUSIEURS DOCUMENTS (25/12/2026) : Librejo lit chaque page sur ce poste, propose où couper, et on corrige.
+   Idée vue chez PageCleave ; règles écrites ici pour les courriers français (numéros de page, objet, formule de politesse).
+   ====================================================================== */
+const CUT_SEP=/feuille de separation/;
+const cutNum=t=>{ const L=t.split('\n').map(x=>norm(x).trim()).filter(Boolean);
+  for(const l of [...L.slice(0,2),...L.slice(-3)]){ let m=l.match(/\b(?:page|p\.)\s*(\d{1,3})(?:\s*(?:sur|\/|de)\s*(\d{1,3}))?/)||l.match(/^\W*(\d{1,2})\s*\/\s*(\d{1,2})\W*$/); if(m) return [+m[1],m[2]?+m[2]:0]; m=l.match(/^\W*(\d{1,2})\W*$/); if(m&&+m[1]) return [+m[1],0]; } return null; };
+const CUT_MOIS='janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre';
+const CUT_DEBUT=[[/^\W*objet\s*:/,'un nouvel objet'],[/^\W*(?:madame|monsieur)[\w ,()]*,?$/,'un nouveau courrier'],[new RegExp(`^.{0,45}\\ble \\d{1,2}(?:er)? (?:${CUT_MOIS}) \\d{4}\\W*$`),'une nouvelle date de courrier'],[/^\W*(?:n\/?\s*)?ref(?:erences?)?\.?\s*:/,'une nouvelle référence'],[/^\W*version du /,'un nouveau titre']];
+const CUT_TITRE=/^(attestation|avis|bon de|bulletin|certificat|charte|compte.rendu|consigne|contrat|convention|courrier|decision|demande|devis|facture|fiche|formulaire|guide|liste|livret|notification|note|notice|plan|procedure|proces.verbal|projet|protocole|quittance|rapport|recepisse|reglement|relance|releve|trame)\b/;
+/* a : texte de la page d'avant, b : texte de la page. Rend {c: couper ?, sur: certain ?, pq: raison} */
+function cutRule(a,b){ const A=cutNum(a), B=cutNum(b);
+  if(B&&B[0]===1) return {c:true,sur:true,pq:B[1]?`page 1 sur ${B[1]}`:'page numéro 1'};
+  if(A&&B&&B[0]===A[0]+1&&(!A[1]||!B[1]||A[1]===B[1])) return {c:false,sur:true,pq:'les numéros de page se suivent'};
+  if(A&&A[1]&&A[0]===A[1]) return {c:true,sur:true,pq:'la page d’avant était la dernière'};
+  const h=norm(b).split('\n').map(x=>x.trim()).filter(Boolean).slice(0,14); for(const [re,pq] of CUT_DEBUT) if(h.some(l=>re.test(l))) return {c:true,sur:true,pq};
+  if(h.slice(0,6).some(l=>l.length<60&&!/[.;,]$/.test(l)&&CUT_TITRE.test(l))) return {c:true,sur:true,pq:'un titre de document'};
+  if(/salutations|cordialement|sinceres? salut/.test(norm(a).slice(-420))) return {c:true,sur:true,pq:'la page d’avant finissait un courrier'};
+  return {c:false,sur:false,pq:'rien de sûr sur cette page'}; }
+function cutTitre(t){ const L=t.split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>(x.match(/[a-zà-ÿ]/gi)||[]).length>4).slice(0,16), ob=L.map(x=>x.match(/^\W*objet\s*:\s*(.{4,})/i)).find(Boolean); let r=ob?ob[1]:L.find(x=>x.length<90&&CUT_TITRE.test(norm(x)))||L.slice(0,4).find(x=>x.length<46&&/^\p{Lu}/u.test(x)&&!/[.;,]$/.test(x))||''; r=r.replace(/[^\p{L}\p{N}) ]+$/u,'').slice(0,80).trim(); return r?r.charAt(0).toUpperCase()+r.slice(1):''; }
+async function cutSheet(){ await needLib('pdflib'); const d=await PDFLib.PDFDocument.create(), B=await d.embedFont(PDFLib.StandardFonts.HelveticaBold), R=await d.embedFont(PDFLib.StandardFonts.Helvetica), p=d.addPage([595,842]), c=(t,y,s,f)=>p.drawText(t,{x:(595-f.widthOfTextAtSize(t,s))/2,y,size:s,font:f});
+  p.drawRectangle({x:40,y:40,width:515,height:762,borderWidth:6,borderColor:PDFLib.rgb(0,0,0)}); c('NOUVEAU DOCUMENT',660,44,B); c('Feuille de séparation Librejo',610,24,B); c('Placez cette feuille entre deux documents avant de tout scanner.',400,14,R); c('Librejo coupera ici, puis retirera cette page. Elle resservira la prochaine fois.',376,14,R);
+  downloadBlob(new Blob([await d.save()],{type:'application/pdf'}),'Feuille-de-separation-Librejo.pdf'); toast('Feuille de séparation téléchargée : imprimez-la en plusieurs exemplaires','ok'); }
+/* Rend null, ou {parts:[{file,titre}],zip:bool} */
+function pdfCut(titre,file,opt={}){ return new Promise(async resolve=>{
+  const prev=document.activeElement, o=document.createElement('div'); o.className='overlay sf-ov'; o.id='pdfcut'; o.innerHTML=`<div class="dialog sf-dlg" role="dialog" aria-modal="true" aria-labelledby="sp-t"><h3 id="sp-t">Séparer en plusieurs documents</h3><p class="hint m-0">Ouverture…</p></div>`;
+  document.body.appendChild(o); layersSync(); let pdf=null, fini=false, worker=null, stop=false, lisant=false; const ferme=()=>{ if(worker){ worker.terminate().catch(()=>{}); worker=null; } if(pdf) pdf.destroy(); };
+  const end=v=>{ if(fini) return; fini=true; stop=true; o.remove(); layersSync(); document.removeEventListener('keydown',key,true); if(!lisant) ferme(); if(prev&&prev.isConnected&&prev.focus) prev.focus(); resolve(v); };
+  const key=e=>{ if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); end(null); } }; document.addEventListener('keydown',key,true);
+  try{ const lib=await getPdfjs(); pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise; }catch(e){ toast('Ce PDF ne s’ouvre pas.'); end(null); return; }
+  const N=pdf.numPages; if(N<2){ toast('Ce PDF n’a qu’une page : rien à découper.'); end(null); return; }
+  const cuts=new Set(), why={}, txt=[], sep=new Set(), noms={}, moi=new Set(); let lu=false;
+  const parts=()=>{ const P=[]; let a=1; for(let i=1;i<=N;i++) if(cuts.has(i)||i===N){ const pg=[]; for(let j=a;j<=i;j++) if(!sep.has(j)) pg.push(j); if(pg.length) P.push(pg); a=i+1; } return P; };
+  const ci=svg('<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>');
+  o.querySelector('.sf-dlg').innerHTML=`<h3 id="sp-t">Séparer en plusieurs documents <small>${esc(titre)} · ${N} pages</small></h3>
+    <div class="sp-row m-0"><button type="button" class="primary sm" id="sp-find">🔎 Trouver où couper</button><button type="button" class="secondary sm" id="sp-each">Une page par document</button><button type="button" class="ghost sm" id="sp-none">Tout recoller</button><button type="button" class="ghost sm" id="sp-sheet" title="À glisser entre deux documents avant de scanner : la coupe est alors sûre">🖨️ Feuille de séparation</button></div>
+    <p class="hint m-0" id="sp-sum" aria-live="polite">Librejo lit les pages sur ce poste et propose les coupes. Vous pouvez aussi cliquer sur les ciseaux entre deux pages.</p>
+    <div class="sp-pages" id="sp-pages">${Array.from({length:N},(_,k)=>`<figure class="sp-pg" data-p="${k+1}"><div class="sp-c"></div><figcaption>Page ${k+1}</figcaption></figure>${k+1<N?`<button type="button" class="sp-cut" data-cut="${k+1}" aria-pressed="false">${ci}</button>`:''}`).join('')}</div>
+    <div class="sp-parts" id="sp-parts"></div>
+    <div class="btns"><button type="button" class="ghost" id="sp-dl" disabled>Télécharger en .zip</button><button type="button" class="secondary" id="sp-no">Annuler</button>${opt.add===false?'':`<button type="button" class="primary" id="sp-ok" disabled>Séparer</button>`}</div>`;
+  const $o=s=>o.querySelector(s);
+  const sync=()=>{ const P=parts();
+    o.querySelectorAll('.sp-cut').forEach(b=>{ const i=+b.dataset.cut, on=cuts.has(i), w=why[i+1], q=w&&!w.sur&&!moi.has(i); b.setAttribute('aria-pressed',on); b.classList.toggle('on',on); b.classList.toggle('q',!!q); const t=(on?'Coupé':'Couper')+` après la page ${i}`+(w?` : ${w.pq}`:''); b.title=t; b.setAttribute('aria-label',q?t+', à vérifier':t); });
+    sep.forEach(i=>{ const f=$o(`.sp-pg[data-p="${i}"]`); f.classList.add('gone'); f.querySelector('figcaption').textContent='Séparation, retirée'; });
+    $o('#sp-parts').innerHTML=P.length>1?P.map((g,k)=>`<label class="sp-part"><b>${k+1}</b><span>${g.length===1?`p. ${g[0]}`:`p. ${g[0]} à ${g[g.length-1]}`}</span><input class="in" data-nom="${g[0]}" value="${esc(noms[g[0]]!=null?noms[g[0]]:(txt[g[0]]&&cutTitre(txt[g[0]]))||`${titre} (${k+1})`)}" aria-label="Titre du document ${k+1}"></label>`).join(''):'';
+    const q=Object.keys(why).filter(i=>!why[i].sur&&!moi.has(i-1)).length; if(lu) $o('#sp-sum').innerHTML=`<b>${P.length} document${P.length>1?'s':''} proposé${P.length>1?'s':''}.</b> ${q?`${q} endroit${q>1?'s':''} à vérifier, en orange.`:'Vérifiez les coupes avant de séparer.'}`;
+    const ok=$o('#sp-ok'); if(ok){ ok.disabled=P.length<2&&!sep.size; ok.textContent=P.length>1?`Séparer en ${P.length} documents`:'Séparer'; } $o('#sp-dl').disabled=P.length<2; };
+  $o('#sp-pages').onclick=e=>{ const b=e.target.closest('[data-cut]'); if(!b) return; const i=+b.dataset.cut; cuts.has(i)?cuts.delete(i):cuts.add(i); moi.add(i); sync(); };
+  $o('#sp-parts').oninput=e=>{ const k=e.target.dataset.nom; if(k) noms[k]=e.target.value; };
+  $o('#sp-each').onclick=()=>{ for(let i=1;i<N;i++) cuts.add(i); sync(); }; $o('#sp-none').onclick=()=>{ cuts.clear(); sync(); };
+  $o('#sp-sheet').onclick=()=>cutSheet().catch(()=>toast('Feuille impossible à préparer')); $o('#sp-no').onclick=()=>end(null);
+  /* Lecture : le texte du PDF s'il existe, sinon le haut et le bas de la page (deux fois plus rapide que la page entière) */
+  const lire=async n=>{ const pg=await pdf.getPage(n), T=await peItems(pg); if(T.L.reduce((s,t)=>s+t.str.trim().length,0)>=20){ const R=[]; T.L.forEach(t=>{ let r=R.find(r=>Math.abs(r.y-t.y)<3); if(!r) R.push(r={y:t.y,s:[]}); r.s.push(t); }); return R.sort((a,b)=>a.y-b.y).map(r=>r.s.sort((a,b)=>a.x-b.x).map(t=>t.str).join(' ')).join('\n'); }
+    if(location.protocol==='file:') throw new Error('la lecture des scans n’est possible que dans l’application installée');
+    if(!worker){ if(!window.Tesseract) await loadScript('app/lib/ocr/tesseract.min.js'); worker=await Tesseract.createWorker('fra',1,{workerPath:'app/lib/ocr/worker.min.js',corePath:'app/lib/ocr/tesseract-core-simd-lstm.wasm.js',langPath:'app/lib/ocr',workerBlobURL:false,cacheMethod:'none'}); }
+    const v0=pg.getViewport({scale:1}), vp=pg.getViewport({scale:1240/Math.min(v0.width,v0.height)}), c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height); const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); await pg.render({canvasContext:x,viewport:vp}).promise;
+    const h1=Math.round(c.height*.42), h2=Math.round(c.height*.24), z=document.createElement('canvas'); z.width=c.width; z.height=h1+h2; const y=z.getContext('2d'); y.drawImage(c,0,0,c.width,h1,0,0,c.width,h1); y.drawImage(c,0,c.height-h2,c.width,h2,0,h1,c.width,h2); const {data}=await worker.recognize(z); c.width=c.height=z.width=z.height=0; return String(data.text||''); };
+  const chercher=async()=>{ const b=$o('#sp-find'); b.disabled=true; stop=false; lisant=true; const t0=Date.now();
+    try{ for(let n=1;n<=N&&!stop;n++){ const r=n>2?Math.round((Date.now()-t0)/(n-1)*(N-n+1)/1000):0; $o('#sp-sum').textContent=`Lecture de la page ${n} sur ${N}…${r>4?` encore ${r} s environ`:''}`; if(txt[n]==null) txt[n]=await lire(n); }
+      if(fini) return; let av=null; for(let n=1;n<=N;n++){ const t=txt[n]; if(CUT_SEP.test(norm(t).replace(/\s+/g,' '))){ sep.add(n); if(n>1&&!moi.has(n-1)) cuts.add(n-1); if(n<N&&!moi.has(n)) cuts.add(n); av=null; continue; }
+        if(t.replace(/\s/g,'').length<12) continue;   /* page vide (dos d'une feuille) : elle reste avec la page d'avant */
+        if(av!=null){ const w=cutRule(av,t); why[n]=w; if(!moi.has(n-1)) w.c?cuts.add(n-1):cuts.delete(n-1); } av=t; }
+      lu=true; sync(); b.textContent='🔎 Chercher à nouveau'; }
+    catch(e){ if(!fini){ console.error(e); $o('#sp-sum').textContent='Lecture impossible : '+(e.message||e)+'. Coupez à la main avec les ciseaux.'; } } finally{ lisant=false; if(fini) ferme(); else b.disabled=false; } };
+  $o('#sp-find').onclick=chercher;
+  const fabrique=async zip=>{ const P=parts(); try{ await needLib('pdflib'); const src=await PDFLib.PDFDocument.load(await file.arrayBuffer(),{ignoreEncryption:true}); if(src.isEncrypted) throw new Error('protégé'); const out=[], vus={};
+      for(const [k,g] of P.entries()){ const d=await PDFLib.PDFDocument.create(); (await d.copyPages(src,g.map(i=>i-1))).forEach(p=>d.addPage(p)); const inp=$o(`[data-nom="${g[0]}"]`), t=(inp&&inp.value.trim())||`${titre} (${k+1})`; let nm=fileSafe(t)||'document'; vus[nm]=(vus[nm]||0)+1; if(vus[nm]>1) nm+='-'+vus[nm]; out.push({titre:t,file:new File([await d.save()],nm+'.pdf',{type:'application/pdf',lastModified:Date.now()})}); }
+      if(zip){ await needLib('jszip'); const z=new JSZip(); out.forEach(x=>z.file(x.file.name,x.file)); downloadBlob(await z.generateAsync({type:'blob'}),fileSafe(titre)+'_decoupe.zip'); toast(`${out.length} parties téléchargées dans un .zip`,'ok'); end(null); return; }
+      if(window.LJ_TEST) window.LJ_TEST.cut=out; end(out); }catch(e){ console.error(e); toast('Découpage impossible : ce PDF est peut-être protégé.'); } };
+  $o('#sp-dl').onclick=()=>fabrique(true); const ok=$o('#sp-ok'); if(ok) ok.onclick=()=>{ ok.disabled=true; ok.textContent='Préparation…'; fabrique(false).then(()=>{ if(!fini) sync(); }); };
+  sync(); $o('#sp-find').focus();
+  (async()=>{ for(let i=1;i<=N&&!fini;i++){ const box=$o(`.sp-pg[data-p="${i}"] .sp-c`), pg=await pdf.getPage(i), v1=pg.getViewport({scale:1}), vp=pg.getViewport({scale:180/v1.width}), c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height); await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise; box.appendChild(c); } })().catch(()=>{});
+  if(opt.auto) chercher();
+}); }
 function addDocs(initFiles,initDest,opt){
   if(!cats().length){ toast("Créez d'abord une catégorie."); return; }
   let explicit=!!(initDest&&isDest(initDest))||isDest(filter);
@@ -1833,7 +2070,7 @@ function addDocs(initFiles,initDest,opt){
     $('#ad-drop b').textContent=n?'Ajouter d’autres fichiers':'Glissez vos fichiers ici';
     $('#ad-all').hidden=n<2; if(n>1) $('#ad-allsel').innerHTML=`<option value="">— choisir —</option>`+destOptions('');
     $('#ad-list').innerHTML=picked.map((p,i)=>`<div class="card addcard" data-i="${i}">
-      <div class="ad-file"><span>📄 ${esc(p.file.name)} · ${sizeTxt(p.file.size)}${p.modifie?' · <b>✓ version modifiée</b>':''}</span><span class="row gap-s">${SF_OK(extFor(p))?'<button type="button" class="ghost sm" data-sfix>↻ Tourner, rogner</button>':''}<button type="button" class="ghost sm" data-modif>${ICON.pen}Modifier avant d’ajouter</button><button type="button" class="ghost sm" data-rm aria-label="Retirer ce fichier">Retirer</button></span></div>
+      <div class="ad-file"><span>📄 ${esc(p.file.name)} · ${sizeTxt(p.file.size)}${p.modifie?' · <b>✓ version modifiée</b>':''}</span><span class="row gap-s">${SF_OK(extFor(p))?'<button type="button" class="ghost sm" data-sfix>↻ Tourner, rogner</button>':''}${p.det&&p.det.pages>1?'<button type="button" class="ghost sm" data-cutdoc>✂️ Séparer</button>':''}<button type="button" class="ghost sm" data-modif>${ICON.pen}Modifier avant d’ajouter</button><button type="button" class="ghost sm" data-rm aria-label="Retirer ce fichier">Retirer</button></span></div>
       ${(p.sim=p.simNo?null:(p.remplace&&DATA.documents.find(d=>d.id===p.remplace))||docSimilar(p.titre,p.file.name))?`<div class="ad-sim" role="alert"><span>${p.remplace&&p.sim.id===p.remplace?'♻️ Proposé pour remplacer':'⚠️ Ressemble à'} <b>${esc(p.sim.titre)}</b> (${esc(destName(p.sim.categorie+(p.sim.sous?'/'+p.sim.sous:'')))} · v${esc(p.sim.version||'1')}), déjà dans Librejo.</span>
         <span class="row gap-s"><button type="button" class="primary sm" data-simv>${p.remplace&&p.sim.id===p.remplace?'Remplacer ce document':'C’est sa nouvelle version'}</button><button type="button" class="ghost sm" data-simno>Non, c’est un autre document</button></span>
         <small>Nouvelle version : le fichier remplace l’actuel pour l’équipe, l’ancien est archivé (rien n’est perdu).</small></div>`:''}
@@ -1847,6 +2084,7 @@ function addDocs(initFiles,initDest,opt){
       <details><summary>Aider la recherche (facultatif)</summary>
         <div class="fieldgrid"><label class="field wide"><span>Description</span><textarea class="in" data-k="description" rows="2" placeholder="En une phrase : à quoi sert ce document ?">${esc(p.description)}</textarea></label>
         <label class="field wide"><span>Mots-clés <small>(séparés par des virgules)</small></span><input class="in" data-k="motscles" value="${esc(p.motscles)}" placeholder="ex. hébergement, orientation, 115"></label></div></details>
+      ${p.det&&p.det.scan&&p.det.pages>2&&!p.cutNo?`<div class="ad-scan">📚 <b>${p.det.pages} pages scannées.</b> Plusieurs documents dans ce scan ? <button type="button" class="secondary sm" data-cutdoc>✂️ Les séparer</button></div>`:''}
       ${p.det&&p.det.scan?`<div class="ad-scan">📷 PDF scanné, sans texte : la recherche ne trouvera que son titre et sa description. <button type="button" class="secondary sm" data-ocr ${p.ocring?'disabled':''}>${p.ocring?'Lecture…':'🔎 Lire le scan (OCR)'}</button>${p.ocrDone?' <b>✓ description remplie</b>':''}</div>`:''}
       ${tpOK(extFor(p))?`<details class="tp"${p.tpOpen?' open':''}><summary>🏷️ Marquer le document${p.det?(' : '+tpSum(p.tp)):' (lecture…)'}</summary>
         ${p.det?tpOptsHTML(p.tp,p.det,extFor(p)):'<p class="hint">Lecture du document…</p>'}<p class="hint">Ajouté à la copie rangée dans Librejo ; le fichier de votre ordinateur ne change pas.</p></details>`:''}
@@ -1883,6 +2121,9 @@ function addDocs(initFiles,initDest,opt){
       catch(err){ toast('Lecture impossible : '+(err.message||err)); }
       p.ocring=false; draw(); return; }
     if(e.target.closest('[data-sfix]')){ const f=await scanFix(picked[i].file); if(f) refile(i,f); return; }
+    if(e.target.closest('[data-cutdoc]')){ const p=picked[i], R=await pdfCut(p.titre,p.file,{auto:true}), at=picked.indexOf(p); if(!R||at<0) return;
+      const n0=picked.length; addFiles(R.map(x=>x.file)); const neufs=picked.splice(n0); neufs.forEach((q,k)=>{ q.titre=R[k].titre; q.cutNo=true; q.dest=p.manual?p.dest:guess(q); q.manual=p.manual; }); picked.splice(at,1,...neufs); draw(); toast(`${neufs.length} documents prêts : vérifiez les titres et le rangement`,'ok'); return; }
+    if(e.target.closest('[data-modif]')&&extFor(picked[i])==='pdf'){ const p=picked[i], f=await pdfEdit(p.file), at=picked.indexOf(p); if(!f||at<0) return; if(f!=='autre'){ refile(at,f); return; } downloadBlob(p.file,p.file.name.replace(/(\.[^.]+)?$/,'_a-modifier$1')); p.edit=true; draw(); return; }
     if(e.target.closest('[data-modif]')){ const p=picked[i]; downloadBlob(p.file,p.file.name.replace(/(\.[^.]+)?$/,'_a-modifier$1')); p.edit=true; draw(); return; }
     if(e.target.closest('[data-subok]')){ const p=picked[i]; const cat=DATA.categories.find(x=>x.id===splitDest(p.dest)[0])||cats()[0];
       const v=await createSous(cat,c.querySelector('[data-subname]').value); if(!v) return; p.dest=v; p.manual=true; renderSide(); draw(); } });
@@ -2023,7 +2264,7 @@ async function tpDetect(file){
     if(ext==='pdf'){
       const buf=await file.arrayBuffer();
       try{ await needLib('pdflib'); const pd=await PDFLib.PDFDocument.load(buf.slice(0),{ignoreEncryption:true}); D.form=pd.getForm().getFields().length>0; }catch(e){}
-      const lib=await getPdfjs(), pdf=await lib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise;
+      const lib=await getPdfjs(), pdf=await lib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise; D.pages=pdf.numPages;
       try{ for(let n=1;n<=Math.min(pdf.numPages,4);n++){
         const pg=await pdf.getPage(n), vp=pg.getViewport({scale:1}), H=vp.height, W=vp.width, tc=await pg.getTextContent(); let all='';
         const rows=[]; tc.items.forEach(it=>{ if(!it.str||!it.str.trim()) return; all+=' '+it.str; const y=it.transform[5], x=it.transform[4], s=it.str.trim();
@@ -2154,6 +2395,7 @@ const editorOf=ext=>['doc','docx','odt','rtf'].includes(ext)?'Word ou LibreOffic
 async function modifyDoc(d){
   let orig;
   try{ orig=await readRel(d.chemin); }catch(e){ if(e instanceof Cancel) return; const m=fsErr(e); m&&toast(m); return; }
+  if(d.ext==='pdf'){ const f=await pdfEdit(new File([orig],d.fichier||'document.pdf',{type:'application/pdf'})); if(!f) return; if(f!=='autre'){ comparer({A:{file:orig,doc:d},B:{file:f}},{modif:d}); if(f.efface) toast('Attention : une fois enregistré, l’ancien PDF, avec ce que vous avez effacé, reste dans les archives','',{ms:9000}); return; } }
   const name=`${fileCode(d.titre,d.version||1)}_a-modifier.${d.ext}`;
   const dl=()=>downloadBlob(new Blob([orig],{type:MIME[d.ext]||orig.type}),name);
   dl();
@@ -6647,29 +6889,10 @@ function moveDialog(L){ const opts=cats().flatMap(c=>[[c.id,catName(c.id)],...so
     <label class="field"><span>Ranger dans</span><select class="in" id="mv-dest">${opts.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select></label>
     <div class="btns"><button type="button" class="secondary" data-close>Annuler</button><button type="button" class="primary" id="mv-ok">Déplacer</button></div>`);
   $('#mv-ok').onclick=async()=>{ const dest=$('#mv-dest').value; closeModal(); let n=0; for(const d of L){ if(destOf(d)!==dest&&await moveDocTo(d,dest,{silent:true})) n++; } SEL.clear(); renderDocs(); toast(`${n} document${n>1?'s':''} rangé${n>1?'s':''} dans ${destName(dest)}`,'ok'); }; }
-/* Découper un PDF (un scan de plusieurs pièces, par exemple) : on clique entre deux pages pour couper */
-async function pdfSplit(d){ let pdf; try{ const f=await readRel(d.chemin); const lib=await getPdfjs(); pdf=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise; }catch(e){ if(e instanceof Cancel) return; toast('Ce PDF ne s’ouvre pas.'); return; }
-  const N=pdf.numPages; if(N<2){ pdf.destroy(); toast('Ce PDF n’a qu’une page : rien à découper.'); return; }
-  const cuts=new Set();
-  const parts=()=>{ const P=[]; let a=1; for(let i=1;i<=N;i++){ if(cuts.has(i)||i===N){ P.push([a,i]); a=i+1; } } return P; };
-  if(!DSH_PANE) closeModal();
-  openModal(`<h3 id="modal-title">Découper « ${esc(d.titre)} »</h3><p class="hint">Cliquez sur les ciseaux entre deux pages pour couper à cet endroit. Le document d’origine ne change pas.</p>
-    <div class="sp-row"><button type="button" class="secondary sm" id="sp-each">Une page par document</button><button type="button" class="ghost" id="sp-none">Tout recoller</button><span class="sp-sum" id="sp-sum" aria-live="polite"></span></div>
-    <div class="sp-pages" id="sp-pages">${Array.from({length:N},(_,k)=>`<figure class="sp-pg" data-p="${k+1}"><div class="sp-c"></div><figcaption>Page ${k+1}</figcaption></figure>${k+1<N?`<button type="button" class="sp-cut" data-cut="${k+1}" aria-pressed="false" aria-label="Couper après la page ${k+1}" title="Couper après la page ${k+1}">${svg('<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>')}</button>`:''}`).join('')}</div>
-    <div class="btns">${isAdmin?`<button type="button" class="secondary" id="sp-add" disabled>${ICON.plus}Ajouter comme documents</button>`:''}<button type="button" class="primary" id="sp-dl" disabled>Télécharger les parties (.zip)</button></div>`,'wide');
-  const sync=()=>{ const P=parts(); $('#sp-sum').textContent=P.length>1?`${P.length} parties : `+P.map(([a,b])=>a===b?`p. ${a}`:`p. ${a} à ${b}`).join(' · '):'Aucune coupure pour l’instant';
-    document.querySelectorAll('#sp-pages .sp-cut').forEach(b=>{ const on=cuts.has(+b.dataset.cut); b.setAttribute('aria-pressed',on); b.classList.toggle('on',on); });
-    ['sp-dl','sp-add'].forEach(id=>{ const b=$('#'+id); if(b) b.disabled=P.length<2; }); };
-  $('#sp-pages').onclick=e=>{ const b=e.target.closest('[data-cut]'); if(!b) return; const i=+b.dataset.cut; cuts.has(i)?cuts.delete(i):cuts.add(i); sync(); };
-  $('#sp-each').onclick=()=>{ for(let i=1;i<N;i++) cuts.add(i); sync(); }; $('#sp-none').onclick=()=>{ cuts.clear(); sync(); };
-  sync();
-  (async()=>{ for(let i=1;i<=N&&i<=60;i++){ const box=document.querySelector(`#sp-pages [data-p="${i}"] .sp-c`); if(!box) break; const pg=await pdf.getPage(i), v1=pg.getViewport({scale:1}), vp=pg.getViewport({scale:180/v1.width});
-      const c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height); await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise; box.appendChild(c); } })().catch(()=>{});
-  const build=async()=>{ await needLib('pdflib'); const src=await PDFLib.PDFDocument.load(await (await readRel(d.chemin)).arrayBuffer(),{ignoreEncryption:true}); const P=parts(), out=[];
-    for(const [k,[a,b]] of P.entries()){ const doc=await PDFLib.PDFDocument.create(); (await doc.copyPages(src,Array.from({length:b-a+1},(_,j)=>a-1+j))).forEach(p=>doc.addPage(p));
-      out.push(new File([await doc.save()],`${fileSafe(d.titre)}_${k+1}-sur-${P.length}.pdf`,{type:'application/pdf'})); } return out; };
-  $('#sp-dl').onclick=async()=>{ try{ const F=await build(); await needLib('jszip'); const z=new JSZip(); F.forEach(f=>z.file(f.name,f)); downloadBlob(await z.generateAsync({type:'blob'}),fileSafe(d.titre)+'_decoupe.zip'); closeModal(); pdf.destroy(); toast(`${F.length} parties téléchargées dans un .zip`,'ok'); }catch(e){ console.error(e); toast('Découpage impossible : ce PDF est peut-être protégé.'); } };
-  const ad=$('#sp-add'); if(ad) ad.onclick=async()=>{ try{ const F=await build(); closeModal(); pdf.destroy(); addDocs(F,destOf(d)); }catch(e){ console.error(e); toast('Découpage impossible : ce PDF est peut-être protégé.'); } }; }
+/* Découper un PDF déjà rangé : même écran que pour un scan qu'on ajoute (pdfCut) */
+async function pdfSplit(d){ let f; try{ f=await readRel(d.chemin); }catch(e){ if(e instanceof Cancel) return; toast('Ce PDF ne s’ouvre pas.'); return; }
+  if(!DSH_PANE) closeModal(); const R=await pdfCut(d.titre,new File([f],d.fichier||'document.pdf',{type:'application/pdf'}),{add:!!isAdmin}); if(!R) return;
+  addDocs(R.map(x=>x.file),destOf(d),{preBy:x=>{ const q=R.find(y=>y.file===x); return q&&{titre:q.titre,cutNo:true}; }}); }
 /* ---------- Vue en vignettes ---------- */
 let view='liste'; try{ view=localStorage.getItem('docubus-vue')||'liste'; }catch(e){}
 let viewChosen=false; try{ viewChosen=!!localStorage.getItem('docubus-vue'); }catch(e){}
