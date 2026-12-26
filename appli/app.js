@@ -1236,7 +1236,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-26 v250';
+const DOCUBUS_VERSION='2026-12-26 v251';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1326,6 +1326,8 @@ function renderDocs(){
   if(!viewChosen) view=isAdmin?'liste':'vignettes';
   const p=$('#p-docs');
   let ts=terms(query);
+  /* une question : on ne cherche que les mots qui comptent (« c'est quand la permanence ? » → permanence) */
+  if(ts.length&&repAsk(query)){ const C=ts.map(t=>t.replace(/[?!.]+$/,'')).filter(t=>t.length>1&&!SEARCH_STOP.has(t)&&!REP_VIDE.has(t)); if(C.length) ts=C; }
   let list, title, showCat=true;
   if(ts.length){
     /* 22/12/2026 : une seule liste par pertinence. Ce qui a les mots dans le titre, la description, les mots-clés
@@ -1402,7 +1404,7 @@ function renderDocs(){
   const chips=tree?'':fold?folders:grp&&groups.length>1?`<div class="catchips" role="navigation" aria-label="Aller à un dossier">${isAdmin?'<span class="catchip-tip">Glissez un document sur un dossier pour le ranger :</span>':''}${groups.map(([c,L],i)=>`<button type="button" class="catchip" data-catjump="${i}"${c.id?` data-dest="${esc(c.id)}"`:''} style="${c.id?catColVars(c.id):''}">${catHead(c)}<small>${L.length}</small></button>`).join('')}</div>`:'';
   const pt=$('#pagetitle'); if(pt&&tab==='docs'){ pt.hidden=home; pt.textContent='Documents'; }
   if(home) setTimeout(neige,600);
-  const qBox=`<div class="bigsearch">${ICON.search}<input class="in" id="q" type="search" placeholder="Rechercher un document ou un formulaire…" value="${esc(query)}" autocomplete="off" aria-label="Rechercher un document ou un formulaire">${QKBD}</div>`;
+  const qBox=`<div class="bigsearch">${ICON.search}<input class="in" id="q" type="search" placeholder="${TXT_ON?REP_PH:'Rechercher un document ou un formulaire…'}" value="${esc(query)}" autocomplete="off" aria-label="Rechercher un document ou un formulaire">${QKBD}</div>`;
   /* 21/12/2026 : même en-tête que les autres onglets (titre de la page dans la bande), plus de guichet en double sous la recherche */
   const AB=isAdmin?`<div class="adminbar">
       <div class="ab-acts"><button class="primary" data-a="adddocs">${ICON.plus}Ajouter un document</button><button class="secondary" data-a="addlink">${ICON.plus}Ajouter un lien</button>${tree?'':`<button class="secondary" data-a="addcat">${ICON.plus}Nouveau dossier</button>`}<button class="secondary" data-a="tri">${svg('<path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5h5"/>')}Ranger et trier</button>
@@ -1413,6 +1415,7 @@ function renderDocs(){
     ${home?startHTML()+relHomeHTML()+(ts.length?'':guichetHTML(true,true))+renderNews()+renderHomeTiles()+homeTools():''}
     ${!ts.length&&filter==='all'&&!tree?tilesSec('df','🧡 Mes documents favoris',favItems('d'),'',3)+tilesSec('du','Les plus utilisés sur ce poste',usedItems('d'),'',3):''}
     ${tree?`<div class="dm">${dmTree()}<div class="dm-main">${AB}`:''}
+    ${ts.length?repSlot():''}
     <div class="panel"${home?' hidden':''}>
       <div class="listhead">${tree?dmCrumb(list):`<h2 class="sec">${title}</h2>`}${!ts.length&&!isAdmin&&prCan()&&filter!=='kits'?`<button type="button" class="secondary pr-btn" data-propose="doc">${ICON.plus}Proposer un document</button>`:''}${ts.length&&!TXT_ON?`<span class="hint srch-txt">📄 Le texte des documents n’est pas encore lu : la recherche regarde les titres, descriptions et mots-clés.</span>`:''}${tree&&filter!=='kits'&&list.some(x=>!x.kind&&!isLink(x))?`<button type="button" class="ghost dm-selall" data-selall>Tout sélectionner</button>`:''}${tree&&filter!=='kits'&&filter!=='last'?`<label class="dm-sort"><span>Trier par</span><select class="in" data-sortsel aria-label="Trier les documents"><option value="date"${sortKey==='date'?' selected':''}>Date, récents d’abord</option><option value="titre"${sortKey==='titre'?' selected':''}>Nom, de A à Z</option><option value="version"${sortKey==='version'?' selected':''}>Version</option></select></label>`:''}${filter!=='kits'&&!ts.length?`<div class="viewtoggle" role="group" aria-label="Affichage"><button data-view="liste" aria-pressed="${view==='liste'}">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}Liste</button><button data-view="vignettes" aria-pressed="${view==='vignettes'}">${svg('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="9"/><rect x="3" y="15" width="7" height="6"/><rect x="14" y="15" width="7" height="6"/>')}Vignettes</button></div>`:''}</div>
       ${bigCat?`<p class="bigcat">📂 <span><b>${docs().filter(d=>d.categorie===filter&&!d.sous).length} documents en vrac dans ce dossier.</b> Au-delà d’une vingtaine, l’équipe doit beaucoup faire défiler : des sous-dossiers (2 à 4 suffisent) la rendent plus facile à parcourir. Bouton « Nouveau sous-dossier » ci-dessous, puis « Gérer » sur chaque document pour le ranger.</span></p>`:''}
@@ -12291,13 +12294,13 @@ const TXN=new Map(); const txRaw=d=>TXT&&TXT[d.id]?TXT[d.id].t||'':''; const txO
 const txPeu=(t,np)=>String(t||'').replace(/[^a-zA-ZÀ-ÿ]/g,'').length<250*(np||1);
 async function txExtract(file){
   const t=await cmpLines(file).catch(()=>null); txExtract.np=t&&t.pages||1; if(!t) return '';
-  return t.lines.map(l=>l.t).join(' ').slice(0,60000);
+  return t.lines.map(l=>l.t).join('\n').slice(0,60000);   // 26/12/2026 : lignes gardées, pour la réponse
 }
 async function txIndex(list,prog){
   await txLoad(); let n=0, changed=false;
   for(const d of list){ n++; prog&&prog(n,list.length,d);
-    if(isLink(d)||!d.chemin) continue; const cur=TXT[d.id]; if(cur&&cur.s===txSig(d)) continue;
-    try{ const f=await readRel(d.chemin); let t=await txExtract(f), ocr=false; const peu=txPeu(t,txExtract.np); if(peu&&OCR_TXT.has(d.id)){ t=(t+' '+OCR_TXT.get(d.id)).trim(); ocr=true; } OCR_TXT.delete(d.id); TXT[d.id]={s:txSig(d),t,scan:!ocr&&peu&&d.ext==='pdf',...(ocr?{ocr:true}:{})}; changed=true; }catch(e){ console.warn('index',d.chemin,e); } }
+    if(isLink(d)||!d.chemin) continue; const cur=TXT[d.id]; if(cur&&cur.s===txSig(d)&&(cur.v===2||cur.ocr)) continue;
+    try{ const f=await readRel(d.chemin); let t=await txExtract(f), ocr=false; const peu=txPeu(t,txExtract.np); if(peu&&OCR_TXT.has(d.id)){ t=(t+' '+OCR_TXT.get(d.id)).trim(); ocr=true; } OCR_TXT.delete(d.id); TXT[d.id]={s:txSig(d),v:2,t,scan:!ocr&&peu&&d.ext==='pdf',...(ocr?{ocr:true}:{})}; changed=true; }catch(e){ console.warn('index',d.chemin,e); } }
   const ids=new Set(DATA.documents.map(d=>d.id)); Object.keys(TXT).forEach(k=>{ if(!ids.has(k)){ delete TXT[k]; changed=true; } });
   if(changed) await writeRel(TX_REL,new Blob([JSON.stringify(TXT)],{type:'application/json'}));
   return changed;
@@ -12305,16 +12308,97 @@ async function txIndex(list,prog){
 /* 20/12/2026 : la recherche dans le texte est toujours active. Chaque poste charge l'index en silence au démarrage ;
    l'admin le prépare tout seul, en arrière-plan, à la connexion (sans OCR, trop long : les scans restent dans Outils). */
 function txAuto(){ if(!FSA||SANS||SECOURS) return;
-  txLoad().then(T=>{ if(Object.keys(T||{}).length&&!TXT_ON){ TXT_ON=true; if(tab==='docs'&&($('#q')||{}).value) renderDocs(); } }).catch(()=>{}); }
+  txLoad().then(T=>{ if(Object.keys(T||{}).length&&!TXT_ON){ TXT_ON=true; repPret(); if(tab==='docs'&&($('#q')||{}).value) renderDocs(); } }).catch(()=>{}); }
 let TX_ADM=false;
-function txAdminAuto(){ if(TX_ADM||!isAdmin||!FSA||SANS||SECOURS) return; TX_ADM=true;
+function txAdminAuto(){ if(TX_ADM||(!isAdmin&&!DEMO)||!FSA||SANS||SECOURS) return; TX_ADM=true;
   setTimeout(async()=>{ try{ await txLoad(); const list=DATA.documents.filter(d=>!isLink(d)&&d.chemin);
-    const todo=list.filter(d=>!TXT[d.id]||TXT[d.id].s!==txSig(d)); if(!todo.length){ TXT_ON=true; return; }
-    const had=Object.keys(TXT).length; await txIndex(list); TXT_ON=true;
-    if(!had&&tab!=='admin') toast(`Recherche dans le texte prête : ${Object.keys(TXT).length} documents lus`,'ok',{sub:'L’équipe trouve maintenant une phrase même sans connaître le titre du document.',ms:6000});
+    const todo=list.filter(d=>!TXT[d.id]||TXT[d.id].s!==txSig(d)||(TXT[d.id].v!==2&&!TXT[d.id].ocr)); if(!todo.length){ TXT_ON=true; repPret(); return; }
+    const had=Object.keys(TXT).length; await txIndex(list); TXT_ON=true; repPret();
+    if(!had&&isAdmin&&tab!=='admin') toast(`Recherche dans le texte prête : ${Object.keys(TXT).length} documents lus`,'ok',{sub:'L’équipe trouve maintenant une phrase même sans connaître le titre du document.',ms:6000});
   }catch(e){ console.warn('index texte',e); } },4000); }
 /* Après un ajout ou une nouvelle version : on met l'index à jour sans faire attendre, s'il existe déjà */
 function txRefresh(docs){ if(!isAdmin||!FSA) return; existsRel(TX_REL).then(ex=>{ if(ex) txIndex(docs).catch(e=>console.warn(e)); }).catch(()=>{}); }
+/* ---------- La réponse (26/12/2026) : une question tapée dans la recherche, la phrase du document qui y répond ----------
+   Rien n'est inventé ni reformulé : on découpe le texte déjà lu des documents en passages (un petit titre et ses phrases),
+   on note ceux qui portent les mots de la question, et on ne montre la phrase que si elle est assez sûre. Tout se passe sur ce poste. */
+const REP_VIDE=new Set('a ai as au aux avec avoir c ce cette ces ca cela ci comme d dans de des doit du elle elles en es est et etre eu fait faire faut fais font il ils j je l la le les leur lui m ma mais me mes meme moi mon n ne nos notre nous on ou par pas peut peux peuvent plus pour quand que quel quelle quelles quels qui quoi qu s sa sans se ses si son sont sur t ta te tes toi ton tous tout toute tu un une va vais veut veux vos votre vous y comment combien pourquoi lequel laquelle ya sert obtenir trouver trouve trouvent aller venir besoin utiliser quelqu quelque chose svp merci bonjour jour heure lieu cas donc alors deja encore etait sera'.split(' '));
+const REP_SYN=[['frigo','refrigerateur'],['telephone','tel','portable','telephones','numero'],['ouvert','ouverture','horaire','horaires','ouvre','ferme','fermeture'],['menage','nettoyer','nettoie','nettoyage','hygiene','menager','menagers'],['fauteuil','handicap','pmr','accessible','accessibilite','accessibilité'],['colis','alimentaire','nourriture','manger','repas'],['voiture','vehicule'],['mail','email','courriel','mel'],['racheter','commander','reapprovisionner','stock'],['imprimer','impression'],['navigateur','chrome','edge','firefox'],['ancien','ancienne','anciennes','vieux','vieille','archives'],['collegue','salarie','arrivant'],['donner','donne','remise','remis','remettre'],['adresse','rue'],['favori','favoris','coeur'],['invisible','cacher','brouillon','masquer'],['internet','ligne','serveur','envoyee'],['refuser','refus'],['accord','desaccord'],['prevenir','signaler','dire'],['remplacer','remplace','remplacement'],['scan','scanner','numeriser'],['infirmier','infirmiere'],['ordinateur','poste','postes','pc']];
+const repN=s=>norm(s).replace(/’/g,"'");
+const repMots=s=>repN(s).replace(/œ/g,'oe').split(/[^a-z0-9]+/).filter(Boolean);
+const repRac=w=>w.length>4?w.replace(/(ements?|ations?|euses?|eurs?|antes?|ants?|ees?|es|er|ez|e|s|x)$/,''):w;
+/* deux mots de la même famille : « prévenir » et « prévenez », « accueil » et « accueille » */
+const repPar=(a,b)=>{ if(a===b) return 1; if(a.length<4||b.length<4||/\d/.test(a+b)) return 0; const x=repRac(a), y=repRac(b); if(x===y&&x.length>=3) return .95; const m=Math.min(x.length,y.length), M=Math.max(x.length,y.length); let i=0; while(i<m&&x[i]===y[i]) i++; return i>=5&&i>=M-3?.75:i>=4&&i>=M-1?.75:0; };
+/* Ce qu'on attend : une date ou une heure, un lieu, un nombre… */
+const REP_TYPE=[['quand',/\b(quand|quel jour|quels jours|quelle heure|a quelle|horaires?|date|combien de temps|tous les combien|delai)\b/,/\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|matin|midi|soir|apres-midi|chaque|annee|mois|semaine|semaines|jour|jours|heures?|avant|apres|\d{1,2} ?h|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|\d{4})\b/],
+  ['ou',/(^|\s)(ou|a quel endroit|adresse|dans quel)(\s|$)/,/\b(dans|rue|avenue|bureau|salle|etage|armoire|placard|entree|sur place|cour|local|pres|a cote|au fond|onglet|menu|administration)\b/],
+  ['faire',/\b(comment|que faire|quoi faire|qu'est-ce qu'on fait|qui prevenir|demarche|etapes)\b/,/^[^a-z]*(ne |se |s'|bouton |dans )?[a-z']*[a-z]{2,}(er|ir|re|ez)\b|\b(cliquez|choisissez|ajoutez|ouvrez|par ecrit|a l'oral)\b/],
+  ['num',/\b(numero|telephone|combien|tel|appeler|montant|prix|tarif|code)\b/,/\d/]];
+let REP_IDX=null, REP_K='', REP_ENC=null;
+const REP_DOC=new Map();
+function repDecoupe(d,vus,nd){ const P=[]; const T=(d.t||'').split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean), pied=l=>nd>5&&vus.get(repN(l).trim())>Math.max(3,nd*.25)||/^(page )?\d+ ?(\/|sur) ?\d+$/i.test(l)||/^version \d+/i.test(l);
+    let titre='', buf=[], b=-1; const vide=()=>{ if(!buf.length) return; b++; const tx=buf.join(' ').replace(/(\p{L})- (\p{Ll})/gu,'$1$2'); buf=[]; const ph=(tx.match(/[^.!?…]+(?:[.!?…]+(?=\s|$)|$)|[^.!?…]*[.!?…]\S[^.!?…]*/g)||[tx]); const F=[]; tx.replace(/(.+?[.!?…])(?=\s+[«"“]?\s?[\p{Lu}\d]|$)|(.+$)/gu,m=>{ F.push(m.trim()); return m; }); (F.length?F:ph).forEach((s,i,A)=>{ if(s.length>2&&repN(s)!==repN(d.titre)&&!repN(d.titre).startsWith(repN(s))) P.push({d,titre,s,i,b,A}); }); };
+    T.forEach((l,i)=>{ if(pied(l)) return; const nx=T[i+1]||'', h=l.length<64&&!/[.,;:]$/.test(l)&&/^[\d.\s–-]*[«"“]?\s?\p{Lu}/u.test(l)&&(!buf.length||/[.!?…»)]$/.test(buf[buf.length-1])||buf[buf.length-1].length<46)&&/^[«"“]?\s?[\p{Lu}\d]/u.test(nx)&&nx.length>12;
+      if(h){ vide(); titre=l.replace(/^\d+[.)]?\s+/,''); } else if(buf.length&&buf[buf.length-1].length<46&&/^\p{Lu}/u.test(l)&&!/[,;]$/.test(buf[buf.length-1])){ vide(); buf.push(l); } else buf.push(l); }); vide();
+  P.forEach(p=>{ p.ms=repMots(p.s); p.mh=repMots(p.titre); p.mt=repMots(p.d.titre); }); return P; }
+/* L'index se prépare par petits morceaux (l'écran ne se fige pas), puis reste en mémoire */
+function repIndex(D){ const k=D.map(d=>d.id+':'+d.sig).join('|'); if(REP_IDX&&REP_K===k) return Promise.resolve(REP_IDX); if(REP_ENC&&REP_ENC.k===k) return REP_ENC.p;
+  const p=(async()=>{ let t0=performance.now(); const souffle=async()=>{ if(performance.now()-t0>14){ await new Promise(r=>setTimeout(r)); t0=performance.now(); } };
+    const vus=new Map(), P=[], df=new Map(); for(const d of D){ new Set((d.t||'').split('\n').map(l=>repN(l).trim())).forEach(l=>vus.set(l,(vus.get(l)||0)+1)); await souffle(); }
+    for(const d of D){ const c=REP_DOC.get(d.id); let L=c&&c.sig===d.sig?c.P:null; if(!L){ L=repDecoupe(d,vus,D.length); REP_DOC.set(d.id,{sig:d.sig,P:L}); } L.forEach(q=>{ P.push(q); new Set([...q.ms,...q.mh,...q.mt].map(repRac)).forEach(w=>df.set(w,(df.get(w)||0)+1)); }); await souffle(); }
+    REP_K=k; REP_ENC=null; return REP_IDX={P,df,n:P.length}; })(); REP_ENC={k,p}; return p; }
+/* Rend {p, note, sur} ou null */
+function repFind(q,X,syn){ const n=repN(q), W=[...new Set(repMots(q))].filter(w=>!REP_VIDE.has(w)&&(w.length>1||/\d/.test(w))); if(!W.length) return null;
+  const ty=REP_TYPE.filter(t=>t[1].test(n)), G=W.map(w=>{ const S=new Map([[w,1]]); REP_SYN.forEach(g=>{ if(g.some(x=>repPar(x,w)>=.95)) g.forEach(x=>S.has(x)||S.set(x,.8)); }); (syn?syn(w):[]).forEach(x=>repMots(x).forEach(y=>y.length>2&&!REP_VIDE.has(y)&&(S.has(y)||S.set(y,.7)))); 
+    let f=0; X.df.forEach((c,k)=>{ if(repPar(k,repRac(w))>=.75) f+=c; }); return {w,S,c:new Map(),idf:Math.log(1+X.n/(1+f))}; });
+  const QF=/\b(que|quoi) faire\b|qu'est-ce qu'on fait|conduite a tenir/.test(n), tot=G.reduce((s,g)=>s+g.idf,0), best=[];
+  const m=(M,g)=>{ let b=0; for(const y of M){ let v=g.c.get(y); if(v==null){ v=0; for(const [x,k] of g.S){ const z=repPar(x,y)*k; if(z>v) v=z; } g.c.set(y,v); } if(v>b) b=v; } return b; };
+  X.P.forEach(p=>{ let s=0, loc=0, miss=0, ti=0, he=0; G.forEach(g=>{ const a=m(p.ms,g), h=m(p.mh,g)*.97, t=m(p.mt,g)*.7, v=Math.max(a,h,t); s+=v*g.idf; ti+=t/.7*g.idf; he+=h*g.idf; loc+=Math.max(a,h)*g.idf; if(v<.5) miss+=g.idf; }); if(!s) return;
+    const cov=s/tot, lo0=loc/tot; let r=cov*.7+lo0*.3; const ps=repN(p.s); ty.forEach(t=>{ r+=t[2].test(ps)?.18:-.06; }); if(p.i===0) r+=he/tot>.6?.1:.03; if(QF&&ti/tot>.8){ r+=p.b===0&&p.i===0?.5:0; loc=Math.max(loc,p.b===0?ti:0); } if(p.s.length<14) r-=.1; r-=Math.max(0,p.s.length-220)/900; best.push({p,r,lo:loc/tot,miss:miss/tot}); });
+  best.sort((a,b)=>b.r-a.r); const B=best[0]; if(!B) return null; return {...B,sur:B.miss<=REP_MISS&&B.r>=REP_MIN&&B.lo>=REP_LOC, proche:B.miss<=.54&&B.r>=.5&&B.lo>=.3,autres:best.filter((x,i)=>i&&x.r>=B.r*.6&&x.r>=.5&&x.miss<=.54&&x.p.A!==B.p.A&&best.findIndex(y=>y.p.A===x.p.A)===i).slice(0,2)}; }
+const REP_MISS=.42, REP_MIN=.6, REP_LOC=.24;
+/* La phrase, complétée par la suivante (ou la précédente) du même paragraphe quand elle est courte */
+function repTexte(p){ let t=p.s; if(t.length<42&&p.A[p.i+1]&&(t+p.A[p.i+1]).length<190) t+=' '+p.A[p.i+1]; else if(t.length<40&&p.i>0) t=p.A[p.i-1]+' '+t; return t; }
+
+/* Est-ce une question ? (« c'est quand… », « où… », « comment… », ou « horaires accueil ») Sinon, la recherche reste comme avant. */
+const repAsk=q=>{ const n=repN(q).trim(), W=repMots(n).filter(w=>!REP_VIDE.has(w)); if(!W.length||n.length<8) return false; return /\?/.test(n)||/^(c'est|est-ce|a quoi|a qui|on |ou |quand|comment|qui |que |qu'|quel|combien|pourquoi|quoi)/.test(n)||(W.length>1&&REP_TYPE.some(t=>t[0]!=='faire'&&t[1].test(n))); };
+let REP={q:'',r:null}, REP_T=0, REP_PG=new Map();
+/* l'index est prêt : la barre de recherche dit qu'on peut poser une question */
+function repPret(){ const q=$('#q'); if(TXT_ON&&q) q.placeholder=REP_PH; }
+const REP_PH='Rechercher, ou poser une question : « c’est quand la permanence ? »';
+const repDocs=()=>docs().filter(d=>!isLink(d)&&TXT&&TXT[d.id]&&TXT[d.id].t).map(d=>({id:d.id,titre:d.titre,t:TXT[d.id].t,sig:(TXT[d.id].s||'')+(TXT[d.id].v||'')+TXT[d.id].t.length+d.titre,doc:d}));
+function repSlot(){ if(!TXT_ON||!repAsk(query)){ clearTimeout(REP_T); return ''; } clearTimeout(REP_T); if(REP.q!==query) REP_T=setTimeout(repRun,280); else REP_T=setTimeout(()=>repPage(),0); return `<section class="rep" id="rep" aria-label="Réponse trouvée dans vos documents">${repHTML()}</section>`; }
+async function repRun(){ const q=query; let r=null; try{ r=repFind(q,await repIndex(repDocs()),w=>synGroups().filter(g=>g.some(x=>repPar(repN(x),w)>=.95)).flat().filter(x=>!/[\s'-]/.test(x))); }catch(e){ console.warn('réponse',e); } if(q!==query) return; if(r&&!r.sur&&!r.proche) r=null; REP={q,r}; const h=$('#rep'); if(!h) return; h.innerHTML=repHTML(); h.classList.add('in'); repPage(); }
+function repHTML(){ const att=REP.q!==query, suite=!att||REP.q&&(query.startsWith(REP.q)||REP.q.startsWith(query)), r=suite?REP.r:null; if(!r) return `<p class="rep-no">${att?'Librejo cherche la phrase dans vos documents…':'Aucune phrase assez sûre dans vos documents. Voici ceux qui s’en approchent.'}</p>`;
+  const d=r.p.d.doc, t=repTexte(r.p), late=relState(d)==='late', reste=r.p.A.join(' '), when=docDate(d.date);
+  return `<div class="rep-g"><div class="rep-a">${r.sur?'':'<p class="rep-pe">Peut-être ceci, à vérifier dans le document :</p>'}
+      ${r.p.titre?`<p class="rep-h">${esc(r.p.titre)}</p>`:''}<p class="rep-t${t.length>130?' long':''}${r.sur?'':' pe'}">${esc(t)}</p>
+      ${reste.length>t.length+3?`<details class="rep-r"><summary>Lire tout le passage</summary><p>${esc(reste)}</p></details>`:''}
+      <p class="rep-s">Phrase copiée de <button type="button" class="linkbtn" data-rep="doc">${esc(d.titre)}</button>${d.version?`, version ${esc(d.version)}`:''}${when?`, ${when}`:''}</p>${late?`<p class="rep-w">⏰ Ce document devait être relu le ${frDate(d.relire)} : vérifiez avant de vous en servir.</p>`:''}
+      <div class="rep-b"><button type="button" class="primary" data-rep="grand">Afficher en grand</button><button type="button" class="secondary" data-rep="copie">Copier</button><button type="button" class="secondary" data-rep="print">${ICON.print}Imprimer la phrase</button></div>
+      ${r.autres.length?`<div class="rep-o"><p>D’autres passages en parlent</p>${r.autres.map((x,i)=>`<button type="button" data-rep="o${i}"><b>${esc(x.p.d.titre)}${x.p.titre?' · '+esc(x.p.titre):''}</b><span>${esc(repTexte(x.p))}</span></button>`).join('')}</div>`:''}</div>
+    ${d.ext==='pdf'?`<button type="button" class="rep-p" data-rep="doc" aria-label="Ouvrir ${esc(d.titre)} à cet endroit"></button>`:''}</div>`; }
+/* Retrouver la phrase sur la page du PDF : {n: page, R: rectangles} */
+async function repOu(pdf,s){ const cle=x=>repN(x).replace(/œ/g,'oe').replace(/[^a-z0-9]/g,''), but=cle(s).slice(0,400); if(but.length<4) return null;
+  for(let n=1;n<=Math.min(pdf.numPages,60);n++){ const T=await peItems(await pdf.getPage(n)); T.L.sort((a,b)=>Math.abs(a.y-b.y)>3?a.y-b.y:a.x-b.x); let z=''; const M=[]; T.L.forEach((it,k)=>{ [...it.str].forEach((c,i,A)=>{ for(const u of cle(c)){ z+=u; M.push([k,i/A.length,(i+1)/A.length]); } }); });
+    let at=z.indexOf(but), l=but.length; if(at<0&&but.length>40){ at=z.indexOf(but.slice(0,28)); l=28; } if(at<0) continue; const B=new Map(); M.slice(at,at+l).forEach(([k,a,b])=>{ const o=B.get(k); B.set(k,o?[Math.min(o[0],a),Math.max(o[1],b)]:[a,b]); });
+    return {n,R:[...B].map(([k,[a,b]])=>{ const i=T.L[k]; return [(i.x+a*i.w-1)/T.W,(i.y-i.s*.92)/T.H,((b-a)*i.w+2)/T.W,i.s*1.2/T.H]; })}; } return null; }
+async function repPage(){ const box=document.querySelector('#rep .rep-p'), r=REP.r; if(!box||!r||box.firstChild) return; const d=r.p.d.doc, k=d.id+'|'+r.p.s; let g=REP_PG.get(k);
+  if(!g){ try{ const lib=await getPdfjs(), pdf=await lib.getDocument({data:new Uint8Array(await (await readRel(d.chemin)).arrayBuffer()),isEvalSupported:false}).promise;
+      try{ const o=await repOu(pdf,repTexte(r.p))||await repOu(pdf,r.p.s)||{n:1,R:[]}, pg=await pdf.getPage(o.n), v=pg.getViewport({scale:1}), vp=pg.getViewport({scale:Math.min(1100,440*Math.min(2,devicePixelRatio||1)*1.2)/v.width}), c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height); const x=c.getContext('2d'); await pg.render({canvasContext:x,viewport:vp}).promise;
+        x.globalCompositeOperation='multiply'; x.fillStyle='#ffdf8c'; o.R.forEach(b=>x.fillRect(b[0]*c.width,b[1]*c.height,b[2]*c.width,b[3]*c.height)); g={c,n:o.n,y:o.R.length?Math.min(...o.R.map(b=>b[1])):0}; }finally{ pdf.destroy(); }
+      REP_PG.set(k,g); if(REP_PG.size>12) REP_PG.delete(REP_PG.keys().next().value); }catch(e){ console.warn('page de la réponse',e); return; } }
+  const b=document.querySelector('#rep .rep-p'); if(!b||REP.r!==r||b.firstChild) return; b.appendChild(g.c); const h=b.clientWidth*g.c.height/g.c.width, m=Math.max(0,h-b.clientHeight); g.c.style.marginTop=-Math.min(m,Math.max(0,g.y*h-b.clientHeight*.38))+'px'; b.dataset.n=g.n; }
+/* Ouvrir le document à la bonne page */
+function repOuvre(p){ const d=p.d.doc, g=REP_PG.get(d.id+'|'+p.s), n=g&&g.n; docSheet(d); if(!n||n<2) return; let k=0; const t=setInterval(()=>{ const pv=document.querySelector('.dsh-pv.all'), e=pv&&pv.querySelector(`[data-p="${n}"],[aria-label="Page ${n}"]`); if(e){ pv.scrollTop+=e.getBoundingClientRect().top-pv.getBoundingClientRect().top; clearInterval(t); } else if(++k>40) clearInterval(t); },150); }
+function repGrand(p){ const t=repTexte(p); openModal(`<p class="rg-q">${esc(p.titre||p.d.titre)}</p><p class="rg-t" id="modal-title" style="--n:${Math.max(1,Math.sqrt(t.length/42)).toFixed(2)}">${esc(t)}</p><p class="rg-s">${esc(p.d.titre)}${structure.nom?' · '+esc(structure.nom):''}</p><div class="row end"><button type="button" class="secondary" data-rep="print">${ICON.print}Imprimer</button><button type="button" class="primary" data-close>Fermer</button></div>`,'rep-big'); $('#modal-box').querySelector('[data-rep=print]').onclick=()=>repPrint(p); }
+async function repPrint(p){ try{ await needLib('pdflib'); const {PDFDocument,StandardFonts,rgb}=PDFLib, doc=await PDFDocument.create(), pg=doc.addPage([842,595]), B=await doc.embedFont(StandardFonts.HelveticaBold), N=await doc.embedFont(StandardFonts.Helvetica), CS=new Set(N.getCharacterSet()), net=s=>[...String(s||'').replace(/[\u00a0\u202f]/g,' ')].map(c=>CS.has(c.codePointAt(0))?c:'').join('').trim();
+    const plie=(s,f,z,w)=>{ const L=['']; s.split(' ').forEach(m=>{ const c=L[L.length-1], n=c?c+' '+m:m; if(f.widthOfTextAtSize(n,z)>w&&c) L.push(m); else L[L.length-1]=n; }); return L; }, t=net(repTexte(p)); let z=64, L; do{ L=plie(t,B,z,742); z-=2; }while((L.length*z*1.24>360||L.some(l=>B.widthOfTextAtSize(l,z+2)>742))&&z>16); z+=2;
+    if(p.titre) plie(net(p.titre),N,26,742).slice(0,2).forEach((l,i)=>pg.drawText(l,{x:50,y:515-i*32,size:26,font:N,color:rgb(.2,.32,.3)})); let y=297+L.length*z*.62-z*.9; L.forEach(l=>{ pg.drawText(l,{x:50,y,size:z,font:B,color:rgb(.08,.27,.25)}); y-=z*1.24; });
+    pg.drawText(net([p.d.titre,structure.nom].filter(Boolean).join(' · ')).slice(0,110),{x:50,y:42,size:13,font:N,color:rgb(.35,.35,.35)}); const bl=new Blob([await doc.save()],{type:'application/pdf'}); if(window.LJ_TEST) window.LJ_TEST.rep=bl; printBlob(bl,true,p.titre||p.d.titre); }catch(e){ console.warn(e); toast('Impression impossible : copiez la phrase, ou ouvrez le document.'); } }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('#rep [data-rep]'); if(!b||!REP.r) return; e.preventDefault(); const k=b.dataset.rep, p=REP.r.p;
+  if(k==='doc') repOuvre(p); else if(k==='grand') repGrand(p); else if(k==='print') repPrint(p); else if(k==='copie') copyText(repTexte(p)).then(ok=>toast(ok===false?'Copie impossible':'Phrase copiée',ok===false?'':'ok'));
+  else if(k[0]==='o'){ const x=REP.r.autres[+k[1]]; if(!x) return; const old={...REP.r,p:x.p,sur:true,autres:[{...REP.r,p},...REP.r.autres.filter(y=>y!==x)]}; REP={q:REP.q,r:old}; $('#rep').innerHTML=repHTML(); repPage(); } });
+
 async function txSetup(){
   const list=DATA.documents.filter(d=>!isLink(d));
   openModal(`<h3 id="modal-title">🔎 Recherche dans le texte des documents</h3>
@@ -15451,8 +15535,8 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 
 titleSync();
 if(window.LJ_LOADED) requestAnimationFrame(()=>LJ_LOADED());
-if(window.LJ_CHOIX==='dossier'&&!wizNeeded()){ setTimeout(()=>checksAfterPick().catch(e=>console.warn('vérifications',e)),700); setTimeout(()=>{ txAuto(); if(isAdmin) txAdminAuto(); },2500); }
+if(window.LJ_CHOIX==='dossier'&&!wizNeeded()){ setTimeout(()=>checksAfterPick().catch(e=>console.warn('vérifications',e)),700); setTimeout(()=>{ txAuto(); if(isAdmin||DEMO) txAdminAuto(); },2500); }
 else{ setTimeout(()=>cfStartup().catch(e=>console.warn('modifications simultanées',e)),900);
   setTimeout(()=>{ if(!wizNeeded()) posteFirstTest().catch(e=>console.warn('test du poste',e)); },5000);
-  setTimeout(()=>{ txAuto(); if(isAdmin) txAdminAuto(); },2500); }
+  setTimeout(()=>{ txAuto(); if(isAdmin||DEMO) txAdminAuto(); },2500); }
 })();
