@@ -1236,7 +1236,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-25 v249';
+const DOCUBUS_VERSION='2026-12-26 v250';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -7685,7 +7685,7 @@ function noteOf(t){ if(!t||!('value' in t)) return null; let v=t.value, k='';
   if(t.tagName==='TEXTAREA'){ const a=t.selectionStart||0, ls=v.lastIndexOf('\n',a-1)+1, le0=v.indexOf('\n',a); k=pvWords(v.slice(ls,a).replace(/[{}*_#]/g,' ')).pop()||''; v=v.slice(ls,le0<0?v.length:le0); }
   v=v.replace(/^\s*(>>>\s?|><\s?|>>\s*|#\s?)/,'').replace(/\s*<<\s*$/,'').replace(/\*\*|_/g,'').replace(/[{}]/g,' ');
   return pvWords(v).length?{v,k,t:Date.now()}:null; }
-/* zoom 1,75 sur la ligne de l'aperçu qui ressemble le plus à la note ; renvoie la transformation (ou '') */
+/* zoom (PV_Z) sur la ligne de l'aperçu qui ressemble le plus à la note ; renvoie la transformation (ou '') */
 function zoomCanvas(c,w,f,prev){ if(!c||!w) return '';
   const keep=()=>{ if(!prev) return ''; c.style.transition='none'; c.style.transform=prev; w.classList.add('pv-zoom'); void c.offsetWidth; c.style.transition=''; return prev; };
   /* plus rien de tapé depuis PV_IDLE (ou retour sur le formulaire) : la page entière, sans zoom */
@@ -7694,7 +7694,7 @@ function zoomCanvas(c,w,f,prev){ if(!c||!w) return '';
   (c._rows||[]).forEach(r=>{ const S=new Set(pvWords(r.t)); const sc=W.filter(x=>S.has(x)||[...S].some(y=>y.length>=4&&(y.startsWith(x)||x.startsWith(y)))).length/W.length; if(sc>bs){ bs=sc; best=r; } });
   if(!best||bs<.5) return keep();
   let xe=best.x0; if(f.k){ for(const it of best.its||[]){ const tt=norm(it.s), j=tt.lastIndexOf(f.k); if(j>=0) xe=it.x+(it.w||0)*Math.min(1,(j+f.k.length)/Math.max(1,tt.length)); } }
-  const s=1.75, cy=(best.y0+best.y1)/2, tx=Math.max(-(s-1)*100,Math.min(0,Math.min(-(best.x0*s*100)+5,-(xe*s*100)+75))), ty=Math.max(-(s-1)*100,Math.min(0,-(cy*s*100)+40));
+  const s=PV_Z, cy=(best.y0+best.y1)/2, tx=Math.max(-(s-1)*100,Math.min(0,Math.min(-(best.x0*s*100)+5,-(xe*s*100)+75))), ty=Math.max(-(s-1)*100,Math.min(0,-(cy*s*100)+40));
   const tr=`translate(${tx}%,${ty}%) scale(${s})`; keep(); requestAnimationFrame(()=>{ c.style.transform=tr; w.classList.add('pv-zoom'); }); return tr; }
 function feFocusNote(t){ if(!t||!fdraft) return; let v='';
   let k='';
@@ -7710,7 +7710,7 @@ function feZoom(c,w){
   if(!best||bs<.5){ keep(); return; }
   /* le cadre suit la fin de la saisie : elle reste vers les trois quarts de la largeur, le début de ligne visible si possible */
   let xe=best.x0; if(f.k){ const nk=f.k; for(const it of best.its||[]){ const tt=norm(it.s), j=tt.lastIndexOf(nk); if(j>=0) xe=it.x+(it.w||0)*Math.min(1,(j+nk.length)/Math.max(1,tt.length)); } }
-  const s=1.75, cy=(best.y0+best.y1)/2, tx=Math.max(-(s-1)*100,Math.min(0,Math.min(-(best.x0*s*100)+5,-(xe*s*100)+75))), ty=Math.max(-(s-1)*100,Math.min(0,-(cy*s*100)+40));
+  const s=PV_Z, cy=(best.y0+best.y1)/2, tx=Math.max(-(s-1)*100,Math.min(0,Math.min(-(best.x0*s*100)+5,-(xe*s*100)+75))), ty=Math.max(-(s-1)*100,Math.min(0,-(cy*s*100)+40));
   const tr=`translate(${tx}%,${ty}%) scale(${s})`; keep(); FE_TR=tr; requestAnimationFrame(()=>{ c.style.transform=tr; w.classList.add('pv-zoom'); }); }
 /* 15/12/2026 : éditeur plus simple. Questions toutes prêtes, oublis signalés entre questions et texte,
    départ depuis un formulaire existant, essai « comme l'équipe », pictogrammes à choisir. */
@@ -11151,7 +11151,7 @@ async function liveRefresh_(){
   try{
     const lib=await getPdfjs(); if(seq!==LIVE.seq) return;
     const pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise; if(seq!==LIVE.seq){ pdf.destroy(); return; }
-    const page=await pdf.getPage(1), v0=page.getViewport({scale:1}), pw=(b.querySelector('.lp-page')||{}).clientWidth||380, vp=page.getViewport({scale:Math.min(1100,Math.round(pw*(devicePixelRatio||1)*(LIVE.fz?1.85:1.15)))/v0.width}); /* 21/12/2026 : dessin à la taille affichée (plus rapide), plus fin quand l'aperçu zoome */
+    const page=await pdf.getPage(1), v0=page.getViewport({scale:1}), pw=(b.querySelector('.lp-page')||{}).clientWidth||380, vp=page.getViewport({scale:Math.min(1100,Math.round(pw*(devicePixelRatio||1)*(LIVE.fz?PV_Z+.1:1.15)))/v0.width}); /* 21/12/2026 : dessin à la taille affichée (plus rapide), plus fin quand l'aperçu zoome */
     const off=document.createElement('canvas'); off.width=Math.round(vp.width); off.height=Math.round(vp.height);
     await page.render({canvasContext:off.getContext('2d'),viewport:vp}).promise; const n=pdf.numPages;
     // alternative texte : les lignes de la page, dans l'ordre de lecture
@@ -11169,6 +11169,8 @@ document.addEventListener('input',e=>{ if(formView&&e.target.closest('main')){ p
 /* Essai (21/12/2026) : pendant la saisie, l'aperçu s'approche de la ligne qui change, puis revient à la page entière
    après quelques secondes sans rien taper (PV_IDLE). Rien si « réduire les animations » : la page reste entière. */
 const PV_IDLE=2500;
+/* Force du zoom, la même partout (26/12/2026 : 1,75 donnait mal à la tête) */
+const PV_Z=1.4;
 /* 23/12/2026 : la case quittée, l'aperçu revient vite à la page entière */
 document.addEventListener('focusout',e=>{ if(!formView||!LIVE.fz||!e.target.closest||!e.target.closest('main')) return; clearTimeout(LIVE.zt); LIVE.zt=setTimeout(pvUnzoom,700); },true);
 function pvFocusNote(t){ const v=String(t&&('value' in t)?t.value:(t&&t.dataset&&t.dataset.v)||'').trim();
@@ -11180,7 +11182,7 @@ function pvFocus(){ const f=LIVE.fz, pg=document.querySelector('#livepv .lp-page
   const row=(LIVE.rows||[]).find(r=>pvWords(r.t).some(w=>w===key||w.startsWith(key)||key.startsWith(w)&&w.length>=4)); if(!row) return;
   /* le cadre suit la fin de ce qu'on tape : elle reste vers les trois quarts de la largeur, le début de ligne visible si la place le permet */
   let xe=row.x0; const nk=norm(key); for(const it of row.its||[]){ const t=norm(it.s), j=t.lastIndexOf(nk); if(j>=0){ xe=it.x+(it.w||0)*Math.min(1,(j+nk.length)/Math.max(1,t.length)); } }
-  const s=1.75, cy=(row.y0+row.y1)/2, txs=-(row.x0*s*100)+5, txe=-(xe*s*100)+75, tx=Math.max(-(s-1)*100,Math.min(0,Math.min(txs,txe))), ty=Math.max(-(s-1)*100,Math.min(0,-(cy*s*100)+50));
+  const s=PV_Z, cy=(row.y0+row.y1)/2, txs=-(row.x0*s*100)+5, txe=-(xe*s*100)+75, tx=Math.max(-(s-1)*100,Math.min(0,Math.min(txs,txe))), ty=Math.max(-(s-1)*100,Math.min(0,-(cy*s*100)+50));
   c.style.transform=`translate(${tx}%,${ty}%) scale(${s})`; pg.classList.add('pv-zoom'); }
 /* un clic dans le formulaire ne change le document que s'il porte sur un choix ; ailleurs (fenêtre qui se ferme, menu) l'aperçu revient */
 document.addEventListener('click',e=>{ const t=e.target; if(formView&&t.closest&&t.closest('main')&&!t.closest('button,[role=button],label,input[type=checkbox],input[type=radio],select')) return; liveSoon(200); },true);
