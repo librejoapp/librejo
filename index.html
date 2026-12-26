@@ -7,7 +7,7 @@
 <meta name="description" content="Librejo range les documents et les formulaires d’une structure sociale ou médico-sociale. Sans serveur, gratuit et libre.">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 <script>document.documentElement.classList.add("js")</script>
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site.css?v=2">
 </head>
 <body>
 <a class="skip" href="#contenu">Aller au contenu</a>
@@ -37,17 +37,33 @@
       </div>
       <small>Gratuit et libre. Né dans un CSAPA-CAARUD de Marseille.</small>
     </div>
-    <div class="shot shot--app shot--tilt rise" data-slot="accueil" data-kind="product">
-      <img src="images/accueil.webp" width="1600" height="1000" alt="L’accueil de Librejo : la recherche, les situations (une personne arrive, faire une attestation…) et les documents à portée de main">
-      <span class="stamp" data-keep aria-hidden="true">à jour</span>
+    <div class="essai rise">
+      <form class="essai-f" role="search" aria-label="Essayer la recherche">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+        <input type="search" id="essai-q" placeholder="Cherchez, ou posez une question" aria-label="Chercher dans neuf documents fictifs" autocomplete="off" spellcheck="false" enterkeyhint="search">
+      </form>
+      <p class="essai-c"><span>Essayez</span><button type="button">c’est quand la permanence ?</button><button type="button">domiciliation</button><button type="button">malaise</button><button type="button">logement</button></p>
+      <div class="pile" aria-hidden="true">
+          <div class="page c1" style="--x:-24;--y:-14;--r:-9deg;z-index:1"><span class="page-e">Association des Tilleuls</span><b class="page-t">Horaires et permanences</b><span class="page-v">Version 3</span><strong class="page-h">Accueil sans rendez-vous</strong><span class="page-p">Du lundi au vendredi, le matin. L’accueil est fermé le jeudi après-midi pour la réunion d’équipe.</span><strong class="page-h">Permanences</strong><span class="page-p">Une permanence d’accès aux droits a lieu le mardi. Une permanence infirmière a lieu le mercredi.</span><strong class="page-h">Fermetures</strong><span class="page-p">Les fermetures exceptionnelles sont affichées à l’entrée une semaine avant.</span></div>
+          <div class="page c2" style="--x:6;--y:-20;--r:5deg;z-index:2"><span class="page-e">Association des Tilleuls</span><b class="page-t">Pièces pour la domiciliation</b><span class="page-v">Version 1</span><span class="page-p">Pièce d’identité (si disponible)</span><span class="page-p">Justificatif de lien avec la commune</span></div>
+          <div class="page c2" style="--x:32;--y:-12;--r:11deg;z-index:3"><span class="page-e">Association des Tilleuls</span><b class="page-t">Aide alimentaire : adresses utiles</b><span class="page-v">Version 4</span><strong class="page-h">Colis</strong><span class="page-p">Trois lieux distribuent des colis sur inscription. Les jours changent pendant les vacances.</span><strong class="page-h">Repas chauds</strong><span class="page-p">Deux lieux servent des repas sans inscription, midi ou soir.</span></div>
+          <div class="page c2" style="--x:-34;--y:20;--r:7deg;z-index:4"><span class="page-e">Association des Tilleuls</span><b class="page-t">Demande de logement social : les étapes</b><span class="page-v">Version 1</span><strong class="page-h">Déposer la demande</strong><span class="page-p">La demande se fait en ligne ou sur papier. Un numéro unique est remis : conservez-le.</span><strong class="page-h">Renouveler chaque année</strong><span class="page-p">Sans renouvellement, la demande est annulée. Notez la date dans l’agenda de l’équipe.</span></div>
+          <div class="page c2" style="--x:-9;--y:16;--r:-6deg;z-index:5"><span class="page-e">Association des Tilleuls</span><b class="page-t">Ouvrir ses droits à l’assurance maladie</b><span class="page-v">Version 2</span><strong class="page-h">Avant de commencer</strong><span class="page-p">Vérifiez avec la personne ce qu’elle a déjà : numéro, carte, attestation. Notez ce qui manque.</span><strong class="page-h">Les pièces à réunir</strong><span class="page-p">Une pièce d’identité, un justificatif d’adresse ou une attestation de domiciliation.</span></div>
+          <div class="page c3" style="--x:18;--y:20;--r:-3deg;z-index:6"><span class="page-e">Association des Tilleuls</span><b class="page-t">Conduite à tenir en cas de malaise</b><span class="page-v">Version 2</span><strong class="page-h">Protéger</strong><span class="page-p">Écartez ce qui peut blesser. Ne laissez pas la personne seule.</span><strong class="page-h">Alerter</strong><span class="page-p">Appelez le 15 et décrivez ce que vous voyez. Envoyez un collègue attendre les secours à l’entrée.</span><strong class="page-h">Après</strong><span class="page-p">Notez l’heure et ce qui a été fait. Parlez-en en équipe.</span></div>
+          <div class="page c3" style="--x:38;--y:24;--r:9deg;z-index:7"><span class="page-e">Association des Tilleuls</span><b class="page-t">Personne de confiance : notice</b><span class="page-v">Version 1</span><strong class="page-h">À quoi ça sert</strong><span class="page-p">La personne de confiance peut vous accompagner dans vos démarches et vos rendez-vous.</span><strong class="page-h">Comment la désigner</strong><span class="page-p">Par écrit, sur le formulaire prévu. Vous pouvez changer d’avis à tout moment.</span></div>
+          <div class="page c1" style="--x:-20;--y:42;--r:-11deg;z-index:8"><span class="page-e">Association des Tilleuls</span><b class="page-t">Plan d’accès</b><span class="page-v">Version 1</span><strong class="page-h">Transports</strong><span class="page-p">Arrêt de bus à deux minutes à pied. L’entrée est au fond de la cour.</span><strong class="page-h">Accessibilité</strong><span class="page-p">L’accueil est de plain-pied. Une sonnette est à hauteur de fauteuil.</span></div>
+          <div class="page c4" style="--x:10;--y:44;--r:6deg;z-index:9"><span class="page-e">Association des Tilleuls</span><b class="page-t">Trame de réunion d’équipe</b><span class="page-v">Version 1</span><strong class="page-h">Ordre du jour</strong><span class="page-p">Informations générales, organisation de la semaine, points à décider.</span><strong class="page-h">Relevé de décisions</strong><span class="page-p">Qui fait quoi, pour quand. Pas de nom de personne accompagnée.</span></div>
+      </div>
+      <p class="essai-r" id="essai-r" aria-live="polite"></p>
     </div>
   </div>
 </section>
 
 <section class="film reveal" id="essentiel">
   <div class="container">
-    <h2>Librejo en bref</h2>
+    <div><h2>Librejo en bref</h2><p class="lead">1 min 22, en musique, sans voix off.</p></div>
     <figure class="shot" data-slot="film" data-kind="product" style="margin:0">
+      <button type="button" class="lire" data-keep hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l11-6.500z"/></svg><span>Lire la vidéo</span></button>
       <video controls playsinline preload="none" poster="images/film-poster.webp" width="1920" height="1080" aria-label="Vidéo de présentation de Librejo (1 min 22, musique, sans voix off)">
         <source src="videos/librejo-presentation.mp4" type="video/mp4">
         <a href="videos/librejo-presentation.mp4">Télécharger la vidéo de présentation (MP4)</a>
@@ -56,7 +72,7 @@
   </div>
 </section>
 
-<section class="row reveal">
+<section class="row row--large reveal">
   <div class="container">
     <div>
       <h2>La bonne version, sans chercher</h2>
@@ -69,7 +85,7 @@
   </div>
 </section>
 
-<section class="row row--even reveal">
+<section class="row row--gauche reveal">
   <div class="container">
     <div>
       <h2>Des formulaires à remplir à l’écran</h2>
@@ -82,59 +98,55 @@
   </div>
 </section>
 
-<section class="row reveal" id="outils">
+<section class="outils reveal" id="outils">
   <div class="container">
-    <div>
+    <div class="tete">
       <h2>Les petits outils du quotidien</h2>
       <p class="lead">Glissez un fichier n’importe où : Librejo demande quoi en faire. Tout se passe sur l’ordinateur.</p>
-      <ul class="facts">
-        <li>Signer avec son profil : un code à chaque signature, le tampon de la structure ou le sien.</li>
-        <li>Convertir en PDF, ou ouvrir et corriger un Word sans Microsoft Office.</li>
-        <li>Redresser un scan : tourner, rogner, retirer une page.</li>
-        <li>Poser une question (« c’est quand la permanence ? ») : Librejo montre la phrase du document, surlignée sur sa page. Il ne l’invente jamais.</li>
-        <li>Modifier un PDF : effacer un passage pour de bon, changer une ligne, poser son logo.</li>
-        <li>Scanner toute une pile d’un coup : Librejo propose où séparer les documents, vous corrigez.</li>
-        <li>Réunir, découper ou zipper plusieurs PDF, et zoomer dans l’aperçu.</li>
-        <li>Proposer un document à l’admin, avec un mot ou comme nouvelle version.</li>
-        <li>Échanger ses modèles avec d’autres structures, par un simple fichier.</li>
-      </ul>
     </div>
-    <div class="shot shot--app" data-slot="outils" data-kind="product">
-      <img src="images/anim-word.webp" width="1600" height="1000" alt="Un fichier Word glissé sur Librejo s’ouvre sans Microsoft Office : une faute est corrigée, une ligne ajoutée, puis il est prêt à enregistrer en PDF" loading="lazy">
-      <video class="anim" data-keep muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"><source src="videos/anim-word.mp4" type="video/mp4"></video>
-    </div>
+    <ul class="planche">
+      <li><svg class="ill" viewBox="0 0 220 140" aria-hidden="true"><g><rect class="f" x="62" y="16" width="76" height="104" rx="5"/><path class="e" d="M62 21a5 5 0 0 1 5-5h66a5 5 0 0 1 5 5v8h-76z"/><path class="l" d="M72 42h56"/><path class="l" d="M72 54h56"/><path class="l" d="M72 66h42"/><path class="l" d="M72 78h56"/><path class="s" d="M74 98c6-14 11-14 9-3s8 2 11-4 3 8 9 2 6-3 10-1"/></g><g class="m"><circle class="t" cx="140" cy="100" r="19"/><circle class="t" cx="140" cy="100" r="13"/><path class="t" d="M133 100l5 5 9-10"/></g></svg><h3>Signer avec son profil</h3><p>Un code à chaque signature, le tampon de la structure ou le sien.</p></li>
+      <li><svg class="ill" viewBox="0 0 220 140" aria-hidden="true"><g><rect class="f" x="34" y="28" width="64" height="86" rx="5"/><path class="e" d="M34 33a5 5 0 0 1 5-5h54a5 5 0 0 1 5 5v8h-64z"/><path class="l" d="M44 54h44"/><path class="l" d="M44 66h44"/><path class="l" d="M44 78h30"/><path class="s" d="M46 88h34"/></g><path class="s" d="M107 71h18m-7-7 7 7-7 7"/><g class="m"><g><rect class="f" x="134" y="28" width="64" height="86" rx="5"/><path class="e" d="M134 33a5 5 0 0 1 5-5h54a5 5 0 0 1 5 5v8h-64z"/><path class="l" d="M144 54h44"/><path class="l" d="M144 66h44"/><path class="l" d="M144 78h30"/></g><rect class="a" x="146" y="84" width="40" height="19" rx="5"/><text x="166" y="98" text-anchor="middle">PDF</text></g></svg><h3>Convertir en PDF</h3><p>Ou ouvrir et corriger un Word sans Microsoft Office.</p></li>
+      <li><svg class="ill" viewBox="0 0 220 140" aria-hidden="true"><g class="m tourne"><g><rect class="f" x="70" y="24" width="72" height="92" rx="5"/><path class="e" d="M70 29a5 5 0 0 1 5-5h62a5 5 0 0 1 5 5v8h-72z"/><path class="l" d="M80 50h52"/><path class="l" d="M80 62h52"/><path class="l" d="M80 74h38"/><path class="l" d="M80 86h52"/></g></g><path class="s" d="M50 32V14h18M144 14h18v18M162 108v18h-18M68 126H50v-18"/></svg><h3>Redresser un scan</h3><p>Tourner, rogner, retirer une page.</p></li>
+      <li><svg class="ill" viewBox="0 0 220 140" aria-hidden="true"><g><rect class="f" x="92" y="24" width="74" height="98" rx="5"/><path class="e" d="M92 29a5 5 0 0 1 5-5h64a5 5 0 0 1 5 5v8h-74z"/><path class="l" d="M102 50h54"/><path class="l" d="M102 62h54"/><path class="l" d="M102 74h40"/><path class="l" d="M102 110h40"/><rect class="a" x="99" y="68" width="56" height="13" rx="3"/><path class="l" d="M102 74h50"/></g><g class="m"><path class="b" d="M34 30h44a9 9 0 0 1 9 9v22a9 9 0 0 1-9 9H60L47 81V70H34a9 9 0 0 1-9-9V39a9 9 0 0 1 9-9z"/><path class="bl" d="M50 45c0-8 13-8 13 0 0 5-6 5-6 10m0 6v.500"/></g></svg><h3>Poser une question</h3><p>« C’est quand la permanence ? » : Librejo montre la phrase du document, surlignée sur sa page. Il ne l’invente jamais.</p></li>
+      <li><svg class="ill" viewBox="0 0 220 140" aria-hidden="true"><g><rect class="f" x="62" y="16" width="78" height="106" rx="5"/><path class="e" d="M62 21a5 5 0 0 1 5-5h68a5 5 0 0 1 5 5v8h-78z"/><path class="l" d="M72 42h58"/><path class="l" d="M72 54h58"/><path class="l" d="M72 66h44"/><path class="l" d="M72 102h44"/><path class="d" d="M72 78h54"/><circle class="a" cx="126" cy="38" r="0"/></g><g class="m"><rect class="a" x="116" y="64" width="42" height="24" rx="6" transform="rotate(-24 137 76)"/><path class="g" d="m128.500 69 9 20.500"/></g></svg><h3>Modifier un PDF</h3><p>Effacer un passage pour de bon, changer une ligne, poser son logo.</p></li>
+      <li><svg class="ill" viewBox="0 0 220 140" aria-hidden="true"><g transform="rotate(-3 68.0 78.0)"><rect class="f" x="40" y="40" width="56" height="76" rx="5"/><path class="e" d="M40 45a5 5 0 0 1 5-5h46a5 5 0 0 1 5 5v8h-56z"/><path class="l" d="M50 66h36"/><path class="l" d="M50 78h36"/><path class="l" d="M50 90h22"/><path class="l" d="M50 102h36"/></g><g transform="rotate(2 75.0 71.0)"><rect class="f" x="47" y="33" width="56" height="76" rx="5"/><path class="e" d="M47 38a5 5 0 0 1 5-5h46a5 5 0 0 1 5 5v8h-56z"/><path class="l" d="M57 59h36"/><path class="l" d="M57 71h36"/><path class="l" d="M57 83h22"/><path class="l" d="M57 95h36"/></g><path class="d" d="M116 16v112"/><g class="m"><g transform="rotate(3 158.0 78.0)"><rect class="f" x="130" y="40" width="56" height="76" rx="5"/><path class="e" d="M130 45a5 5 0 0 1 5-5h46a5 5 0 0 1 5 5v8h-56z"/><path class="l" d="M140 66h36"/><path class="l" d="M140 78h36"/><path class="l" d="M140 90h22"/><path class="l" d="M140 102h36"/></g></g></svg><h3>Scanner toute une pile d’un coup</h3><p>Librejo propose où séparer les documents, vous corrigez.</p></li>
+      <li><svg class="ill" viewBox="0 0 220 140" aria-hidden="true"><g class="m"><g transform="rotate(-8 85.0 53.0)"><rect class="f" x="56" y="14" width="58" height="78" rx="5"/><path class="e" d="M56 19a5 5 0 0 1 5-5h48a5 5 0 0 1 5 5v8h-58z"/><path class="l" d="M66 40h38"/><path class="l" d="M66 52h38"/><path class="l" d="M66 64h24"/></g><g transform="rotate(5 115.0 49.0)"><rect class="f" x="86" y="10" width="58" height="78" rx="5"/><path class="e" d="M86 15a5 5 0 0 1 5-5h48a5 5 0 0 1 5 5v8h-58z"/><path class="l" d="M96 36h38"/><path class="l" d="M96 48h38"/><path class="l" d="M96 60h24"/></g></g><path class="p" d="M40 66h42l9 11h69a6 6 0 0 1 6 6v36a7 7 0 0 1-7 7H47a7 7 0 0 1-7-7z"/></svg><h3>Réunir, découper ou zipper</h3><p>Pour tous vos PDF, avec un zoom dans l’aperçu.</p></li>
+      <li><svg class="ill" viewBox="0 0 220 140" aria-hidden="true"><g><rect class="f" x="48" y="18" width="76" height="104" rx="5"/><path class="e" d="M48 23a5 5 0 0 1 5-5h66a5 5 0 0 1 5 5v8h-76z"/><path class="l" d="M58 44h56"/><path class="l" d="M58 56h56"/><path class="l" d="M58 68h42"/><path class="l" d="M58 80h56"/><path class="l" d="M58 92h56"/></g><g class="m"><path class="n" d="M108 58h54v40l-12 12h-42z"/><path class="g" d="M118 72h33M118 84h24"/><path class="g" d="M150 110V98h12"/></g></svg><h3>Proposer un document à l’admin</h3><p>Avec un mot, ou comme nouvelle version.</p></li>
+      <li><svg class="ill" viewBox="0 0 220 140" aria-hidden="true"><path class="p" d="M18 74h20l6 7h28a5 5 0 0 1 5 5v28a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6z"/><path class="p v" d="M143 74h20l6 7h28a5 5 0 0 1 5 5v28a6 6 0 0 1-6 6h-47a6 6 0 0 1-6-6z"/><path class="d" d="M50 62C62 22 156 22 170 62"/><g class="m"><g><rect class="f" x="90" y="10" width="40" height="54" rx="5"/><path class="e" d="M90 15a5 5 0 0 1 5-5h30a5 5 0 0 1 5 5v8h-40z"/><path class="l" d="M100 36h20"/><path class="l" d="M100 48h20"/></g></g></svg><h3>Échanger ses modèles</h3><p>Avec d’autres structures, par un simple fichier.</p></li>
+    </ul>
   </div>
 </section>
 
 <section class="gestes reveal" id="gestes">
   <div class="container">
-    <h2>En quelques secondes</h2>
-    <ul class="trio">
-      <li>
-        <div class="shot" data-slot="pdf" data-kind="product">
+    <div>
+      <h2>En quelques secondes</h2>
+      <ul class="choix">
+        <li><button type="button" aria-pressed="true" data-geste="pdf"><b>Réunir plusieurs PDF</b><span>Cochez les documents, choisissez l’ordre, donnez un nom : un seul PDF.</span></button></li>
+        <li><button type="button" aria-pressed="false" data-geste="signer"><b>Signer un document</b><span>Votre code, un clic à l’endroit voulu : la signature s’écrit, le tampon se pose.</span></button></li>
+        <li><button type="button" aria-pressed="false" data-geste="pile"><b>Préparer une pile à imprimer</b><span>Deux de celui-ci, trois de celui-là : tout part en une seule impression.</span></button></li>
+        <li><button type="button" aria-pressed="false" data-geste="word"><b>Corriger un Word</b><span>Glissez le fichier, corrigez, ajoutez une ligne : il est prêt à enregistrer en PDF.</span></button></li>
+      </ul>
+    </div>
+    <div class="scene">
+        <div class="shot on" data-slot="pdf" data-kind="product" data-g="pdf">
           <img src="images/anim-pdf.webp" width="1600" height="1000" alt="Trois documents cochés sont réunis en un seul PDF, dans l’ordre choisi" loading="lazy">
           <video class="anim" data-keep muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"><source src="videos/anim-pdf.mp4" type="video/mp4"></video>
         </div>
-        <h3>Réunir plusieurs PDF</h3>
-        <p>Cochez les documents, choisissez l’ordre, donnez un nom : un seul PDF.</p>
-      </li>
-      <li>
-        <div class="shot" data-slot="signer" data-kind="product">
+        <div class="shot" data-slot="signer" data-kind="product" data-g="signer">
           <img src="images/anim-signer.webp" width="1600" height="1000" alt="La signature et le tampon de la structure sont placés en bas d’un compte rendu" loading="lazy">
           <video class="anim" data-keep muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"><source src="videos/anim-signer.mp4" type="video/mp4"></video>
         </div>
-        <h3>Signer un document</h3>
-        <p>Votre code, un clic à l’endroit voulu : la signature s’écrit, le tampon se pose.</p>
-      </li>
-      <li>
-        <div class="shot" data-slot="pile" data-kind="product">
+        <div class="shot" data-slot="pile" data-kind="product" data-g="pile">
           <img src="images/anim-pile.webp" width="1600" height="1000" alt="La pile à imprimer réunit six exemplaires de trois documents" loading="lazy">
           <video class="anim" data-keep muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"><source src="videos/anim-pile.mp4" type="video/mp4"></video>
         </div>
-        <h3>Préparer une pile à imprimer</h3>
-        <p>Deux de celui-ci, trois de celui-là : tout part en une seule impression.</p>
-      </li>
-    </ul>
+        <div class="shot" data-slot="word" data-kind="product" data-g="word">
+          <img src="images/anim-word.webp" width="1600" height="1000" alt="Un fichier Word glissé sur Librejo s’ouvre sans Microsoft Office : une faute est corrigée, une ligne ajoutée, puis il est prêt à enregistrer en PDF" loading="lazy">
+          <video class="anim" data-keep muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"><source src="videos/anim-word.mp4" type="video/mp4"></video>
+        </div>
+    </div>
   </div>
 </section>
 
@@ -149,7 +161,7 @@
   </div>
 </section>
 
-<section class="row row--even reveal">
+<section class="row row--droite reveal">
   <div class="container">
     <div>
       <h2>Prêt pour l’évaluation HAS</h2>
@@ -162,7 +174,7 @@
   </div>
 </section>
 
-<section class="row row--even close reveal" id="installer">
+<section class="row row--even close desk reveal" id="installer">
   <div class="container">
     <div>
       <h2>Prêt en dix minutes</h2>
@@ -185,7 +197,7 @@
 <footer class="foot" id="pages">
   <div class="container">
     <div>
-      <a class="mark" href="index.html"><img src="images/logo.svg" alt="Librejo, accueil" width="118" height="38"></a>
+      <a class="mark" href="index.html"><img src="images/logo-blanc.svg" alt="Librejo, accueil" width="118" height="38"></a>
       <p>Né dans un CSAPA-CAARUD de Marseille. Gratuit et libre.</p>
     </div>
     <div>
@@ -223,12 +235,67 @@ anims.forEach((v) => v.addEventListener('playing', () => v.classList.add('on'), 
 if ('IntersectionObserver' in window && anims.length) {
   const vo = new IntersectionObserver((es) => es.forEach((e) => {
     const v = e.target;
-    if (e.isIntersecting && !calme.matches) { if (v.preload !== 'auto') { v.preload = 'auto'; } v.play().catch(() => {}); }
+    v.vu = e.isIntersecting;
+    if (e.isIntersecting && !calme.matches && !v.closest('[data-g]:not(.on)')) { if (v.preload !== 'auto') { v.preload = 'auto'; } v.play().catch(() => {}); }
     else v.pause();
   }), { threshold: 0.35 });
   anims.forEach((v) => vo.observe(v));
   calme.addEventListener?.('change', () => { if (calme.matches) anims.forEach((v) => { v.pause(); v.classList.remove('on'); }); });
 }
+// Quelques secondes : quatre gestes, une seule scène. Rien ne bouge autour : seule l'image change, en fondu
+const gestes = [...document.querySelectorAll('[data-geste]')];
+gestes.forEach((b) => b.addEventListener('click', () => {
+  gestes.forEach((x) => x.setAttribute('aria-pressed', x === b));
+  document.querySelectorAll('.scene > .shot').forEach((s) => {
+    const on = s.dataset.g === b.dataset.geste, v = s.querySelector('video'); s.classList.toggle('on', on);
+    if (!on) { v.pause(); return; }
+    if (!calme.matches) { v.preload = 'auto'; try { v.currentTime = 0; } catch (e) {} v.play().catch(() => {}); }
+  });
+}));
+// Vidéo de présentation : un vrai bouton de lecture, les commandes n'arrivent qu'ensuite
+(() => {
+  const v = document.querySelector('.film video'), b = document.querySelector('.film .lire'); if (!v || !b) return;
+  v.controls = false; b.hidden = false;
+  b.addEventListener('click', () => { b.hidden = true; v.controls = true; v.play().catch(() => {}); v.focus(); });
+})();
+// Essayer la recherche : neuf documents fictifs, tout se passe dans la page, rien n'est envoyé
+(() => {
+  const q = document.getElementById('essai-q'), pile = document.querySelector('.pile'), dit = document.getElementById('essai-r'); if (!q || !pile) return;
+  const net = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' ').replace(/[^a-z0-9 ]+/g, ' ');
+  const VIDES = new Set('le la les l un une des du de d a au aux en et ou est c ce cet cette ces quand comment qui que quoi quel quelle quels quelles pour par sur dans il elle on y se sa son ses faire faut avoir etre sont ont peut dois je tu nous vous mon ma mes votre vos'.split(' '));
+  const PROCHES = { heure: ['horaires'], heures: ['horaires'], ouvert: ['horaires', 'accueil'], ouverture: ['horaires'], manger: ['alimentaire', 'repas'], repas: ['alimentaire'], nourriture: ['alimentaire'], appartement: ['logement'], hlm: ['logement'], secu: ['assurance'], cpam: ['assurance'], ame: ['assurance'], css: ['assurance'], adresse: ['domiciliation', 'acces'], urgence: ['malaise'], samu: ['malaise'], bus: ['transports', 'bus'], infirmier: ['infirmiere'], papiers: ['pieces'] };
+  const rac = (m) => m.length > 5 ? m.slice(0, Math.max(5, m.length - 2)) : m.replace(/s$/, '');
+  const mots = (t) => net(t).split(' ').filter((m) => m.length > 1 && !VIDES.has(m));
+  const P = [...pile.querySelectorAll('.page')].map((el, i) => ({ el, i, t: mots(el.querySelector('.page-t').textContent), l: [...el.querySelectorAll('.page-h, .page-p')].map((e) => ({ e, src: e.textContent, ph: e.textContent.match(/[^.]+\.?/g) || [e.textContent] })) }));
+  const pose = (p, x, y, r, s, z) => { const k = p.el.style; k.setProperty('--x', x); k.setProperty('--y', y); k.setProperty('--r', r + 'deg'); k.setProperty('--s', s); k.zIndex = z; };
+  const depart = P.map((p) => ['--x', '--y', '--r'].map((n) => p.el.style.getPropertyValue(n)));
+  const vide = () => P.forEach((p, i) => { p.el.classList.remove('trouve', 'loin'); p.l.forEach((l) => { l.e.textContent = l.src; }); pose(p, depart[i][0], depart[i][1], parseFloat(depart[i][2]), '', i + 1); });
+  const touche = (m, w) => w.startsWith(rac(m));
+  function cherche() {
+    const M = mots(q.value); vide(); pile.classList.toggle('actif', !!M.length); dit.textContent = ''; dit.classList.remove('rien');
+    if (!M.length) return;
+    const R = P.map((p) => {
+      let s = 0, best = null;
+      M.forEach((m) => { const L = [m, ...(PROCHES[m] || [])]; if (L.some((x) => p.t.some((w) => touche(x, w)))) s += 5; });
+      p.l.forEach((l) => l.ph.forEach((ph) => { const W = mots(ph); const n = M.filter((m) => [m, ...(PROCHES[m] || [])].some((x) => W.some((w) => touche(x, w)))).length; if (n) { const v = n * 2 + (l.e.classList.contains('page-p') ? 1 : 0); s += n; if (!best || v > best.v) best = { v, l, ph }; } }));
+      return { p, s, best };
+    }).filter((r) => r.s).sort((a, b) => b.s - a.s);
+    if (!R.length) { dit.textContent = 'Ces neuf documents n’en parlent pas. Librejo le dit, il n’invente rien.'; dit.classList.add('rien'); pile.classList.remove('actif'); return; }
+    const w = R[0]; w.p.el.classList.add('trouve'); pose(w.p, 0, -5, -1.5, 1, 30);
+    if (w.best && w.best.l.e.classList.contains('page-p')) { const e = w.best.l.e, i = w.best.l.src.indexOf(w.best.ph), t = w.best.ph.trim(), mk = document.createElement('mark'); mk.textContent = t; e.textContent = ''; e.append(w.best.l.src.slice(0, i) + (/^\s/.test(w.best.ph) ? ' ' : ''), mk, w.best.l.src.slice(i + w.best.ph.length)); }
+    [[-34, -2, -8], [34, -4, 8]].forEach((c, i) => { if (R[i + 1]) pose(R[i + 1].p, c[0], c[1], c[2], '', 20 - i); });
+    const reste = P.filter((p) => !R.slice(0, 3).some((r) => r.p === p)); reste.forEach((p, i) => { p.el.classList.add('loin'); pose(p, (i - (reste.length - 1) / 2) * (84 / reste.length), 55 + Math.abs(i - (reste.length - 1) / 2) * 2, (i - (reste.length - 1) / 2) * 4, '', i + 1); });
+    dit.textContent = 'Trouvé : ' + w.p.el.querySelector('.page-t').textContent;
+  }
+  let auto = true, min = 0; const stop = () => { auto = false; clearTimeout(min); };
+  q.addEventListener('input', () => { stop(); cherche(); });
+  q.addEventListener('focus', () => { stop(); q.select(); });
+  q.form.addEventListener('submit', (e) => { e.preventDefault(); cherche(); });
+  document.querySelectorAll('.essai-c button').forEach((b) => b.addEventListener('click', () => { stop(); q.value = b.textContent; cherche(); }));
+  const Q = 'c’est quand la permanence ?';
+  if (calme.matches) { q.value = Q; cherche(); }
+  else { let n = 0; const tape = () => { if (!auto) return; q.value = Q.slice(0, ++n); if (n < Q.length) min = setTimeout(tape, 42); else min = setTimeout(() => { if (auto) cherche(); }, 260); }; min = setTimeout(tape, 1300); }
+})();
 const ready = (s) => s.classList.add('ready');
 document.querySelectorAll('.shot').forEach((s) => { const im = s.querySelector('img:last-of-type'); if (!im || im.complete) return ready(s); im.addEventListener('load', () => ready(s), { once: true }); im.addEventListener('error', () => ready(s), { once: true }); setTimeout(() => ready(s), 5000); });
 
