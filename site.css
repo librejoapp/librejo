@@ -296,7 +296,8 @@ h2 { line-height: 1.12; }
 .essai-c { position: relative; z-index: 50; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-2xs) var(--space-md); margin: var(--space-xs) auto 0; font-size: var(--text-sm); color: var(--sur-nuit-2); max-width: none; }
 .essai-c button { min-height: 36px; padding: 0; border: 0; background: none; color: var(--sur-nuit); text-decoration: underline; text-decoration-color: var(--color-accent); text-decoration-thickness: 2px; text-underline-offset: .28em; cursor: pointer; }
 .essai-c button:hover { color: var(--color-sun); }
-.pile { position: relative; flex: 1; min-height: 520px; container-type: size; }
+.essai { min-height: 660px; }
+.pile { position: absolute; inset: 168px 0 0; container-type: size; }
 .page { --s: .58; position: absolute; left: 50%; top: 50%; width: min(54cqw, 66cqh); aspect-ratio: 1 / 1.28; margin: calc(min(54cqw, 66cqh) * -.64) 0 0 calc(min(54cqw, 66cqh) * -.5); display: flex; flex-direction: column; gap: .5em; padding: 4.2em 1.9em 1.4em; font-size: calc(min(54cqw, 66cqh) / 27); line-height: 1.42; border-radius: .5em; background: #fff; color: #243b3a; box-shadow: 0 .1em .2em rgb(6 26 25 / .18), 0 1.4em 2.6em -1em rgb(6 26 25 / .5); transform: translate(calc(var(--x) * 1cqw), calc(var(--y) * 1cqh)) rotate(var(--r)) scale(var(--s)); }
 .page-e { position: absolute; inset: 0 0 auto; padding: .85em 1.9em; border-radius: .5em .5em 0 0; font-weight: 700; color: #fff; background: var(--t, #1F6F6B); }
 .c1 { --t: #1F6F6B; } .c2 { --t: #2F6B38; } .c3 { --t: #A5560F; } .c4 { --t: #17302F; }
@@ -408,7 +409,8 @@ h2 { line-height: 1.12; }
   .hero .container { min-height: 0; gap: 0; }
   .hero .container > .rise:first-child { padding-block: var(--space-xl) 0; }
   .essai { padding-top: var(--space-xl); }
-  .pile { flex: none; height: min(118vw, 620px); min-height: 0; }
+  .essai { min-height: 0; }
+  .pile { position: relative; inset: auto; flex: none; height: min(118vw, 620px); }
   .page { width: min(62cqw, 64cqh); margin: calc(min(62cqw, 64cqh) * -.64) 0 0 calc(min(62cqw, 64cqh) * -.5); font-size: calc(min(62cqw, 64cqh) / 27); --s: .58; }
   .row--gauche .container > div:first-child { order: 0; }
   .row--gauche .shot, .row--droite .shot { margin-inline: 0; border-radius: var(--radius-card); }
