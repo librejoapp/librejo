@@ -1236,7 +1236,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-26 v253';
+const DOCUBUS_VERSION='2026-12-27 v254';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -1682,15 +1682,17 @@ function mailHelp(nFiles,sensitive){
     :`<p>Outlook s'ouvre dans le navigateur avec destinataires, objet et texte.${nFiles?' Joignez les fichiers téléchargés (bouton Joindre).':''}</p>`;
 }
 async function sendDoc(d){
-  sendDialog(`Envoyer « ${d.titre} »`,'',1,async to=>{
+  const lire=async()=>{ const f=await readRel(d.chemin); return [new File([f],d.fichier,{type:MIME[d.ext]||f.type})]; };
+  sendDialog(`Envoyer « ${d.titre} »`,'',1,async(to,al)=>{
     const subj=`Librejo – ${d.titre}`, body=`Bonjour,\n\nVeuillez trouver ci-joint : ${d.titre}${d.version?' (version '+d.version+')':''}.\n\nCordialement`;
     let files=[];
     if((PAR.mail||'outlook')==='outlook'){
-      try{ const f=await readRel(d.chemin); files=[new File([f],d.fichier,{type:MIME[d.ext]||f.type})]; }
+      try{ files=al||await lire(); }
       catch(e){ if(e instanceof Cancel) return; const m=fsErr(e); m&&toast(m); return; }
-    }else{ copyText(winPath(d.chemin)); toast('Emplacement du fichier copié : collez-le dans « Joindre »'); }
+    }else if(al){ al.forEach(f=>downloadBlob(f,f.name)); toast('Version légère téléchargée : joignez-la au mail'); }
+    else{ copyText(winPath(d.chemin)); toast('Emplacement du fichier copié : collez-le dans « Joindre »'); }
     closeModal(); await mailCompose({to,subject:subj,body,files});
-  });
+  },d.ext==='pdf'?{taille:d.taille||0,lire}:null);
 }
 
 /* ======================================================================
@@ -1786,6 +1788,105 @@ function docSimilar(titre,fichier){
     else if(tk.size>=2){ const dt=new Set(dk.split(' ').filter(w=>w&&!SIM_STOP.has(w))); if(dt.size>=2){ let c=0; tk.forEach(w=>{ if(dt.has(w)) c++; }); const j=c/(tk.size+dt.size-c); if(j>=.75) sc=j; } }
     if(sc&&(!best||sc>best.sc)) best={d,sc}; }
   return best&&best.d; }
+/* ======================================================================
+   ALLÉGER UN PDF (27/12/2026), avant un mail ou pour un site qui refuse les gros fichiers.
+   Le texte, les cases et la mise en page ne changent pas : seules les images à l'intérieur sont réduites et recompressées.
+   L'original n'est jamais modifié. Tout se passe sur ce poste.
+   Une image qu'on ne sait pas relire à coup sûr (CMJN, fax, JPEG 2000, masque…) reste telle quelle.
+   ====================================================================== */
+const AL_MIN=1048576, AL_NIV={leger:{ppp:150,q:.74},tres:{ppp:96,q:.55}};
+class AlNon extends Error{}
+/* Retire d'un JPEG l'orientation et le profil de couleur : un lecteur de PDF les ignore, le navigateur non */
+function alJpegNu(b){ if(b[0]!==0xFF||b[1]!==0xD8) return null; const out=[b.subarray(0,2)]; let i=2, comp=0;
+  while(i+4<=b.length){ if(b[i]!==0xFF) return null; let m=b[i+1]; if(m===0xFF){ i++; continue; } if(m===0xDA) break; const n=(b[i+2]<<8)|b[i+3]; if(n<2) return null;
+    if(m>=0xC0&&m<=0xCF&&![0xC4,0xC8,0xCC].includes(m)) comp=b[i+9]; if(m!==0xE1&&m!==0xE2) out.push(b.subarray(i,i+2+n)); i+=2+n; }
+  out.push(b.subarray(i)); return {blob:new Blob(out,{type:'image/jpeg'}),comp}; }
+async function alInflate(b){ return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()); }
+/* Défait le « prédicteur » PNG des images compressées sans perte */
+function alPred(d,w,n,h){ const L=w*n, o=new Uint8Array(L*h); if(d.length<(L+1)*h) return null;
+  for(let y=0;y<h;y++){ const t=d[y*(L+1)], s=y*(L+1)+1, r=y*L; for(let x=0;x<L;x++){ const a=x>=n?o[r+x-n]:0, u=y?o[r-L+x]:0, c=y&&x>=n?o[r-L+x-n]:0; let v=0;
+      if(t===1) v=a; else if(t===2) v=u; else if(t===3) v=(a+u)>>1; else if(t===4){ const p=a+u-c, pa=Math.abs(p-a), pb=Math.abs(p-u), pc=Math.abs(p-c); v=pa<=pb&&pa<=pc?a:pb<=pc?u:c; } else if(t) return null;
+      o[r+x]=d[s+x]+v; } } return o; }
+/* Rend {file,avant,apres,imgs} ; AlNon si le fichier ne doit pas être touché. */
+async function alPdf(file,niv='leger',prog){
+  await needLib('pdflib'); const {PDFDocument,PDFName,PDFRef,PDFDict,PDFArray,PDFStream,PDFRawStream,PDFNumber}=PDFLib, N=s=>PDFName.of(s), {ppp,q}=AL_NIV[niv];
+  let doc; try{ doc=await PDFDocument.load(await file.arrayBuffer(),{ignoreEncryption:true,updateMetadata:false}); }catch(e){ throw new AlNon('Ce PDF ne s’ouvre pas ici.'); }
+  if(doc.isEncrypted) throw new AlNon('Ce PDF est protégé par un mot de passe : il ne peut pas être allégé.');
+  const cx=doc.context, val=v=>v instanceof PDFRef?cx.lookup(v):v, num=v=>{ v=val(v); return v instanceof PDFNumber?v.asNumber():NaN; };
+  for(const [,o] of cx.enumerateIndirectObjects()) if(o instanceof PDFDict&&(o.has(N('ByteRange'))||String(o.get(N('Type')))==='/Sig')) throw new AlNon('Ce PDF porte une signature électronique : l’alléger l’annulerait. Envoyez-le tel quel.');
+  /* où sert chaque image : la plus grande page qui la montre fixe sa taille utile */
+  const cote=new Map(); for(const p of doc.getPages()){ const b=p.getMediaBox(), po=Math.max(b.width,b.height)/72, vu=new Set();
+    const va=v=>{ if(v instanceof PDFRef){ if(vu.has(v)) return; vu.add(v); const o=cx.lookup(v); if(o instanceof PDFStream&&String(o.dict.get(N('Subtype')))==='/Image') cote.set(v,Math.max(cote.get(v)||0,po)); va(o); return; }
+      const d=v instanceof PDFStream?v.dict:v; if(d instanceof PDFDict) d.entries().forEach(([k,x])=>{ if(!['/Parent','/P','/SMask','/Mask'].includes(String(k))) va(x); }); else if(d instanceof PDFArray) for(let i=0;i<d.size();i++) va(d.get(i)); };
+    const R=p.node.Resources(); R&&va(R); const A=p.node.Annots(); A&&va(A); }
+  const L=[...cote]; let faites=0, k=0;
+  for(const [ref,po] of L){ prog&&prog(++k,L.length); await new Promise(r=>setTimeout(r)); const st=cx.lookup(ref); if(!(st instanceof PDFRawStream)) continue; const D=st.dict, brut=st.contents;
+    try{
+      const w=num(D.get(N('Width'))), h=num(D.get(N('Height'))), bpc=num(D.get(N('BitsPerComponent'))); if(!(w>0&&h>0)||w*h<40000||w*h>12e7||brut.length<12000) continue;
+      if(D.has(N('ImageMask'))||D.has(N('Mask'))||D.has(N('Decode'))||(bpc&&bpc!==8)) continue; const sm=val(D.get(N('SMask'))); if(sm&&sm.dict&&sm.dict.has(N('Matte'))) continue;
+      let F=val(D.get(N('Filter'))); F=F instanceof PDFArray?F.asArray().map(x=>String(val(x))):F?[String(F)]:[]; let P=val(D.get(N('DecodeParms'))); if(P instanceof PDFArray) P=val(P.get(P.size()-1));
+      let cs=val(D.get(N('ColorSpace'))), nc=0; if(cs instanceof PDFArray){ const t=String(val(cs.get(0))); nc=t==='/ICCBased'?num(val(cs.get(1)).dict.get(N('N'))):t==='/CalRGB'?3:t==='/CalGray'?1:0; } else nc={'/DeviceRGB':3,'/DeviceGray':1}[String(cs)]||0;
+      if(nc!==1&&nc!==3) continue; let im=null, data=brut;
+      const dct=F[F.length-1]==='/DCTDecode'; if(!dct&&!(F.length===1&&F[0]==='/FlateDecode')) continue; if(dct&&(F.length>2||(F.length===2&&F[0]!=='/FlateDecode'))) continue;
+      if(dct){ if(F.length===2) data=await alInflate(data); const j=alJpegNu(data); if(!j||j.comp!==nc) continue; im=await createImageBitmap(j.blob,{colorSpaceConversion:'none'}); }
+      else{ data=await alInflate(data); const pr=P instanceof PDFDict?num(P.get(N('Predictor')))||1:1; if(pr>=10){ if((num(P.get(N('Colors')))||1)!==nc||(num(P.get(N('Columns')))||1)!==w) continue; data=alPred(data,w,nc,h); } else if(pr!==1) continue;
+        if(!data||data.length<w*h*nc) continue; const px=new Uint8ClampedArray(w*h*4); for(let i=0,j=0;i<w*h;i++){ px[i*4]=data[j]; px[i*4+1]=data[nc===3?j+1:j]; px[i*4+2]=data[nc===3?j+2:j]; px[i*4+3]=255; j+=nc; } im=await createImageBitmap(new ImageData(px,w,h)); }
+      if(im.width!==w||im.height!==h){ im.close(); continue; }
+      const r=Math.min(1,po*ppp/Math.max(w,h)), W=Math.max(1,Math.round(w*r)), H=Math.max(1,Math.round(h*r)), c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,W,H); x.imageSmoothingQuality='high'; x.drawImage(im,0,0,W,H); im.close();
+      const jb=await new Promise(ok=>c.toBlob(ok,'image/jpeg',q)); c.width=c.height=0; if(!jb||jb.size>brut.length*.85) continue;
+      const nd=D.clone(cx); nd.set(N('Width'),PDFNumber.of(W)); nd.set(N('Height'),PDFNumber.of(H)); nd.set(N('BitsPerComponent'),PDFNumber.of(8)); nd.set(N('Filter'),N('DCTDecode')); nd.delete(N('DecodeParms')); if(nc===1) nd.set(N('ColorSpace'),N('DeviceRGB'));
+      cx.assign(ref,PDFRawStream.of(nd,new Uint8Array(await jb.arrayBuffer()))); faites++;
+    }catch(e){ console.warn('Image laissée telle quelle :',e); } }
+  /* ce qui ne sert plus (anciennes versions gardées dans le fichier, vignettes) ne part pas */
+  doc.getPages().forEach(p=>p.node.delete(N('Thumb'))); const vus=new Set(), pile=[cx.trailerInfo.Root,cx.trailerInfo.Info];
+  while(pile.length){ const v=pile.pop(); if(v instanceof PDFRef){ if(!vus.has(v)){ vus.add(v); pile.push(cx.lookup(v)); } continue; } const d=v instanceof PDFStream?v.dict:v; if(d instanceof PDFDict) d.entries().forEach(([,x])=>pile.push(x)); else if(d instanceof PDFArray) for(let i=0;i<d.size();i++) pile.push(d.get(i)); }
+  cx.enumerateIndirectObjects().forEach(([r])=>{ if(!vus.has(r)) cx.delete(r); });
+  const out=await doc.save({updateFieldAppearances:false}); if(out.length>file.size*.9) return {file,avant:file.size,apres:file.size,imgs:0};
+  /* relecture : mêmes pages, même texte, sinon on garde l'original */
+  const lib=await getPdfjs(), ouvrir=b=>lib.getDocument({data:b,isEvalSupported:false}).promise, A=await ouvrir(new Uint8Array(await file.arrayBuffer())), B=await ouvrir(out.slice(0));
+  try{ if(A.numPages!==B.numPages) throw new AlNon('Ce PDF n’a pas pu être allégé sans risque : gardez l’original.'); const t=async(D,i)=>(await (await D.getPage(i)).getTextContent()).items.map(x=>x.str).join('');
+    for(let i=1;i<=Math.min(A.numPages,60);i++) if(await t(A,i)!==await t(B,i)) throw new AlNon('Ce PDF n’a pas pu être allégé sans risque : gardez l’original.'); }finally{ A.destroy(); B.destroy(); }
+  return {file:new File([out],file.name.replace(/(\.pdf)?$/i,'-leger.pdf'),{type:'application/pdf',lastModified:Date.now()}),avant:file.size,apres:out.length,imgs:faites}; }
+const alMsg=e=>e instanceof AlNon?e.message:'Ce PDF n’a pas pu être allégé : gardez l’original.';
+/* Dans la fenêtre d'envoi : une seule ligne, et seulement quand les PDF joints sont lourds. pj={noms,taille,lire} ; rend ()=>fichiers allégés ou null */
+const alLigne=pj=>pj&&pj.taille>AL_MIN?`<div class="al-l" id="al-l"><span aria-hidden="true">📎</span><p id="al-t" role="status"></p><span class="al-b" id="al-b"></span></div>`:'';
+function alBrancher(pj){ const l=$('#al-l'); if(!l) return ()=>null; let F=null; const t=l.querySelector('#al-t'), b=l.querySelector('#al-b');
+  const dep=()=>{ F=null; t.innerHTML=`<b>${sizeTxt(pj.taille)}</b> à joindre<small>${pj.taille>8*1048576?'C’est lourd pour un mail : il risque d’être refusé.':'Le texte ne change pas, seules les images sont réduites.'}</small>`; b.innerHTML='<button type="button" class="secondary sm" data-al="go">🪶 Alléger</button>'; };
+  l.onclick=async e=>{ const x=e.target.closest('[data-al]'); if(!x) return; const k=x.dataset.al;
+    if(k==='non'){ dep(); b.querySelector('button').focus(); return; } if(k==='dl'){ F.filter(f=>f._al).forEach(f=>downloadBlob(f,f.name)); toast('Version légère téléchargée','ok'); return; }
+    x.disabled=true; const go=$('#sd-go'); go.disabled=true; t.innerHTML=`<b>Allègement…</b><small>Les images sont réduites, sur ce poste.</small>`;
+    try{ const S=await pj.lire(), R=[]; let av=0, ap=0, non=''; for(const f of S){ av+=f.size; if(!/\.pdf$/i.test(f.name)){ R.push(f); ap+=f.size; continue; }
+        try{ const r=await alPdf(f,'leger',(i,n)=>{ if(n>3&&l.isConnected) t.querySelector('small').textContent=`Image ${i} sur ${n}`; }); if(r.file!==f) r.file._al=true; R.push(r.file); ap+=r.apres; }catch(err){ if(!(err instanceof AlNon)) console.error(err); non=alMsg(err); R.push(f); ap+=f.size; } }
+      if(!l.isConnected) return; if(ap>=av*.9){ t.innerHTML=`<b>${sizeTxt(av)}</b> à joindre<small>${esc(non||'Librejo ne peut pas alléger davantage.')}</small>`; b.innerHTML=''; return; }
+      F=R; t.innerHTML=`<b>${sizeTxt(ap)}</b> au lieu de ${sizeTxt(av)}<small>${esc(non&&S.length>1?'Un des PDF est resté tel quel. ':'')}L’original ne change pas.</small>`; b.innerHTML='<button type="button" class="ghost sm" data-al="dl">Télécharger</button><button type="button" class="ghost sm" data-al="non">Garder l’original</button>'; }
+    catch(err){ if(!l.isConnected) return; dep(); if(!(err instanceof Cancel)) toast(fsErr(err)||alMsg(err)); }
+    finally{ if(go.isConnected) go.disabled=false; } };
+  dep(); return ()=>F; }
+/* Un PDF glissé dans Librejo : deux tailles au choix, avec la page qui porte la plus grosse image pour juger de la netteté */
+async function alOuvrir(file){ const nm=file.name.replace(/\.pdf$/i,'');
+  openModal(`<h3 id="modal-title">Alléger « ${esc(nm)} »</h3><p class="hint m-0">Le texte et la mise en page ne changent pas : seules les images sont réduites. L’original ne change pas.</p>
+    <div class="al"><div class="al-pv" id="al-pv"><p class="hint">Allègement…</p></div><div class="al-c" role="radiogroup" aria-label="Taille du fichier">
+      ${[['orig','L’original','Sans rien changer'],['leger','Léger','Pour un mail. Se lit et s’imprime bien.'],['tres','Très léger','Pour un site qui refuse les gros fichiers. Images moins nettes.']].map(([k,t,d])=>`<label class="al-o"><input type="radio" name="al" value="${k}" ${k==='orig'?'checked':''} ${k==='orig'?'':'disabled'}><span><b>${t}</b><small>${d}</small></span><em data-t="${k}">${k==='orig'?sizeTxt(file.size):'…'}</em></label>`).join('')}
+    </div></div><p class="al-m" id="al-m" role="status"></p>
+    <div class="btns"><button type="button" class="primary" id="al-dl" disabled>Télécharger</button><button type="button" class="secondary" id="al-ma" disabled>${ICON.mail}Envoyer par mail</button><button type="button" class="secondary" data-close>Fermer</button></div>`,'wide al-dlg');
+  const box=$('#modal-box').querySelector('.al'), V={orig:{file}}, m=$('#al-m'), ici=()=>box.isConnected; let page=1, tour=0;
+  const choix=()=>box.querySelector('input:checked').value;
+  const voir=async()=>{ const n=++tour, v=V[choix()]; if(!v) return; if(!v.cv){ const lib=await getPdfjs(), pdf=await lib.getDocument({data:new Uint8Array(await v.file.arrayBuffer()),isEvalSupported:false}).promise; try{ const pg=await pdf.getPage(page), v1=pg.getViewport({scale:1}), vp=pg.getViewport({scale:1100/v1.width}), c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height); c.setAttribute('role','img'); c.setAttribute('aria-label','Aperçu de la page '+page); await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise; v.cv=c; }finally{ pdf.destroy(); } }
+    if(n!==tour||!ici()) return; const pv=box.querySelector('.al-pv'), y=pv.scrollTop, x=pv.scrollLeft, neuf=!pv.querySelector('canvas'); pv.replaceChildren(v.cv); pv.scrollTop=y; pv.scrollLeft=neuf?0:x; };
+  const rendre=()=>{ const o=choix()==='orig'; box.parentNode.querySelectorAll('#al-dl,#al-ma').forEach(b=>b.disabled=o); };
+  box.onchange=()=>{ rendre(); voir().catch(()=>{}); };
+  $('#al-dl').onclick=()=>{ const f=V[choix()].file; downloadBlob(f,f.name); toast('PDF allégé téléchargé','ok'); };
+  $('#al-ma').onclick=()=>{ const f=V[choix()].file; closeModal(); apMail(f,nm,true); };
+  try{ page=await alPage(file).catch(()=>1); voir().catch(()=>{ const p=box.querySelector('.al-pv p'); if(p) p.textContent='Aperçu impossible.'; });
+    for(const k of ['leger','tres']){ const r=await alPdf(file,k,(i,n)=>{ if(ici()) m.textContent=n>3?`Allègement : image ${i} sur ${n}…`:'Allègement…'; }); if(!ici()) return; const e=box.querySelector(`[data-t=${k}]`);
+      if(r.file===file||(k==='tres'&&V.leger&&r.apres>V.leger.apres*.9)){ e.textContent='pas mieux'; continue; } if(k==='tres') r.file=new File([r.file],file.name.replace(/(\.pdf)?$/i,'-tres-leger.pdf'),{type:'application/pdf'});
+      V[k]=r; e.textContent=sizeTxt(r.apres); const i=box.querySelector(`input[value=${k}]`); i.disabled=false; if(k==='leger'){ i.checked=true; rendre(); voir().catch(()=>{}); } }
+    m.textContent=V.leger||V.tres?'':'Librejo ne peut pas alléger davantage ce PDF.'; }
+  catch(e){ if(!(e instanceof AlNon)) console.error(e); if(ici()){ m.textContent=alMsg(e); box.querySelectorAll('em').forEach(x=>{ if(x.textContent==='…') x.textContent='—'; }); } } }
+/* la page qui porte la plus grosse image */
+async function alPage(file){ await needLib('pdflib'); const {PDFDocument,PDFName,PDFStream,PDFDict}=PDFLib, d=await PDFDocument.load(await file.arrayBuffer(),{ignoreEncryption:true,updateMetadata:false}); let best=0, p=1;
+  d.getPages().forEach((pg,i)=>{ const R=pg.node.Resources(), X=R&&R.lookup(PDFName.of('XObject')); if(X instanceof PDFDict) X.keys().forEach(k=>{ const s=X.lookup(k), n=s instanceof PDFStream&&s.contents?s.contents.length:0; if(n>best){ best=n; p=i+1; } }); }); return p; }
+
 /* ======================================================================
    TOURNER ET ROGNER UN SCAN (23/12/2026) avant de l'ajouter ou de le proposer.
    PDF : chaque page garde son contenu d'origine (texte, netteté) ; on change seulement son sens et son cadre.
@@ -4015,14 +4116,15 @@ async function kitDownload(k){
   catch(e){ if(e instanceof Cancel) return; const m=fsErr(e); m&&toast(m); }
 }
 function sendMany(titre,list){
-  sendDialog(`Envoyer « ${titre} »`,`<p>${list.length} document${list.length>1?'s':''} : ${list.map(d=>esc(d.titre)).join(', ')}</p>`,list.length,async to=>{
+  const lire=async()=>{ const F=[]; for(const d of list){ const f=await readRel(d.chemin); F.push(new File([f],d.fichier,{type:MIME[d.ext]||f.type})); } return F; };
+  sendDialog(`Envoyer « ${titre} »`,`<p>${list.length} document${list.length>1?'s':''} : ${list.map(d=>esc(d.titre)).join(', ')}</p>`,list.length,async(to,al)=>{
     let files=[];
-    try{ for(const d of list){ const f=await readRel(d.chemin); files.push(new File([f],d.fichier,{type:MIME[d.ext]||f.type})); } }
+    try{ files=al||await lire(); }
     catch(e){ if(e instanceof Cancel) return; const m=fsErr(e); m&&toast(m); return; }
     if((PAR.mail||'outlook')!=='outlook') files.forEach(f=>downloadBlob(f,f.name));
     closeModal();
     await mailCompose({to,subject:`Librejo – ${titre}`,body:`Bonjour,\n\nVeuillez trouver ci-joint :\n${list.map(d=>'- '+d.titre).join('\n')}\n\nCordialement`,files:(PAR.mail||'outlook')==='outlook'?files:[]});
-  });
+  },list.some(d=>d.ext==='pdf'&&d.taille>AL_MIN/2)?{taille:list.reduce((n,d)=>n+(d.taille||0),0),lire}:null);
 }
 
 /* 22/12/2026 (C1) : un kit s'ouvre pour montrer ses documents, chacun avec sa miniature */
@@ -5497,7 +5599,7 @@ const apExt=f=>String(f.name||'').split('.').pop().toLowerCase();
 function homeTools(){ if(SECOURS) return '';
   /* 24/12/2026 : une ligne au lieu de deux grandes zones ; le dépôt marche partout et propose le choix */
   return `<section class="ht ht-lite" aria-label="Outils d’appoint"><span class="ht-ic" aria-hidden="true">${svg('<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>')}</span>
-    <p><b>Un fichier à ${isAdmin?'ajouter':prCan()&&!SANS?'proposer':'ouvrir'}, convertir ou signer ?</b> Glissez-le n’importe où : Librejo vous demande quoi en faire. Rien ne quitte l’ordinateur.</p>
+    <p><b>Un fichier à ${isAdmin?'ajouter':prCan()&&!SANS?'proposer':'ouvrir'}, convertir, alléger ou signer ?</b> Glissez-le n’importe où : Librejo vous demande quoi en faire. Rien ne quitte l’ordinateur.</p>
     <div class="ht-mini"><button type="button" class="secondary sm" data-openfile>Choisir un fichier</button><button type="button" class="ghost sm" data-htool="pdf">Convertir en PDF</button><button type="button" class="ghost sm" data-htool="word">Ouvrir un Word</button></div></section>`; }
 function openFile(){ const i=document.createElement('input'); i.type='file'; i.multiple=true; i.onchange=()=>{ const F=[...i.files]; if(F.length) dropChoose(F); }; i.click(); }
 document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-openfile]')) openFile(); });
@@ -5811,9 +5913,9 @@ function apWordUI(r,base,dirty0){
   const pb=$('#we-prop'); if(pb) pb.onclick=()=>pickFmt(isAdmin?'Ajouter aux documents de Librejo':'Proposer à l’admin',(f2,bk)=>{ if(isAdmin) addDocs([f2],'',{pre:{titre:name}}); else prDocOpen(f2); bk(); });
   words(); pg.focus(); const s=getSelection(); s.selectAllChildren(pg); s.collapseToStart(); }
 /* un fichier préparé ici (pas un document rangé), envoyé par mail comme les autres envois de Librejo */
-function apMail(f,titre){ sendDialog(`Envoyer « ${titre} »`,`<p>Pièce jointe : <b>${esc(f.name)}</b> (${sizeTxt(f.size)})</p>`,1,async to=>{
+function apMail(f,titre,fait){ sendDialog(`Envoyer « ${titre} »`,`<p>Pièce jointe : <b>${esc(f.name)}</b> (${sizeTxt(f.size)})</p>`,1,async(to,al)=>{ if(al) f=al[0];
     if((PAR.mail||'outlook')!=='outlook') downloadBlob(f,f.name); closeModal();
-    await mailCompose({to,subject:titre,body:`Bonjour,\n\nVeuillez trouver ci-joint : ${titre}.\n\nCordialement`,files:(PAR.mail||'outlook')==='outlook'?[f]:[]}); }); }
+    await mailCompose({to,subject:titre,body:`Bonjour,\n\nVeuillez trouver ci-joint : ${titre}.\n\nCordialement`,files:(PAR.mail||'outlook')==='outlook'?[f]:[]}); },!fait&&/\.pdf$/i.test(f.name)?{taille:f.size,lire:async()=>[f]}:null); }
 
 /* ======================================================================
    Remplir à l'écran le PDF habituel de la structure.
@@ -8105,6 +8207,7 @@ function dropChoose(files){ const ex=f=>(extOf(f.name)||'').toLowerCase(), one=f
   if(one&&SF_OK(E[0])) O.push(['fix','↻','Tourner, rogner','Redresser un scan, puis '+(canAdd?'l’ajouter':canProp?'le proposer':'le télécharger')]);
   if(E.some(x=>CONV.includes(x))) O.push(['pdf','📄','Convertir en PDF','Sans le ranger : un PDF à télécharger, imprimer ou envoyer']);
   if(one&&W.includes(E[0])) O.push(['word','📝','Ouvrir et modifier','Lire, corriger, réenregistrer, sans Microsoft Office']);
+  if(one&&E[0]==='pdf'&&f0.size>AL_MIN/4) O.push(['leger','🪶','Alléger',`${sizeTxt(f0.size)} : pour un mail, ou un site qui refuse les gros fichiers`]);
   if(E.some(x=>SIG.includes(x))) O.push(['sign','✍️','Signer','Avec votre profil de signature et votre code']);
   if(!O.length){ toast(`Librejo ne sait pas ouvrir ce type de fichier (.${esc(E[0]||'?')}).`); return; }
   openModal(`<h3>Que faire de ${nm} ?</h3><p class="hint m-0">Rien ne quitte l’ordinateur.</p>
@@ -8115,6 +8218,7 @@ function dropChoose(files){ const ex=f=>(extOf(f.name)||'').toLowerCase(), one=f
     else if(k==='prop'){ prDocOpen(f0); }
     else if(k==='pdf') apToPdf(files.filter(f=>CONV.includes(ex(f))||ex(f)==='pdf'));
     else if(k==='word') apWord(f0);
+    else if(k==='leger') alOuvrir(f0);
     else if(k==='sign') signFiles(files.filter(f=>SIG.includes(ex(f))),one?f0.name.replace(/\.[^.]+$/,''):'Documents signés');
     else if(k==='fix'){ const nf=await scanFix(f0); if(!nf) return; if(canAdd) addDocs([nf]); else if(canProp) prDocOpen(nf); else downloadBlob(nf,nf.name); } };
   setTimeout(()=>{ const b=$('#modal-box [data-dpc]'); b&&b.focus(); },30); }
@@ -8568,17 +8672,17 @@ function bindRecip(root,initial){
   return {get:()=>{ const v=$r('q').value.trim(); if(MAIL.test(v)){ add(v); $r('q').value=''; drawSel(); } return sel.slice(); }, add:a=>{ add(a); drawSel(); }, say};
 }
 /* Fenêtre d'envoi commune (document seul, plusieurs documents) */
-function sendDialog(title,intro,nFiles,go){
+function sendDialog(title,intro,nFiles,go,pj){
   openModal(`<button type="button" class="dsh-x sd-x" data-close aria-label="Fermer">×</button><h3 id="modal-title">${esc(title)}</h3>${intro||''}
     <div class="field"><span>À</span>${recipHTML('rc')}</div>
-    ${senderHTML()}
+    ${senderHTML()}${alLigne(pj)}
     <details class="sd-help"><summary>Comment ça marche ?</summary>${mailHelp(nFiles,false)}</details>
     <p class="sd-err" id="sd-err" role="alert"></p>
     <div class="btns"><button class="primary" id="sd-go">${ICON.mail}Préparer le mail</button><button class="secondary" data-close>Fermer</button></div>`,'send');
   const R=bindRecip($('#modal-box').querySelector('#rc'),[]);
-  const err=$('#sd-err');
+  const err=$('#sd-err'), leger=alBrancher(pj);
   $('#modal-box').querySelector('#rc').addEventListener('click',()=>setTimeout(()=>{ if(R.get().length) err.textContent=''; }));
-  $('#sd-go').onclick=async()=>{ const to=R.get(); if(!to.length){ err.textContent='Choisissez au moins un destinataire : une adresse de l’équipe, un partenaire ou une adresse tapée.'; $('#modal-box').querySelector('[data-r=q]').focus(); return; } err.textContent=''; await go(to); };
+  $('#sd-go').onclick=async()=>{ const to=R.get(); if(!to.length){ err.textContent='Choisissez au moins un destinataire : une adresse de l’équipe, un partenaire ou une adresse tapée.'; $('#modal-box').querySelector('[data-r=q]').focus(); return; } err.textContent=''; await go(to,leger()); };
 }
 
 /* ---------- Page Annuaire ----------
@@ -15119,7 +15223,7 @@ const AIDE={
     etapes:['Tapez un mot dans la recherche, ou cliquez sur une <b>situation</b> (« Une personne arrive ») : Librejo montre les formulaires et les documents qui vont avec.',
       '<b>À portée de main</b> : cliquez sur une page pour l’ouvrir. Au survol : imprimer, envoyer, remplir.',
       'Le cœur, à côté d’un titre, l’ajoute à vos <b>favoris</b> (sur ce poste).',
-      'Un fichier à convertir, signer ou proposer ? Glissez-le n’importe où : Librejo demande quoi en faire. <b>Ouvrir un fichier</b>, dans le menu de gauche, fait la même chose.'],
+      'Un fichier à convertir, alléger, signer ou proposer ? Glissez-le n’importe où : Librejo demande quoi en faire. <b>Ouvrir un fichier</b>, dans le menu de gauche, fait la même chose.'],
     admin:['Épinglez un document (menu <b>⋯</b>) ou un formulaire (<b>Épingler à l’accueil</b>) : il apparaît ici, sur tous les postes.',
       'Glissez des fichiers sur la page pour les ajouter au dossier.']},
   recherche:{titre:'Résultats de la recherche',
