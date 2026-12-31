@@ -1236,7 +1236,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-31 v255';
+const DOCUBUS_VERSION='2026-12-31 v256';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -14225,8 +14225,9 @@ function faVide(f){ const ov=formView, oF=FV, od=LIVE_DRY, oo=LIVE_OUT, s=FA_ST[
     if(s){ s[2](); LIVE_DRY=true; LIVE_OUT=null; LIVE_FN[f.id](); return LIVE_OUT&&LIVE_OUT[0]||null; }
     FV={_date:today(),_to:''}; return formBlob(f,null,true); }catch(e){ return null; }finally{ formView=ov; FV=oF; LIVE_DRY=od; LIVE_OUT=oo; if(s) s[1](os); } }
 const FA_C=new Map();
-async function faImg(id){ const f=formItems().find(x=>x.id===id), T=PT[id]; if(!f||(!T&&!FA_ST[id]&&String(id).startsWith('__'))) return ''; const k=id+JSON.stringify([f.modele,f.champs,structure,MISE()]); if(FA_C.has(k)) return FA_C.get(k); let u='';
-  try{ await pdfReady(); const lib=await getPdfjs(); let b; if(T){ await ptLoad(); const o=PT_PV; PT_PV=true; try{ b=await T.pdf(T.def()); }finally{ PT_PV=o; } } else b=faVide(f);
+async function faImg(id){ const f=formItems().find(x=>x.id===id), T=PT[id]; if(!f||(!T&&!FA_ST[id]&&String(id).startsWith('__'))) return ''; const cf=String(id).startsWith('cerfa:')?cerfaDocs().find(d=>'cerfa:'+d.id===id):null; if(!cf&&String(id).startsWith('cerfa:')) return ''; /* un Cerfa : sa vraie première page */
+  const k=id+JSON.stringify([f.modele,f.champs,cf&&[cf.chemin,cf.version],structure,MISE()]); if(FA_C.has(k)) return FA_C.get(k); let u='';
+  try{ await pdfReady(); const lib=await getPdfjs(); let b; if(T){ await ptLoad(); const o=PT_PV; PT_PV=true; try{ b=await T.pdf(T.def()); }finally{ PT_PV=o; } } else b=cf?await readRel(cf.chemin):faVide(f);
     if(b){ const pdf=await lib.getDocument({data:new Uint8Array(await b.arrayBuffer()),isEvalSupported:false}).promise; try{ const p=await pdf.getPage(1), v=p.getViewport({scale:1}), vp=p.getViewport({scale:560/v.width}), c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height); await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise; u=c.toDataURL('image/jpeg',.85); c.width=c.height=0; }finally{ pdf.destroy(); } } }catch(e){}
   FA_C.set(k,u); if(FA_C.size>50) FA_C.delete(FA_C.keys().next().value); return u; }
 (()=>{ const z=document.createElement('div'); z.className='nb-ap fa-ap'; z.setAttribute('aria-hidden','true'); const im=document.createElement('img'), tx=document.createElement('p'); im.alt=''; z.append(im,tx); document.body.append(z); let cur=null, t=0;
