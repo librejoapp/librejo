@@ -1236,7 +1236,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-27 v254';
+const DOCUBUS_VERSION='2026-12-31 v255';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -3357,7 +3357,7 @@ function fqUpdate(){ const res=$('#fq-res'), rest=$('#fq-rest'); if(!res||!rest)
   const L=formItems().map(f=>{ const T=gchN(f.titre), H=gchN([f.titre,f.description,(f.motscles||[]).join(' ')].join(' '));
       if(!terms.every(t=>hit(H,t))) return null; return {f,sc:terms.filter(t=>hit(T,t)).length}; }).filter(Boolean).sort((a,b)=>b.sc-a.sc||String(a.f.titre).localeCompare(b.f.titre,'fr')).map(x=>x.f);
   rest.hidden=true;
-  res.innerHTML=L.length?`<div class="fl-cols one">${formListSec(`Pour « ${esc(FQ.trim())} »`,L)}</div>`
+  res.innerHTML=L.length?`<div class="fl-cols one">${formListSec(`Pour « ${esc(FQ.trim())} »`,L,'',f=>!terms.every(t=>hit(gchN(f.titre),t)))}</div>`
     :illu('search',`Aucun formulaire pour « ${esc(FQ.trim())} »`,'Essayez un autre mot. Le formulaire existe déjà en PDF ? Librejo peut le remplir.','<button type="button" class="secondary" data-pdfx>'+ICON.file+'Remplir un PDF reçu</button><button type="button" class="linkbtn" data-fqclear>Effacer la recherche</button>'); }
 document.addEventListener('click',e=>{ if(e.target.closest('[data-fqclear]')){ FQ=''; const q=$('#fq'); if(q){ q.value=''; q.focus(); } fqUpdate(); } });
 document.addEventListener('input',e=>{ if(e.target.id==='fq'){ FQ=e.target.value; fqUpdate(); } });
@@ -3941,8 +3941,8 @@ function dvFly(box){ try{ if(matchMedia('(prefers-reduced-motion: reduce)').matc
 function deliver(ARGS){ const {files,title,steps,mail,sensitive,onDone}=ARGS; let {sante}=ARGS;
   if(!LIVE_DRY&&!pdfCharsOk()) return;
   if(sante==null&&!LIVE_DRY) sante=docSante();
-  if(stLastForm&&Date.now()-stLastForm.t<4*3600e3){ stBump(stLastForm.k,'g'); stLastForm=null; FL_USE=null; }
   if(LIVE_DRY){ LIVE_OUT=files; return; }
+  if(stLastForm&&Date.now()-stLastForm.t<4*3600e3){ stBump(stLastForm.k,'g'); stLastForm=null; FL_USE=null; }
   sendUrls.forEach(u=>URL.revokeObjectURL(u)); sendUrls=files.map(f=>URL.createObjectURL(f));
   const N=files.length, mode=PAR.mail||'outlook', to=(mail&&mail.to)||[];
   const sub=(steps&&steps.length)?steps.join(' '):'Vérifiez avec « Aperçu », puis choisissez :';
@@ -14201,10 +14201,10 @@ let FL_USE=null;
 function flUseLoad(){ if(FL_USE||flUseLoad.busy) return; flUseLoad.busy=true;
   stAll().then(P=>{ const T=stSum(P,monthsBack(3)); FL_USE=new Map(Object.entries(T).filter(([k])=>k.startsWith('f:')).map(([k,u])=>[k.slice(2),u.g||0]));
     const B=$('#fl-body'); if(B&&tab==='forms'&&!formView) B.innerHTML=flBodyHTML(); }).catch(()=>{ FL_USE=new Map(); }).finally(()=>{ flUseLoad.busy=false; }); }
-function formRow(f){ const d=(f.description||'').replace(/\s+/g,' ').trim(), u=FL_USE&&FL_USE.get(f.id);
-  return `<li class="fl-row"><button type="button" class="fl-go" data-fill="${esc(f.id)}"${d?` title="${esc(d)}"`:''}><span class="fl-em" aria-hidden="true">${esc(formEmoji(f))}</span><span class="fl-t"><b>${esc(f.titre)}</b>${d?`<span>${esc(d)}</span>`:''}</span></button><span class="fl-x">${u?`<small class="fl-use" title="Rempli ${u} fois ces trois derniers mois, tous postes confondus">${u}×</small>`:''}${favBtn('f:'+f.id)}${guideBtn(f,'row')}</span></li>`; }
-function formListSec(titre,l,emo){ if(!l.length) return '';
-  return `<section class="fl-sec"><h3 class="fl-h">${emo?`<span aria-hidden="true">${emo}</span>`:''}${titre}<small>${l.length}</small></h3><ul class="fl-l">${l.map(formRow).join('')}</ul></section>`; }
+function formRow(f,dit){ const d=(f.description||'').replace(/\s+/g,' ').trim(), u=FL_USE&&FL_USE.get(f.id);
+  return `<li class="fl-row"><button type="button" class="fl-go" data-fill="${esc(f.id)}"><span class="fl-em" aria-hidden="true">${esc(formEmoji(f))}</span><span class="fl-t"><b>${esc(f.titre)}</b>${d?`<span class="fl-d${dit===true?' vu':''}">${esc(d)}</span>`:''}</span></button><span class="fl-x">${u?`<small class="fl-use" title="Rempli ${u} fois ces trois derniers mois, tous postes confondus">${u}×</small>`:''}${favBtn('f:'+f.id)}${guideBtn(f,'row')}</span></li>`; }
+function formListSec(titre,l,emo,dit){ if(!l.length) return '';
+  return `<section class="fl-sec"><h3 class="fl-h">${emo?`<span aria-hidden="true">${emo}</span>`:''}${titre}<small>${l.length}</small></h3><ul class="fl-l">${l.map(f=>formRow(f,!!dit&&dit(f))).join('')}</ul></section>`; }
 function flChipsHTML(){ const n=id=>gchFor(id).filter(x=>x.f).length;
   const S=GCH_SIT.filter(x=>n(x[0]));
   return `<div class="fl-chips" role="group" aria-label="Filtrer par situation"><button type="button" class="fl-chip" data-fsit="" aria-pressed="${!FSIT}">Tous</button>${S.map(x=>`<button type="button" class="fl-chip" data-fsit="${x[0]}" aria-pressed="${FSIT===x[0]}"><span aria-hidden="true">${x[1]}</span>${esc(x[2])}</button>`).join('')}</div>`; }
@@ -14216,6 +14216,28 @@ function flBodyHTML(){
 document.addEventListener('click',e=>{ const c=e.target.closest&&e.target.closest('[data-fsit]'); if(!c||!c.closest('#p-forms')) return;
   FSIT=c.dataset.fsit; document.querySelectorAll('#p-forms .fl-chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fsit===FSIT)));
   const B=$('#fl-body'); if(B) B.innerHTML=flBodyHTML(); });
+/* Aperçu au survol d'un formulaire (31/12/2026) : la feuille vide, à l'en-tête de la structure, et la description entière.
+   Il se tient toujours au même endroit, dans la marge à droite des listes : aucun titre caché, rien ne bouge.
+   La feuille est fabriquée vide, jamais avec une saisie en cours ; sans feuille possible, la description seule. */
+const FA_ST={__el:[()=>EL,v=>{EL=v;},()=>elReset()],__ccas:[()=>CC,v=>{CC=v;},()=>ccReset()],__cp:[()=>CP,v=>{CP=v;},()=>{ CP={...CP,dest:'',attention:'',adresse:'',date:today(),objet:'',appel:CP_APPELS[0],message:'',signe:'equipe',signNom:'',signFonction:''}; }],__urg:[()=>UR,v=>{UR=v;},()=>urReset()],__cl:[()=>CL,v=>{CL=v;},()=>clReset()],__att:[()=>AS,v=>{AS=v;},()=>asReset()],__mt:[()=>MT,v=>{MT=v;},()=>mtReset()],__relais:[()=>RL,v=>{RL=v;},()=>rlReset()]};
+/* tout d'une traite : la saisie en cours est mise de côté puis remise, même en cas d'erreur */
+function faVide(f){ const ov=formView, oF=FV, od=LIVE_DRY, oo=LIVE_OUT, s=FA_ST[f.id], os=s&&s[0](); try{ formView=f.id;
+    if(s){ s[2](); LIVE_DRY=true; LIVE_OUT=null; LIVE_FN[f.id](); return LIVE_OUT&&LIVE_OUT[0]||null; }
+    FV={_date:today(),_to:''}; return formBlob(f,null,true); }catch(e){ return null; }finally{ formView=ov; FV=oF; LIVE_DRY=od; LIVE_OUT=oo; if(s) s[1](os); } }
+const FA_C=new Map();
+async function faImg(id){ const f=formItems().find(x=>x.id===id), T=PT[id]; if(!f||(!T&&!FA_ST[id]&&String(id).startsWith('__'))) return ''; const k=id+JSON.stringify([f.modele,f.champs,structure,MISE()]); if(FA_C.has(k)) return FA_C.get(k); let u='';
+  try{ await pdfReady(); const lib=await getPdfjs(); let b; if(T){ await ptLoad(); const o=PT_PV; PT_PV=true; try{ b=await T.pdf(T.def()); }finally{ PT_PV=o; } } else b=faVide(f);
+    if(b){ const pdf=await lib.getDocument({data:new Uint8Array(await b.arrayBuffer()),isEvalSupported:false}).promise; try{ const p=await pdf.getPage(1), v=p.getViewport({scale:1}), vp=p.getViewport({scale:560/v.width}), c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height); await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise; u=c.toDataURL('image/jpeg',.85); c.width=c.height=0; }finally{ pdf.destroy(); } } }catch(e){}
+  FA_C.set(k,u); if(FA_C.size>50) FA_C.delete(FA_C.keys().next().value); return u; }
+(()=>{ const z=document.createElement('div'); z.className='nb-ap fa-ap'; z.setAttribute('aria-hidden','true'); const im=document.createElement('img'), tx=document.createElement('p'); im.alt=''; z.append(im,tx); document.body.append(z); let cur=null, t=0;
+  const cache=()=>{ clearTimeout(t); cur=null; z.classList.remove('on'); };
+  const montre=async r=>{ const b=r.querySelector('[data-fill]'), d=r.querySelector('.fl-d'), u=await faImg(b.dataset.fill); if(cur!==r||!r.isConnected) return; if(u){ try{ await peImg(u); }catch(e){} if(cur!==r) return; if(im.getAttribute('src')!==u) im.src=u; } im.hidden=!u; tx.textContent=d?d.textContent:''; tx.hidden=!d; if(!u&&!d){ z.classList.remove('on'); return; }
+    const sh=document.querySelector('#p-forms .stickhead'), mi=Math.max(76,(sh?sh.getBoundingClientRect().bottom:0)+10); im.style.maxHeight=Math.max(120,innerHeight-mi-12-(tx.hidden?0:tx.offsetHeight+7)-14)+'px'; const C=r.closest('.fl-cols').parentElement.getBoundingClientRect(), R=r.getBoundingClientRect(), h=z.offsetHeight; z.style.left=Math.min(C.right,innerWidth-14)-z.offsetWidth+'px'; z.style.top=Math.max(mi,Math.min(R.top+R.height/2-h/3,innerHeight-h-12))+'px'; z.classList.add('on'); };
+  const vise=r=>{ if(r===cur||innerWidth<1000) return; clearTimeout(t); cur=r; t=setTimeout(()=>montre(r),z.classList.contains('on')?60:160); }, ligne=e=>e.target.closest&&e.target.closest('#p-forms .fl-row');
+  document.addEventListener('mouseover',e=>{ const r=ligne(e); if(r) vise(r); else if(cur){ clearTimeout(t); t=setTimeout(cache,90); cur=null; } });
+  document.addEventListener('mousemove',e=>{ if(cur) return; const r=ligne(e); if(r) vise(r); });
+  document.addEventListener('focusin',e=>{ if(e.target.matches&&e.target.matches('#p-forms .fl-go:focus-visible')) vise(e.target.closest('.fl-row')); }); document.addEventListener('focusout',e=>{ if(e.target.matches&&e.target.matches('.fl-go')) cache(); });
+  addEventListener('scroll',cache,true); document.addEventListener('click',cache,true); document.addEventListener('input',cache,true); document.addEventListener('keydown',e=>{ if(e.key==='Escape') cache(); }); })();
 function formSheetSec(titre,l){ if(!l.length) return ''; return `<section class="fsec"><h3 class="fs-h">${titre}<small>${l.length}</small></h3><div class="fs-grid">${l.map(formSheet).join('')}</div></section>`; }
 function formsByGroupHTML(){
   return FORM_GROUPS.map(([g,nom,emo])=>{
