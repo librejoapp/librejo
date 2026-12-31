@@ -62,18 +62,18 @@ typography:
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.5
-  aide-compacte:
+  repere:
     fontFamily: "Asap, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "0.8125rem"
-    fontWeight: 400
+    fontWeight: 600
   aide:
     fontFamily: "Asap, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
   etiquette:
     fontFamily: "Asap, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "0.75rem"
-    fontWeight: 700
+    fontSize: "0.8125rem"
+    fontWeight: 600
     letterSpacing: "0.09em"
   page-word:
     fontFamily: "Calibri, Carlito, Segoe UI, Arial, sans-serif"
@@ -204,10 +204,13 @@ Les tailles sont des jetons en rem (`--fs-1` à `--fs-7`) : à 16px, la taille p
 - **Titre** (700, 22px) : titres de blocs (« Les plus utilisés », « Remplir un formulaire »).
 - **Intertitre** (700, 18px) : titres de cartes et de sections de formulaire.
 - **Corps** (400, 16px, 1,5) : texte courant et champs. Lignes de texte courant limitées à environ 70 caractères.
-- **Aide** (400, 14px) : textes d'aide sous les champs, métadonnées.
-- **Aide compacte** (400, 13px) : métadonnées serrées (listes, tableaux d'administration).
-- **Étiquette** (700, 12px, 0,09em, majuscules) : étiquettes de groupes du menu latéral.
-- Le plancher de lecture est 12px (`--fs-1`), y compris dans les vignettes de liens, les comparaisons de versions et l'aperçu en direct. 10px (`--fs-micro`) n'est admis que pour le type de fichier des pictogrammes (« PDF »), doublé d'un nom accessible (« Fichier PDF »).
+- **Titre de ligne** (600, 16px) : le nom d'un document, d'un formulaire ou d'un contact dans une liste, identique sur tous les écrans.
+- **Commande** (600, 14px) : boutons, filtres, étiquettes de champs. L'action principale reste en 700.
+- **Aide** (400, 14px) : phrases secondaires, textes d'aide sous les champs, métadonnées (`--fs-2` et `--fs-3` ont la même valeur depuis le 31/12/2026).
+- **Repère** (600, 13px) : menu latéral, compteurs, noms sous les vignettes.
+- **Trois graisses** : 400 pour lire, 600 pour agir et repérer, 700 pour les titres et l'action principale. Pas de 500, 650, 800 ni 900.
+- **Étiquette** (600, 13px, 0,09em, majuscules) : étiquettes de groupes du menu latéral.
+- Le plancher de lecture est 13px (`--fs-1`), y compris dans les vignettes de liens, les comparaisons de versions et l'aperçu en direct. 10px (`--fs-micro`) n'est admis que pour le type de fichier des pictogrammes (« PDF »), doublé d'un nom accessible (« Fichier PDF »).
 
 ### Pictogrammes
 Les emoji, croix et signes dessinés ont leurs propres tailles (`--ico-1` 20px, `--ico-2` 24px, `--ico-3` 28px, `--ico-4` 34px, `--ico-5` 96px pour la grande icône des dossiers) : ce sont des dessins, pas du texte, et ils ne se mesurent pas à l'échelle `--fs-*`.
@@ -216,7 +219,7 @@ Les emoji, croix et signes dessinés ont leurs propres tailles (`--ico-1` 20px, 
 Le PDF produit peut prendre une autre police que l'interface : l'admin la choisit dans Réglages › Mes courriers (Helvetica, Times New Roman, Georgia, Baskerville, Nunito, Atkinson Hyperlegible ou une police de la structure). L'éditeur des zones d'un PDF montre les cases en Arial, comme le PDF qu'il recouvre. L'éditeur de fichiers Word (outil d'appoint de l'accueil) montre la page en Calibri (ou Carlito, sa jumelle libre), comme Word. Ces polices ne servent jamais à l'interface.
 
 ### Miniatures de pages
-Les dessins de pages (vignettes des documents, papier de l'accueil, aperçu d'un formulaire) peuvent écrire plus petit que le plancher de 12px : c'est l'image d'un papier, pas du texte à lire ; le titre et les informations utiles sont toujours écrits à côté, en taille normale.
+Les dessins de pages (vignettes des documents, papier de l'accueil, aperçu d'un formulaire) peuvent écrire plus petit que le plancher de 13px : c'est l'image d'un papier, pas du texte à lire ; le titre et les informations utiles sont toujours écrits à côté, en taille normale.
 
 ### Named Rules
 **The Enseigne Rule.** Poppins est l'enseigne : il écrit « librejo » et rien d'autre. Toute l'interface parle en Asap. Le nom est affiché par le logo SVG en tracés : aucune police d'affichage n'est chargée (le Permanent Marker de Docubus a été retiré, avec `--f-brand` et `.wordmark`).
