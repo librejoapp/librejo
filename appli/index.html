@@ -4597,6 +4597,16 @@ body.lec-on{overflow:hidden}
 :root .app .sidebar nav.top button,:root .app .sidebar nav.top button:hover,:root .app .sidebar nav.top button:focus-visible,:root .app .sidebar .bigbtns button{line-height:1.2}
 .hf-kb,.hf-t,.qp-t{font-size:var(--fs-1)}.hf-kb{white-space:nowrap}.hf-t{text-wrap:wrap}
 h1,h2,h3,h4{text-wrap:balance}p,li,.hint{text-wrap:pretty}
+/* 31/12/2026 — le mot du père Noël : une carte en bas à droite, une seule fois par ordinateur */
+#noel{position:fixed;z-index:60;right:24px;bottom:24px;width:min(392px,calc(100vw - 48px));max-height:calc(100vh - 110px);padding:var(--sp-4) var(--sp-4) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);color:var(--text);box-shadow:var(--shadow-pop,var(--shadow-raised));animation:noel-in .45s cubic-bezier(.16,1,.3,1)}
+#noel.part{opacity:0;transition:opacity .2s}
+.noel-b{position:absolute;left:-16px;top:-31px;width:70px;transform:rotate(-14deg)}
+#noel h2{margin:0 36px 2px 46px;font-size:var(--fs-6);font-weight:700;line-height:1.2;color:var(--navy)}#noel h2+p{margin:0 0 var(--sp-3) 46px;color:var(--text-2);font-size:var(--fs-3)}
+#noel ul{list-style:none;margin:0 0 var(--sp-3);padding:0;display:grid;gap:var(--sp-2)}#noel li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:var(--sp-2);align-items:start;line-height:1.4}#noel li>span{font-size:var(--ico-1);line-height:1.2;text-align:center}#noel li b{color:var(--navy)}
+.noel-f{display:flex;gap:var(--sp-2);align-items:center}.noel-f button{width:auto;margin:0}
+.noel-x{all:unset;box-sizing:border-box;position:absolute;top:10px;right:10px;width:36px;height:36px;display:grid;place-items:center;border-radius:var(--r-full);font-size:var(--ico-2);line-height:1;color:var(--text-2);cursor:pointer}.noel-x:hover{background:var(--surface-2)}.noel-x:focus-visible{outline:2px solid var(--focus)}
+@keyframes noel-in{from{opacity:0;transform:translateY(14px)}}
+@media(prefers-reduced-motion:reduce){#noel{animation:none}}
 </style>
 </head>
 <body>

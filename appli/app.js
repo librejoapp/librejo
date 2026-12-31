@@ -1236,7 +1236,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-31 v257';
+const DOCUBUS_VERSION='2026-12-31 v258';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -8197,6 +8197,12 @@ window.addEventListener('drop',e=>{ if(e.defaultPrevented||!hasFiles(e)) return;
 /* 24/12/2026 : un fichier lâché n'importe où : on choisit quoi en faire (ajouter ou proposer, convertir, ouvrir, signer, tourner) */
 let dragAnyT=null;
 window.addEventListener('dragover',e=>{ if(!hasFiles(e)||!$('#modal').hidden) return; document.body.classList.add('dragany'); clearTimeout(dragAnyT); dragAnyT=setTimeout(()=>document.body.classList.remove('dragany'),300); });
+/* Un PDF glissé puis modifié (31/12/2026) : l'original ne change pas ; on choisit la suite */
+async function pdfModifie(file){ const f=await pdfEdit(file); if(!f) return; if(f==='autre'){ toast('Ouvrez l’original avec votre logiciel habituel : Librejo n’y a pas touché.','',{ms:6000}); return; }
+  const nf=new File([f],file.name.replace(/(\.pdf)?$/i,'-modifie.pdf'),{type:'application/pdf',lastModified:Date.now()});
+  openModal(`<h3 id="modal-title">PDF modifié</h3><p class="hint m-0">${esc(nf.name)} (${sizeTxt(nf.size)}). L’original ne change pas.</p>
+    <div class="btns"><button type="button" class="primary" id="pm-dl">${ICON.file}Télécharger</button><button type="button" class="secondary" id="pm-ma">${ICON.mail}Envoyer par mail</button><button type="button" class="secondary" id="pm-au">Autre chose…</button><button type="button" class="ghost" data-close>Fermer</button></div>`);
+  $('#pm-dl').onclick=()=>{ downloadBlob(nf,nf.name); toast('PDF modifié téléchargé','ok'); }; $('#pm-ma').onclick=()=>{ closeModal(); apMail(nf,nf.name.replace(/\.pdf$/i,'')); }; $('#pm-au').onclick=()=>{ closeModal(); dropChoose([nf]); }; $('#pm-dl').focus(); }
 function dropChoose(files){ const ex=f=>(extOf(f.name)||'').toLowerCase(), one=files.length===1, f0=files[0], E=files.map(ex);
   { const lf=files.find(f=>ex(f)==='librejo'); if(lf) return lotFromFile(lf); }   /* un lot partagé par une autre structure (25/12/2026) */
   const W=['docx','doc','odt','rtf','txt','md'], CONV=['docx','doc','odt','rtf','txt','md','png','jpg','jpeg','webp','gif','bmp'], SIG=['pdf','docx','png','jpg','jpeg'];
@@ -8204,6 +8210,7 @@ function dropChoose(files){ const ex=f=>(extOf(f.name)||'').toLowerCase(), one=f
   const O=[];
   if(canAdd) O.push(['add','📥','Ajouter à Librejo','Le ranger dans un dossier, pour toute l’équipe'+(one?'':' (tous les fichiers)')]);
   if(canProp) O.push(['prop','📨','Proposer à l’admin','Il le relira avant de le mettre dans Librejo'+(files.length>1?' (le premier fichier)':'')]);
+  if(one&&E[0]==='pdf') O.push(['modif','✏️','Modifier','Effacer un passage, écrire, poser un logo']);
   if(one&&SF_OK(E[0])) O.push(['fix','↻','Tourner, rogner','Redresser un scan, puis '+(canAdd?'l’ajouter':canProp?'le proposer':'le télécharger')]);
   if(E.some(x=>CONV.includes(x))) O.push(['pdf','📄','Convertir en PDF','Sans le ranger : un PDF à télécharger, imprimer ou envoyer']);
   if(one&&W.includes(E[0])) O.push(['word','📝','Ouvrir et modifier','Lire, corriger, réenregistrer, sans Microsoft Office']);
@@ -8219,6 +8226,7 @@ function dropChoose(files){ const ex=f=>(extOf(f.name)||'').toLowerCase(), one=f
     else if(k==='pdf') apToPdf(files.filter(f=>CONV.includes(ex(f))||ex(f)==='pdf'));
     else if(k==='word') apWord(f0);
     else if(k==='leger') alOuvrir(f0);
+    else if(k==='modif') pdfModifie(f0);
     else if(k==='sign') signFiles(files.filter(f=>SIG.includes(ex(f))),one?f0.name.replace(/\.[^.]+$/,''):'Documents signés');
     else if(k==='fix'){ const nf=await scanFix(f0); if(!nf) return; if(canAdd) addDocs([nf]); else if(canProp) prDocOpen(nf); else downloadBlob(nf,nf.name); } };
   setTimeout(()=>{ const b=$('#modal-box [data-dpc]'); b&&b.focus(); },30); }
@@ -10259,7 +10267,7 @@ function guideInit(){
     o.innerHTML=svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6"/><path d="m9 13 3-3 3 3"/>')+'<span>Ouvrir un fichier</span>'; o.title='Ajouter, convertir, ouvrir ou signer un fichier';
     o.onclick=openFile; const ask=document.getElementById('askbtn'); b.parentNode.insertBefore(o,ask||b.nextSibling); }
   // jamais par-dessus l'assistant de première installation : il est montré après « C’est parti »
-  if(!guideSeen()&&!SANS&&!SECOURS) setTimeout(()=>{ const wz=document.getElementById('wiz'); if($('#modal').hidden&&!wizNeeded()&&!(wz&&!wz.hidden)) openGuide(0); },700);
+  if(!guideSeen()&&!SANS&&!SECOURS) setTimeout(()=>{ const wz=document.getElementById('wiz'); if($('#modal').hidden&&!wizNeeded()&&!(wz&&!wz.hidden)){ openGuide(0); try{ localStorage.setItem('docubus-guide','vu'); }catch(e){} } },700); /* une seule fois, même fermé avec Échap */
 }
 attBind(); mtBind(); guideInit();
 
@@ -10327,6 +10335,27 @@ window.addEventListener('resize',()=>{ if(TOUR) tourDraw(); });
 document.addEventListener('scroll',()=>{ if(TOUR) tourDraw(); },true);
 document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-tourgo]')) tourStart(); });
 
+
+
+/* Le mot du père Noël (31/12/2026) : une seule fois sur chaque ordinateur, jusqu'à fin janvier 2027. Une carte en bas à droite, qui ne bloque rien
+   et attend l'accueil tranquille (ni fenêtre, ni formulaire ouvert, ni première installation). On la retrouve dans l'aide pendant la même période. */
+const NOEL_K='librejo-noel-2026', noelOK=()=>Date.now()<Date.UTC(2027,1,1);
+function noelMontre(){ if(document.getElementById('noel')) return; const from=document.activeElement, o=document.createElement('section'); o.id='noel'; o.setAttribute('aria-labelledby','noel-t');
+  o.innerHTML=`<svg class="noel-b" viewBox="0 0 72 60" aria-hidden="true"><path d="M12 44C14 20 30 4 48 8c8 2 13 10 14 19-5-5-9-6-12-5 5 6 8 13 9 22z" fill="#B8362B"/><path d="M30 13c7-5 15-6 20-3-8 0-13 3-17 9z" fill="#D65A4C"/><rect x="6" y="40" width="58" height="14" rx="7" fill="#fff" stroke="#E6D8BF" stroke-width="1.5"/><circle cx="62" cy="29" r="7" fill="#fff" stroke="#E6D8BF" stroke-width="1.5"/></svg>
+    <button type="button" class="noel-x" data-noel="non" aria-label="Fermer">×</button>
+    <h2 id="noel-t">Le père Noël est passé !</h2><p>Il a ajouté des fonctions dans Librejo :</p>
+    <ul><li><span aria-hidden="true">📄</span><div><b>Glissez un PDF</b> dans la page pour le modifier, le signer ou l’alléger.</div></li>
+      <li><span aria-hidden="true">📝</span><div><b>Ouvrez un fichier Word</b> pour le corriger, même sans Microsoft Office.</div></li>
+      <li><span aria-hidden="true">✍️</span><div><b>Signez à l’écran</b>, avec votre code et le tampon.</div></li>
+      <li><span aria-hidden="true">💬</span><div><b>Posez une question</b> dans la recherche : « c’est quand la permanence ? »</div></li></ul>
+    <div class="noel-f"><button type="button" class="primary" data-noel="essai">Essayer avec un fichier</button><button type="button" class="ghost" data-noel="non">Plus tard</button></div>`;
+  const fin=()=>{ if(!o.isConnected) return; const dedans=o.contains(document.activeElement); o.classList.add('part'); setTimeout(()=>o.remove(),matchMedia('(prefers-reduced-motion: reduce)').matches?0:220); if(dedans&&from&&from.isConnected&&from!==document.body) from.focus({preventScroll:true}); };
+  o.addEventListener('click',e=>{ const b=e.target.closest('[data-noel]'); if(!b) return; fin(); if(b.dataset.noel==='essai') openFile(); });
+  o.addEventListener('keydown',e=>{ if(e.key==='Escape'){ e.stopPropagation(); fin(); } });
+  document.body.append(o); try{ localStorage.setItem(NOEL_K,'vu'); }catch(e){} return o; }
+(()=>{ if(SANS||SECOURS||!noelOK()) return; try{ if(localStorage.getItem(NOEL_K)||!localStorage.getItem('docubus-guide')) return; }catch(e){ return; }   /* un ordinateur tout neuf voit d'abord le guide */
+  let n=0; const voir=()=>{ const wz=document.getElementById('wiz'); if(!layerTop()&&!TOUR&&!formView&&!(wz&&!wz.hidden)&&!wizNeeded()&&tab==='docs'&&!aideOn&&!document.hidden) noelMontre(); else if(++n<200) setTimeout(voir,3000); }; setTimeout(voir,1500); })();
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-noelgo]')){ try{ aideHide(); }catch(_){} const o=noelMontre(); o&&o.querySelector('.primary').focus({preventScroll:true}); } });
 
 /* ======================================================================
    13. CERTIFICAT LIBRE et ORDONNANCE
@@ -15623,7 +15652,7 @@ function aideHTML(c){
         <li>Pour votre structure : <a href="${esc(DEMO.installer)}">Installer Librejo</a>.</li></ul></section>`:''}
       ${adm?`<section class="aide-adm" aria-labelledby="aide-adm-t"><h3 id="aide-adm-t">En mode admin</h3><p>Ce que vous pouvez régler ici :</p><ul>${c.admin.map(x=>`<li>${x}</li>`).join('')}</ul></section>`:''}
     </div>
-    <div class="aide-f">${guide&&!SANS?'<button type="button" class="linkbtn" data-tourgo>▶ Visite guidée (2 min)</button>':''}${guide?'<button type="button" class="linkbtn" id="aide-guide">Ouvrir le mode d’emploi complet</button>':''}${SANS?'':'<button type="button" class="linkbtn" data-posteck>Vérifier ce poste</button>'}<button type="button" class="linkbtn" id="aide-report">Signaler un problème</button><small>Au clavier : <kbd>/</kbd> chercher dans la page · <kbd>F1</kbd> ouvrir ou fermer l’aide · <kbd>Échap</kbd> : fermer l’aide, puis la fenêtre</small></div>`;
+    <div class="aide-f">${guide&&!SANS?'<button type="button" class="linkbtn" data-tourgo>▶ Visite guidée (2 min)</button>':''}${!SANS&&noelOK()?'<button type="button" class="linkbtn" data-noelgo>🎁 Les nouveautés de Noël</button>':''}${guide?'<button type="button" class="linkbtn" id="aide-guide">Ouvrir le mode d’emploi complet</button>':''}${SANS?'':'<button type="button" class="linkbtn" data-posteck>Vérifier ce poste</button>'}<button type="button" class="linkbtn" id="aide-report">Signaler un problème</button><small>Au clavier : <kbd>/</kbd> chercher dans la page · <kbd>F1</kbd> ouvrir ou fermer l’aide · <kbd>Échap</kbd> : fermer l’aide, puis la fenêtre</small></div>`;
 }
 /* L'aide suit la fenêtre ouverte (assistant, fenêtre de dialogue) : elle y est rattachée pour rester atteignable au clavier */
 function aideHost(){
