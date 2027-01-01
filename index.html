@@ -7,7 +7,7 @@
 <meta name="description" content="Librejo range les documents et les formulaires d’une structure sociale ou médico-sociale. Sans serveur, gratuit et libre.">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 <script>document.documentElement.classList.add("js")</script>
-<link rel="stylesheet" href="site.css?v=3">
+<link rel="stylesheet" href="site.css?v=4">
 </head>
 <body>
 <a class="skip" href="#contenu">Aller au contenu</a>
@@ -69,6 +69,20 @@
         <a href="videos/librejo-presentation.mp4">Télécharger la vidéo de présentation (MP4)</a>
       </video>
     </figure>
+  </div>
+</section>
+
+<section class="bazar reveal" id="bazar">
+  <div class="container">
+    <div class="tete">
+      <h2>Votre dossier partagé ressemble à ça ?</h2>
+      <p class="lead"><span class="desk-only">Glissez le vôtre ici : la page repère les doubles. Seuls les noms des fichiers sont lus, sur votre ordinateur. Rien n’est envoyé ni gardé.</span><span class="bz-tel">Cinq versions du même règlement, et personne ne sait laquelle est la bonne.</span></p>
+    </div>
+    <div class="bz-scene" id="bz-scene" aria-hidden="true"></div>
+    <div class="bz-bas">
+      <p id="bz-dit" aria-live="polite"></p>
+      <div class="actions"><button type="button" class="btn btn--go" id="bz-go">Ranger</button><button type="button" class="btn btn--card desk-only" id="bz-dossier" hidden>Choisir mon dossier</button></div>
+    </div>
   </div>
 </section>
 
@@ -171,6 +185,19 @@
       <img src="images/anim-has.webp" width="1600" height="1000" alt="Préparer l’évaluation HAS : le règlement de fonctionnement est relié au critère 2.2.3, et le compteur passe à 5 critères impératifs prouvés sur 18" loading="lazy">
       <video class="anim" data-keep muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"><source src="videos/anim-has.mp4" type="video/mp4"></video>
     </div>
+  </div>
+</section>
+
+<section class="sauf reveal" id="sauf">
+  <div class="container">
+    <h2>N’installez pas<br>Librejo si…</h2>
+    <ul>
+      <li><b>vous cherchez un dossier usager.</b> Librejo s’occupe des documents communs et ne garde rien sur les personnes. Il vient à côté de votre logiciel, pas à sa place.</li>
+      <li><b>vous travaillez surtout sur téléphone ou tablette.</b> Il lui faut un ordinateur, avec Chrome ou Edge.</li>
+      <li><b>vous voulez un logiciel de prescription.</b> Librejo ne fait pas d’ordonnance numérique.</li>
+      <li><b>vous devez cacher des documents à une partie de l’équipe.</b> Qui a accès au dossier partagé peut tout ouvrir. Le mot de passe de l’admin évite les erreurs, ce n’est pas un coffre-fort.</li>
+      <li><b>vous avez besoin d’un contrat d’assistance.</b> Nous répondons à chaque mail, sans délai garanti.</li>
+    </ul>
   </div>
 </section>
 
@@ -300,6 +327,7 @@ const ready = (s) => s.classList.add('ready');
 document.querySelectorAll('.shot').forEach((s) => { const im = s.querySelector('img:last-of-type'); if (!im || im.complete) return ready(s); im.addEventListener('load', () => ready(s), { once: true }); im.addEventListener('error', () => ready(s), { once: true }); setTimeout(() => ready(s), 5000); });
 
 </script>
+<script src="bazar.js?v=1" defer></script>
 <noscript><style>.reveal > .container > *, .shot { opacity: 1 !important; transform: none !important; }</style></noscript>
 </body>
 </html>
