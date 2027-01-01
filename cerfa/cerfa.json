@@ -1,7 +1,7 @@
 {
- "maj": "2026-12-01",
+ "maj": "2027-01-01",
  "source": "Service-Public.gouv.fr / DILA, données ouvertes (licence ouverte 2.0) : https://www.data.gouv.fr/api/1/datasets/r/0ed10f28-d197-4324-97b3-037f625095ac",
- "n": 589,
+ "n": 592,
  "cerfa": {
   "10011": {
    "numero": "10011*07",
@@ -63,12 +63,6 @@
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R19393",
    "url": ""
   },
-  "10170": {
-   "numero": "10170*08",
-   "titre": "Avis d'arrêt de travail",
-   "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R1458",
-   "url": ""
-  },
   "10397": {
    "numero": "10397*29",
    "titre": "Allocations et prestations familiales - Déclaration de ressources 2025 par courrier",
@@ -76,7 +70,7 @@
    "url": ""
   },
   "10400": {
-   "numero": "10400*28",
+   "numero": "10400*29",
    "titre": "Déclaration de ressources auprès de la MSA",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R36008",
    "url": ""
@@ -135,6 +129,12 @@
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R10751",
    "url": ""
   },
+  "10832": {
+   "numero": "10832*03",
+   "titre": "Demande de carte européenne d'armes à feu : première demande, renouvellement ou modification",
+   "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R1498",
+   "url": ""
+  },
   "10840": {
    "numero": "10840*07",
    "titre": "Demande d'aide personnelle au logement (APL, ALF, ALS) Caf et MSA",
@@ -176,6 +176,12 @@
    "titre": "Demande d'attribution du titre de déporté ou interné politique",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R1299",
    "url": ""
+  },
+  "10916": {
+   "numero": "10916*12",
+   "titre": "Demande unique de retraite personnelle",
+   "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R1388",
+   "url": "https://www.lassuranceretraite.fr/portail-info/files/live/sites/pub/files/PDF/demande-retraite-personnelle.pdf"
   },
   "11051": {
    "numero": "11051*02",
@@ -328,7 +334,7 @@
    "url": ""
   },
   "11353": {
-   "numero": "11353*03",
+   "numero": "11353*04",
    "titre": "Procuration sous signature privée valable 3 mois pour un seul paiement",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R17330",
    "url": ""
@@ -346,16 +352,10 @@
    "url": ""
   },
   "11360": {
-   "numero": "11360*14",
+   "numero": "11360*15",
    "titre": "Déclaration d'accident (en dehors d'une mission et hors service) à la Caisse nationale militaire de sécurité sociale (CNMSS)",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R12060",
    "url": ""
-  },
-  "11363": {
-   "numero": "11363*04",
-   "titre": "Demande de prime de déménagement (MSA)",
-   "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R50401",
-   "url": "http://www.msa.fr/lfy/documents/11566/48471/Demande+de+prime+de+demenagement.pdf"
   },
   "11370": {
    "numero": "11370*03",
@@ -434,6 +434,12 @@
    "titre": "Demande de regroupement familial",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R1251",
    "url": ""
+  },
+  "11437": {
+   "numero": "11437*04",
+   "titre": "Attestation de mise à disposition d'un logement dans le cadre d'un regroupement familial",
+   "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R17771",
+   "url": "https://www.ofii.fr/wp-content/uploads/2021/02/Cerfa-11437-04-logement-mis-%C3%A0-disposition.pdf"
   },
   "11451": {
    "numero": "11451*04",
@@ -535,7 +541,7 @@
    "numero": "11791*03",
    "titre": "Demande de pension d'invalidité de veuf(ve)",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R1436",
-   "url": "http://www.ameli.fr/fileadmin/user_upload/formulaires/S4153.pdf"
+   "url": "https://www.ameli.fr/sites/default/files/formualires/99/s4153.pdf"
   },
   "11796": {
    "numero": "11796*01",
@@ -664,7 +670,7 @@
    "url": ""
   },
   "12231": {
-   "numero": "12231*09",
+   "numero": "12231*10",
    "titre": "Demande de pension de réversion et de rente d’éducation ou handicap à la suite du décès d'un fonctionnaire de l'État, d'un magistrat ou d'un militaire en activité",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R10692",
    "url": ""
@@ -697,12 +703,6 @@
    "numero": "12394*01",
    "titre": "Dossier d'inscription au diplôme d'État de professeur de musique",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R2090",
-   "url": ""
-  },
-  "12411": {
-   "numero": "12411*03",
-   "titre": "Demande d'effacement du fichier national automatisé des empreintes génétiques (Fnaeg) - Procureur de la République",
-   "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R33424",
    "url": ""
   },
   "12413": {
@@ -1012,37 +1012,37 @@
    "url": ""
   },
   "13405": {
-   "numero": "13405*15",
+   "numero": "13405*16",
    "titre": "Demande de permis de démolir",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R1980",
    "url": ""
   },
   "13406": {
-   "numero": "13406*17",
+   "numero": "13406*18",
    "titre": "Demande de permis de construire pour une maison individuelle et/ou ses annexes comprenant ou non des démolitions",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R11637",
    "url": ""
   },
   "13407": {
-   "numero": "13407*11",
+   "numero": "13407*12",
    "titre": "Déclaration d'ouverture de chantier (DOC)",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R1976",
    "url": ""
   },
   "13408": {
-   "numero": "13408*14",
+   "numero": "13408*15",
    "titre": "Déclaration attestant l'achèvement et la conformité des travaux",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R1978",
    "url": ""
   },
   "13409": {
-   "numero": "13409*17",
+   "numero": "13409*18",
    "titre": "Demande de permis de construire comprenant ou non des démolitions",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R20835",
    "url": ""
   },
   "13410": {
-   "numero": "13410*13",
+   "numero": "13410*14",
    "titre": "Demande de certificat d'urbanisme",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R1970",
    "url": ""
@@ -1141,6 +1141,12 @@
    "numero": "13487*03",
    "titre": "Demande de copie des pièces annexes fournies lors de l'établissement d'un acte de mariage",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R2937",
+   "url": ""
+  },
+  "13488": {
+   "numero": "13488*04",
+   "titre": "Demande de restitution d'un objet placé sous main de justice",
+   "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R33420",
    "url": ""
   },
   "13567": {
@@ -1552,7 +1558,7 @@
    "url": ""
   },
   "14415": {
-   "numero": "14415*07",
+   "numero": "14415*08",
    "titre": "Demande de cure thermale - Article L212-1 du code des pensions militaires d'invalidité et des victimes de la guerre",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R32228",
    "url": ""
@@ -1570,7 +1576,7 @@
    "url": ""
   },
   "14448": {
-   "numero": "14448*04",
+   "numero": "14448*05",
    "titre": "Demande de prise en charge d'hospitalisation au titre de l'article L.212-1 du code des pensions militaires d'invalidité et des victimes de guerre (CPMIVG)",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R10762",
    "url": ""
@@ -1592,12 +1598,6 @@
    "titre": "Ordonnance bizone",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R973",
    "url": "https://www.ameli.fr/sites/default/files/formualires/205/s3321.pdf"
-  },
-  "14470": {
-   "numero": "14470*02",
-   "titre": "Dossier de demande de subvention - Politique de la ville",
-   "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R58251",
-   "url": ""
   },
   "14555": {
    "numero": "14555*01",
@@ -1637,12 +1637,12 @@
   },
   "14606": {
    "numero": "14606*04",
-   "titre": "Enquête annuelle sur l'application du supplément de loyer de solidarité (SLS)",
+   "titre": "Formulaire relatif à l’enquête annuelle sur l'application du supplément de loyer de solidarité (SLS) à renseigner par les bailleurs sociaux",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R19823",
    "url": ""
   },
   "14611": {
-   "numero": "14611*02",
+   "numero": "14611*03",
    "titre": "Demande de réquisition de passage au titre de l’article L212-1 du code des pensions militaires d’invalidité et des victimes de guerre",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R2277",
    "url": ""
@@ -2086,7 +2086,7 @@
    "url": "https://www.compteprofessionnelprevention.fr/files/live/sites/preventionpenibilite/files/Prevention%20penibilite/ressources%20site%20informationnel/components/Cerfa%2015511_04%20Utilisations%20de%20points%20C2P%20pour%20d%c3%a9part%20anticip%c3%a9%20%c3%a0%20la%20retraite.pdf"
   },
   "15529": {
-   "numero": "15529*05",
+   "numero": "15529*06",
    "titre": "Études de droits aux prestations hors de France",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R43963",
    "url": ""
@@ -2206,14 +2206,14 @@
    "url": ""
   },
   "15656": {
-   "numero": "15656*06",
+   "numero": "15656*07",
    "titre": "Contrat du parcours contractualisé d'accompagnement vers l'emploi et l'autonomie",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R46801",
    "url": ""
   },
   "15663": {
    "numero": "15663*01",
-   "titre": "Demande de transfert d'autorisation préalable de mise en location de logement",
+   "titre": "Déclaration de transfert de l’autorisation préalable de mise en location de logement",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R47396",
    "url": ""
   },
@@ -2223,10 +2223,22 @@
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R47620",
    "url": ""
   },
+  "15680": {
+   "numero": "15680*01",
+   "titre": "Demande de prise en charge des frais de santé à titre personnel en cas de maladie ou de maternité",
+   "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R48798",
+   "url": "https://www.ameli.fr/sites/default/files/formulaires/64867/s1110._nouveau_cnam_puma_perso_remp.pdf"
+  },
   "15684": {
    "numero": "15684*01",
    "titre": "Demande de retraite d’un fonctionnaire de l’État, d’un magistrat ou d’un militaire, au titre de l’invalidité",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R47414",
+   "url": ""
+  },
+  "15689": {
+   "numero": "15689*04",
+   "titre": "Demande d'aide financière à l'insertion sociale et professionnelle (Afis)",
+   "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R73542",
    "url": ""
   },
   "15692": {
@@ -2261,7 +2273,7 @@
   },
   "15708": {
    "numero": "15708*02",
-   "titre": "Demander une saisie sur salaire (ou saisie des rémunérations)",
+   "titre": "Requête aux fins de saisie des rémunérations",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R47876",
    "url": ""
   },
@@ -2937,12 +2949,6 @@
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R58771",
    "url": ""
   },
-  "16141": {
-   "numero": "16141*03",
-   "titre": "Déclaration de constitution de partie civile pour une affaire en cours",
-   "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R58806",
-   "url": ""
-  },
   "16149": {
    "numero": "16149*01",
    "titre": "Demande d'aide à la vie familiale et sociale (AVFS)",
@@ -2959,6 +2965,12 @@
    "numero": "16152*01",
    "titre": "Mesure de protection : compte de gestion annuel tutelle des mineurs - Administration légale",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R60125",
+   "url": ""
+  },
+  "16155": {
+   "numero": "16155*02",
+   "titre": "Reconversion ou promotion par alternance - Pro-A (avenant au contrat)",
+   "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R60158",
    "url": ""
   },
   "16157": {
@@ -3004,7 +3016,7 @@
    "url": ""
   },
   "16204": {
-   "numero": "16204*02",
+   "numero": "16204*03",
    "titre": "Contrat d'engagement jeune",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R62322",
    "url": ""
@@ -3226,7 +3238,7 @@
    "url": ""
   },
   "16297": {
-   "numero": "16297*05",
+   "numero": "16297*06",
    "titre": "Demande de permis d'aménager",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R21378",
    "url": ""
@@ -3256,25 +3268,25 @@
    "url": ""
   },
   "16700": {
-   "numero": "16700*03",
+   "numero": "16700*04",
    "titre": "Demander la modification d’une autorisation délivrée en cours de validité ou de régularisation",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R70975",
    "url": ""
   },
   "16701": {
-   "numero": "16701*03",
+   "numero": "16701*04",
    "titre": "Demander le transfert d’une autorisation d'urbanisme délivrée en cours de validité",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R2034",
    "url": ""
   },
   "16702": {
-   "numero": "16702*03",
+   "numero": "16702*04",
    "titre": "Déclaration préalable constructions et travaux non soumis à permis de construire",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R2028",
    "url": ""
   },
   "16703": {
-   "numero": "16703*03",
+   "numero": "16703*04",
    "titre": "Déclaration préalable Installations et aménagements non soumis à permis d’aménager",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R1995",
    "url": ""
@@ -3437,7 +3449,7 @@
   },
   "17582": {
    "numero": "17582*01",
-   "titre": "Demande d'une mesure conservatoire d'opposition à la sortie du territoire (OST) de mineur(s) - Conflit parental",
+   "titre": "Demande d'une mesure conservatoire d'opposition à la sortie du territoire de mineur(s)",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R37013",
    "url": ""
   },
@@ -3535,6 +3547,12 @@
    "numero": "17620*01",
    "titre": "Demande d'aide médicale de l'État (AME)",
    "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R1266",
+   "url": ""
+  },
+  "18008": {
+   "numero": "18008*01",
+   "titre": "Convention relative à la mise en œuvre d'une période de mise en situation en milieu professionnel en ESAT (MISPE) prescrite par un opérateur du service public de l'emploi",
+   "page": "https://www.service-public.gouv.fr/particuliers/vosdroits/R79910",
    "url": ""
   }
  }
