@@ -7,7 +7,7 @@
 <meta name="description" content="Librejo range les documents et les formulaires d’une structure sociale ou médico-sociale. Sans serveur, gratuit et libre.">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 <script>document.documentElement.classList.add("js")</script>
-<link rel="stylesheet" href="site.css?v=5">
+<link rel="stylesheet" href="site.css?v=6">
 </head>
 <body>
 <a class="skip" href="#contenu">Aller au contenu</a>
@@ -76,12 +76,12 @@
   <div class="container">
     <div class="tete">
       <h2>Votre dossier partagé ressemble à ça ?</h2>
-      <p class="lead"><span class="desk-only">Glissez le vôtre ici : la page repère les doubles. Seuls les noms des fichiers sont lus, sur votre ordinateur. Rien n’est envoyé ni gardé.</span><span class="bz-tel">Cinq versions du même règlement, et personne ne sait laquelle est la bonne.</span></p>
+      <p class="lead">Cinq versions du même règlement, et personne ne sait laquelle est la bonne. Rangez cet exemple d’un clic.</p>
     </div>
     <div class="bz-scene" id="bz-scene" aria-hidden="true"></div>
     <div class="bz-bas">
       <p id="bz-dit" aria-live="polite"></p>
-      <div class="actions"><button type="button" class="btn btn--go" id="bz-go">Ranger</button><button type="button" class="btn btn--card desk-only" id="bz-dossier" hidden>Choisir mon dossier</button></div>
+      <div class="actions"><button type="button" class="btn btn--go" id="bz-go">Ranger</button></div>
     </div>
   </div>
 </section>
@@ -327,7 +327,7 @@ const ready = (s) => s.classList.add('ready');
 document.querySelectorAll('.shot').forEach((s) => { const im = s.querySelector('img:last-of-type'); if (!im || im.complete) return ready(s); im.addEventListener('load', () => ready(s), { once: true }); im.addEventListener('error', () => ready(s), { once: true }); setTimeout(() => ready(s), 5000); });
 
 </script>
-<script src="bazar.js?v=1" defer></script>
+<script src="bazar.js?v=2" defer></script>
 <noscript><style>.reveal > .container > *, .shot { opacity: 1 !important; transform: none !important; }</style></noscript>
 </body>
 </html>

@@ -1,11 +1,10 @@
 /* « Votre dossier partagé ressemble à ça ? » (page d'accueil, 01/01/2027).
-   On lit UNIQUEMENT les noms des fichiers, dans la page : aucun fichier n'est ouvert, rien n'est envoyé ni enregistré. */
+   Un exemple fictif, rien d'autre : la page ne demande et ne lit aucun fichier du visiteur (retiré le 01/01/2027, ça inquiète à juste titre). */
 (() => {
   'use strict';
-  const S = document.getElementById('bazar'), scene = document.getElementById('bz-scene'), dit = document.getElementById('bz-dit'), go = document.getElementById('bz-go'), choisir = document.getElementById('bz-dossier');
+  const S = document.getElementById('bazar'), scene = document.getElementById('bz-scene'), dit = document.getElementById('bz-dit'), go = document.getElementById('bz-go');
   if (!S || !scene) return;
   const EXEMPLE = ['Règlement de fonctionnement.docx', 'Règlement de fonctionnement v2.docx', 'Règlement de fonctionnement FINAL.docx', 'Règlement de fonctionnement FINAL (2).docx', 'reglement fonctionnement VRAI FINAL.pdf', 'Livret d’accueil.docx', 'Livret accueil 2019.pdf', 'Copie de Livret d’accueil.docx', 'Livret d’accueil à jour.docx', 'Attestation de présence.doc', 'Attestation de présence - Copie.doc', 'Attestation présence NOUVEAU.doc', 'Charte des droits.pdf', 'Charte des droits (1).pdf', 'Planning permanences.xlsx', 'Planning permanences OK.xlsx', 'scan0047.pdf', 'Document1.docx', 'IMG_2031.jpg', 'Sans titre.docx', 'Plan d’accès.pdf', 'Liste des partenaires.xlsx', 'Personne de confiance.docx', 'Trame de réunion.docx'].map((nom) => ({ nom, dir: '' }));
-  const MAX = 5000;
   const n = (x) => x.toLocaleString('fr-FR'), s = (x) => (x > 1 ? 's' : '');
   const plat = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -48,7 +47,7 @@
   }
 
   /* --- la table : les noms en vrac, puis rangés --- */
-  let A = null, B = [], range = false, exemple = true, coupe = false;
+  let A = null, B = [], range = false;
   const hasard = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
   function mesures() { const w = scene.clientWidth, h = scene.clientHeight, cols = w < 560 ? 1 : w < 980 ? 2 : 3, pas = 58; return { w, h, cols, pas, rows: Math.floor((h - 32) / pas) }; }
   function choisirBillets() {
@@ -89,15 +88,12 @@
   }
   function dire() {
     const d = A.doubles, f = d.reduce((t, g) => t + g.f.length, 0), P = [], c = A.creux.length;
-    const qui = exemple ? 'Dans cet exemple' : 'Dans votre dossier';
+    const qui = 'Dans cet exemple';
     if (!A.total) return ecrire('Aucun fichier trouvé dans ce dossier.');
     if (!d.length) P.push(`${n(A.total)} fichier${s(A.total)}, et aucun double d’après les noms. Votre dossier est déjà bien tenu.`);
     else if (!range) P.push(`${qui}, ${n(f)} fichiers se disputent ${d.length > 1 ? n(d.length) + ' titres' : 'le même titre'}. « ${d[0].titre} » existe ${n(d[0].f.length)} fois : lequel est le bon ?`);
     else P.push(`${n(f)} fichiers deviennent ${n(d.length)} document${s(d.length)}. Librejo montre les doublons côte à côte, vous gardez le bon, les autres vont aux archives.`);
     if (c && !(range && d.length)) P.push(`${n(c)} nom${s(c)} ne di${c > 1 ? 'sen' : ''}t rien de ce qu’il y a dedans.`);
-    const vus = B.length, actifs = A.total - A.archives;
-    if (!exemple && A.archives && !range) P.push(`${n(A.archives)} fichier${s(A.archives)} déjà dans un dossier d’archives : ${A.archives > 1 ? 'non comptés' : 'non compté'}.`);
-    if (!exemple && actifs > vus) P.push(`${coupe ? 'Lecture arrêtée aux ' + n(MAX) + ' premiers noms, ' : 'À l’écran : '}${n(vus)} fichiers${coupe ? ' affichés' : ''} sur ${n(actifs)}.`);
     ecrire(P.join(' '));
   }
   const ecrire = (t) => { dit.textContent = t; };
@@ -107,33 +103,6 @@
   // survol : les autres exemplaires du même document se lèvent
   scene.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const x = B.find((y) => y.e === e.target.closest?.('.bz-b')); B.forEach((y) => y.e.classList.toggle('meme', !!x && x.r.t === 'd' && y.r === x.r)); });
   scene.addEventListener('pointerleave', () => B.forEach((y) => y.e.classList.remove('meme')));
-
-  /* --- le dossier du visiteur : des noms, rien d'autre --- */
-  const garde = (nom) => !/^[.~]/.test(nom) && !/^(thumbs\.db|desktop\.ini)$/i.test(nom) && !/\.(lnk|url|tmp|ini|db|bak)$/i.test(nom);
-  let tour = 0;
-  async function parcourir(racines, enfants) {
-    const moi = ++tour, L = [], file = racines.slice(); let vus = 0, rates = 0; coupe = false; S.setAttribute('aria-busy', 'true'); go.disabled = true; ecrire('Lecture des noms…');
-    const un = async () => { while (file.length && moi === tour && L.length < MAX) { const d = file.shift(); try { for await (const x of enfants(d.h)) { if (moi !== tour) return; if (!garde(x.nom)) continue; if (x.dossier) file.push({ h: x.h, dir: d.dir + x.nom + '/' }); else { L.push({ nom: x.nom, dir: d.dir }); if (L.length >= MAX) { coupe = true; break; } } if (++vus % 200 === 0) ecrire(`Lecture des noms… ${n(L.length)}`); } } catch (e) { rates++; } } };
-    while (file.length && moi === tour && L.length < MAX) await Promise.all(Array.from({ length: 6 }, un));
-    if (moi !== tour) return; S.removeAttribute('aria-busy');
-    if (!L.length) { bouton(); ecrire(rates ? 'Ce dossier n’a pas pu être lu. Essayez avec un autre.' : 'Aucun fichier trouvé dans ce dossier.'); return; }
-    exemple = false; montrer(L);
-  }
-  async function* entrees(h) { const r = h.createReader(); for (;;) { const b = await new Promise((ok, ko) => r.readEntries(ok, ko)); if (!b.length) return; for (const e of b) yield { nom: e.name, dossier: e.isDirectory, h: e }; } }
-  async function* poignees(h) { for await (const [nom, x] of h.entries()) yield { nom, dossier: x.kind === 'directory', h: x }; }
-  async function* seuls(L) { for (const e of L) yield { nom: e.name, dossier: false, h: e }; }
-  const aFichiers = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
-  addEventListener('dragover', (e) => { if (!aFichiers(e)) return; e.preventDefault(); const ici = S.contains(e.target); e.dataTransfer.dropEffect = ici ? 'copy' : 'none'; scene.classList.toggle('depot', ici); });
-  addEventListener('dragleave', (e) => { if (!e.relatedTarget) scene.classList.remove('depot'); });
-  addEventListener('drop', (e) => {
-    if (!aFichiers(e)) return; e.preventDefault(); scene.classList.remove('depot'); if (!S.contains(e.target)) return;
-    const E = [...e.dataTransfer.items].map((i) => i.webkitGetAsEntry?.()).filter(Boolean), F = E.filter((x) => x.isFile), R = E.filter((x) => x.isDirectory).map((h) => ({ h, dir: h.name + '/' }));
-    if (F.length) R.push({ h: F, dir: '' });
-    if (R.length) parcourir(R, (h) => (Array.isArray(h) ? seuls(h) : entrees(h)));
-  });
-  if ('showDirectoryPicker' in window) { choisir.hidden = false; choisir.addEventListener('click', async () => {
-    let h; try { h = await showDirectoryPicker({ mode: 'read' }); } catch (e) { if (e.name !== 'AbortError') ecrire('Ce poste bloque le choix d’un dossier. Glissez-le plutôt sur les fichiers ci-dessus.'); return; }
-    parcourir([{ h, dir: h.name + '/' }], poignees); }); }
 
   let larg = 0, att = 0;
   const debut = () => { larg = scene.clientWidth; montrer(EXEMPLE); };
