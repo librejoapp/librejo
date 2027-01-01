@@ -501,3 +501,7 @@ h2 { line-height: 1.12; }
   .cp-p { gap: 6px; } .cp-f { padding: 10px 12px; border-top-width: 8px; font-size: var(--text-sm); } .cp-f p { margin-bottom: 4px; line-height: 1.4; } .cp-f .cp-t { display: none; } .cp-p .btn { min-height: 44px; }
   .bz-bas .actions { flex-direction: column; align-items: flex-start; gap: 0; } .bz-re { padding-inline: 0; }
 }
+
+/* 2027-01-01 : planche en titres seuls */
+@media (max-width: 40rem) { .planche li { align-items: center; } .planche .ill { grid-row: 1 / -1; } .planche h3 { margin: 0; } .planche li { grid-template-rows: auto; } }
+@media (max-width: 40rem) { .hero .actions, #installer .actions { display: none; } }

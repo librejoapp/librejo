@@ -88,12 +88,11 @@
   }
   function dire() {
     const d = A.doubles, f = d.reduce((t, g) => t + g.f.length, 0), P = [], c = A.creux.length;
-    const qui = 'Dans cet exemple';
     if (!A.total) return ecrire('Aucun fichier trouvé dans ce dossier.');
     if (!d.length) P.push(`${n(A.total)} fichier${s(A.total)}, et aucun double d’après les noms. Votre dossier est déjà bien tenu.`);
-    else if (!range) P.push(`${qui}, ${n(f)} fichiers se disputent ${d.length > 1 ? n(d.length) + ' titres' : 'le même titre'}. « ${d[0].titre} » existe ${n(d[0].f.length)} fois : lequel est le bon ?`);
-    else P.push(`${n(f)} fichiers deviennent ${n(d.length)} document${s(d.length)}. Librejo montre les doublons côte à côte, vous gardez le bon, les autres vont aux archives.`);
-    if (c && !(range && d.length)) P.push(`${n(c)} nom${s(c)} ne di${c > 1 ? 'sen' : ''}t rien de ce qu’il y a dedans.`);
+    else if (!range) P.push(`« ${d[0].titre} » existe ${n(d[0].f.length)} fois. Lequel est le bon ?`);
+    else P.push(`${n(f)} fichiers deviennent ${n(d.length)} document${s(d.length)}.`);
+    if (c && !d.length) P.push(`${n(c)} nom${s(c)} ne di${c > 1 ? 'sen' : ''}t rien de ce qu’il y a dedans.`);
     ecrire(P.join(' '));
   }
   const ecrire = (t) => { dit.textContent = t; };
@@ -108,11 +107,11 @@
     if (face) { ouvrir(false); etat(); dire(); }
     else if (!range) { range = true; placer(true); etat(); dire(); }
     else if (garde) vrac();
-    else { ouvrir(true); etat(); ecrire('Trois différences, surlignées et numérotées : les horaires, les animaux, les casiers. Laquelle gardez-vous ?'); }
+    else { ouvrir(true); etat(); ecrire('Trois différences surlignées. Laquelle gardez-vous ?'); }
   });
   re.addEventListener('click', () => { vrac(); go.focus({ preventScroll: true }); });
   cmp.addEventListener('click', (e) => { const b = e.target.closest('[data-garde]'); if (!b) return; garde = b.dataset.garde; ouvrir(false); etat(); go.focus({ preventScroll: true });
-    ecrire(`Vous gardez ${garde === 'nouvelle' ? 'la nouvelle' : 'l’ancienne'} : l’équipe ne verra plus que celle-là. L’autre va aux archives, et vous pouvez changer d’avis. Les trois restantes se vérifient de la même façon.`); });
+    ecrire(`Vous gardez ${garde === 'nouvelle' ? 'la nouvelle' : 'l’ancienne'} : l’autre va aux archives, sans être effacée.`); });
   // survol : les autres exemplaires du même document se lèvent
   scene.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const x = B.find((y) => y.e === e.target.closest?.('.bz-b')); B.forEach((y) => y.e.classList.toggle('meme', !!x && x.r.t === 'd' && y.r === x.r)); });
   scene.addEventListener('pointerleave', () => B.forEach((y) => y.e.classList.remove('meme')));
