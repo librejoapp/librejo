@@ -7,7 +7,7 @@
 <meta name="description" content="Librejo range les documents et les formulaires d’une structure sociale ou médico-sociale. Sans serveur, gratuit et libre.">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 <script>document.documentElement.classList.add("js")</script>
-<link rel="stylesheet" href="site.css?v=6">
+<link rel="stylesheet" href="site.css?v=7">
 </head>
 <body>
 <a class="skip" href="#contenu">Aller au contenu</a>
@@ -78,10 +78,26 @@
       <h2>Votre dossier partagé ressemble à ça ?</h2>
       <p class="lead">Cinq versions du même règlement, et personne ne sait laquelle est la bonne. Rangez cet exemple d’un clic.</p>
     </div>
-    <div class="bz-scene" id="bz-scene" aria-hidden="true"></div>
+    <div class="bz-cadre">
+      <div class="bz-scene" id="bz-scene" aria-hidden="true"></div>
+      <div class="bz-cmp" id="bz-cmp" role="group" aria-label="Comparer deux versions, exemple fictif" inert>
+        <article class="cp-p">
+          <header><b>Règlement v2</b><span>modifié le 12/03/2024</span></header>
+          <div class="cp-f"><p class="cp-t">Règlement de fonctionnement</p>
+            <p>L’accueil est ouvert de <mark><sup>1</sup>9 h à 12 h</mark>, du lundi au vendredi.</p><p>Les animaux <mark><sup>2</sup>ne sont pas admis</mark> dans les locaux.</p><p>Chacun garde ses affaires avec soi.</p></div>
+          <button type="button" class="btn btn--go" data-garde="ancienne">Garder l’ancienne</button>
+        </article>
+        <article class="cp-p">
+          <header><b>Règlement FINAL (2)</b><span>modifié le 18/11/2026</span></header>
+          <div class="cp-f"><p class="cp-t">Règlement de fonctionnement</p>
+            <p>L’accueil est ouvert de <mark><sup>1</sup>9 h à 13 h</mark>, du lundi au vendredi.</p><p>Les animaux <mark><sup>2</sup>sont admis, tenus en laisse</mark>, dans les locaux.</p><p>Chacun garde ses affaires avec soi. <mark><sup>3</sup>Des casiers sont à disposition.</mark></p></div>
+          <button type="button" class="btn btn--go" data-garde="nouvelle">Garder la nouvelle</button>
+        </article>
+      </div>
+    </div>
     <div class="bz-bas">
       <p id="bz-dit" aria-live="polite"></p>
-      <div class="actions"><button type="button" class="btn btn--go" id="bz-go">Ranger</button></div>
+      <div class="actions"><button type="button" class="btn btn--go" id="bz-go">Ranger</button><button type="button" class="btn bz-re" id="bz-re">Remettre en vrac</button></div>
     </div>
   </div>
 </section>
@@ -327,7 +343,7 @@ const ready = (s) => s.classList.add('ready');
 document.querySelectorAll('.shot').forEach((s) => { const im = s.querySelector('img:last-of-type'); if (!im || im.complete) return ready(s); im.addEventListener('load', () => ready(s), { once: true }); im.addEventListener('error', () => ready(s), { once: true }); setTimeout(() => ready(s), 5000); });
 
 </script>
-<script src="bazar.js?v=2" defer></script>
+<script src="bazar.js?v=3" defer></script>
 <noscript><style>.reveal > .container > *, .shot { opacity: 1 !important; transform: none !important; }</style></noscript>
 </body>
 </html>

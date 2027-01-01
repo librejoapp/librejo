@@ -602,7 +602,7 @@ async function boot(){
     var st = 'prompt'; try { st = await dir.queryPermission({mode:'read'}); } catch(e){}
     if (st === 'granted') { try { await load(); return; } catch(e){} }
     var me = ljMe();
-    show((me.logo?'<img class="lj-me" src="'+esc(me.logo)+'" alt="">':'')+'<h1>Bonjour'+(me.nom?', '+esc(me.nom):'')+'</h1><p>Pour ouvrir les documents'+(me.nom?' de la structure':' de votre structure')+', Librejo a besoin de votre accord pour lire le dossier <b>'+esc(dir.name)+'</b>.</p><p class="lj-aide">Si le navigateur propose <b>« Autoriser à chaque visite »</b>, choisissez-le : vous n’aurez plus à le refaire.</p><button class="lj-btn" id="lj-go">Ouvrir le dossier</button> <button class="lj-btn lj-sec" id="lj-other">Choisir un autre dossier</button>');
+    show((me.logo?'<img class="lj-me" src="'+esc(me.logo)+'" alt="">':'')+'<h1>Bonjour'+(me.nom?', '+esc(me.nom):'')+'</h1><p>Pour ouvrir les documents'+(me.nom?' de la structure':' de votre structure')+', Librejo a besoin de votre accord pour lire le dossier <b>'+esc(dir.name)+'</b>. Il ne voit que celui-là, et rien n’est envoyé sur Internet.</p><p class="lj-aide">Si le navigateur propose <b>« Autoriser à chaque visite »</b>, choisissez-le : vous n’aurez plus à le refaire.</p><button class="lj-btn" id="lj-go">Ouvrir le dossier</button> <button class="lj-btn lj-sec" id="lj-other">Choisir un autre dossier</button>');
     document.getElementById('lj-go').onclick = reauth;
     document.getElementById('lj-other').onclick = pick;
     sdOffer('choix');
@@ -617,7 +617,7 @@ async function boot(){
     return;
   }
   /* 22/12/2026 : deux choix de même poids ; l'admin qui installe n'a plus à chercher un petit lien */
-  show('<h1>Bienvenue dans Librejo</h1><p class="lj-aide">Les documents restent dans le dossier de votre structure. Rien n’est envoyé sur Internet.</p><ul class="lj-chk" id="lj-chk" aria-label="Ce poste"></ul>'
+  show('<h1>Bienvenue dans Librejo</h1><p class="lj-aide">Les documents restent dans le dossier de votre structure. Rien n’est envoyé sur Internet.<br>Le navigateur va vous demander votre accord pour ce dossier : Librejo ne voit que celui-là.</p><ul class="lj-chk" id="lj-chk" aria-label="Ce poste"></ul>'
     +'<div class="lj-choix"><button class="lj-ch" id="lj-new"><b>J’installe Librejo pour la première fois</b><span>Librejo crée le dossier de la structure, puis un assistant vous guide (quelques minutes).</span></button>'
     +'<button class="lj-ch" id="lj-pick"><b>Le dossier Librejo existe déjà</b><span>Choisissez le dossier qui contient <b>app</b> et <b>Documents</b> : sur ce poste, un NAS, un lecteur réseau ou OneDrive.</span></button></div>');
   document.getElementById('lj-pick').onclick = pick;

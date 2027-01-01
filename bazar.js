@@ -97,9 +97,22 @@
     ecrire(P.join(' '));
   }
   const ecrire = (t) => { dit.textContent = t; };
-  function bouton() { go.textContent = range ? 'Remettre en vrac' : 'Ranger'; go.disabled = !B.length; }
-  function montrer(fichiers) { A = analyser(fichiers); range = false; poser(); bouton(); dire(); }
-  go.addEventListener('click', () => { range = !range; placer(true); bouton(); dire(); });
+  /* --- trois temps dans le même cadre : en vrac, rangé, deux versions côte à côte (comme dans Librejo) --- */
+  const cmp = document.getElementById('bz-cmp'), re = document.getElementById('bz-re'); let face = false, garde = '';
+  function bouton() { go.classList.toggle('calme', face); go.textContent = face ? 'Revenir au dossier' : !range ? 'Ranger' : garde ? 'Remettre en vrac' : 'Comparer deux versions'; re.classList.toggle('vu', range && !face && !garde); }
+  function ouvrir(o) { face = o; cmp.classList.toggle('vu', o); cmp.inert = !o; scene.classList.toggle('loin', o); }
+  function etat() { const t = B.find((x) => !x.place && !x.k)?.e.querySelector('em'); if (t) { t.dataset.n ||= t.textContent; t.textContent = garde && range ? t.dataset.n.replace('5', '4') : t.dataset.n; } B.find((x) => !x.place && x.k === 4)?.e.classList.toggle('parti', range && !!garde); bouton(); }
+  function vrac() { range = false; garde = ''; placer(true); etat(); dire(); }
+  function montrer(fichiers) { A = analyser(fichiers); range = false; garde = ''; ouvrir(false); poser(); etat(); dire(); }
+  go.addEventListener('click', () => {
+    if (face) { ouvrir(false); etat(); dire(); }
+    else if (!range) { range = true; placer(true); etat(); dire(); }
+    else if (garde) vrac();
+    else { ouvrir(true); etat(); ecrire('Trois différences, surlignées et numérotées : les horaires, les animaux, les casiers. Laquelle gardez-vous ?'); }
+  });
+  re.addEventListener('click', () => { vrac(); go.focus({ preventScroll: true }); });
+  cmp.addEventListener('click', (e) => { const b = e.target.closest('[data-garde]'); if (!b) return; garde = b.dataset.garde; ouvrir(false); etat(); go.focus({ preventScroll: true });
+    ecrire(`Vous gardez ${garde === 'nouvelle' ? 'la nouvelle' : 'l’ancienne'} : l’équipe ne verra plus que celle-là. L’autre va aux archives, et vous pouvez changer d’avis. Les trois restantes se vérifient de la même façon.`); });
   // survol : les autres exemplaires du même document se lèvent
   scene.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const x = B.find((y) => y.e === e.target.closest?.('.bz-b')); B.forEach((y) => y.e.classList.toggle('meme', !!x && x.r.t === 'd' && y.r === x.r)); });
   scene.addEventListener('pointerleave', () => B.forEach((y) => y.e.classList.remove('meme')));
@@ -107,6 +120,6 @@
   let larg = 0, att = 0;
   const debut = () => { larg = scene.clientWidth; montrer(EXEMPLE); };
   (document.fonts?.ready || Promise.resolve()).then(debut);
-  addEventListener('resize', () => { clearTimeout(att); att = setTimeout(() => { if (A && scene.clientWidth !== larg) { larg = scene.clientWidth; poser(); dire(); } }, 150); });
+  addEventListener('resize', () => { clearTimeout(att); att = setTimeout(() => { if (A && scene.clientWidth !== larg) { larg = scene.clientWidth; poser(); etat(); if (!face && !garde) dire(); } }, 150); });
   window.LJ_BAZAR = { analyser };   // pour les essais
 })();
