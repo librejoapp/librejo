@@ -478,3 +478,7 @@ h2 { line-height: 1.12; }
 .sauf li { padding: var(--space-lg) 0; border-bottom: var(--rule-hair) solid var(--color-rule-2); color: var(--color-ink-2); max-width: none; }
 .sauf b { display: block; margin-bottom: var(--space-2xs); font-family: var(--font-display); font-weight: 600; font-size: var(--text-title); line-height: 1.25; letter-spacing: -.015em; color: var(--color-ink); }
 @media (max-width: 60rem) { .sauf .container { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); } .sauf h2 { position: static; } .sauf li { padding: var(--space-md) 0; } }
+
+/* 01/01/2027 — très petits écrans, et liens faciles à toucher */
+@media (max-width: 24rem) { .dl li { padding: var(--space-md); min-width: 0; } .dl .btn { white-space: normal; text-align: center; padding-block: var(--space-xs); } }
+.toc a { display: inline-block; padding-block: 4px; }

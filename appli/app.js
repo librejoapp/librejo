@@ -1236,7 +1236,7 @@ function sortDocs(list){
 /* Emoji de chaque formulaire : se repérer d'un coup d'œil (formulaires de l'admin : champ « Emoji », sinon 📝) */
 const FORM_EMOJI={__pt_num:'☎️',__pt_tk:'🎟️',__pt_af:'📌',__pt_fe:'📝',__pt_cvs:'🗳️',__pt_menu:'🍽️',__conges:'🏖️',__cartes:'💳',__ccas:'🏛️',__el:'📄',__cp:'📨',__urg:'🚑',__cl:'🖊️',__deliv:'💊',__relais:'🔁',__cmi:'🩺',__att:'📋',__mt:'✉️'};
 const formEmoji=f=>FORM_EMOJI[f.id]||(f.emoji||'').trim()||'📝';
-const DOCUBUS_VERSION='2026-12-31 v258';
+const DOCUBUS_VERSION='2027-01-01 v259';
 /* Ce que chaque formulaire intégré utilise, et où cela se règle */
 const BUILTIN_FORMS=[
   {tab:'cl',id:'__cl',titre:'Certificat libre',sets:['med','entete']},
@@ -4196,7 +4196,10 @@ document.addEventListener('click',e=>{ const g=e.target.closest('[data-gotab]');
    enregistré ; seuls les mots ajoutés volontairement au dictionnaire le sont (sur ce poste, ou pour la structure).
    ====================================================================== */
 const SP={set:null,en:null,rank:null,p:null,pen:null,ign:new Set(),T:0};
-const SP_OFF=el=>{ if(el.dataset.lsp) return; el.dataset.lsp=el.getAttribute('spellcheck')==='false'?'0':'1'; el.setAttribute('spellcheck','false');
+/* Une case sans nom est lue « zone de texte » par une synthèse vocale : on lui donne le titre écrit au-dessus d'elle */
+const nomCase=el=>{ if((el.labels&&el.labels.length)||el.getAttribute('aria-label')||el.getAttribute('aria-labelledby')||el.title) return;
+  const f=el.closest('.field'), t=f&&f.querySelector(':scope>span,:scope>.lbl,:scope>b'), n=((t&&t.textContent)||el.placeholder||'').replace(/\s+/g,' ').trim(); if(n) el.setAttribute('aria-label',n); };
+const SP_OFF=el=>{ if(el.dataset.lsp) return; nomCase(el); el.dataset.lsp=el.getAttribute('spellcheck')==='false'?'0':'1'; el.setAttribute('spellcheck','false');
   el.setAttribute('data-gramm','false'); el.setAttribute('data-gramm_editor','false'); el.setAttribute('data-enable-grammarly','false'); el.setAttribute('data-lt-active','false'); };
 function spSweep(root){ if(root.matches&&root.matches('input,textarea,[contenteditable]')) SP_OFF(root); root.querySelectorAll&&root.querySelectorAll('input,textarea,[contenteditable]').forEach(SP_OFF); }
 spSweep(document);
@@ -13223,7 +13226,7 @@ async function dashboard(into){
       bkLate?row('💾','Faire une sauvegarde',bk==null?'Aucune sauvegarde complète pour l’instant':`La dernière date de ${Math.round(bk)} jours`,`<button type="button" class="primary sm" data-dbgo="backup">${UI_IC.save}Sauvegarder</button>`):'',
       PR_LIST.length?row('📥',`${PR_LIST.length} proposition${PR_LIST.length>1?'s':''} de l’équipe à relire`,esc(PR_LIST.slice(0,3).map(p=>p.titre+(p.qui?' ('+p.qui+')':'')).join(' · ')),`<button type="button" class="secondary sm" data-adtog="pr" aria-expanded="false">Relire</button>`,['pr',prHtml(PR_LIST)]):'',
       SG.length?row('💬',`${SG.length} message${SG.length>1?'s':''} de l’équipe`,esc(SG.slice(0,2).map(x=>(x.qui?x.qui+' : ':'')+'« '+(x.note||x.titre).slice(0,70)+' »').join(' · ')),`<button type="button" class="secondary sm" data-adtog="sg" aria-expanded="false">Lire</button>`,['sg',sgHtml]):'',
-      ...act.map(c=>row(c.ic,`${c.n} ${c.n===1?c.lab.replace(/^documents\b/,'document').replace(/^doublons possibles/,'doublon possible'):c.lab}`,c.sub,(c.act||'').replace('class="linkbtn"','class="secondary sm"')))].filter(Boolean);
+      ...act.map(c=>row(c.ic,`${c.n} ${c.n===1?c.lab.replace(/^documents\b/,'document').replace(/\b(utilisé|périmé|rangé)s\b/,'$1').replace(/^doublons possibles/,'doublon possible'):c.lab}`,c.sub,(c.act||'').replace('class="linkbtn"','class="secondary sm"')))].filter(Boolean);
     const okTxt=[bk!=null&&bk<=30?`sauvegarde il y a ${Math.round(bk)} j`:'',...calm.filter(c=>c.n===0).map(c=>'aucun'+(/^documents?\b/.test(c.lab)?' document'+c.lab.replace(/^documents?/,''):' '+c.lab.replace(/^(\S+)s\b/,'$1'))).map(t=>t.replace(/(périm|vérifi|class|relu)és\b/g,'$1é').replace(/possibles\b/,'possible').replace(/^aucun fiche/,'aucune fiche')).slice(0,4)].filter(Boolean);
     const days=bk==null?null:Math.round(bk), ang=days==null?90:Math.min(days,60)/60*180-90, gcol=days==null||days>30?'var(--danger,#c0392b)':days>7?'var(--accent)':'var(--ok)';
     b.innerHTML=`<section class="ad-todo"><h3>À faire${rows.length?` <span class="badge warn">${rows.length}</span>`:''}</h3>
